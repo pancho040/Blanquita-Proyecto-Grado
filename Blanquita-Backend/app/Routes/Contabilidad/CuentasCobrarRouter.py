@@ -70,7 +70,7 @@ def listar_notas_venta(
 
         n["NumeroNota"] = n.get("NumeroNotaVenta")
         n["FechaEmision"] = n.get("FechaVenta")
-        n["RazonSocial"] = n.get("ClienteNombre")
+        n["RazonSocial"] = n.get("ClienteNombre") or n.get("ClienteNombreLibre") or "Cliente Ocasional"
         n["Ciudad"] = n.get("DestinoDepartamento")
         n["NumeroCamion"] = str(n.get("CantidadCamiones", 1))
         n["Placa"] = n.get("PlacaCamion")
@@ -106,7 +106,19 @@ def obtener_nota_venta(
     n["TotalNeto"] = float(n.get("ImporteNeto") or n.get("TotalVentaBruto") or 0.0)
     n["SaldoPendiente"] = float(n.get("SaldoPendiente") or 0.0)
     n["CondicionVenta"] = "Crédito" if n["SaldoPendiente"] > 0 else "Contado"
-    n["Cliente"] = {"RazonSocial": n.get("ClienteNombre"), "Ciudad": n.get("DestinoDepartamento")}
+    n["Cliente"] = {
+        "RazonSocial": n.get("ClienteNombre") or n.get("ClienteNombreLibre") or "Cliente Ocasional",
+        "Ciudad": n.get("DestinoDepartamento") or "Sucre"
+    }
+
+    detalles_normalizados = []
+    for d in n.get("Detalles", []):
+        item = dict(d)
+        item["IdDetalleNota"] = item.get("IdDetalleNotaVenta") or item.get("IdDetalleNota")
+        item["Presentacion"] = item.get("NombreProducto") or item.get("Presentacion") or "Producto"
+        item["PaquetesEntregados"] = item.get("Cantidad") if item.get("Cantidad") is not None else item.get("PaquetesEntregados")
+        detalles_normalizados.append(item)
+    n["Detalles"] = detalles_normalizados
     return n
 
 @CuentasCobrarRouter.post("/notas-venta")
@@ -121,7 +133,12 @@ def crear_nota_venta(
 
     num_nota = dto.get("numero_nota") or dto.get("NumeroNotaVenta", "NV-000")
     total = float(dto.get("total_neto") or dto.get("TotalVentaBruto") or dto.get("subtotal") or 0.0)
-    id_cli = dto.get("id_cliente") or dto.get("IdCliente")
+    
+    id_cli_raw = dto.get("id_cliente") if dto.get("id_cliente") is not None else dto.get("IdCliente")
+    try:
+        id_cli = int(id_cli_raw) if id_cli_raw not in (None, "", "null", 0) else None
+    except (ValueError, TypeError):
+        id_cli = None
 
     detalles = []
     for d in dto.get("detalles", []):
@@ -159,8 +176,19 @@ def crear_nota_venta(
         FirmaDigitalUrl=dto.get("firma_digital_url") or dto.get("FirmaDigitalUrl"),
         FirmaNombre=dto.get("firma_nombre") or dto.get("FirmaNombre"),
         FirmaCi=dto.get("firma_ci") or dto.get("FirmaCi"),
+        Observacion=dto.get("observaciones") or dto.get("Observacion"),
         Detalles=detalles
     )
+
+    # Normalización contable de montos según condición de venta y método de pago
+    if not nv.EsCredito and nv.MontoEfectivo == 0.0 and nv.MontoQR == 0.0:
+        if str(nv.MetodoPago).upper() == "QR":
+            nv.MontoQR = nv.ImporteNeto
+        else:
+            nv.MontoEfectivo = nv.ImporteNeto
+    elif nv.EsCredito and nv.MontoCredito == 0.0:
+        nv.MontoCredito = nv.ImporteNeto
+
     return CuentasCobrarService(db).CrearNotaVenta(nv, usuario["IdUsuario"])
 
 @CuentasCobrarRouter.put("/notas-venta/{id_nota}/ajuste-kevin")
@@ -254,7 +282,7 @@ def procesar_abonos_masivos(
 @CuentasCobrarRouter.get("/cuentas")
 def listar_cuentas_cobrar(
     id_cliente: Optional[int] = Query(None),
-    id_estado: Optional[int] = Query(None),
+    id_estado: Optional[str] = Query(None),
     busqueda: Optional[str] = Query(None),
     solo_con_saldo: bool = Query(False),
     solo_vencidas: bool = Query(False),
@@ -268,9 +296,22 @@ def listar_cuentas_cobrar(
     if page is not None and page > 0:
         offset = (page - 1) * limit
 
+    # Mapeo flexible de estado (int o nombre) para evitar errores 422
+    id_estado_int = None
+    if id_estado is not None and str(id_estado).strip() != "" and str(id_estado).upper() != "TODOS":
+        mapa_estados = {"pendiente": 1, "parcial": 2, "pagada": 3, "pagado": 3}
+        val_str = str(id_estado).strip().lower()
+        if val_str in mapa_estados:
+            id_estado_int = mapa_estados[val_str]
+        else:
+            try:
+                id_estado_int = int(val_str)
+            except ValueError:
+                id_estado_int = None
+
     cuentas = CuentasCobrarService(db).ListarCuentasCobrar(
         id_cliente=id_cliente,
-        id_estado=id_estado,
+        id_estado=id_estado_int,
         solo_con_saldo=solo_con_saldo,
         solo_vencidas=solo_vencidas,
         busqueda=busqueda,

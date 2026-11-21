@@ -69,22 +69,52 @@ class RutaService:
         asigs_ruta = self.repo.ListarAsignaciones(fecha=dto.FechaAsignacion, id_ruta=dto.IdRutaDistribucion)
         for ar in asigs_ruta:
             estado_ar = str(ar.get("Estado", "")).strip().lower()
-            if estado_ar not in ("cancelada", "finalizada"):
+            if estado_ar not in ("cancelada", "finalizada", "incompleta", "abandonada"):
                 nom_chofer = ar.get("NombreRepartidor") or f"chofer #{ar.get('IdUsuarioRepartidor')}"
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
                     detail=f"La ruta ya se encuentra asignada a {nom_chofer} para esta fecha. Para cambiar de chofer, use la opción Reasignar Ruta."
                 )
 
-        # 2. Verificar duplicidad (uq_asignacion_ruta_fecha)
+        # 2. Validar que el chofer no tenga otra asignación ACTIVA en esta fecha
         existentes = self.repo.ListarAsignaciones(fecha=dto.FechaAsignacion, id_repartidor=dto.IdUsuarioRepartidor)
         for e in existentes:
-            if e["IdRutaDistribucion"] == dto.IdRutaDistribucion:
+            estado_e = str(e.get("Estado", "")).strip().lower()
+            if estado_e not in ("cancelada", "finalizada", "incompleta", "abandonada"):
+                nom_ruta = e.get("NombreRuta") or f"ruta #{e.get('IdRutaDistribucion')}"
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
-                    detail=f"El repartidor ya está asignado a esta ruta para la fecha {dto.FechaAsignacion}"
+                    detail=f"El chofer ya tiene una ruta activa ({nom_ruta}) para la fecha {dto.FechaAsignacion}. Debe finalizarla o cerrarla antes de asignarle otra ruta."
                 )
+
         res = self.repo.CrearAsignacion(dto.model_dump(), id_usuario_asigna)
+
+        # 3. Si la ruta tenía asignaciones previas incompletas hoy, transferir los pedidos pendientes a la nueva asignación
+        id_nueva_asig = res.get("IdAsignacionRuta") if isinstance(res, dict) else None
+        if id_nueva_asig:
+            try:
+                self.repo.caller.LlamarComando("""
+                    UPDATE public."Pedido"
+                    SET "IdAsignacionRuta" = :nueva_asig,
+                        "IdUsuarioRepartidor" = :nuevo_repartidor,
+                        "Observacion" = COALESCE("Observacion", '') || ' [Continuación ruta]'
+                    WHERE "IdAsignacionRuta" IN (
+                        SELECT "IdAsignacionRuta" FROM public."AsignacionRuta"
+                        WHERE "IdRutaDistribucion" = :id_ruta
+                          AND "FechaAsignacion" = :fecha
+                          AND "IdAsignacionRuta" != :nueva_asig
+                          AND "Estado" IN ('Incompleta', 'Abandonada', 'Finalizada')
+                    )
+                    AND "IdEstadoPedido" NOT IN (3, 4);
+                """, {
+                    "nueva_asig": id_nueva_asig,
+                    "nuevo_repartidor": dto.IdUsuarioRepartidor,
+                    "id_ruta": dto.IdRutaDistribucion,
+                    "fecha": dto.FechaAsignacion
+                })
+            except Exception:
+                pass
+
         return res
 
     def ActualizarAsignacion(self, id_asignacion: int, dto: AsignacionRutaActualizar) -> dict:

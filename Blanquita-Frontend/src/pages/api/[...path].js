@@ -1,10 +1,11 @@
 export const prerender = false;
 
 import { obtenerAccessTokenValido, limpiarSesion } from "../../lib/auth-server";
+import { obtenerHeadersProxy } from "../../lib/proxy-helper";
 
 const BACKEND_URL = import.meta.env.BACKEND_URL;
 
-export const ALL = async ({ request, params, cookies }) => {
+export const ALL = async ({ request, params, cookies, clientAddress }) => {
   const accessToken = await obtenerAccessTokenValido(cookies);
 
   if (!accessToken) {
@@ -18,9 +19,9 @@ export const ALL = async ({ request, params, cookies }) => {
   const url = new URL(request.url);
   const targetUrl = `${BACKEND_URL}/${params.path}${url.search}`;
 
-  const headers = {
+  const headers = obtenerHeadersProxy(request, clientAddress, {
     Authorization: `Bearer ${accessToken}`
-  };
+  });
 
   const contentType = request.headers.get("content-type");
   if (contentType) headers["Content-Type"] = contentType;

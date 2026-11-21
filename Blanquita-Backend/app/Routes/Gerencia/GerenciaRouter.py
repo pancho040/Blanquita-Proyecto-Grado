@@ -1,10 +1,11 @@
+import os
 import logging
 from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.Config.supabase import get_db
-from app.Auth.Dependencies import require_role
+from app.Auth.Dependencies import require_role, get_current_user
 from app.Constants.Roles import ROL_GERENTE_GENERAL, ROL_CONTADOR
 from app.Auth.AlcanceSucursal import AlcanceUsuario, DependenciaAlcanceSucursal
 from app.Services.Gerencia.GerenciaService import GerenciaService
@@ -53,16 +54,31 @@ def obtener_kpis_ejecutivos(
     return service.ObtenerKPIsEjecutivos(alcance.sucursal_efectiva)
 
 
+REQUIRE_STEPUP_GERENCIA = os.getenv("REQUIRE_STEPUP_GERENCIA", "false").lower() == "true"
+
+
 @router.post("/firmar-documento", response_model=FirmaSelloResponse)
 def firmar_documento_gerencial(
     datos: RegistrarFirmaSelloRequest,
-    id_gerente: int = Query(1, description="ID del usuario Gerente"),
+    usuario_actual: dict = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
     Registro de Firma y Sello Digital de Gerencia.
+    Identidad obligatoria extraída del token verificado (usuario_actual).
     Permite autorizaciones ejecutivas con o sin comprobante fotográfico.
     """
+    if REQUIRE_STEPUP_GERENCIA:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "codigo": "STEPUP_REQUERIDO",
+                "mensaje": "Se requiere re-autenticación y MFA para firmar este documento",
+                "detail": "Se requiere re-autenticación y MFA para firmar este documento"
+            }
+        )
+
+    id_gerente = usuario_actual["IdUsuario"]
     service = GerenciaService(db)
     return service.RegistrarFirmaGerencial(id_gerente, datos)
 
@@ -95,12 +111,14 @@ def listar_bancos_referenciales(
 def conciliar_banco_referencial(
     id_cuenta: int,
     datos: ConciliarBancoRequest,
-    id_usuario: int = Query(1, description="ID del usuario que realiza la conciliación"),
+    usuario_actual: dict = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
     Registro de conciliación manual de saldo en una cuenta bancaria.
+    Identidad obligatoria extraída del token verificado.
     """
+    id_usuario = usuario_actual["IdUsuario"]
     service = GerenciaService(db)
     return service.ConciliarBancoReferencial(id_cuenta, datos, id_usuario)
 
