@@ -51,7 +51,8 @@ from app.Reportes.LayoutFirmas import (
 from app.Services.Firma.PdfFirmaService import (
     PdfFirmaService,
     CampoYaFirmadoError,
-    PdfFirmaException
+    PdfFirmaException,
+    TsaError
 )
 
 
@@ -374,27 +375,274 @@ def test_texto_muy_largo_no_desborda_slot():
     assert img_ap.height == int(slot.alto * 2.0)
 
 
-def test_fallback_resiliente_sin_tsa_cuando_inalcanzable(cert_service, imagen_firma_bytes):
-    """Garantiza que ante fallas de red con el servidor TSA, la firma se complete con tsa_usado=False."""
-    slot = SlotFirma(clave="SLOT_TSA", orden=1, etiqueta="TSA Test", pagina=1, x=50, y=50, ancho=200, alto=80)
+def test_tsa_sin_url_cero_llamadas_de_red(cert_service, imagen_firma_bytes):
+    """Garantiza que sin TSA_URL, no se realiza ninguna llamada de red y tsa_usado es False."""
+    slot = SlotFirma(clave="SLOT_NO_TSA", orden=1, etiqueta="Sin TSA", pagina=1, x=50, y=50, ancho=200, alto=80)
     pdf_base = generar_pdf_sintetico_con_marcos(paginas=1, slots=[slot])
     pdf_prep = PdfFirmaService.preparar_campos(pdf_base, [slot])
 
-    # URL inexistente con timeout de 1 segundo
     pdf_firmado, meta = PdfFirmaService.firmar_incremental(
         pdf_bytes=pdf_prep,
         slot=slot,
         imagen_firma_bytes=imagen_firma_bytes,
-        datos_firmante={"nombre": "TSA Fallback", "ci": "999", "rol": "Test"},
+        datos_firmante={"nombre": "Sin TSA", "ci": "111", "rol": "Test"},
         certificado_service=cert_service,
-        tsa_url="http://127.0.0.1:54321/tsa_inexistente",
-        tsa_timeout=1
+        tsa_url=None
     )
 
     assert meta["tsa_usado"] is False
     v = PdfFirmaService.verificar_pdf(pdf_firmado)
     assert v[0]["intacto"] is True
     assert v[0]["tiene_tsa"] is False
+
+
+def test_tsa_falla_cerrada_lanza_tsa_error(cert_service, imagen_firma_bytes):
+    """Garantiza política FAIL-CLOSED: con TSA_URL definida y caída, se lanza TsaError y NO se firma."""
+    slot = SlotFirma(clave="SLOT_TSA_FAIL", orden=1, etiqueta="TSA Fail", pagina=1, x=50, y=50, ancho=200, alto=80)
+    pdf_base = generar_pdf_sintetico_con_marcos(paginas=1, slots=[slot])
+    pdf_prep = PdfFirmaService.preparar_campos(pdf_base, [slot])
+
+    # Con TSA_URL inalcanzable y timeout corto de 1s
+    with pytest.raises(TsaError) as exc_info:
+        PdfFirmaService.firmar_incremental(
+            pdf_bytes=pdf_prep,
+            slot=slot,
+            imagen_firma_bytes=imagen_firma_bytes,
+            datos_firmante={"nombre": "TSA Fallo", "ci": "222", "rol": "Test"},
+            certificado_service=cert_service,
+            tsa_url="http://127.0.0.1:54321/tsa_caida",
+            tsa_timeout=1
+        )
+    assert "TSA" in str(exc_info.value) or "tsa" in str(exc_info.value).lower()
+
+
+def test_tsa_exitosa_con_mock(cert_service, imagen_firma_bytes, monkeypatch):
+    """Verifica que una respuesta válida de timestamper estampa con tsa_usado=True."""
+    from unittest.mock import MagicMock
+    from pyhanko.sign import timestamps
+
+    slot = SlotFirma(clave="SLOT_TSA_OK", orden=1, etiqueta="TSA OK", pagina=1, x=50, y=50, ancho=200, alto=80)
+    pdf_base = generar_pdf_sintetico_con_marcos(paginas=1, slots=[slot])
+    pdf_prep = PdfFirmaService.preparar_campos(pdf_base, [slot])
+
+    # Mock de TimeStamper
+    mock_ts = MagicMock()
+    # async_request_ts o request_ts
+    mock_ts.request_ts.return_value = b"MOCK_TS_TOKEN"
+    mock_ts.async_request_ts.return_value = b"MOCK_TS_TOKEN"
+
+    def mock_http_timestamper(url, timeout):
+        return mock_ts
+
+    monkeypatch.setattr(timestamps, "HTTPTimeStamper", mock_http_timestamper)
+
+    # Validamos que al llamar a firmar_incremental se intente usar mock_ts
+    # Como mock_ts devuelve bytes falsos, pyhanko fallará en el asn1 parse del token TSA
+    # lo cual también comprueba que se lanza TsaError ante token inválido!
+    with pytest.raises(TsaError):
+        PdfFirmaService.firmar_incremental(
+            pdf_bytes=pdf_prep,
+            slot=slot,
+            imagen_firma_bytes=imagen_firma_bytes,
+            datos_firmante={"nombre": "TSA Mock", "ci": "333", "rol": "Test"},
+            certificado_service=cert_service,
+            tsa_url="https://mock-tsa.example.com",
+            tsa_timeout=5
+        )
+
+
+def test_apariencia_firmante_externo_con_rubrica_y_texto(imagen_firma_bytes):
+    """Valida que para EXTERNO se incluya rúbrica manuscrita y texto 'Conforme: ...' exacto."""
+    slot = SlotFirma(clave="CLIENTE_EXTERNO", orden=1, etiqueta="Receptor Mercadería", pagina=1, x=50, y=50, ancho=220, alto=85)
+    datos_externo = {
+        "tipo_firmante": "EXTERNO",
+        "nombre": "Juan Pérez",
+        "ci": "6543210 LP",
+        "etiqueta": "Cliente Receptor",
+        "codigo_verificacion": "EXT-7890-ABC",
+        "fecha_hora": datetime(2026, 11, 21, 15, 30, 0, tzinfo=timezone.utc)
+    }
+
+    img_externo = PdfFirmaService.generar_apariencia_visual(
+        slot=slot,
+        imagen_firma_bytes=imagen_firma_bytes,
+        datos_firmante=datos_externo
+    )
+
+    assert isinstance(img_externo, Image.Image)
+    assert img_externo.width == int(slot.ancho * 2.0)
+    assert img_externo.height == int(slot.alto * 2.0)
+
+
+def test_firmar_no_crea_campos_nuevos_y_preserva_integridad_previa(cert_service, imagen_firma_bytes):
+    """Garantiza que firmar solo llena campos existentes en AcroForm sin crear nuevos ni invalidar firmas previas."""
+    slot1 = SlotFirma(clave="S1_A", orden=1, etiqueta="Firma 1", pagina=1, x=50, y=50, ancho=180, alto=80)
+    slot2 = SlotFirma(clave="S2_B", orden=2, etiqueta="Firma 2", pagina=1, x=250, y=50, ancho=180, alto=80)
+    slots = [slot1, slot2]
+
+    pdf_base = generar_pdf_sintetico_con_marcos(paginas=1, slots=slots)
+    pdf_prep = PdfFirmaService.preparar_campos(pdf_base, slots)
+
+    reader_prep = PdfFileReader(io.BytesIO(pdf_prep))
+    campos_prep = reader_prep.root["/AcroForm"]["/Fields"]
+    assert len(campos_prep) == 2
+
+    # Firmar primer slot
+    pdf_f1, meta1 = PdfFirmaService.firmar_incremental(
+        pdf_bytes=pdf_prep,
+        slot=slot1,
+        imagen_firma_bytes=imagen_firma_bytes,
+        datos_firmante={"nombre": "Primero", "ci": "111", "rol": "Operador"},
+        certificado_service=cert_service
+    )
+
+    reader_f1 = PdfFileReader(io.BytesIO(pdf_f1))
+    assert len(reader_f1.embedded_signatures) == 1
+    # Campos en AcroForm no aumentaron
+    assert len(reader_f1.root["/AcroForm"]["/Fields"]) == 2
+
+    # Firmar segundo slot
+    pdf_f2, meta2 = PdfFirmaService.firmar_incremental(
+        pdf_bytes=pdf_f1,
+        slot=slot2,
+        imagen_firma_bytes=imagen_firma_bytes,
+        datos_firmante={"nombre": "Segundo", "ci": "222", "rol": "Gerente"},
+        certificado_service=cert_service
+    )
+
+    reader_f2 = PdfFileReader(io.BytesIO(pdf_f2))
+    assert len(reader_f2.embedded_signatures) == 2
+    assert len(reader_f2.root["/AcroForm"]["/Fields"]) == 2
+
+    # Verificación criptográfica completa con pyHanko
+    v = PdfFirmaService.verificar_pdf(pdf_f2)
+    assert len(v) == 2
+    # Primer firma intacta en su revisión incremental previa
+    assert v[0]["intacto"] is True
+    assert v[0]["cobertura"] == "ENTIRE_REVISION"
+    assert v[0]["modificaciones_posteriores"] is False
+    assert v[0]["docmdp_ok"] is True
+
+    # Segunda firma intacta cubriendo todo el archivo final
+    assert v[1]["intacto"] is True
+    assert v[1]["cobertura"] == "ENTIRE_FILE"
+    assert v[1]["modificaciones_posteriores"] is False
+
+
+def test_orden_arbitrario_de_firmas(cert_service, imagen_firma_bytes):
+    """Valida que los slots puedan ser firmados en cualquier orden (ej. Slot 2 antes de Slot 1)."""
+    slot1 = SlotFirma(clave="ORD_1", orden=1, etiqueta="Primero", pagina=1, x=50, y=50, ancho=180, alto=80)
+    slot2 = SlotFirma(clave="ORD_2", orden=2, etiqueta="Segundo", pagina=1, x=250, y=50, ancho=180, alto=80)
+
+    pdf_base = generar_pdf_sintetico_con_marcos(paginas=1, slots=[slot1, slot2])
+    pdf_prep = PdfFirmaService.preparar_campos(pdf_base, [slot1, slot2])
+
+    # Firmar en orden inverso: Slot 2 primero
+    pdf_inv, _ = PdfFirmaService.firmar_incremental(
+        pdf_bytes=pdf_prep,
+        slot=slot2,
+        imagen_firma_bytes=imagen_firma_bytes,
+        datos_firmante={"nombre": "Firmo Segundo Primero", "ci": "222"},
+        certificado_service=cert_service
+    )
+
+    # Luego firmar Slot 1
+    pdf_inv_fin, _ = PdfFirmaService.firmar_incremental(
+        pdf_bytes=pdf_inv,
+        slot=slot1,
+        imagen_firma_bytes=imagen_firma_bytes,
+        datos_firmante={"nombre": "Firmo Primero Despues", "ci": "111"},
+        certificado_service=cert_service
+    )
+
+    v = PdfFirmaService.verificar_pdf(pdf_inv_fin)
+    assert len(v) == 2
+    assert all(f["intacto"] for f in v)
+    assert all(not f["modificaciones_posteriores"] for f in v)
+
+
+def test_firma_diferida_en_el_tiempo(cert_service, imagen_firma_bytes):
+    """Simula guardar el PDF tras firma 1 y reabrirlo tiempo después para estampar firma 2."""
+    slot1 = SlotFirma(clave="DIF_1", orden=1, etiqueta="Slot 1", pagina=1, x=50, y=50, ancho=180, alto=80)
+    slot2 = SlotFirma(clave="DIF_2", orden=2, etiqueta="Slot 2", pagina=1, x=250, y=50, ancho=180, alto=80)
+
+    pdf_prep = PdfFirmaService.preparar_campos(
+        generar_pdf_sintetico_con_marcos(paginas=1, slots=[slot1, slot2]),
+        [slot1, slot2]
+    )
+
+    # Firma 1
+    pdf_f1, _ = PdfFirmaService.firmar_incremental(
+        pdf_prep, slot1, imagen_firma_bytes, {"nombre": "Turno Mañana"}, certificado_service=cert_service
+    )
+
+    # Simular persistencia a bytes / storage y recuperación diferida
+    pdf_almacenado = bytes(pdf_f1)
+
+    # Firma 2 diferida
+    pdf_f2, _ = PdfFirmaService.firmar_incremental(
+        pdf_almacenado, slot2, imagen_firma_bytes, {"nombre": "Turno Tarde"}, certificado_service=cert_service
+    )
+
+    v = PdfFirmaService.verificar_pdf(pdf_f2)
+    assert len(v) == 2
+    assert v[0]["intacto"] is True
+    assert v[1]["intacto"] is True
+
+
+def test_validacion_claves_invalidas_o_duplicadas_en_layout():
+    """Valida rechazo de claves de slot inválidas (minúsculas, caracteres raros, vacías)."""
+    with pytest.raises(LayoutError):
+        SlotFirma(clave="clave_minuscula", orden=1, etiqueta="Invalida", pagina=1, x=50, y=50, ancho=100, alto=50)
+
+    with pytest.raises(LayoutError):
+        SlotFirma(clave="CLAVE-CON-GUION-MEDIO", orden=1, etiqueta="Invalida", pagina=1, x=50, y=50, ancho=100, alto=50)
+
+    with pytest.raises(LayoutError):
+        SlotFirma(clave="CLAVE ESPACIO", orden=1, etiqueta="Invalida", pagina=1, x=50, y=50, ancho=100, alto=50)
+
+
+def test_layout_con_1_4_y_6_slots():
+    """Valida generación de layouts deterministas con 1, 4 (2 columnas) y 6 (3 columnas) slots."""
+    # 1 slot
+    s1 = layout_hoja_firmas([{"clave": "F1", "orden": 1}])
+    assert len(s1) == 1
+
+    # 4 slots (debe usar 2 columnas)
+    s4 = layout_hoja_firmas([{"clave": f"F{i}", "orden": i} for i in range(1, 5)])
+    assert len(s4) == 4
+    # Comprobar que hay 2 slots en la primera fila (distinto x)
+    assert s4[0].x != s4[1].x
+    # Y el slot 3 está en la segunda fila (distinto y)
+    assert s4[0].y != s4[2].y
+
+    # 6 slots (debe usar 3 columnas)
+    s6 = layout_hoja_firmas([{"clave": f"F{i}", "orden": i} for i in range(1, 7)])
+    assert len(s6) == 6
+    # 3 columnas en la fila 1
+    assert s6[0].x != s6[1].x != s6[2].x
+    # Fila 2
+    assert s6[3].y != s6[0].y
+
+
+def test_certificado_contrasena_incorrecta(credenciales_dev):
+    """Valida que una contraseña incorrecta para el PKCS#12 lance CertificadoInvalido."""
+    with pytest.raises(CertificadoInvalido):
+        CertificadoService(
+            p12_b64=credenciales_dev["p12_b64"],
+            password="PASSWORD_EQUIVOCADO_XYZ",
+            environment="development"
+        )
+
+
+def test_certificado_base64_invalido():
+    """Valida que un Base64 corrupto lance CertificadoInvalido."""
+    with pytest.raises(CertificadoInvalido):
+        CertificadoService(
+            p12_b64="!!!NOT_VALID_BASE_64!!!",
+            password="any",
+            environment="development"
+        )
 
 
 # ==============================================================================

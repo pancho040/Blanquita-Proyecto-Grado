@@ -5,13 +5,14 @@ Cumple con:
 2. Firma incremental pura en memoria (append-only sin alterar revisiones previas).
 3. Apariencia visual dual:
    - Tipo USUARIO: estampa la imagen de firma escalada proporcionalmente + metadatos del firmante.
-   - Tipo EXTERNO: estampa sello visual formateado con leyenda "FIRMADO DIGITALMENTE".
+   - Tipo EXTERNO: estampa la imagen de firma manuscrita capturada en dispositivo + texto conforme estandarizado.
 4. Ajuste tipográfico dinámico usando fuente TTF embebida para prevenir desbordes.
 5. Firma criptográfica PAdES (ETSI.CAdES.detached) conforme a la Ley N° 164 de Bolivia.
-6. Integración con Timestamp RFC 3161 (TSA) con timeout estricto (3 segundos) y fallback resiliente.
+6. Integración con Timestamp RFC 3161 (TSA) con política FAIL-CLOSED estricta: si TSA está configurada y falla, NO se firma.
 7. Verificación completa de integridad, validez de certificados, cobertura y marcas de tiempo.
 """
 import io
+import os
 import hashlib
 import logging
 from pathlib import Path
@@ -56,6 +57,11 @@ class CampoYaFirmadoError(PdfFirmaException):
 
 class FirmaCriptograficaError(PdfFirmaException):
     """Fallo en el proceso de firmado criptográfico."""
+    pass
+
+
+class TsaError(PdfFirmaException):
+    """Fallo al obtener marca de tiempo RFC 3161 (TSA). Política fail-closed."""
     pass
 
 
@@ -133,9 +139,11 @@ class PdfFirmaService:
             return ImageFont.load_default()
 
         # Extraer metadatos
+        tipo_firmante = str(datos_firmante.get("tipo_firmante", "")).upper()
         nombre = str(datos_firmante.get("nombre", "Firmante Autorizado")).strip()
         ci = str(datos_firmante.get("ci", "")).strip()
         rol = str(datos_firmante.get("rol", "")).strip()
+        etiqueta = str(datos_firmante.get("etiqueta") or rol or slot.etiqueta or "Firmante").strip()
         cod_verif = str(datos_firmante.get("codigo_verificacion", "")).strip()
 
         fecha_firma = datos_firmante.get("fecha_hora")
@@ -145,16 +153,6 @@ class PdfFirmaService:
             dt_bolivia = datetime.now(TZ_BOLIVIA)
         fecha_str = dt_bolivia.strftime("%Y-%m-%d %H:%M:%S UTC-4")
 
-        # Líneas de texto informativas
-        lineas = [
-            f"Firmado por: {nombre}",
-            f"CI: {ci}" if ci else "",
-            f"Cargo: {rol}" if rol else "",
-            f"Fecha: {fecha_str}",
-            f"Cód: {cod_verif}" if cod_verif else ""
-        ]
-        lineas = [l for l in lineas if l]
-
         color_titulo = (26, 54, 93, 255)      # Azul corporativo oscuro #1A365D
         color_texto = (45, 55, 72, 255)       # Gris oscuro #2D3748
         color_borde = (203, 213, 224, 255)    # Gris suave #CBD5E0
@@ -162,39 +160,104 @@ class PdfFirmaService:
         # Dibujar marco sutil perimetral
         draw.rectangle([(1, 1), (w_px - 2, h_px - 2)], outline=color_borde, width=int(1 * scale))
 
-        if imagen_firma_bytes:
+        if tipo_firmante == "EXTERNO":
             # ==================================================================
-            # CASO A: TIPO USUARIO (Imagen de firma + texto)
+            # CASO B: FIRMANTE EXTERNO (Rúbrica/Imagen + Leyenda Conforme)
             # ==================================================================
+            titulo_seccion = "CONFORMIDAD DE RECEPCIÓN"
+            lineas = [
+                f"Conforme: {nombre}",
+                f"CI {ci} – {etiqueta}" if (ci and etiqueta) else (f"CI {ci}" if ci else etiqueta),
+                f"{fecha_str}",
+                "Firma manuscrita capturada en dispositivo autorizado",
+                f"Cód. {cod_verif}" if cod_verif else ""
+            ]
+            lineas = [l for l in lineas if l]
+
+            ancho_img_col = int(w_px * 0.38)
+            x_texto_ini = ancho_img_col + int(10 * scale)
+            ancho_disp_texto = w_px - x_texto_ini - int(8 * scale)
+
+            # Cargar y redimensionar imagen de rúbrica manteniendo aspect ratio
+            if imagen_firma_bytes:
+                try:
+                    raw_sig = Image.open(io.BytesIO(imagen_firma_bytes)).convert("RGBA")
+                    pad_img = int(6 * scale)
+                    box_w = ancho_img_col - (2 * pad_img)
+                    box_h = h_px - (2 * pad_img)
+                    if box_w > 10 and box_h > 10:
+                        sig_resized = ImageOps.contain(raw_sig, (box_w, box_h), method=Image.Resampling.LANCZOS)
+                        offset_x = pad_img + (box_w - sig_resized.width) // 2
+                        offset_y = pad_img + (box_h - sig_resized.height) // 2
+                        canvas_img.paste(sig_resized, (offset_x, offset_y), sig_resized)
+                except Exception as e:
+                    logger.warning(f"Error procesando firma manuscrita externa para {slot.clave}: {e}")
+
+            # Línea divisoria vertical
+            x_linea = ancho_img_col + int(4 * scale)
+            draw.line([(x_linea, int(6 * scale)), (x_linea, h_px - int(6 * scale))], fill=color_borde, width=1)
+
+            # Ajuste dinámico de texto
+            font_size_titulo = max(8, int(8.0 * scale))
+            font_size_cuerpo = max(6, int(6.5 * scale))
+
+            for intento in range(4):
+                f_tit = obtener_fuente(font_size_titulo)
+                f_txt = obtener_fuente(font_size_cuerpo)
+                max_w = max(draw.textbbox((0, 0), l, font=f_txt)[2] for l in lineas)
+                total_h = draw.textbbox((0, 0), titulo_seccion, font=f_tit)[3] + (len(lineas) * (font_size_cuerpo + 2))
+                if max_w <= ancho_disp_texto and total_h <= (h_px - int(8 * scale)):
+                    break
+                font_size_titulo = max(7, font_size_titulo - 1)
+                font_size_cuerpo = max(5, font_size_cuerpo - 1)
+
+            f_tit = obtener_fuente(font_size_titulo)
+            f_txt = obtener_fuente(font_size_cuerpo)
+
+            y_cursor = int(6 * scale)
+            draw.text((x_texto_ini, y_cursor), titulo_seccion, font=f_tit, fill=color_titulo)
+            y_cursor += int(font_size_titulo * 1.25)
+
+            for l in lineas:
+                draw.text((x_texto_ini, y_cursor), l, font=f_txt, fill=color_texto)
+                y_cursor += int(font_size_cuerpo * 1.2)
+
+        elif imagen_firma_bytes:
+            # ==================================================================
+            # CASO A: TIPO USUARIO (Imagen de firma + metadatos corporativos)
+            # ==================================================================
+            lineas = [
+                f"Firmado por: {nombre}",
+                f"CI: {ci}" if ci else "",
+                f"Cargo: {rol}" if rol else "",
+                f"Fecha: {fecha_str}",
+                f"Cód: {cod_verif}" if cod_verif else ""
+            ]
+            lineas = [l for l in lineas if l]
+
             ancho_img_col = int(w_px * 0.40)
             x_texto_ini = ancho_img_col + int(10 * scale)
             ancho_disp_texto = w_px - x_texto_ini - int(8 * scale)
 
-            # Cargar y redimensionar imagen manteniendo aspect ratio estricto
             try:
                 raw_sig = Image.open(io.BytesIO(imagen_firma_bytes)).convert("RGBA")
-                # Área útil para la imagen
                 pad_img = int(6 * scale)
                 box_w = ancho_img_col - (2 * pad_img)
                 box_h = h_px - (2 * pad_img)
                 if box_w > 10 and box_h > 10:
                     sig_resized = ImageOps.contain(raw_sig, (box_w, box_h), method=Image.Resampling.LANCZOS)
-                    # Centrar vertical y horizontalmente en su columna
                     offset_x = pad_img + (box_w - sig_resized.width) // 2
                     offset_y = pad_img + (box_h - sig_resized.height) // 2
                     canvas_img.paste(sig_resized, (offset_x, offset_y), sig_resized)
             except Exception as e:
                 logger.warning(f"Error procesando imagen de firma para {slot.clave}: {e}")
 
-            # Línea divisoria vertical
             x_linea = ancho_img_col + int(4 * scale)
             draw.line([(x_linea, int(6 * scale)), (x_linea, h_px - int(6 * scale))], fill=color_borde, width=1)
 
-            # Ajuste dinámico de texto para que no desborde
             font_size_titulo = max(8, int(8.5 * scale))
             font_size_cuerpo = max(7, int(7.0 * scale))
 
-            # Verificar si cabe o reducir tamaño
             for intento in range(4):
                 f_tit = obtener_fuente(font_size_titulo)
                 f_txt = obtener_fuente(font_size_cuerpo)
@@ -208,19 +271,26 @@ class PdfFirmaService:
             f_tit = obtener_fuente(font_size_titulo)
             f_txt = obtener_fuente(font_size_cuerpo)
 
-            # Renderizar título
             y_cursor = int(8 * scale)
             draw.text((x_texto_ini, y_cursor), "FIRMADO DIGITALMENTE", font=f_tit, fill=color_titulo)
             y_cursor += int(font_size_titulo * 1.3)
 
-            # Renderizar líneas
             for l in lineas:
                 draw.text((x_texto_ini, y_cursor), l, font=f_txt, fill=color_texto)
                 y_cursor += int(font_size_cuerpo * 1.25)
         else:
             # ==================================================================
-            # CASO B: TIPO EXTERNO (Sin imagen, sello tipográfico institucional)
+            # CASO C: SELLO TIPOGRÁFICO (Sin imagen, firma corporativa institucional)
             # ==================================================================
+            lineas = [
+                f"Firmado por: {nombre}",
+                f"CI: {ci}" if ci else "",
+                f"Cargo: {rol}" if rol else "",
+                f"Fecha: {fecha_str}",
+                f"Cód: {cod_verif}" if cod_verif else ""
+            ]
+            lineas = [l for l in lineas if l]
+
             x_ini = int(12 * scale)
             ancho_disp = w_px - (2 * x_ini)
 
@@ -241,7 +311,7 @@ class PdfFirmaService:
             f_txt = obtener_fuente(font_size_cuerpo)
 
             y_cursor = int(8 * scale)
-            draw.text((x_ini, y_cursor), "FIRMADO DIGITALMENTE (EXTERNO)", font=f_tit, fill=color_titulo)
+            draw.text((x_ini, y_cursor), "FIRMADO DIGITALMENTE", font=f_tit, fill=color_titulo)
             y_cursor += int(font_size_titulo * 1.4)
 
             for l in lineas:
@@ -259,14 +329,24 @@ class PdfFirmaService:
         datos_firmante: Dict[str, Any],
         certificado_service: Optional[CertificadoService] = None,
         tsa_url: Optional[str] = None,
-        tsa_timeout: int = 3,
+        tsa_timeout: Optional[int] = None,
     ) -> Tuple[bytes, Dict[str, Any]]:
         """Aplica una firma incremental sobre el slot especificado.
 
         Preserva de manera estricta todas las firmas y bytes previos del documento (append-only).
         Retorna (nuevo_pdf_bytes, metadatos_resultado).
+
+        POLÍTICA TSA (RFC 3161):
+        - Si tsa_url está configurada y no vacía: requiere marca de tiempo. Si la TSA falla o expira el timeout,
+          lanza TsaError y cancela la firma (política fail-closed, nunca fallback silencioso).
+        - Si tsa_url es None o vacía: realiza cero llamadas de red y firma con tsa_usado=False.
         """
         cert_service = certificado_service or CertificadoService.get_instance()
+
+        timeout_segundos = (
+            tsa_timeout if tsa_timeout is not None
+            else int(os.getenv("TSA_TIMEOUT_SEGUNDOS", "10"))
+        )
 
         # 1. Validar estado previo del documento
         reader = PdfFileReader(io.BytesIO(pdf_bytes))
@@ -300,17 +380,18 @@ class PdfFirmaService:
             md_algorithm="sha256"
         )
 
-        # 5. Configurar timestamper si TSA_URL está presente con timeout estricto
+        # 5. Configurar timestamper si TSA_URL está presente (FAIL-CLOSED)
         timestamper = None
         tsa_usado = False
         if tsa_url and tsa_url.strip():
             try:
                 timestamper = timestamps.HTTPTimeStamper(
                     url=tsa_url.strip(),
-                    timeout=tsa_timeout
+                    timeout=timeout_segundos
                 )
             except Exception as e:
-                logger.warning(f"Error instanciando timestamper para {tsa_url}: {e}")
+                logger.error(f"Error inicializando cliente TSA ({tsa_url}): {e}")
+                raise TsaError(f"No se pudo inicializar cliente TSA para '{tsa_url}': {e}") from e
 
         # 6. Ejecutar firma incremental
         def _ejecutar_firma(con_tsa: bool) -> bytes:
@@ -332,13 +413,13 @@ class PdfFirmaService:
                 nuevo_pdf_bytes = _ejecutar_firma(con_tsa=True)
                 tsa_usado = True
             except Exception as e:
-                logger.warning(
-                    f"Fallo de conexión o timeout con TSA ({tsa_url}): {e}. "
-                    "Aplicando fallback resiliente sin marca de tiempo externa (tsa_usado=False)."
+                logger.error(
+                    f"Fallo al estampar tiempo RFC 3161 con TSA ({tsa_url}): {e}. "
+                    "Política fail-closed: NO se firma el documento."
                 )
-                nuevo_pdf_bytes = _ejecutar_firma(con_tsa=False)
-                tsa_usado = False
+                raise TsaError(f"Error al estampar tiempo con TSA ({tsa_url}): {e}") from e
         else:
+            # Cero llamadas de red si TSA_URL no está configurada
             nuevo_pdf_bytes = _ejecutar_firma(con_tsa=False)
             tsa_usado = False
 
