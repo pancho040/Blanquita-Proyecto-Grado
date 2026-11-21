@@ -1,6 +1,7 @@
 export const prerender = false;
 
 import { verificarAccessToken, guardarSesion, limpiarSesion } from "../../../lib/auth-server";
+import { extraerIpCliente } from "../../../lib/proxy-helper";
 import { login } from "../../../services/Usuario/Auth";
 import { SesionUsuario } from "../../../models/Usuario/Auth";
 
@@ -12,17 +13,6 @@ const RUTA_POR_ROL = {
   5: "/supervisor/inicio",
   6: "/repartidor/inicio"
 };
-
-function obtenerIpReal(request, clientAddress) {
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  if (forwardedFor) return forwardedFor.split(",")[0].trim();
-
-  try {
-    return clientAddress ?? null;
-  } catch {
-    return null;
-  }
-}
 
 export async function POST({ request, cookies, clientAddress }) {
   let Ci, Clave;
@@ -43,7 +33,7 @@ export async function POST({ request, cookies, clientAddress }) {
     );
   }
 
-  const ip = obtenerIpReal(request, clientAddress);
+  const ip = extraerIpCliente(request, clientAddress);
   const userAgent = request.headers.get("user-agent");
 
   let resultado;

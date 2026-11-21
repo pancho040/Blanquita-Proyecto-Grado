@@ -70,9 +70,28 @@ app=FastAPI(debug=True
             ,version="1.0.0"
             ,redirect_slashes=True
             ,docs_url="/documentacion")
-origins=[
-    "*"
-]
+ENTORNO = os.getenv("ENTORNO", "desarrollo").lower()
+cors_env = os.getenv("CORS_ALLOWED_ORIGINS", "").strip()
+
+if cors_env:
+    origins = [o.strip() for o in cors_env.split(",") if o.strip()]
+else:
+    if ENTORNO in ("produccion", "production"):
+        raise RuntimeError(
+            "Configuración de seguridad crítica: CORS_ALLOWED_ORIGINS debe estar configurada en producción. "
+            "Especifique los dominios permitidos separados por coma en las variables de entorno de Render antes de desplegar."
+        )
+    origins = [
+        "http://localhost:4321",
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "http://localhost:8081",
+        "http://127.0.0.1:4321",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:8081",
+    ]
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -84,7 +103,9 @@ app.add_middleware(
         "X-Idempotency-Key",
         "X-Client-Version",
         "x-client-user-agent",
-        "x-request-id"
+        "x-request-id",
+        "X-Client-IP",
+        "X-Internal-Proxy-Secret",
     ],
     expose_headers=[
         "X-Minimum-Client-Version",

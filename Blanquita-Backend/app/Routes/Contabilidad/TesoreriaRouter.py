@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, Query, Path, HTTPException, status
+from fastapi import APIRouter, Depends, Query, Path, HTTPException, status, UploadFile, File, Form
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from datetime import date
@@ -9,6 +9,7 @@ from app.Auth.Dependencies import get_current_user, require_role
 from app.Auth.AlcanceSucursal import AlcanceUsuario, DependenciaAlcanceSucursal, obtener_caja_para_alcance
 from app.Constants.Roles import ROL_CONTADOR, ROL_GERENTE_GENERAL
 from app.Services.Contabilidad.TesoreriaService import TesoreriaService
+from app.Services.Common.CloudinaryService import CloudinaryService
 from app.Models.Contabilidad.TesoreriaModel import (
     CuentaBancariaCrear, CuentaBancariaActualizar, CuentaBancariaResponse,
     AperturaCajaCrear, CierreCajaCrear, AperturaCierreCajaResponse,
@@ -584,6 +585,22 @@ def entregar_fondos_caja_chica(
     alcance.validar_recurso(row[0], nombre_recurso="solicitud de caja chica", responder_404=True)
 
     return TesoreriaService(db).EntregarFondosCajaChica(id_solicitud, dto)
+
+@TesoreriaRouter.post("/caja-chica/subir-comprobante")
+def subir_comprobante_caja_chica(
+    archivo: UploadFile = File(...),
+    id_solicitud: Optional[int] = Form(None),
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_TESORERIA)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
+):
+    """Sube una foto o comprobante digital a Cloudinary con compresión y cuota controlada (máx 5MB)."""
+    return CloudinaryService.subir_comprobante(
+        session=db,
+        archivo=archivo,
+        entidad_origen="CAJA_CHICA",
+        id_registro_origen=id_solicitud or 0
+    )
 
 @TesoreriaRouter.post("/caja-chica/{id_solicitud}/rendir")
 def rendir_gasto_caja_chica(

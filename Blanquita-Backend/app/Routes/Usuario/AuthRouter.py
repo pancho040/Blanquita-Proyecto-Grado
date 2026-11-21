@@ -13,14 +13,13 @@ from app.Models.Usuario.Auth import (
 )
 from app.Auth.Limiter import limiter
 
+from app.utils.ClientIp import obtener_ip_cliente
+
 AuthRouter = APIRouter(prefix="/auth", tags=["Autenticación"])
 
 
 def _ObtenerIp(request: Request) -> str | None:
-    forwarded_for = request.headers.get("x-forwarded-for")
-    if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
-    return request.client.host if request.client else None
+    return obtener_ip_cliente(request)
 
 
 def _ObtenerUserAgent(request: Request) -> str | None:

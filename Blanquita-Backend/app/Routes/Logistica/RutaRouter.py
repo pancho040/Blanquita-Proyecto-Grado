@@ -2118,7 +2118,7 @@ def finalizar_ruta_admin(
     asig_id = id
 
     sql_asig = text("""
-        SELECT ar."IdAsignacionRuta", ar."IdUsuarioRepartidor", r."IdSucursal", ar."estado_operativo"
+        SELECT ar."IdAsignacionRuta", ar."IdUsuarioRepartidor", ar."IdRutaDistribucion", r."IdSucursal", ar."estado_operativo"
         FROM public."AsignacionRuta" ar
         JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
         WHERE ar."IdAsignacionRuta" = :asig_id;
@@ -2154,19 +2154,57 @@ def finalizar_ruta_admin(
             detail=f"No se puede finalizar la ruta: quedan {total_pendientes} operaciones pendientes de revisión ({pend_entregas} entregas, {pend_cobros} cobros)."
         )
 
-    # 3. Guardar observacion_cierre_admin y pasar a FINALIZADA
+    # 3. Determinar si la ruta se completó al 100% o quedó Incompleta
+    id_ruta = getattr(asig, "IdRutaDistribucion", None)
+    total_paradas = 0
+    paradas_completadas = 0
+    pedidos_pend = 0
+
+    if id_ruta:
+        try:
+            sql_total_paradas = text("""
+                SELECT COUNT(*)
+                FROM public."RutaPuntoVenta"
+                WHERE "IdRutaDistribucion" = :id_ruta;
+            """)
+            total_paradas = db.execute(sql_total_paradas, {"id_ruta": id_ruta}).scalar() or 0
+
+            sql_paradas_completadas = text("""
+                SELECT COUNT(DISTINCT "IdPuntoVenta")
+                FROM public."Pedido"
+                WHERE "IdAsignacionRuta" = :asig_id
+                  AND "IdEstadoPedido" IN (3, 4);
+            """)
+            paradas_completadas = db.execute(sql_paradas_completadas, {"asig_id": asig_id}).scalar() or 0
+
+            sql_pedidos_pend = text("""
+                SELECT COUNT(*)
+                FROM public."Pedido"
+                WHERE "IdAsignacionRuta" = :asig_id
+                  AND "IdEstadoPedido" NOT IN (3, 4);
+            """)
+            pedidos_pend = db.execute(sql_pedidos_pend, {"asig_id": asig_id}).scalar() or 0
+        except Exception:
+            pass
+
+    es_incompleta = (total_paradas > 0 and (paradas_completadas < total_paradas or pedidos_pend > 0))
+    nuevo_estado = "Incompleta" if es_incompleta else "Finalizada"
+    nuevo_estado_op = "INCOMPLETA" if es_incompleta else "FINALIZADA"
+
     obs = dto.observacion_cierre_admin if dto else None
     km_final = dto.kilometraje_final if dto else None
 
     db.execute(text("""
         UPDATE public."AsignacionRuta"
-        SET "estado_operativo" = 'FINALIZADA',
-            "Estado" = 'Finalizada',
+        SET "estado_operativo" = :estado_op,
+            "Estado" = :estado,
             "observacion_cierre_admin" = :obs,
             "cerrado_por_id" = :adm,
             "KilometrajeFinal" = COALESCE(:km, "KilometrajeFinal")
         WHERE "IdAsignacionRuta" = :asig_id;
     """), {
+        "estado_op": nuevo_estado_op,
+        "estado": nuevo_estado,
         "obs": obs,
         "adm": usuario["IdUsuario"],
         "km": km_final,
@@ -2175,12 +2213,22 @@ def finalizar_ruta_admin(
 
     db.commit()
 
+    mensaje = (
+        f"Jornada del chofer cerrada exitosamente. La ruta quedó en estado {nuevo_estado} ({paradas_completadas}/{total_paradas} paradas atendidas) y disponible para nueva asignación."
+        if es_incompleta else
+        "Ruta finalizada exitosamente por administración. Chofer liberado para nueva asignación."
+    )
+
     return {
         "codigo": "EXITO",
-        "mensaje": "Ruta finalizada exitosamente por administración. Chofer liberado para nueva asignación.",
+        "mensaje": mensaje,
         "datos": {
             "id_asignacion": asig_id,
-            "estado_operativo": "FINALIZADA",
+            "estado": nuevo_estado,
+            "estado_operativo": nuevo_estado_op,
+            "es_incompleta": es_incompleta,
+            "total_paradas": total_paradas,
+            "paradas_completadas": paradas_completadas,
             "observacion_cierre_admin": obs
         }
     }

@@ -1,0 +1,423 @@
+"""Servicio de Firma Criptográfica y Visual de Documentos PDF con pyHanko.
+
+Cumple con:
+1. Preparación de campos vacíos AcroForm (preparar_campos) con nombres deterministas "Firma_{clave}".
+2. Firma incremental pura en memoria (append-only sin alterar revisiones previas).
+3. Apariencia visual dual:
+   - Tipo USUARIO: estampa la imagen de firma escalada proporcionalmente + metadatos del firmante.
+   - Tipo EXTERNO: estampa sello visual formateado con leyenda "FIRMADO DIGITALMENTE".
+4. Ajuste tipográfico dinámico usando fuente TTF embebida para prevenir desbordes.
+5. Firma criptográfica PAdES (ETSI.CAdES.detached) conforme a la Ley N° 164 de Bolivia.
+6. Integración con Timestamp RFC 3161 (TSA) con timeout estricto (3 segundos) y fallback resiliente.
+7. Verificación completa de integridad, validez de certificados, cobertura y marcas de tiempo.
+"""
+import io
+import hashlib
+import logging
+from pathlib import Path
+from datetime import datetime, timezone, timedelta
+from typing import List, Dict, Any, Tuple, Optional
+
+from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+from pyhanko.pdf_utils.reader import PdfFileReader
+from pyhanko.pdf_utils.incremental_writer import IncrementalPdfFileWriter
+from pyhanko.pdf_utils.images import PdfImage
+from pyhanko.sign import fields, signers, validation, timestamps
+from pyhanko.stamp import StaticStampStyle
+from pyhanko_certvalidator import ValidationContext
+
+from app.Reportes.LayoutFirmas import SlotFirma
+from app.Services.Firma.CertificadoService import CertificadoService, CertificadoException
+
+logger = logging.getLogger(__name__)
+
+# Ruta a la fuente TTF embebida en el proyecto
+RUTA_FUENTE_EMBEBIDA = Path(__file__).resolve().parent.parent.parent / "assets" / "fonts" / "DejaVuSans.ttf"
+
+# Zona horaria oficial de Bolivia: UTC-4
+TZ_BOLIVIA = timezone(timedelta(hours=-4), name="America/La_Paz")
+
+
+class PdfFirmaException(Exception):
+    """Excepción base para errores del servicio de firma PDF."""
+    pass
+
+
+class CampoNoEncontradoError(PdfFirmaException):
+    """El campo de firma especificado no existe en el documento."""
+    pass
+
+
+class CampoYaFirmadoError(PdfFirmaException):
+    """El campo de firma ya contiene una firma previa."""
+    pass
+
+
+class FirmaCriptograficaError(PdfFirmaException):
+    """Fallo en el proceso de firmado criptográfico."""
+    pass
+
+
+class PdfFirmaService:
+    """Orquestador de estampado y firma digital de reportes PDF."""
+
+    @classmethod
+    def preparar_campos(cls, pdf_bytes: bytes, slots: List[SlotFirma]) -> bytes:
+        """Precrea los campos AcroForm vacíos ('Firma_{clave}') en las coordenadas indicadas por los slots.
+
+        Operación puramente en memoria que devuelve un nuevo PDF listo para recibir firmas incrementales.
+        """
+        if not slots:
+            return pdf_bytes
+
+        reader = PdfFileReader(io.BytesIO(pdf_bytes))
+        total_paginas = int(reader.root["/Pages"]["/Count"])
+
+        writer = IncrementalPdfFileWriter(io.BytesIO(pdf_bytes))
+
+        # Obtener nombres de campos de firma existentes para no duplicar
+        campos_existentes = set()
+        for sig in reader.embedded_signatures:
+            campos_existentes.add(sig.field_name)
+
+        for slot in slots:
+            if slot.nombre_campo in campos_existentes:
+                continue
+
+            if slot.pagina > total_paginas:
+                raise PdfFirmaException(
+                    f"El slot '{slot.clave}' solicita la página {slot.pagina}, "
+                    f"pero el PDF solo tiene {total_paginas} páginas."
+                )
+
+            # En pyHanko, on_page es 0-indexed
+            field_spec = fields.SigFieldSpec(
+                sig_field_name=slot.nombre_campo,
+                on_page=slot.pagina - 1,
+                box=slot.to_pyhanko_box(),
+                combine_annotation=True,
+            )
+            fields.append_signature_field(writer, field_spec)
+
+        output_buffer = io.BytesIO()
+        writer.write(output_buffer)
+        return output_buffer.getvalue()
+
+    @classmethod
+    def generar_apariencia_visual(
+        cls,
+        slot: SlotFirma,
+        imagen_firma_bytes: Optional[bytes],
+        datos_firmante: Dict[str, Any],
+        scale: float = 2.0
+    ) -> Image.Image:
+        """Genera una imagen rasterizada de alta resolución con la firma gráfica y metadatos formateados.
+
+        Ajusta dinámicamente el tamaño de la tipografía para garantizar que el texto no desborde el slot.
+        """
+        w_px = max(100, int(slot.ancho * scale))
+        h_px = max(40, int(slot.alto * scale))
+
+        # Canvas RGBA transparente con fondo sutil blanco
+        canvas_img = Image.new("RGBA", (w_px, h_px), (255, 255, 255, 255))
+        draw = ImageDraw.Draw(canvas_img)
+
+        # Cargar fuente TTF
+        def obtener_fuente(tamano: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+            if RUTA_FUENTE_EMBEBIDA.exists():
+                try:
+                    return ImageFont.truetype(str(RUTA_FUENTE_EMBEBIDA), size=tamano)
+                except Exception:
+                    pass
+            return ImageFont.load_default()
+
+        # Extraer metadatos
+        nombre = str(datos_firmante.get("nombre", "Firmante Autorizado")).strip()
+        ci = str(datos_firmante.get("ci", "")).strip()
+        rol = str(datos_firmante.get("rol", "")).strip()
+        cod_verif = str(datos_firmante.get("codigo_verificacion", "")).strip()
+
+        fecha_firma = datos_firmante.get("fecha_hora")
+        if isinstance(fecha_firma, datetime):
+            dt_bolivia = fecha_firma.astimezone(TZ_BOLIVIA)
+        else:
+            dt_bolivia = datetime.now(TZ_BOLIVIA)
+        fecha_str = dt_bolivia.strftime("%Y-%m-%d %H:%M:%S UTC-4")
+
+        # Líneas de texto informativas
+        lineas = [
+            f"Firmado por: {nombre}",
+            f"CI: {ci}" if ci else "",
+            f"Cargo: {rol}" if rol else "",
+            f"Fecha: {fecha_str}",
+            f"Cód: {cod_verif}" if cod_verif else ""
+        ]
+        lineas = [l for l in lineas if l]
+
+        color_titulo = (26, 54, 93, 255)      # Azul corporativo oscuro #1A365D
+        color_texto = (45, 55, 72, 255)       # Gris oscuro #2D3748
+        color_borde = (203, 213, 224, 255)    # Gris suave #CBD5E0
+
+        # Dibujar marco sutil perimetral
+        draw.rectangle([(1, 1), (w_px - 2, h_px - 2)], outline=color_borde, width=int(1 * scale))
+
+        if imagen_firma_bytes:
+            # ==================================================================
+            # CASO A: TIPO USUARIO (Imagen de firma + texto)
+            # ==================================================================
+            ancho_img_col = int(w_px * 0.40)
+            x_texto_ini = ancho_img_col + int(10 * scale)
+            ancho_disp_texto = w_px - x_texto_ini - int(8 * scale)
+
+            # Cargar y redimensionar imagen manteniendo aspect ratio estricto
+            try:
+                raw_sig = Image.open(io.BytesIO(imagen_firma_bytes)).convert("RGBA")
+                # Área útil para la imagen
+                pad_img = int(6 * scale)
+                box_w = ancho_img_col - (2 * pad_img)
+                box_h = h_px - (2 * pad_img)
+                if box_w > 10 and box_h > 10:
+                    sig_resized = ImageOps.contain(raw_sig, (box_w, box_h), method=Image.Resampling.LANCZOS)
+                    # Centrar vertical y horizontalmente en su columna
+                    offset_x = pad_img + (box_w - sig_resized.width) // 2
+                    offset_y = pad_img + (box_h - sig_resized.height) // 2
+                    canvas_img.paste(sig_resized, (offset_x, offset_y), sig_resized)
+            except Exception as e:
+                logger.warning(f"Error procesando imagen de firma para {slot.clave}: {e}")
+
+            # Línea divisoria vertical
+            x_linea = ancho_img_col + int(4 * scale)
+            draw.line([(x_linea, int(6 * scale)), (x_linea, h_px - int(6 * scale))], fill=color_borde, width=1)
+
+            # Ajuste dinámico de texto para que no desborde
+            font_size_titulo = max(8, int(8.5 * scale))
+            font_size_cuerpo = max(7, int(7.0 * scale))
+
+            # Verificar si cabe o reducir tamaño
+            for intento in range(4):
+                f_tit = obtener_fuente(font_size_titulo)
+                f_txt = obtener_fuente(font_size_cuerpo)
+                max_w = max(draw.textbbox((0, 0), l, font=f_txt)[2] for l in lineas)
+                total_h = draw.textbbox((0, 0), "FIRMADO DIGITALMENTE", font=f_tit)[3] + (len(lineas) * (font_size_cuerpo + 2))
+                if max_w <= ancho_disp_texto and total_h <= (h_px - int(8 * scale)):
+                    break
+                font_size_titulo = max(7, font_size_titulo - 1)
+                font_size_cuerpo = max(6, font_size_cuerpo - 1)
+
+            f_tit = obtener_fuente(font_size_titulo)
+            f_txt = obtener_fuente(font_size_cuerpo)
+
+            # Renderizar título
+            y_cursor = int(8 * scale)
+            draw.text((x_texto_ini, y_cursor), "FIRMADO DIGITALMENTE", font=f_tit, fill=color_titulo)
+            y_cursor += int(font_size_titulo * 1.3)
+
+            # Renderizar líneas
+            for l in lineas:
+                draw.text((x_texto_ini, y_cursor), l, font=f_txt, fill=color_texto)
+                y_cursor += int(font_size_cuerpo * 1.25)
+        else:
+            # ==================================================================
+            # CASO B: TIPO EXTERNO (Sin imagen, sello tipográfico institucional)
+            # ==================================================================
+            x_ini = int(12 * scale)
+            ancho_disp = w_px - (2 * x_ini)
+
+            font_size_titulo = max(9, int(9.5 * scale))
+            font_size_cuerpo = max(7, int(7.5 * scale))
+
+            for intento in range(4):
+                f_tit = obtener_fuente(font_size_titulo)
+                f_txt = obtener_fuente(font_size_cuerpo)
+                max_w = max(draw.textbbox((0, 0), l, font=f_txt)[2] for l in lineas)
+                total_h = draw.textbbox((0, 0), "FIRMADO DIGITALMENTE", font=f_tit)[3] + (len(lineas) * (font_size_cuerpo + 3))
+                if max_w <= ancho_disp and total_h <= (h_px - int(10 * scale)):
+                    break
+                font_size_titulo = max(7, font_size_titulo - 1)
+                font_size_cuerpo = max(6, font_size_cuerpo - 1)
+
+            f_tit = obtener_fuente(font_size_titulo)
+            f_txt = obtener_fuente(font_size_cuerpo)
+
+            y_cursor = int(8 * scale)
+            draw.text((x_ini, y_cursor), "FIRMADO DIGITALMENTE (EXTERNO)", font=f_tit, fill=color_titulo)
+            y_cursor += int(font_size_titulo * 1.4)
+
+            for l in lineas:
+                draw.text((x_ini, y_cursor), l, font=f_txt, fill=color_texto)
+                y_cursor += int(font_size_cuerpo * 1.3)
+
+        return canvas_img
+
+    @classmethod
+    def firmar_incremental(
+        cls,
+        pdf_bytes: bytes,
+        slot: SlotFirma,
+        imagen_firma_bytes: Optional[bytes],
+        datos_firmante: Dict[str, Any],
+        certificado_service: Optional[CertificadoService] = None,
+        tsa_url: Optional[str] = None,
+        tsa_timeout: int = 3,
+    ) -> Tuple[bytes, Dict[str, Any]]:
+        """Aplica una firma incremental sobre el slot especificado.
+
+        Preserva de manera estricta todas las firmas y bytes previos del documento (append-only).
+        Retorna (nuevo_pdf_bytes, metadatos_resultado).
+        """
+        cert_service = certificado_service or CertificadoService.get_instance()
+
+        # 1. Validar estado previo del documento
+        reader = PdfFileReader(io.BytesIO(pdf_bytes))
+        firmas_actuales = {s.field_name: s for s in reader.embedded_signatures}
+
+        if slot.nombre_campo in firmas_actuales:
+            raise CampoYaFirmadoError(
+                f"El slot '{slot.clave}' ({slot.nombre_campo}) ya contiene una firma válida previa."
+            )
+
+        # 2. Generar apariencia visual rasterizada
+        pil_stamp = cls.generar_apariencia_visual(
+            slot=slot,
+            imagen_firma_bytes=imagen_firma_bytes,
+            datos_firmante=datos_firmante
+        )
+
+        pdf_stamp_img = PdfImage(pil_stamp)
+        stamp_style = StaticStampStyle(background=pdf_stamp_img, border_width=0)
+
+        # 3. Preparar SimpleSigner en memoria a partir del certificado
+        signer = cert_service.crear_pyhanko_signer()
+
+        # 4. Configurar metadatos PAdES de la firma
+        meta = signers.PdfSignatureMetadata(
+            field_name=slot.nombre_campo,
+            subfilter=fields.SigSeedSubFilter.PADES,
+            location=str(datos_firmante.get("ubicacion", "Bolivia")),
+            reason=str(datos_firmante.get("motivo", "Aprobación de reporte")),
+            name=str(datos_firmante.get("nombre", cert_service.cn)),
+            md_algorithm="sha256"
+        )
+
+        # 5. Configurar timestamper si TSA_URL está presente con timeout estricto
+        timestamper = None
+        tsa_usado = False
+        if tsa_url and tsa_url.strip():
+            try:
+                timestamper = timestamps.HTTPTimeStamper(
+                    url=tsa_url.strip(),
+                    timeout=tsa_timeout
+                )
+            except Exception as e:
+                logger.warning(f"Error instanciando timestamper para {tsa_url}: {e}")
+
+        # 6. Ejecutar firma incremental
+        def _ejecutar_firma(con_tsa: bool) -> bytes:
+            t_obj = timestamper if con_tsa else None
+            pdf_signer = signers.PdfSigner(
+                signature_meta=meta,
+                signer=signer,
+                timestamper=t_obj,
+                stamp_style=stamp_style
+            )
+            w_sign = IncrementalPdfFileWriter(io.BytesIO(pdf_bytes))
+            buf_salida = io.BytesIO()
+            pdf_signer.sign_pdf(w_sign, existing_fields_only=True, output=buf_salida)
+            return buf_salida.getvalue()
+
+        nuevo_pdf_bytes: bytes
+        if timestamper:
+            try:
+                nuevo_pdf_bytes = _ejecutar_firma(con_tsa=True)
+                tsa_usado = True
+            except Exception as e:
+                logger.warning(
+                    f"Fallo de conexión o timeout con TSA ({tsa_url}): {e}. "
+                    "Aplicando fallback resiliente sin marca de tiempo externa (tsa_usado=False)."
+                )
+                nuevo_pdf_bytes = _ejecutar_firma(con_tsa=False)
+                tsa_usado = False
+        else:
+            nuevo_pdf_bytes = _ejecutar_firma(con_tsa=False)
+            tsa_usado = False
+
+        # 7. Calcular huella SHA-256 del nuevo PDF firmado
+        sha256_post = hashlib.sha256(nuevo_pdf_bytes).hexdigest().lower()
+
+        resultado_meta = {
+            "slot_clave": slot.clave,
+            "nombre_campo": slot.nombre_campo,
+            "tsa_usado": tsa_usado,
+            "sha256": sha256_post,
+            "huella_certificado": cert_service.huella_sha256,
+            "firmado_en": datetime.now(timezone.utc).isoformat(),
+        }
+
+        return nuevo_pdf_bytes, resultado_meta
+
+    @classmethod
+    def verificar_pdf(
+        cls,
+        pdf_bytes: bytes,
+        trust_certs: Optional[List[Any]] = None
+    ) -> List[Dict[str, Any]]:
+        """Inspecciona criptográficamente todas las firmas presentes en el documento PDF.
+
+        Retorna un informe estructurado por cada firma encontrada con su estado de integridad,
+        cobertura, soporte PAdES y sello de tiempo.
+        """
+        reader = PdfFileReader(io.BytesIO(pdf_bytes))
+        total_firmas = len(reader.embedded_signatures)
+        reportes_firmas: List[Dict[str, Any]] = []
+
+        for idx, sig in enumerate(reader.embedded_signatures):
+            # Trust roots para validación local o certificados homologados
+            roots = list(trust_certs or [])
+            if not roots:
+                roots = [sig.signer_cert]
+
+            vc = ValidationContext(trust_roots=roots, allow_fetching=False)
+
+            try:
+                status = validation.validate_pdf_signature(sig, signer_validation_context=vc)
+                intacto = bool(status.intact)
+                valido = bool(status.valid or (status.intact and status.trusted))
+                cobertura = status.coverage.name if status.coverage else "DESCONOCIDA"
+                docmdp_ok = bool(status.docmdp_ok)
+                tiene_tsa = status.timestamp_validity is not None
+            except Exception as e:
+                intacto = False
+                valido = False
+                cobertura = "ERROR_VALIDACION"
+                docmdp_ok = False
+                tiene_tsa = False
+                logger.error(f"Error al validar firma {sig.field_name}: {e}")
+
+            # SubFilter PAdES
+            subfilter_raw = str(sig.sig_object.get("/SubFilter", ""))
+            es_pades = "/ETSI.CAdES.detached" in subfilter_raw
+
+            # Firmante CN
+            subject_str = sig.signer_cert.subject.human_friendly if sig.signer_cert else "Desconocido"
+
+            # Modificaciones posteriores: si cobertura es ENTIRE_FILE es la última firma sin cambios.
+            # Si cobertura es ENTIRE_REVISION, está intacta dentro de su revisión histórica.
+            # Si cobertura no es ninguna de esas, hubo modificaciones no permitidas.
+            modificaciones_posteriores = (cobertura not in ("ENTIRE_FILE", "ENTIRE_REVISION"))
+
+            reportes_firmas.append({
+                "indice": idx + 1,
+                "nombre_campo": sig.field_name,
+                "firmante_cn": subject_str,
+                "intacto": intacto,
+                "valido": valido,
+                "cobertura": cobertura,
+                "es_pades": es_pades,
+                "tiene_tsa": tiene_tsa,
+                "docmdp_ok": docmdp_ok,
+                "modificaciones_posteriores": modificaciones_posteriores,
+                "subfilter": subfilter_raw,
+            })
+
+        return reportes_firmas
