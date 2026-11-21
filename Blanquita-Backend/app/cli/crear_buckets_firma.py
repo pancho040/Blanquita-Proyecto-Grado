@@ -27,7 +27,7 @@ BUCKETS_A_CREAR = [
         "name": "firmas-usuarios",
         "public": False,
         "file_size_limit": 5242880,  # 5 MB
-        "allowed_mime_types": ["image/png", "image/jpeg", "image/webp"]
+        "allowed_mime_types": ["image/png", "image/jpeg"]
     },
     {
         "id": "reportes-firmados",
@@ -60,11 +60,27 @@ def asegurar_buckets():
         print(f"Excepción consultando buckets: {e}")
         return False
 
-    # 2. Crear los faltantes
+    # 2. Crear o actualizar los buckets
     for b in BUCKETS_A_CREAR:
         bid = b["id"]
         if bid in existentes:
-            print(f"✓ Bucket '{bid}' ya existe. (Sin cambios)")
+            # Actualizar configuración idempotentemente (mime_types, file_size_limit, public)
+            try:
+                r_update = client.put(
+                    f"{url_list}/{bid}",
+                    headers=headers,
+                    json={
+                        "public": b["public"],
+                        "file_size_limit": b["file_size_limit"],
+                        "allowed_mime_types": b["allowed_mime_types"]
+                    }
+                )
+                if r_update.status_code in (200, 204):
+                    print(f"✓ Bucket '{bid}' actualizado correctamente con restricciones: {b['allowed_mime_types']}.")
+                else:
+                    print(f"✓ Bucket '{bid}' ya existe (PUT {r_update.status_code}: {r_update.text}).")
+            except Exception as e:
+                print(f"✓ Bucket '{bid}' ya existe (error al actualizar PUT: {e}).")
             continue
 
         try:

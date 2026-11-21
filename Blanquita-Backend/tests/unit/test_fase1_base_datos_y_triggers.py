@@ -768,3 +768,165 @@ def test_concurrencia_dos_hilos_simultaneos_serializan_cadena_firmas():
             s_clean.rollback()
         finally:
             s_clean.close()
+
+
+def test_concurrencia_carrera_mismo_slot_una_gana_otra_falla_unique():
+    """Prueba carrera real por el MISMO slot (IdReporteFirmable, OrdenFirma=1).
+
+    Dos sesiones simultáneas intentan insertar la firma del slot 1 coordinadas por Barrier.
+    Una gana y commitea con éxito; la otra falla limpiamente por violación de unicidad
+    (uq_firma_auditoria_reporte_orden). La cadena resultante queda con un solo eslabón válido.
+    """
+    id_reporte = uuid.uuid4()
+    s_main = SessionLocal()
+    usuarios = s_main.execute(text('SELECT "IdUsuario" FROM public."Usuario" ORDER BY "IdUsuario" ASC LIMIT 2')).fetchall()
+    u1, u2 = usuarios[0][0], usuarios[1][0]
+
+    s_main.execute(text("""
+        UPDATE public."FirmaUsuario" SET "Activa" = FALSE WHERE "IdUsuario" IN (:u1, :u2);
+    """), {"u1": u1, "u2": u2})
+
+    fuid_1 = uuid.uuid4()
+    fuid_2 = uuid.uuid4()
+    s_main.execute(text("""
+        INSERT INTO public."FirmaUsuario" (id, "IdUsuario", "StoragePath", "Sha256", "Ancho", "Alto", "Origen", "Version", "Activa")
+        VALUES
+            (:f1, :u1, 'p1.png', 'sha_f1', 300, 150, 'canvas', 1, TRUE),
+            (:f2, :u2, 'p2.png', 'sha_f2', 300, 150, 'imagen', 1, TRUE);
+    """), {"f1": fuid_1, "f2": fuid_2, "u1": u1, "u2": u2})
+
+    s_main.execute(text("""
+        INSERT INTO public."ReporteFirmable" (
+            id, "TipoReporte", "ParametrosJson", "IdSucursal", "IdUsuarioCreador",
+            "Estado", "VersionActual", "Sha256Actual", "CodigoVerificacion"
+        ) VALUES (
+            :id, 'INVENTARIO_BOBINA_PAPEL', '{}'::jsonb, 1, :u1,
+            'PENDIENTE_FIRMA', 1, 'sha_base_carrera', :cod
+        );
+    """), {"id": id_reporte, "u1": u1, "cod": secrets.token_hex(8).upper()})
+    s_main.commit()
+
+    import time
+    ganadores = []
+    fallos_unique = []
+    otros_errores = []
+
+    s1 = SessionLocal()
+    s2 = SessionLocal()
+
+    ahora = datetime.now(timezone.utc)
+    h1 = calcular_hash_registro(
+        id_reporte=str(id_reporte), orden_firma=1, id_usuario=u1,
+        sha256_antes="sha_base_carrera", sha256_despues=f"sha_despues_{u1}",
+        firmado_en=ahora, ip="10.0.0.1", aal="aal2", version_consentimiento="v1.0",
+        texto_consentimiento="Consentimiento Hilo 1", huella_certificado="cert_dev",
+        tsa_usado=False, hash_previo=None
+    )
+    h2 = calcular_hash_registro(
+        id_reporte=str(id_reporte), orden_firma=1, id_usuario=u2,
+        sha256_antes="sha_base_carrera", sha256_despues=f"sha_despues_{u2}",
+        firmado_en=ahora, ip="10.0.0.2", aal="aal2", version_consentimiento="v1.0",
+        texto_consentimiento="Consentimiento Hilo 2", huella_certificado="cert_dev",
+        tsa_usado=False, hash_previo=None
+    )
+
+    def insertar_hilo_2():
+        try:
+            s2.execute(text("""
+                INSERT INTO public."FirmaReporteAuditoria" (
+                    id, "IdReporteFirmable", "OrdenFirma", "IdUsuario", "IdFirmaUsuario",
+                    "NombreFirmante", "CiFirmante", "IdRolAlFirmar", "EtiquetaSlot",
+                    "Sha256Antes", "Sha256Despues", "FirmadoEn", "Ip", "UserAgent",
+                    "MetodoAuth", "Aal", "TextoConsentimiento", "VersionConsentimiento",
+                    "HuellaCertificado", "TsaUsado", "HashPrevio", "HashRegistro"
+                ) VALUES (
+                    :id, :rep_id, 1, :uid, :fuid, 'Usuario 2', 'CI_TEST', 1, 'Slot 1',
+                    'sha_base_carrera', :sha_post, :firmado_en, CAST(:ip AS inet), 'Mozilla/5.0',
+                    'password+totp', 'aal2', 'Consentimiento Hilo 2', 'v1.0', 'cert_dev', FALSE, NULL, :hreg
+                );
+            """), {
+                "id": uuid.uuid4(), "rep_id": id_reporte, "uid": u2, "fuid": fuid_2,
+                "sha_post": f"sha_despues_{u2}", "firmado_en": ahora, "ip": "10.0.0.2",
+                "hreg": h2
+            })
+            s2.commit()
+            ganadores.append(u2)
+        except (exc.IntegrityError, exc.DBAPIError) as e:
+            s2.rollback()
+            err_str = str(e).lower()
+            if "uq_firma_auditoria_reporte_orden" in err_str or "unique constraint" in err_str:
+                fallos_unique.append(u2)
+            else:
+                otros_errores.append(f"Error inesperado en Hilo 2: {e}")
+        except Exception as e:
+            s2.rollback()
+            otros_errores.append(f"Excepción general en Hilo 2: {e}")
+        finally:
+            s2.close()
+
+    try:
+        # 1. Hilo 1 ejecuta INSERT sin commitear aún (mantiene transacción abierta)
+        s1.execute(text("""
+            INSERT INTO public."FirmaReporteAuditoria" (
+                id, "IdReporteFirmable", "OrdenFirma", "IdUsuario", "IdFirmaUsuario",
+                "NombreFirmante", "CiFirmante", "IdRolAlFirmar", "EtiquetaSlot",
+                "Sha256Antes", "Sha256Despues", "FirmadoEn", "Ip", "UserAgent",
+                "MetodoAuth", "Aal", "TextoConsentimiento", "VersionConsentimiento",
+                "HuellaCertificado", "TsaUsado", "HashPrevio", "HashRegistro"
+            ) VALUES (
+                :id, :rep_id, 1, :uid, :fuid, 'Usuario 1', 'CI_TEST', 1, 'Slot 1',
+                'sha_base_carrera', :sha_post, :firmado_en, CAST(:ip AS inet), 'Mozilla/5.0',
+                'password+totp', 'aal2', 'Consentimiento Hilo 1', 'v1.0', 'cert_dev', FALSE, NULL, :hreg
+            );
+        """), {
+            "id": uuid.uuid4(), "rep_id": id_reporte, "uid": u1, "fuid": fuid_1,
+            "sha_post": f"sha_despues_{u1}", "firmado_en": ahora, "ip": "10.0.0.1",
+            "hreg": h1
+        })
+
+        # 2. Iniciar Hilo 2 en segundo plano intentando insertar el mismo slot 1
+        t2 = threading.Thread(target=insertar_hilo_2)
+        t2.start()
+
+        # 3. Esperar activamente a que Hilo 2 quede bloqueado esperando el lock de la transacción de Hilo 1
+        bloqueado = False
+        for _ in range(60):
+            time.sleep(0.05)
+            cnt = s_main.execute(text("SELECT count(*) FROM pg_locks WHERE NOT granted;")).scalar()
+            if cnt > 0:
+                bloqueado = True
+                break
+
+        # 4. Hilo 1 commitea su transacción; Hilo 2 debe despertar y fallar por UNIQUE
+        s1.commit()
+        ganadores.append(u1)
+        s1.close()
+
+        t2.join(timeout=10.0)
+
+        assert len(otros_errores) == 0, f"Errores no esperados en carrera: {otros_errores}"
+        assert len(ganadores) == 1, f"Debió ganar exactamente 1 sesión, ganaron: {ganadores}"
+        assert len(fallos_unique) == 1, f"Debió fallar exactamente 1 por UNIQUE, fallaron: {fallos_unique}"
+
+        # Validar que la cadena quedó con un solo eslabón íntegro en slot 1
+        verif = verificar_cadena_reporte(s_main, str(id_reporte))
+        assert verif["valido"] is True
+        assert verif["total_firmas"] == 1
+    finally:
+        s_main.close()
+        # Limpieza administrativa con replica role
+        s_clean = SessionLocal()
+        try:
+            s_clean.execute(text("SET session_replication_role = 'replica';"))
+            s_clean.execute(text('DELETE FROM public."FirmaReporteAuditoria" WHERE "IdReporteFirmable" = :id;'), {"id": id_reporte})
+            s_clean.execute(text('DELETE FROM public."ReporteFirmableVersion" WHERE "IdReporteFirmable" = :id;'), {"id": id_reporte})
+            s_clean.execute(text('DELETE FROM public."FirmaTicket" WHERE "IdReporteFirmable" = :id;'), {"id": id_reporte})
+            s_clean.execute(text('DELETE FROM public."ReporteFirmable" WHERE id = :id;'), {"id": id_reporte})
+            s_clean.execute(text('DELETE FROM public."FirmaUsuario" WHERE id IN (:f1, :f2);'), {"f1": fuid_1, "f2": fuid_2})
+            s_clean.execute(text("SET session_replication_role = 'origin';"))
+            s_clean.commit()
+        except Exception:
+            s_clean.rollback()
+        finally:
+            s_clean.close()
+
