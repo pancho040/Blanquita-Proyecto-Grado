@@ -90,4 +90,6 @@ backups/
 scripts/
 .antigravity_accounts/
 .vscode/
+dev_certs/
+
 
