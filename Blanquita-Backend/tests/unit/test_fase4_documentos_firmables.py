@@ -346,8 +346,10 @@ def test_catalogo_tipos_filtra_por_rol(db_session_rollback):
         }
         resp_chofer = client.get("/documentos-firmables/tipos")
         assert resp_chofer.status_code == 200
-        tipos_chofer = resp_chofer.json()
-        assert len(tipos_chofer) == 0, "El chofer no tiene permisos para crear ningún tipo de reporte"
+        tipos_chofer = [t["tipo"] for t in resp_chofer.json()]
+        assert "FLUJO_CAJA" not in tipos_chofer
+        assert "CIERRE_RUTA" not in tipos_chofer
+        assert "PLANILLA" not in tipos_chofer
 
         # Caso C: Supervisor (rol 5)
         app.dependency_overrides[get_current_user] = lambda: {

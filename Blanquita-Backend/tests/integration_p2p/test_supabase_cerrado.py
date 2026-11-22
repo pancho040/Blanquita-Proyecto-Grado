@@ -103,3 +103,40 @@ def test_postgres_fastapi_mantiene_acceso_total():
         with conn.begin() as trans:
             conn.execute(text('UPDATE public."Pedido" SET "Observacion" = \'Test Permanente\' WHERE "IdPedido" = 1;'))
             trans.rollback()
+
+
+def test_tablas_firma_tienen_rls_y_cero_privilegios():
+    """Valida exhaustivamente que todas las tablas del sistema de firmas tienen RLS activo y 0 privilegios para anon/authenticated."""
+    tablas_firma = [
+        "ReporteTipo",
+        "ReporteTipoFirmante",
+        "ReporteFirmable",
+        "ReporteFirmableVersion",
+        "FirmaReporteAuditoria",
+        "FirmaTicket",
+        "FirmaUsuario",
+        "FirmaPinChofer",
+        "PinFirmaUsuario",
+        "StepUpIntento",
+        "PermisoFirmaUsuario"
+    ]
+    with engine.connect() as conn:
+        for t in tablas_firma:
+            # 1. Verificar existencia y RLS habilitado
+            rls_check = conn.execute(text("""
+                SELECT c.relrowsecurity, c.relforcerowsecurity
+                FROM pg_class c
+                JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'public' AND c.relname = :t;
+            """), {"t": t}).fetchone()
+            assert rls_check is not None, f"La tabla {t} no existe en el esquema public"
+            assert rls_check[0] is True, f"La tabla {t} no tiene RLS habilitado (relrowsecurity=False)"
+
+            # 2. Verificar cero privilegios para anon y authenticated
+            privs = conn.execute(text("""
+                SELECT p.rol, privs.priv
+                FROM (VALUES ('anon'), ('authenticated')) AS p(rol)
+                CROSS JOIN (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE')) AS privs(priv)
+                WHERE has_table_privilege(p.rol, ('public."' || :t || '"')::regclass, privs.priv);
+            """), {"t": t}).fetchall()
+            assert len(privs) == 0, f"La tabla {t} tiene privilegios indebidos para anon/authenticated: {privs}"

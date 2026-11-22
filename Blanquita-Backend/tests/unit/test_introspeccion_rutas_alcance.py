@@ -102,6 +102,13 @@ RUTAS_EXCEPCION_CATEGORIA_B = {
     "/gerencia/bancos-referenciales",
     "/gerencia/bancos-referenciales/{id_cuenta}/conciliar",
     "/gerencia/reporte-consolidado-planta",
+    # Módulo de firmas y verificación pública
+    "/v/{codigo_verificacion}",
+    "/documentos-firmables/v/{codigo_verificacion}",
+    "/documentos-firmables/tipos",
+    "/documentos-firmables/verificar-pdf",
+    "/firma/permisos",
+    "/firma/permisos/{id_permiso}",
 }
 
 def clasificar_ruta(path: str) -> str:

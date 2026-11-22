@@ -49,6 +49,8 @@
 | **CIERRE_RUTA** | Logística | Acta de rendición, arqueo y liquidación de ruta | `CHOFER` | Chofer Repartidor | `USUARIO` | `REAUTH_PIN` | 1 | `[6]` (Repartidor) | No | Sí |
 | **CIERRE_RUTA** | Logística | Acta de rendición, arqueo y liquidación de ruta | `SUPERVISOR_LOGISTICA` | Supervisor de Logística | `USUARIO` | `AAL2` | 2 | `[5, 3]` (Supervisor / Admin) | No | Sí |
 | **CIERRE_RUTA** | Logística | Acta de rendición, arqueo y liquidación de ruta | `CONTABILIDAD` | Contador Liquidador | `USUARIO` | `AAL2` | 3 | `[4]` (Contador) | No | Sí |
+| **SOLICITUD_DESPACHO** | Logística | Acta y orden de carga/despacho de camión | `SUPERVISOR_DESPACHO` | Supervisor de Despacho | `USUARIO` | `AAL2` | 1 | `[5, 3]` (Supervisor / Admin) | No | Sí |
+| **SOLICITUD_DESPACHO** | Logística | Acta y orden de carga/despacho de camión | `CONTABILIDAD` | Contador Validador | `USUARIO` | `AAL2` | 2 | `[4]` (Contador) | No | Sí |
 | **INVENTARIO_BOBINA_PAPEL** | Planta (Informativo) | Reporte histórico de stock de bobinas de papel | `ELABORADO_POR` | Elaborado por | `USUARIO` | `AAL2` | 1 | `[1, 2]` | No | Sí |
 | **INVENTARIO_BOBINA_PAPEL** | Planta (Informativo) | Reporte histórico de stock de bobinas de papel | `REVISADO_POR` | Revisado por | `USUARIO` | `AAL2` | 2 | `[4]` | No | Sí |
 | **INVENTARIO_BOBINA_PAPEL** | Planta (Informativo) | Reporte histórico de stock de bobinas de papel | `APROBADO_POR` | Aprobado por | `USUARIO` | `AAL2` | 3 | `[3]` | No | Sí |

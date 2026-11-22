@@ -150,13 +150,13 @@ def test_inmutabilidad_bloquea_update_en_firma_auditoria(db, datos_prueba_base):
 
     db.execute(text("""
         INSERT INTO public."FirmaReporteAuditoria" (
-            id, "IdReporteFirmable", "OrdenFirma", "IdUsuario", "IdFirmaUsuario",
+            id, "IdReporteFirmable", "OrdenFirma", "Secuencia", "ClaveSlot", "IdUsuario", "IdFirmaUsuario",
             "NombreFirmante", "CiFirmante", "IdRolAlFirmar", "EtiquetaSlot",
             "Sha256Antes", "Sha256Despues", "FirmadoEn", "Ip", "UserAgent",
             "MetodoAuth", "Aal", "TextoConsentimiento", "VersionConsentimiento",
             "HuellaCertificado", "TsaUsado", "HashPrevio", "HashRegistro"
         ) VALUES (
-            :id, :rep_id, 1, :uid, :fuid, 'Firmante 1', 'CI1', 1, 'Elaborado por',
+            :id, :rep_id, 1, 1, 'SLOT_1', :uid, :fuid, 'Firmante 1', 'CI1', 1, 'Elaborado por',
             'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
             'sha256post1', :firmado_en, '192.168.1.100'::inet, 'Mozilla/5.0',
             'password+totp', 'aal2', 'Consentimiento', 'v1.0', 'huella_x509', FALSE, NULL, :hreg
@@ -192,13 +192,13 @@ def test_inmutabilidad_bloquea_delete_en_firma_auditoria(db, datos_prueba_base):
 
     db.execute(text("""
         INSERT INTO public."FirmaReporteAuditoria" (
-            id, "IdReporteFirmable", "OrdenFirma", "IdUsuario", "IdFirmaUsuario",
+            id, "IdReporteFirmable", "OrdenFirma", "Secuencia", "ClaveSlot", "IdUsuario", "IdFirmaUsuario",
             "NombreFirmante", "CiFirmante", "IdRolAlFirmar", "EtiquetaSlot",
             "Sha256Antes", "Sha256Despues", "FirmadoEn", "Ip", "UserAgent",
             "MetodoAuth", "Aal", "TextoConsentimiento", "VersionConsentimiento",
             "HuellaCertificado", "TsaUsado", "HashPrevio", "HashRegistro"
         ) VALUES (
-            :id, :rep_id, 1, :uid, :fuid, 'Firmante 1', 'CI1', 1, 'Elaborado por',
+            :id, :rep_id, 1, 1, 'SLOT_1', :uid, :fuid, 'Firmante 1', 'CI1', 1, 'Elaborado por',
             'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
             'sha256post1', :firmado_en, '192.168.1.100'::inet, 'Mozilla/5.0',
             'password+totp', 'aal2', 'Consentimiento', 'v1.0', 'huella_x509', FALSE, NULL, :hreg
@@ -286,13 +286,13 @@ def test_unicidad_doble_firma_por_slot_y_por_usuario(db, datos_prueba_base):
 
     db.execute(text("""
         INSERT INTO public."FirmaReporteAuditoria" (
-            id, "IdReporteFirmable", "OrdenFirma", "IdUsuario", "IdFirmaUsuario",
+            id, "IdReporteFirmable", "OrdenFirma", "Secuencia", "ClaveSlot", "IdUsuario", "IdFirmaUsuario",
             "NombreFirmante", "CiFirmante", "IdRolAlFirmar", "EtiquetaSlot",
             "Sha256Antes", "Sha256Despues", "FirmadoEn", "Ip", "UserAgent",
             "MetodoAuth", "Aal", "TextoConsentimiento", "VersionConsentimiento",
             "HuellaCertificado", "TsaUsado", "HashPrevio", "HashRegistro"
         ) VALUES (
-            :id, :rep_id, 1, :uid, :fuid, 'Usuario 1', 'CI1', 1, 'Elaborado por',
+            :id, :rep_id, 1, 1, 'SLOT_1', :uid, :fuid, 'Usuario 1', 'CI1', 1, 'Elaborado por',
             'sha_base', 'sha_post1', :firmado_en, '127.0.0.1'::inet, 'Mozilla',
             'password+totp', 'aal2', 'Texto exacto', 'v1.0', 'huella_1', FALSE, NULL, :hreg
         );
@@ -302,19 +302,19 @@ def test_unicidad_doble_firma_por_slot_y_por_usuario(db, datos_prueba_base):
     })
     db.flush()
 
-    # 1. Intento de doble firma en el MISMO slot (OrdenFirma = 1 con otro usuario) -> Falla por UNIQUE (IdReporteFirmable, OrdenFirma)
+    # 1. Intento de doble firma en el MISMO slot (OrdenFirma = 1 con otro usuario) -> Falla por UNIQUE (IdReporteFirmable, ClaveSlot)
     id_auditoria_duplicado_slot = uuid.uuid4()
     err_slot = ejecutar_con_rollback_esperando_error(
         db,
         text("""
             INSERT INTO public."FirmaReporteAuditoria" (
-                id, "IdReporteFirmable", "OrdenFirma", "IdUsuario", "IdFirmaUsuario",
+                id, "IdReporteFirmable", "OrdenFirma", "Secuencia", "ClaveSlot", "IdUsuario", "IdFirmaUsuario",
                 "NombreFirmante", "CiFirmante", "IdRolAlFirmar", "EtiquetaSlot",
                 "Sha256Antes", "Sha256Despues", "FirmadoEn", "Ip", "UserAgent",
                 "MetodoAuth", "Aal", "TextoConsentimiento", "VersionConsentimiento",
                 "HuellaCertificado", "TsaUsado", "HashPrevio", "HashRegistro"
             ) VALUES (
-                :id, :rep_id, 1, :uid, :fuid, 'Usuario 2', 'CI2', 4, 'Elaborado por',
+                :id, :rep_id, 1, 2, 'SLOT_1', :uid, :fuid, 'Usuario 2', 'CI2', 4, 'Elaborado por',
                 'sha_base', 'sha_post1_b', :firmado_en, '127.0.0.1'::inet, 'Mozilla',
                 'password+totp', 'aal2', 'Texto exacto', 'v1.0', 'huella_1', FALSE, :hprev, 'hash_random'
             );
@@ -325,7 +325,7 @@ def test_unicidad_doble_firma_por_slot_y_por_usuario(db, datos_prueba_base):
         },
         expected_cls=exc.IntegrityError
     )
-    assert "uq_firma_auditoria_reporte_orden" in err_slot or "unique" in err_slot.lower()
+    assert "uq_firma_auditoria_reporte_orden" in err_slot or "unique" in err_slot.lower() or "slot" in err_slot.lower()
 
     # 2. Intento de firma del MISMO usuario en otro slot (OrdenFirma = 2) -> Falla por UNIQUE (IdReporteFirmable, IdUsuario)
     id_auditoria_mismo_usuario = uuid.uuid4()
@@ -333,13 +333,13 @@ def test_unicidad_doble_firma_por_slot_y_por_usuario(db, datos_prueba_base):
         db,
         text("""
             INSERT INTO public."FirmaReporteAuditoria" (
-                id, "IdReporteFirmable", "OrdenFirma", "IdUsuario", "IdFirmaUsuario",
+                id, "IdReporteFirmable", "OrdenFirma", "Secuencia", "ClaveSlot", "IdUsuario", "IdFirmaUsuario",
                 "NombreFirmante", "CiFirmante", "IdRolAlFirmar", "EtiquetaSlot",
                 "Sha256Antes", "Sha256Despues", "FirmadoEn", "Ip", "UserAgent",
                 "MetodoAuth", "Aal", "TextoConsentimiento", "VersionConsentimiento",
                 "HuellaCertificado", "TsaUsado", "HashPrevio", "HashRegistro"
             ) VALUES (
-                :id, :rep_id, 2, :uid, :fuid, 'Usuario 1', 'CI1', 1, 'Revisado por',
+                :id, :rep_id, 2, 2, 'SLOT_2', :uid, :fuid, 'Usuario 1', 'CI1', 1, 'Revisado por',
                 'sha_post1', 'sha_post2', :firmado_en, '127.0.0.1'::inet, 'Mozilla',
                 'password+totp', 'aal2', 'Texto exacto', 'v1.0', 'huella_1', FALSE, :hprev, 'hash_random_2'
             );
@@ -370,13 +370,13 @@ def test_cadena_hashes_trigger_rechaza_hash_previo_discrepante(db, datos_prueba_
 
     db.execute(text("""
         INSERT INTO public."FirmaReporteAuditoria" (
-            id, "IdReporteFirmable", "OrdenFirma", "IdUsuario", "IdFirmaUsuario",
+            id, "IdReporteFirmable", "OrdenFirma", "Secuencia", "ClaveSlot", "IdUsuario", "IdFirmaUsuario",
             "NombreFirmante", "CiFirmante", "IdRolAlFirmar", "EtiquetaSlot",
             "Sha256Antes", "Sha256Despues", "FirmadoEn", "Ip", "UserAgent",
             "MetodoAuth", "Aal", "TextoConsentimiento", "VersionConsentimiento",
             "HuellaCertificado", "TsaUsado", "HashPrevio", "HashRegistro"
         ) VALUES (
-            :id, :rep_id, 1, :uid, :fuid, 'Usuario 1', 'CI1', 1, 'Elaborado por',
+            :id, :rep_id, 1, 1, 'SLOT_1', :uid, :fuid, 'Usuario 1', 'CI1', 1, 'Elaborado por',
             'sha_v0', 'sha_v1', :firmado_en, '10.0.0.1'::inet, 'Mozilla',
             'password+totp', 'aal2', 'Consentimiento 1', 'v1.0', 'cert1', FALSE, NULL, :hreg
         );
@@ -391,13 +391,13 @@ def test_cadena_hashes_trigger_rechaza_hash_previo_discrepante(db, datos_prueba_
         db,
         text("""
             INSERT INTO public."FirmaReporteAuditoria" (
-                id, "IdReporteFirmable", "OrdenFirma", "IdUsuario", "IdFirmaUsuario",
+                id, "IdReporteFirmable", "OrdenFirma", "Secuencia", "ClaveSlot", "IdUsuario", "IdFirmaUsuario",
                 "NombreFirmante", "CiFirmante", "IdRolAlFirmar", "EtiquetaSlot",
                 "Sha256Antes", "Sha256Despues", "FirmadoEn", "Ip", "UserAgent",
                 "MetodoAuth", "Aal", "TextoConsentimiento", "VersionConsentimiento",
                 "HuellaCertificado", "TsaUsado", "HashPrevio", "HashRegistro"
             ) VALUES (
-                :id, :rep_id, 2, :uid, :fuid, 'Usuario 2', 'CI2', 4, 'Revisado por',
+                :id, :rep_id, 2, 2, 'SLOT_2', :uid, :fuid, 'Usuario 2', 'CI2', 4, 'Revisado por',
                 'sha_v1', 'sha_v2', :firmado_en, '10.0.0.2'::inet, 'Mozilla',
                 'password+totp', 'aal2', 'Consentimiento 2', 'v1.0', 'cert1', FALSE,
                 'hash_adulterado_erroneo', 'hash_registro_2'
@@ -487,13 +487,13 @@ def test_verificador_detecta_campo_alterado(db, datos_prueba_base):
     # Insertamos con un HashRegistro arbitrario/falso que no coincide con los datos declarados
     db.execute(text("""
         INSERT INTO public."FirmaReporteAuditoria" (
-            id, "IdReporteFirmable", "OrdenFirma", "IdUsuario", "IdFirmaUsuario",
+            id, "IdReporteFirmable", "OrdenFirma", "Secuencia", "ClaveSlot", "IdUsuario", "IdFirmaUsuario",
             "NombreFirmante", "CiFirmante", "IdRolAlFirmar", "EtiquetaSlot",
             "Sha256Antes", "Sha256Despues", "FirmadoEn", "Ip", "UserAgent",
             "MetodoAuth", "Aal", "TextoConsentimiento", "VersionConsentimiento",
             "HuellaCertificado", "TsaUsado", "HashPrevio", "HashRegistro"
         ) VALUES (
-            :id, :rep_id, 1, :uid, :fuid, 'Usuario 1', 'CI1', 1, 'Elaborado por',
+            :id, :rep_id, 1, 1, 'SLOT_1', :uid, :fuid, 'Usuario 1', 'CI1', 1, 'Elaborado por',
             'sha_v0', 'sha_v1', :firmado_en, '10.0.0.1'::inet, 'Mozilla',
             'password+totp', 'aal2', 'Consentimiento 1', 'v1.0', 'cert1', FALSE, NULL, 'hash_falso_alterado'
         );
@@ -834,13 +834,13 @@ def test_concurrencia_carrera_mismo_slot_una_gana_otra_falla_unique():
         try:
             s2.execute(text("""
                 INSERT INTO public."FirmaReporteAuditoria" (
-                    id, "IdReporteFirmable", "OrdenFirma", "ClaveSlot", "IdUsuario", "IdFirmaUsuario",
+                    id, "IdReporteFirmable", "OrdenFirma", "Secuencia", "ClaveSlot", "IdUsuario", "IdFirmaUsuario",
                     "NombreFirmante", "CiFirmante", "IdRolAlFirmar", "EtiquetaSlot",
                     "Sha256Antes", "Sha256Despues", "FirmadoEn", "Ip", "UserAgent",
                     "MetodoAuth", "Aal", "TextoConsentimiento", "VersionConsentimiento",
                     "HuellaCertificado", "TsaUsado", "HashPrevio", "HashRegistro"
                 ) VALUES (
-                    :id, :rep_id, 1, 'SLOT_1', :uid, :fuid, 'Usuario 2', 'CI_TEST', 1, 'Slot 1',
+                    :id, :rep_id, 1, 1, 'SLOT_1', :uid, :fuid, 'Usuario 2', 'CI_TEST', 1, 'Slot 1',
                     'sha_base_carrera', :sha_post, :firmado_en, CAST(:ip AS inet), 'Mozilla/5.0',
                     'password+totp', 'aal2', 'Consentimiento Hilo 2', 'v1.0', 'cert_dev', FALSE, NULL, :hreg
                 );
@@ -868,13 +868,13 @@ def test_concurrencia_carrera_mismo_slot_una_gana_otra_falla_unique():
         # 1. Hilo 1 ejecuta INSERT sin commitear aún (mantiene transacción abierta)
         s1.execute(text("""
             INSERT INTO public."FirmaReporteAuditoria" (
-                id, "IdReporteFirmable", "OrdenFirma", "ClaveSlot", "IdUsuario", "IdFirmaUsuario",
+                id, "IdReporteFirmable", "OrdenFirma", "Secuencia", "ClaveSlot", "IdUsuario", "IdFirmaUsuario",
                 "NombreFirmante", "CiFirmante", "IdRolAlFirmar", "EtiquetaSlot",
                 "Sha256Antes", "Sha256Despues", "FirmadoEn", "Ip", "UserAgent",
                 "MetodoAuth", "Aal", "TextoConsentimiento", "VersionConsentimiento",
                 "HuellaCertificado", "TsaUsado", "HashPrevio", "HashRegistro"
             ) VALUES (
-                :id, :rep_id, 1, 'SLOT_1', :uid, :fuid, 'Usuario 1', 'CI_TEST', 1, 'Slot 1',
+                :id, :rep_id, 1, 1, 'SLOT_1', :uid, :fuid, 'Usuario 1', 'CI_TEST', 1, 'Slot 1',
                 'sha_base_carrera', :sha_post, :firmado_en, CAST(:ip AS inet), 'Mozilla/5.0',
                 'password+totp', 'aal2', 'Consentimiento Hilo 1', 'v1.0', 'cert_dev', FALSE, NULL, :hreg
             );

@@ -168,7 +168,7 @@ class Reporte:
 
         url_base = (
             verificador_url_base
-            or os.getenv("VERIFICADOR_URL_BASE", "https://erp.papelerablanquita.com")
+            or os.getenv("VERIFICADOR_URL_BASE", "https://blanquita-proyecto-grado.vercel.app")
         ).rstrip("/")
         url_verificacion = f"{url_base}/verificar-firma/{codigo_verificacion}"
 

@@ -321,8 +321,8 @@ def test_pin_bloqueo_fuerza_bruta_tras_5_intentos_fallidos(usuario_db_prueba, id
         # Configurar PIN inicial
         client.post("/firma/pin/configurar", json={"pin": "1234"})
 
-        # 4 intentos fallidos: deben devolver 401 con conteo decreciente
-        for intento in range(1, 5):
+        # Intentos fallidos previos al bloqueo (en Fase 5 el bloqueo es al 3er intento)
+        for intento in range(1, 3):
             r = client.post(
                 "/firma/step-up-movil",
                 json={
@@ -335,8 +335,8 @@ def test_pin_bloqueo_fuerza_bruta_tras_5_intentos_fallidos(usuario_db_prueba, id
             assert r.status_code == 401
             assert r.json().get("codigo") == "PIN_INVALIDO"
 
-        # 5to intento fallido: debe bloquear y devolver 429
-        r5 = client.post(
+        # 3er intento fallido: debe bloquear y devolver 429
+        r3 = client.post(
             "/firma/step-up-movil",
             json={
                 "pin": "9999",
@@ -345,8 +345,8 @@ def test_pin_bloqueo_fuerza_bruta_tras_5_intentos_fallidos(usuario_db_prueba, id
                 "clave_slot": "CHOFER"
             }
         )
-        assert r5.status_code == 429
-        assert r5.json().get("codigo") == "PIN_BLOQUEADO"
+        assert r3.status_code == 429
+        assert r3.json().get("codigo") == "PIN_BLOQUEADO"
 
         # 6to intento incluso con PIN CORRECTO: debe seguir bloqueado sin evaluar el PIN
         r6 = client.post(

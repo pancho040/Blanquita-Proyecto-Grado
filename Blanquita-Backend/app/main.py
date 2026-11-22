@@ -1,6 +1,8 @@
 import os
 from typing import Optional
-from fastapi import FastAPI, Request, WebSocket, HTTPException
+from fastapi import FastAPI, Request, WebSocket, HTTPException, Depends
+from sqlalchemy.orm import Session
+from app.Config.supabase import get_db, engine
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -307,4 +309,15 @@ app.include_router(FirmaRouter)
 app.include_router(FirmaRouter, prefix="/api")
 app.include_router(DocumentosFirmablesRouter)
 app.include_router(DocumentosFirmablesRouter, prefix="/api")
+
+# ACCESO PÚBLICO RAÍZ PARA VERIFICADOR QR (/v/{codigo})
+from app.Routes.Reportes.DocumentosFirmablesRouter import verificador_publico_minimo
+@app.get("/v/{codigo_verificacion}", tags=["Verificación Pública de Firmas"])
+def ver_documento_publico_raiz(
+    codigo_verificacion: str,
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    """Acceso público raíz al validador de firmas por código QR (C4)."""
+    return verificador_publico_minimo(codigo_verificacion, request, db)
 

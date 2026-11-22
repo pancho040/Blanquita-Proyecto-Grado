@@ -7,12 +7,17 @@ Endpoints:
 - POST /firma/ticket-cliente: Emisión de ticket de un solo uso (Nivel CAPTURA_EXTERNA) para cliente receptor.
 """
 import logging
-from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, status, Request
+import io
+import uuid
+import hashlib
+import logging
+from typing import Optional, List, Dict, Any
+from fastapi import APIRouter, Depends, HTTPException, status, Request, UploadFile, File, Form, Header, Query
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from sqlalchemy import text
+from PIL import Image
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +25,7 @@ from app.Config.supabase import get_db
 from app.Auth.Dependencies import get_current_user
 from app.Auth.Limiter import limiter
 from app.utils.ClientIp import obtener_ip_cliente
+from app.Constants.Roles import ROL_GERENTE_GENERAL
 from app.Services.Firma.TotpAuthService import (
     TotpAuthService,
     MfaCredencialesInvalidasException,
@@ -34,6 +40,9 @@ from app.Services.Firma.PinFirmaService import (
     PinInvalidoException
 )
 from app.Services.Firma.TicketFirmaService import TicketFirmaService
+from app.Services.Firma.StorageReportesService import StorageReportesService, STORAGE_BUCKET_FIRMAS
+from app.Services.Firma.AutorizacionFirmaService import AutorizacionFirmaService, AutorizacionFirmaException
+from app.Services.Usuario.AuditService import AuditService
 
 FirmaRouter = APIRouter(prefix="/firma", tags=["Firma Digital y Step-Up"])
 seguridad = HTTPBearer()
@@ -344,4 +353,327 @@ def generar_ticket_cliente(
         "expira_en": ticket_info["expira_en"],
         "tipo": "EXTERNO",
         "clave_slot": "CLIENTE"
+    }
+
+
+# =============================================================================
+# MODELO PARA ADMINISTRACIÓN DE PERMISOS (B2)
+# =============================================================================
+
+class OtorgarPermisoRequest(BaseModel):
+    id_usuario: int = Field(..., description="ID del usuario al que se otorga o deniega el permiso")
+    tipo_reporte: Optional[str] = Field(None, max_length=100, description="Tipo de reporte específico o None para todos")
+    clave_slot: Optional[str] = Field(None, max_length=32, description="Clave de slot específica o None para todos")
+    accion: str = Field(default="FIRMAR", description="Acción: CREAR | FIRMAR | VER")
+    efecto: str = Field(default="PERMITIR", description="Efecto: PERMITIR | DENEGAR")
+    motivo: Optional[str] = Field(None, max_length=255, description="Justificación del permiso")
+    ticket: Optional[str] = Field(None, description="Ticket de elevación AAL2 del Gerente")
+
+
+# =============================================================================
+# C1. REGISTRO DE FIRMA PERSONAL MANUSCRITA DE USUARIO
+# =============================================================================
+
+@FirmaRouter.post("/registrar-firma")
+@limiter.limit("10/minute")
+async def registrar_firma_personal(
+    request: Request,
+    file: UploadFile = File(..., description="Archivo de imagen de la firma (PNG o JPEG)"),
+    ticket: Optional[str] = Form(None, description="Ticket de elevación AAL2 reciente"),
+    usuario_actual: dict = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Registra y normaliza la imagen de firma manuscrita de un usuario corporativo (C1).
+
+    Validaciones:
+    - Autenticación AAL2 o ticket step-up válido.
+    - Magic bytes reales: solo PNG (\x89PNG\r\n\x1a\n) o JPEG (\xff\xd8\xff).
+    - Dimensiones máximas: 1200x600 px.
+    - Peso máximo: 500 KB.
+    - Normalización con Pillow: despoja metadatos EXIF, garantiza canal RGBA limpio.
+    - Sube a bucket firmas-usuarios con path {id_usuario}/{uuid}.png.
+    - Persiste en FirmaUsuario con Activa=True (desactiva las anteriores del usuario).
+    """
+    id_usuario = int(usuario_actual["IdUsuario"])
+
+    # 1. Validar elevación AAL2 o Ticket
+    es_aal2 = (usuario_actual.get("aal") == "aal2")
+    if ticket:
+        thash = hashlib.sha256(ticket.strip().encode("utf-8")).hexdigest()
+        sql_t = text("""
+            SELECT id, "Expira", "Usado", "IdUsuario"
+            FROM public."FirmaTicket"
+            WHERE "TokenHash" = :thash AND "IdUsuario" = :uid
+            FOR UPDATE;
+        """)
+        t_row = db.execute(sql_t, {"thash": thash, "uid": id_usuario}).mappings().first()
+        if t_row and not t_row["Usado"]:
+            ahora = datetime.now(timezone.utc)
+            exp = t_row["Expira"]
+            if exp.tzinfo is None:
+                exp = exp.replace(tzinfo=timezone.utc)
+            if ahora <= exp:
+                db.execute(text('UPDATE public."FirmaTicket" SET "Usado" = TRUE WHERE id = :tid;'), {"tid": t_row["id"]})
+                es_aal2 = True
+
+    if not es_aal2:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Se requiere elevación de privilegios con MFA AAL2 reciente o ticket válido para registrar firmas."
+        )
+
+    # 2. Leer contenido y validar tamaño
+    contenido_bytes = await file.read()
+    if len(contenido_bytes) > 500 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"El archivo excede el tamaño máximo permitido de 500 KB ({len(contenido_bytes)} bytes recibidos)."
+        )
+
+    # 3. Validar Magic Bytes reales
+    es_png = contenido_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+    es_jpeg = contenido_bytes.startswith(b"\xff\xd8\xff")
+    if not (es_png or es_jpeg):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Formato de archivo inválido por firma binaria (magic bytes). Solo se admiten archivos PNG o JPEG reales."
+        )
+
+    # 4. Decodificar y normalizar con Pillow (sin EXIF, RGBA limpio)
+    try:
+        img_raw = Image.open(io.BytesIO(contenido_bytes))
+        img_raw.load()
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"No se pudo procesar la imagen de firma: {str(e)}"
+        )
+
+    ancho, alto = img_raw.size
+    if ancho > 1200 or alto > 600:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Las dimensiones de la imagen ({ancho}x{alto} px) exceden el máximo permitido de 1200x600 px."
+        )
+
+    # Normalizar a RGBA sin EXIF
+    img_rgba = img_raw.convert("RGBA")
+    clean_canvas = Image.new("RGBA", (ancho, alto), (255, 255, 255, 0))
+    clean_canvas.paste(img_rgba, (0, 0), img_rgba)
+
+    buf_salida = io.BytesIO()
+    clean_canvas.save(buf_salida, format="PNG", optimize=True)
+    png_normalizado = buf_salida.getvalue()
+
+    sha256_firma = hashlib.sha256(png_normalizado).hexdigest()
+    firma_uuid = uuid.uuid4()
+    ruta_storage = f"{id_usuario}/{firma_uuid}.png"
+
+    # 5. Subir a Supabase Storage bucket 'firmas-usuarios'
+    subida_ok = StorageReportesService.subir_archivo(
+        bucket=STORAGE_BUCKET_FIRMAS,
+        ruta_destino=ruta_storage,
+        contenido_bytes=png_normalizado,
+        content_type="image/png"
+    )
+    if not subida_ok:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Fallo al persistir la imagen de firma en el almacenamiento seguro."
+        )
+
+    # 6. Transacción atómica en FirmaUsuario
+    try:
+        # Desactivar firmas activas previas
+        db.execute(text("""
+            UPDATE public."FirmaUsuario"
+            SET "Activa" = FALSE
+            WHERE "IdUsuario" = :uid AND "Activa" = TRUE;
+        """), {"uid": id_usuario})
+
+        # Insertar nueva firma
+        sql_ins = text("""
+            INSERT INTO public."FirmaUsuario" (
+                id, "IdUsuario", "StoragePath", "Sha256", "Ancho", "Alto", "Origen", "Version", "Activa", "FechaCreacion"
+            )
+            VALUES (
+                :id, :uid, :path, :sha, :w, :h, 'imagen', 1, TRUE, timezone('utc', now())
+            )
+            RETURNING id, "FechaCreacion";
+        """)
+        nueva_fila = db.execute(sql_ins, {
+            "id": firma_uuid,
+            "uid": id_usuario,
+            "path": ruta_storage,
+            "sha": sha256_firma,
+            "w": ancho,
+            "h": alto
+        }).mappings().first()
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        StorageReportesService.eliminar_archivo(STORAGE_BUCKET_FIRMAS, ruta_storage)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Fallo al registrar la firma en base de datos. Se compensó el almacenamiento: {str(e)}"
+        )
+
+    logger.info(f"Firma registrada exitosamente para usuario {id_usuario}: {firma_uuid}")
+    return {
+        "mensaje": "Firma personal registrada y activada exitosamente",
+        "id": str(nueva_fila["id"]),
+        "sha256": sha256_firma,
+        "storage_path": ruta_storage,
+        "ancho": ancho,
+        "alto": alto,
+        "fecha_creacion": nueva_fila["FechaCreacion"]
+    }
+
+
+# =============================================================================
+# ENDPOINTS DE ADMINISTRACIÓN DE PERMISOS GRANULARES DE FIRMA (B2)
+# =============================================================================
+
+@FirmaRouter.get("/permisos", summary="Lista los permisos granulares de firma (solo Gerencia)")
+def listar_permisos_firma(
+    id_usuario: Optional[int] = Query(None, description="Filtrar por ID de usuario"),
+    incluir_revocados: bool = Query(False, description="Incluir permisos revocados"),
+    usuario_actual: dict = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Lista los permisos granulares de firma registrados en PermisoFirmaUsuario."""
+    id_rol = int(usuario_actual.get("IdRol", 0))
+    is_admin = usuario_actual.get("IsAdmin", False)
+
+    if id_rol != ROL_GERENTE_GENERAL and not is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo Gerencia General o Administradores pueden consultar la matriz de permisos de firma."
+        )
+
+    return AutorizacionFirmaService.listar_permisos(db, id_usuario, incluir_revocados)
+
+
+@FirmaRouter.post("/permisos", summary="Otorga o deniega un permiso granular de firma (solo Gerencia AAL2)")
+def otorgar_permiso_firma(
+    request: Request,
+    datos: OtorgarPermisoRequest,
+    usuario_actual: dict = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Crea un permiso granular en PermisoFirmaUsuario con control estricto de segregación y auditoría."""
+    id_rol = int(usuario_actual.get("IdRol", 0))
+    is_admin = usuario_actual.get("IsAdmin", False)
+
+    if id_rol != ROL_GERENTE_GENERAL and not is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo Gerencia General o Administradores pueden otorgar permisos de firma."
+        )
+
+    admin_id = int(usuario_actual["IdUsuario"])
+
+    # Validar AAL2
+    es_aal2 = (usuario_actual.get("aal") == "aal2")
+    if datos.ticket:
+        thash = hashlib.sha256(datos.ticket.strip().encode("utf-8")).hexdigest()
+        sql_t = text("""
+            SELECT id, "Expira", "Usado"
+            FROM public."FirmaTicket"
+            WHERE "TokenHash" = :thash AND "IdUsuario" = :uid
+            FOR UPDATE;
+        """)
+        t_row = db.execute(sql_t, {"thash": thash, "uid": admin_id}).mappings().first()
+        if t_row and not t_row["Usado"]:
+            ahora = datetime.now(timezone.utc)
+            exp = t_row["Expira"]
+            if exp.tzinfo is None:
+                exp = exp.replace(tzinfo=timezone.utc)
+            if ahora <= exp:
+                db.execute(text('UPDATE public."FirmaTicket" SET "Usado" = TRUE WHERE id = :tid;'), {"tid": t_row["id"]})
+                es_aal2 = True
+
+    if not es_aal2:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Se requiere elevación de privilegios con MFA AAL2 reciente o ticket válido para administrar permisos de firma."
+        )
+
+    # Otorgar permiso con regla de no auto-otorgarse
+    res = AutorizacionFirmaService.otorgar_permiso(
+        db=db,
+        id_usuario=datos.id_usuario,
+        tipo_reporte=datos.tipo_reporte,
+        clave_slot=datos.clave_slot,
+        accion=datos.accion,
+        efecto=datos.efecto,
+        otorgado_por=admin_id,
+        motivo=datos.motivo
+    )
+
+    # Auditoría
+    try:
+        AuditService(db).RegistrarAccion(
+            id_usuario=admin_id,
+            accion=f"OTORGAR_PERMISO_{datos.efecto}",
+            tabla="PermisoFirmaUsuario",
+            id_registro=res["id_permiso"],
+            detalles=res
+        )
+    except Exception as e:
+        logger.warning(f"Error registrando auditoría de permiso: {e}")
+
+    return {
+        "mensaje": f"Permiso de firma {datos.efecto} registrado exitosamente",
+        "permiso": res
+    }
+
+
+@FirmaRouter.delete("/permisos/{id}", summary="Revoca un permiso granular de firma (solo Gerencia AAL2)")
+def revocar_permiso_firma(
+    id: int,
+    motivo: Optional[str] = Query(None, description="Motivo de la revocación"),
+    usuario_actual: dict = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Revoca un permiso granular existente en PermisoFirmaUsuario."""
+    id_rol = int(usuario_actual.get("IdRol", 0))
+    is_admin = usuario_actual.get("IsAdmin", False)
+
+    if id_rol != ROL_GERENTE_GENERAL and not is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo Gerencia General o Administradores pueden revocar permisos de firma."
+        )
+
+    admin_id = int(usuario_actual["IdUsuario"])
+
+    exito = AutorizacionFirmaService.revocar_permiso(
+        db=db,
+        id_permiso=id,
+        revocado_por=admin_id,
+        motivo=motivo
+    )
+
+    if not exito:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Permiso de firma #{id} no encontrado o ya revocado."
+        )
+
+    # Auditoría
+    try:
+        AuditService(db).RegistrarAccion(
+            id_usuario=admin_id,
+            accion="REVOCAR_PERMISO_FIRMA",
+            tabla="PermisoFirmaUsuario",
+            id_registro=id,
+            detalles={"id_permiso": id, "motivo": motivo}
+        )
+    except Exception as e:
+        logger.warning(f"Error registrando auditoría de revocación: {e}")
+
+    return {
+        "mensaje": f"Permiso de firma #{id} revocado exitosamente",
+        "id_permiso": id
     }

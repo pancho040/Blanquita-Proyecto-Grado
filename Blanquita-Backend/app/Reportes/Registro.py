@@ -45,6 +45,18 @@ class CierreRutaParametros(BaseModel):
     fecha_cierre: Optional[date] = Field(None, description="Fecha de cierre")
 
 
+class VentaEntregaParametros(BaseModel):
+    """Parámetros para nota de entrega de mercadería y remisión."""
+    id_pedido: Optional[int] = Field(None, description="ID del pedido o nota de entrega")
+    id_sucursal: Optional[int] = Field(None, description="ID de sucursal")
+
+
+class SolicitudDespachoParametros(BaseModel):
+    """Parámetros para acta y orden de despacho para carga de camión."""
+    id_solicitud: Optional[int] = Field(None, description="ID de la solicitud de carga")
+    id_sucursal: Optional[int] = Field(None, description="ID de sucursal")
+
+
 REGISTRO_REPORTES: Dict[str, Dict[str, Any]] = {
     "FLUJO_CAJA": {
         "generador": FlujoCajaReporteService.generar_pdf,
@@ -77,6 +89,22 @@ REGISTRO_REPORTES: Dict[str, Dict[str, Any]] = {
         "layout_tipo": "HOJA_FIRMAS",
         "modulo": "Logistica",
         "descripcion": "Acta de rendición, arqueo y cierre de ruta de distribución",
+    },
+    "VENTA_ENTREGA": {
+        "generador": FlujoCajaReporteService.generar_pdf,
+        "modelo_parametros": VentaEntregaParametros,
+        "roles_creadores": [ROL_CHOFER, ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR],
+        "layout_tipo": "HOJA_FIRMAS",
+        "modulo": "Logistica",
+        "descripcion": "Nota de entrega de mercadería y remisión",
+    },
+    "SOLICITUD_DESPACHO": {
+        "generador": FlujoCajaReporteService.generar_pdf,
+        "modelo_parametros": SolicitudDespachoParametros,
+        "roles_creadores": [ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR],
+        "layout_tipo": "HOJA_FIRMAS",
+        "modulo": "Logistica",
+        "descripcion": "Acta y orden de despacho para carga de camión",
     },
 }
 

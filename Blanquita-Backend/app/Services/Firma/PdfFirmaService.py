@@ -15,6 +15,7 @@ import io
 import os
 import hashlib
 import logging
+import concurrent.futures
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from typing import List, Dict, Any, Tuple, Optional
@@ -461,7 +462,12 @@ class PdfFirmaService:
             vc = ValidationContext(trust_roots=roots, allow_fetching=False)
 
             try:
-                status = validation.validate_pdf_signature(sig, signer_validation_context=vc)
+                with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+                    status = executor.submit(
+                        validation.validate_pdf_signature,
+                        sig,
+                        signer_validation_context=vc
+                    ).result()
                 intacto = bool(status.intact)
                 valido = bool(status.valid or (status.intact and status.trusted))
                 cobertura = status.coverage.name if status.coverage else "DESCONOCIDA"

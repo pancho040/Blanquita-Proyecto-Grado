@@ -43,7 +43,7 @@ class TicketFirmaService:
         sha256_esperado: str,
         id_usuario: Optional[int],
         clave_slot: Optional[str] = None,
-        tipo_ticket: str = "STEP_UP",
+        tipo_ticket: str = "USUARIO",
         id_usuario_emisor: Optional[int] = None,
         id_dispositivo: Optional[str] = None,
         duracion_minutos: int = 10
@@ -53,6 +53,7 @@ class TicketFirmaService:
         token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
         ahora = datetime.now(timezone.utc)
         expira = ahora + timedelta(minutes=duracion_minutos)
+        tipo_final = "USUARIO" if tipo_ticket.upper() == "STEP_UP" else tipo_ticket.upper().strip()
 
         sql = text("""
             INSERT INTO public."FirmaTicket" (
@@ -75,7 +76,7 @@ class TicketFirmaService:
             "thash": token_hash,
             "expira": expira,
             "slot": clave_slot.upper().strip() if clave_slot else None,
-            "tipo": tipo_ticket.upper().strip(),
+            "tipo": tipo_final,
             "id_emisor": id_usuario_emisor,
             "disp": id_dispositivo
         })
@@ -84,7 +85,7 @@ class TicketFirmaService:
         return {
             "ticket": raw_token,
             "expira_en": expira.isoformat(),
-            "tipo_ticket": tipo_ticket,
+            "tipo_ticket": tipo_final,
             "clave_slot": clave_slot
         }
 
@@ -143,8 +144,8 @@ class TicketFirmaService:
                     f"El ticket fue emitido para el slot '{fila['ClaveSlot']}', no para '{clave_slot}'."
                 )
 
-        # Si el ticket es STEP_UP de usuario, debe coincidir con el usuario firmante
-        if fila["TipoTicket"] == "STEP_UP" and fila["IdUsuario"] is not None:
+        # Si el ticket es STEP_UP o USUARIO, debe coincidir con el usuario firmante
+        if fila["TipoTicket"] in ("STEP_UP", "USUARIO") and fila["IdUsuario"] is not None:
             if id_usuario_firmante is not None and fila["IdUsuario"] != id_usuario_firmante:
                 raise TicketInvalidoException("El ticket pertenece a otro usuario.")
 

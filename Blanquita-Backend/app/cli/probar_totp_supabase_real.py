@@ -225,8 +225,18 @@ def ejecutar_prueba_real_totp() -> Dict[str, Any]:
             for m in amr_claim
         )
 
-        # G. Limpieza final del factor para dejar la cuenta limpia
-        client.delete(f"{supabase_url}/auth/v1/factors/{factor_id}", headers=user_auth_headers)
+        # G. Limpieza final del factor y usuario para dejar Supabase completamente limpio
+        try:
+            if factor_id:
+                client.delete(f"{supabase_url}/auth/v1/factors/{factor_id}", headers=user_auth_headers)
+        except Exception as e:
+            logger.warning(f"No se pudo limpiar el factor: {e}")
+        try:
+            if user_id:
+                client.delete(f"{supabase_url}/auth/v1/admin/users/{user_id}", headers=admin_headers)
+                logger.info("Usuario de prueba eliminado exitosamente de Supabase Auth Admin (sin dejar residuos).")
+        except Exception as e:
+            logger.warning(f"No se pudo eliminar el usuario de prueba: {e}")
 
         return {
             "exito": exito_aal2 and exito_amr,
