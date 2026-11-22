@@ -1,0 +1,192 @@
+"""Servicio de Autenticación de Dos Factores (MFA TOTP) vía Supabase Auth REST API.
+
+Maneja:
+1. Inscripción de factor TOTP (RFC 6238) en Supabase Auth (/auth/v1/factors).
+2. Verificación de confirmación inicial de factor.
+3. Desafío (challenge) y verificación para elevación de privilegios (Step-Up AAL2).
+4. Re-autenticación de contraseña para garantizar identidad fresca al firmar.
+"""
+import os
+import logging
+from typing import Dict, Any, Optional
+import httpx
+from fastapi import HTTPException, status
+
+logger = logging.getLogger(__name__)
+
+
+class MfaException(Exception):
+    """Excepción base para errores de MFA."""
+    pass
+
+
+class MfaNoConfiguradoException(MfaException):
+    """El usuario no tiene factor MFA TOTP configurado o verificado."""
+    pass
+
+
+class MfaCredencialesInvalidasException(MfaException):
+    """Contraseña o código TOTP inválido."""
+    pass
+
+
+class TotpAuthService:
+    """Cliente para las APIs de MFA TOTP de Supabase Auth."""
+
+    def __init__(self, supabase_url: Optional[str] = None, service_key: Optional[str] = None, timeout: float = 10.0):
+        self.supabase_url = (supabase_url or os.getenv("SUPABASE_URL") or "https://blanquita.supabase.co").rstrip("/")
+        self.service_key = service_key or os.getenv("SUPABASE_SERVICE_ROLE_KEY") or ""
+        self.timeout = timeout
+
+    def _headers_usuario(self, user_jwt: str) -> Dict[str, str]:
+        return {
+            "Authorization": f"Bearer {user_jwt}",
+            "apikey": self.service_key,
+            "Content-Type": "application/json"
+        }
+
+    def _headers_anon(self) -> Dict[str, str]:
+        anon_key = os.getenv("SUPABASE_ANON_KEY") or self.service_key
+        return {
+            "apikey": anon_key,
+            "Content-Type": "application/json"
+        }
+
+    def inscribir_factor(self, user_jwt: str, nombre_amigable: str = "Dispositivo ERP") -> Dict[str, Any]:
+        """Inscribe un nuevo factor TOTP para el usuario autenticado."""
+        url = f"{self.supabase_url}/auth/v1/factors"
+        payload = {
+            "factor_type": "totp",
+            "friendly_name": nombre_amigable,
+            "issuer": "Papelera Blanquita"
+        }
+
+        try:
+            with httpx.Client(timeout=self.timeout) as client:
+                resp = client.post(url, headers=self._headers_usuario(user_jwt), json=payload)
+                if resp.status_code >= 400:
+                    logger.error(f"Error inscribiendo factor MFA: {resp.status_code} - {resp.text}")
+                    raise HTTPException(
+                        status_code=resp.status_code,
+                        detail="No se pudo iniciar la inscripción de autenticación de dos factores"
+                    )
+                return resp.json()
+        except httpx.RequestError as e:
+            logger.error(f"Fallo de conexión al inscribir factor MFA: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Servicio de autenticación no disponible"
+            )
+
+    def confirmar_inscripcion(self, user_jwt: str, factor_id: str, codigo_totp: str) -> Dict[str, Any]:
+        """Verifica el código inicial para marcar el factor TOTP como verificado."""
+        url = f"{self.supabase_url}/auth/v1/factors/{factor_id}/verify"
+        payload = {"code": codigo_totp.strip()}
+
+        try:
+            with httpx.Client(timeout=self.timeout) as client:
+                resp = client.post(url, headers=self._headers_usuario(user_jwt), json=payload)
+                if resp.status_code >= 400:
+                    logger.warning(f"Código TOTP inválido al confirmar inscripción: {resp.status_code}")
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Código de verificación TOTP inválido o expirado"
+                    )
+                return resp.json()
+        except httpx.RequestError as e:
+            logger.error(f"Fallo de conexión al confirmar inscripción MFA: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Servicio de autenticación no disponible"
+            )
+
+    def reautenticar_y_verificar_mfa(
+        self,
+        correo: str,
+        password: str,
+        codigo_totp: str
+    ) -> Dict[str, Any]:
+        """Autentica con contraseña y resuelve el desafío TOTP elevando a AAL2.
+
+        Retorna diccionario con el access_token resultante (con claim aal2) y metadatos.
+        """
+        # 1. Login con contraseña para obtener sesión AAL1
+        login_url = f"{self.supabase_url}/auth/v1/token?grant_type=password"
+        login_payload = {"email": correo.strip().lower(), "password": password}
+
+        with httpx.Client(timeout=self.timeout) as client:
+            try:
+                resp_login = client.post(login_url, headers=self._headers_anon(), json=login_payload)
+            except httpx.RequestError as e:
+                logger.error(f"Error de red en reautenticación: {e}")
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Servicio de autenticación no disponible"
+                )
+
+            if resp_login.status_code != 200:
+                logger.warning(f"Reautenticación fallida para {correo}: HTTP {resp_login.status_code}")
+                raise MfaCredencialesInvalidasException("Credenciales o código MFA inválido")
+
+            datos_login = resp_login.json()
+            user_jwt = datos_login.get("access_token")
+            user_data = datos_login.get("user", {})
+
+            # 2. Verificar si el usuario tiene factores TOTP verificados
+            factores = user_data.get("factors", [])
+            factores_verificados = [
+                f for f in factores
+                if f.get("factor_type") == "totp" and f.get("status") == "verified"
+            ]
+
+            if not factores_verificados:
+                # Comprobar si se pueden consultar factores directamente
+                try:
+                    resp_factors = client.get(
+                        f"{self.supabase_url}/auth/v1/factors",
+                        headers=self._headers_usuario(user_jwt)
+                    )
+                    if resp_factors.status_code == 200:
+                        all_factors = resp_factors.json()
+                        factores_verificados = [
+                            f for f in all_factors
+                            if f.get("factor_type") == "totp" and f.get("status") == "verified"
+                        ]
+                except Exception:
+                    pass
+
+            if not factores_verificados:
+                logger.warning(f"Usuario {correo} intentó step-up sin MFA configurado.")
+                raise MfaNoConfiguradoException("MFA_NO_CONFIGURADO")
+
+            factor_id = factores_verificados[0]["id"]
+
+            # 3. Crear desafío (challenge)
+            challenge_url = f"{self.supabase_url}/auth/v1/factors/{factor_id}/challenge"
+            resp_chall = client.post(challenge_url, headers=self._headers_usuario(user_jwt), json={})
+            if resp_chall.status_code >= 400:
+                logger.error(f"Error creando challenge MFA: {resp_chall.text}")
+                raise MfaCredencialesInvalidasException("Credenciales o código MFA inválido")
+
+            challenge_id = resp_chall.json().get("id")
+
+            # 4. Verificar código TOTP en el challenge
+            verify_url = f"{self.supabase_url}/auth/v1/factors/{factor_id}/verify"
+            verify_payload = {
+                "challenge_id": challenge_id,
+                "code": codigo_totp.strip()
+            }
+            resp_verify = client.post(verify_url, headers=self._headers_usuario(user_jwt), json=verify_payload)
+            if resp_verify.status_code != 200:
+                logger.warning(f"Código TOTP incorrecto en step-up para {correo}")
+                raise MfaCredencialesInvalidasException("Credenciales o código MFA inválido")
+
+            datos_verify = resp_verify.json()
+            token_aal2 = datos_verify.get("access_token") or user_jwt
+
+            return {
+                "access_token": token_aal2,
+                "aal": "aal2",
+                "usuario_auth_id": user_data.get("id"),
+                "correo": correo
+            }

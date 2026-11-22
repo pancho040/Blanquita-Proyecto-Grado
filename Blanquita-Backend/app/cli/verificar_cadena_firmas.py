@@ -20,10 +20,10 @@ from datetime import datetime, timezone
 from typing import Optional, List, Dict, Any
 
 
-def calcular_hash_registro(
+def calcular_hash_registro_v1(
     id_reporte: str,
     orden_firma: int,
-    id_usuario: int,
+    id_usuario: Optional[int],
     sha256_antes: str,
     sha256_despues: str,
     firmado_en: datetime,
@@ -35,7 +35,7 @@ def calcular_hash_registro(
     tsa_usado: bool,
     hash_previo: Optional[str]
 ) -> str:
-    """Calcula el hash SHA-256 canónico de un registro de firma."""
+    """Calcula el hash SHA-256 canónico formato v1 (Fase 1)."""
     if firmado_en.tzinfo is None:
         firmado_en = firmado_en.replace(tzinfo=timezone.utc)
     else:
@@ -44,13 +44,12 @@ def calcular_hash_registro(
     fecha_iso = firmado_en.strftime("%Y-%m-%dT%H:%M:%SZ")
     tsa_str = "true" if tsa_usado else "false"
     hash_previo_str = hash_previo or ""
-    # Normalizar IP removiendo máscara CIDR (/32 o /128) si viene del tipo inet de Postgres
     ip_canonico = str(ip).split("/")[0].strip()
 
     componentes = [
         str(id_reporte).lower().strip(),
         str(orden_firma),
-        str(id_usuario),
+        str(id_usuario or ""),
         str(sha256_antes).lower().strip(),
         str(sha256_despues).lower().strip(),
         fecha_iso,
@@ -67,6 +66,113 @@ def calcular_hash_registro(
     return hashlib.sha256(payload_canonico.encode("utf-8")).hexdigest()
 
 
+def calcular_hash_registro_v2(
+    id_reporte: str,
+    secuencia: int,
+    clave_slot: str,
+    id_usuario: Optional[int],
+    tipo_firmante: str,
+    nivel_autenticacion: str,
+    sha256_antes: str,
+    sha256_despues: str,
+    firmado_en: datetime,
+    ip: str,
+    version_consentimiento: str,
+    texto_consentimiento: str,
+    huella_certificado: str,
+    tsa_usado: bool,
+    hash_previo: Optional[str]
+) -> str:
+    """Calcula el hash SHA-256 canónico formato v2 (Fase 3: slots, firmantes externos y niveles)."""
+    if firmado_en.tzinfo is None:
+        firmado_en = firmado_en.replace(tzinfo=timezone.utc)
+    else:
+        firmado_en = firmado_en.astimezone(timezone.utc)
+
+    fecha_iso = firmado_en.strftime("%Y-%m-%dT%H:%M:%SZ")
+    tsa_str = "true" if tsa_usado else "false"
+    hash_previo_str = hash_previo or ""
+    ip_canonico = str(ip).split("/")[0].strip()
+    id_usuario_str = str(id_usuario) if id_usuario is not None else "EXTERNO"
+
+    componentes = [
+        "v2",
+        str(id_reporte).lower().strip(),
+        str(secuencia),
+        str(clave_slot).upper().strip(),
+        str(tipo_firmante).upper().strip(),
+        id_usuario_str,
+        str(nivel_autenticacion).upper().strip(),
+        str(sha256_antes).lower().strip(),
+        str(sha256_despues).lower().strip(),
+        fecha_iso,
+        ip_canonico,
+        str(version_consentimiento).strip(),
+        str(texto_consentimiento).strip(),
+        str(huella_certificado).lower().strip(),
+        tsa_str,
+        hash_previo_str.lower().strip()
+    ]
+
+    payload_canonico = "|".join(componentes)
+    return hashlib.sha256(payload_canonico.encode("utf-8")).hexdigest()
+
+
+def calcular_hash_registro(
+    id_reporte: str,
+    orden_firma: int,
+    id_usuario: Optional[int],
+    sha256_antes: str,
+    sha256_despues: str,
+    firmado_en: datetime,
+    ip: str,
+    aal: str,
+    version_consentimiento: str,
+    texto_consentimiento: str,
+    huella_certificado: str,
+    tsa_usado: bool,
+    hash_previo: Optional[str],
+    version_formato: int = 2,
+    secuencia: Optional[int] = None,
+    clave_slot: Optional[str] = None,
+    tipo_firmante: Optional[str] = None
+) -> str:
+    """Calcula el hash canónico delegando a v1 o v2 según la versión de formato."""
+    if version_formato == 1:
+        return calcular_hash_registro_v1(
+            id_reporte=id_reporte,
+            orden_firma=orden_firma,
+            id_usuario=id_usuario,
+            sha256_antes=sha256_antes,
+            sha256_despues=sha256_despues,
+            firmado_en=firmado_en,
+            ip=ip,
+            aal=aal,
+            version_consentimiento=version_consentimiento,
+            texto_consentimiento=texto_consentimiento,
+            huella_certificado=huella_certificado,
+            tsa_usado=tsa_usado,
+            hash_previo=hash_previo
+        )
+    return calcular_hash_registro_v2(
+        id_reporte=id_reporte,
+        secuencia=secuencia if secuencia is not None else orden_firma,
+        clave_slot=clave_slot or f"SLOT_{orden_firma}",
+        id_usuario=id_usuario,
+        tipo_firmante=tipo_firmante or ("USUARIO" if id_usuario else "EXTERNO"),
+        nivel_autenticacion=aal,
+        sha256_antes=sha256_antes,
+        sha256_despues=sha256_despues,
+        firmado_en=firmado_en,
+        ip=ip,
+        version_consentimiento=version_consentimiento,
+        texto_consentimiento=texto_consentimiento,
+        huella_certificado=huella_certificado,
+        tsa_usado=tsa_usado,
+        hash_previo=hash_previo
+    )
+
+
 def verificar_cadena_reporte(db_session, id_reporte: str) -> Dict[str, Any]:
     """Verifica la integridad criptográfica de la cadena de firmas de un reporte."""
     from sqlalchemy import text
@@ -77,10 +183,14 @@ def verificar_cadena_reporte(db_session, id_reporte: str) -> Dict[str, Any]:
             "Sha256Antes", "Sha256Despues", "FirmadoEn",
             host("Ip") as "Ip", "Aal", "VersionConsentimiento",
             "TextoConsentimiento", "HuellaCertificado", "TsaUsado",
-            "HashPrevio", "HashRegistro"
+            "HashPrevio", "HashRegistro",
+            COALESCE("VersionFormatoHash", 1) as "VersionFormatoHash",
+            COALESCE("Secuencia", "OrdenFirma") as "Secuencia",
+            COALESCE("ClaveSlot", 'SLOT_' || "OrdenFirma"::text) as "ClaveSlot",
+            COALESCE("TipoFirmante", 'USUARIO') as "TipoFirmante"
         FROM public."FirmaReporteAuditoria"
         WHERE "IdReporteFirmable" = :id_rep
-        ORDER BY "OrdenFirma" ASC;
+        ORDER BY "OrdenFirma" ASC, "Secuencia" ASC;
     """)
 
     filas = db_session.execute(sql, {"id_rep": id_reporte}).mappings().fetchall()
@@ -95,21 +205,21 @@ def verificar_cadena_reporte(db_session, id_reporte: str) -> Dict[str, Any]:
     hash_esperado_previo = None
 
     for i, fila in enumerate(filas):
-        orden = fila["OrdenFirma"]
+        secuencia = fila["OrdenFirma"] if fila.get("OrdenFirma") is not None else fila["Secuencia"]
         # 1. Verificar enlace con el hash anterior
-        if orden == 1:
+        if i == 0:
             if fila["HashPrevio"] is not None:
                 return {
                     "valido": False,
-                    "mensaje": f"Firma slot 1 debe tener HashPrevio NULL, pero tiene {fila['HashPrevio']}",
-                    "slot_invalido": orden
+                    "mensaje": f"Firma slot {secuencia} debe tener HashPrevio NULL, pero tiene {fila['HashPrevio']}",
+                    "slot_invalido": secuencia
                 }
         else:
             if fila["HashPrevio"] != hash_esperado_previo:
                 return {
                     "valido": False,
-                    "mensaje": f"Rotura de cadena en slot {orden}: HashPrevio ({fila['HashPrevio']}) != HashRegistro anterior ({hash_esperado_previo})",
-                    "slot_invalido": orden
+                    "mensaje": f"Rotura de cadena en slot {secuencia}: HashPrevio ({fila['HashPrevio']}) != HashRegistro anterior ({hash_esperado_previo})",
+                    "slot_invalido": secuencia
                 }
 
         # 2. Recalcular el hash del registro
@@ -126,14 +236,18 @@ def verificar_cadena_reporte(db_session, id_reporte: str) -> Dict[str, Any]:
             texto_consentimiento=fila["TextoConsentimiento"],
             huella_certificado=fila["HuellaCertificado"],
             tsa_usado=fila["TsaUsado"],
-            hash_previo=fila["HashPrevio"]
+            hash_previo=fila["HashPrevio"],
+            version_formato=fila["VersionFormatoHash"],
+            secuencia=secuencia,
+            clave_slot=fila["ClaveSlot"],
+            tipo_firmante=fila["TipoFirmante"]
         )
 
         if hash_recalculado != fila["HashRegistro"]:
             return {
                 "valido": False,
-                "mensaje": f"Hash de registro adulterado en slot {orden}: calculado {hash_recalculado} != guardado {fila['HashRegistro']}",
-                "slot_invalido": orden
+                "mensaje": f"Hash de registro adulterado en slot {secuencia}: calculado {hash_recalculado} != guardado {fila['HashRegistro']}",
+                "slot_invalido": secuencia
             }
 
         hash_esperado_previo = fila["HashRegistro"]

@@ -1,7 +1,7 @@
 import os
 import logging
 from typing import List, Optional
-from fastapi import APIRouter, Depends, Query, HTTPException, status
+from fastapi import APIRouter, Depends, Query, HTTPException, status, Header
 from sqlalchemy.orm import Session
 
 from app.Config.supabase import get_db
@@ -9,6 +9,7 @@ from app.Auth.Dependencies import require_role, get_current_user
 from app.Constants.Roles import ROL_GERENTE_GENERAL, ROL_CONTADOR
 from app.Auth.AlcanceSucursal import AlcanceUsuario, DependenciaAlcanceSucursal
 from app.Services.Gerencia.GerenciaService import GerenciaService
+from app.Services.Firma.TicketFirmaService import TicketFirmaService, TicketException
 from app.Models.Gerencia.GerenciaModel import (
     BuscadorGlobalResponse,
     KPIsEjecutivosResponse,
@@ -60,6 +61,7 @@ REQUIRE_STEPUP_GERENCIA = os.getenv("REQUIRE_STEPUP_GERENCIA", "false").lower() 
 @router.post("/firmar-documento", response_model=FirmaSelloResponse)
 def firmar_documento_gerencial(
     datos: RegistrarFirmaSelloRequest,
+    x_firma_ticket: Optional[str] = Header(None, alias="X-Firma-Ticket"),
     usuario_actual: dict = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -69,14 +71,16 @@ def firmar_documento_gerencial(
     Permite autorizaciones ejecutivas con o sin comprobante fotográfico.
     """
     if REQUIRE_STEPUP_GERENCIA:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={
-                "codigo": "STEPUP_REQUERIDO",
-                "mensaje": "Se requiere re-autenticación y MFA para firmar este documento",
-                "detail": "Se requiere re-autenticación y MFA para firmar este documento"
-            }
-        )
+        token_a_validar = x_firma_ticket if isinstance(x_firma_ticket, str) else None
+        if not token_a_validar or not token_a_validar.strip():
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={
+                    "codigo": "STEPUP_REQUERIDO",
+                    "mensaje": "Se requiere re-autenticación y MFA para firmar este documento",
+                    "detail": "Se requiere re-autenticación y MFA para firmar este documento"
+                }
+            )
 
     id_gerente = usuario_actual["IdUsuario"]
     service = GerenciaService(db)

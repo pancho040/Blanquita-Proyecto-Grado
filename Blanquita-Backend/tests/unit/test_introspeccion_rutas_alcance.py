@@ -53,7 +53,9 @@ MODULOS_GLOBALES_CATEGORIA_B = {
     "sucursales",
     "importacion",
     "importar",
-    "movil"
+    "movil",
+    "mfa",
+    "firma"
 }
 
 # Rutas puntuales permitidas como categoría (b) dentro de módulos transaccionales

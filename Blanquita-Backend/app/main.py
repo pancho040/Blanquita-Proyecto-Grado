@@ -53,6 +53,8 @@ from app.Routes.Reportes.ReportesRouter import ReportesRouter
 from app.Routes.Gerencia.GerenciaRouter import router as GerenciaRouter
 from app.Routes.Movil.MovilRouter import MovilRouter
 from app.Routes.Movil.ChoferMovilRouter import ChoferMovilRouter
+from app.Routes.Firma.MfaRouter import MfaRouter
+from app.Routes.Firma.FirmaRouter import FirmaRouter
 
 from slowapi.errors import RateLimitExceeded
 from slowapi import _rate_limit_exceeded_handler
@@ -106,6 +108,7 @@ app.add_middleware(
         "x-request-id",
         "X-Client-IP",
         "X-Internal-Proxy-Secret",
+        "X-Firma-Ticket",
     ],
     expose_headers=[
         "X-Minimum-Client-Version",
@@ -295,4 +298,10 @@ app.include_router(ReportesRouter, prefix="/api")
 # ROUTERS GERENCIA GENERAL Y PANEL DON OSVALDO
 app.include_router(GerenciaRouter)
 app.include_router(GerenciaRouter, prefix="/api")
+
+# ROUTERS MFA Y FIRMA DIGITAL
+app.include_router(MfaRouter)
+app.include_router(MfaRouter, prefix="/api")
+app.include_router(FirmaRouter)
+app.include_router(FirmaRouter, prefix="/api")
 

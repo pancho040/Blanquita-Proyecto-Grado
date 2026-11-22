@@ -1,0 +1,151 @@
+"""Servicio de Gestión y Verificación de PIN de Firma para Repartidores Móviles (REAUTH_PIN).
+
+Implementa:
+- Hashing criptográfico con Argon2id (argon2-cffi).
+- Validación de formato: exactamente 4 a 6 dígitos numéricos.
+- Política de contención de fuerza bruta: bloqueo automático tras 5 intentos fallidos
+  durante una ventana temporal de 15 minutos.
+- Registro transaccional seguro sobre la tabla PinFirmaUsuario.
+"""
+import re
+from datetime import datetime, timezone, timedelta
+from typing import Optional
+from sqlalchemy.orm import Session
+from sqlalchemy import text
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError, InvalidHashError
+
+_hasher = PasswordHasher(
+    time_cost=2,
+    memory_cost=65536,  # 64 MB
+    parallelism=2,
+    hash_len=32
+)
+
+PIN_REGEX = re.compile(r"^\d{4,6}$")
+
+
+class PinException(Exception):
+    """Excepción base para errores de PIN de firma."""
+    pass
+
+
+class PinFormatoInvalidoException(PinException):
+    """El PIN debe contener entre 4 y 6 dígitos numéricos exclusivamente."""
+    pass
+
+
+class PinNoConfiguradoException(PinException):
+    """El usuario no ha configurado su PIN de firma móvil."""
+    pass
+
+
+class PinBloqueadoException(PinException):
+    """El PIN se encuentra bloqueado temporalmente por exceso de intentos fallidos."""
+    def __init__(self, bloqueado_hasta: datetime):
+        self.bloqueado_hasta = bloqueado_hasta
+        minutos = max(1, int((bloqueado_hasta - datetime.now(timezone.utc)).total_seconds() / 60))
+        super().__init__(f"PIN bloqueado temporalmente por seguridad. Reintente en {minutos} minuto(s).")
+
+
+class PinInvalidoException(PinException):
+    """El PIN introducido no coincide con el registrado."""
+    def __init__(self, intentos_fallidos: int, max_intentos: int = 5):
+        self.intentos_fallidos = intentos_fallidos
+        self.intentos_restantes = max(0, max_intentos - intentos_fallidos)
+        super().__init__(f"PIN incorrecto. Intentos restantes antes de bloqueo: {self.intentos_restantes}.")
+
+
+class PinFirmaService:
+    """Administrador de ciclo de vida de PIN para choferes y repartidores."""
+
+    @classmethod
+    def configurar_pin(cls, db: Session, id_usuario: int, pin: str) -> None:
+        """Establece o actualiza el PIN de un usuario tras validar su formato y rol."""
+        pin_limpio = str(pin).strip()
+        if not PIN_REGEX.match(pin_limpio):
+            raise PinFormatoInvalidoException("El PIN debe tener entre 4 y 6 dígitos numéricos.")
+
+        pin_hash = _hasher.hash(pin_limpio)
+        ahora = datetime.now(timezone.utc)
+
+        sql = text("""
+            INSERT INTO public."PinFirmaUsuario" (
+                "IdUsuario", "PinHash", "FechaCambio", "IntentosFallidos", "BloqueadoHasta"
+            )
+            VALUES (:id_usr, :phash, :ahora, 0, NULL)
+            ON CONFLICT ("IdUsuario") DO UPDATE SET
+                "PinHash" = EXCLUDED."PinHash",
+                "FechaCambio" = EXCLUDED."FechaCambio",
+                "IntentosFallidos" = 0,
+                "BloqueadoHasta" = NULL;
+        """)
+        db.execute(sql, {"id_usr": id_usuario, "phash": pin_hash, "ahora": ahora})
+        db.commit()
+
+    @classmethod
+    def verificar_pin(cls, db: Session, id_usuario: int, pin: str) -> bool:
+        """Valida el PIN ingresado con Argon2id contra la base de datos.
+
+        Aplica control estricto de intentos fallidos (bloqueo a los 5 fallos por 15 min).
+        """
+        sql = text("""
+            SELECT "PinHash", "IntentosFallidos", "BloqueadoHasta"
+            FROM public."PinFirmaUsuario"
+            WHERE "IdUsuario" = :id_usr
+            FOR UPDATE;
+        """)
+        fila = db.execute(sql, {"id_usr": id_usuario}).mappings().fetchone()
+
+        if not fila:
+            raise PinNoConfiguradoException("El usuario no tiene un PIN de firma configurado.")
+
+        ahora = datetime.now(timezone.utc)
+        bloqueado_hasta = fila["BloqueadoHasta"]
+
+        if bloqueado_hasta is not None:
+            if bloqueado_hasta.tzinfo is None:
+                bloqueado_hasta = bloqueado_hasta.replace(tzinfo=timezone.utc)
+            if ahora < bloqueado_hasta:
+                raise PinBloqueadoException(bloqueado_hasta)
+            else:
+                # El tiempo de bloqueo ya expiró: reiniciar contador
+                db.execute(text("""
+                    UPDATE public."PinFirmaUsuario"
+                    SET "IntentosFallidos" = 0, "BloqueadoHasta" = NULL
+                    WHERE "IdUsuario" = :id_usr;
+                """), {"id_usr": id_usuario})
+                intentos_actuales = 0
+        else:
+            intentos_actuales = fila["IntentosFallidos"] or 0
+
+        pin_hash = fila["PinHash"]
+        try:
+            _hasher.verify(pin_hash, str(pin).strip())
+            # Verificación exitosa: resetear contadores
+            db.execute(text("""
+                UPDATE public."PinFirmaUsuario"
+                SET "IntentosFallidos" = 0, "BloqueadoHasta" = NULL
+                WHERE "IdUsuario" = :id_usr;
+            """), {"id_usr": id_usuario})
+            db.commit()
+            return True
+        except (VerifyMismatchError, InvalidHashError):
+            nuevos_intentos = intentos_actuales + 1
+            if nuevos_intentos >= 5:
+                bloqueo = ahora + timedelta(minutes=15)
+                db.execute(text("""
+                    UPDATE public."PinFirmaUsuario"
+                    SET "IntentosFallidos" = :intentos, "BloqueadoHasta" = :bloqueo
+                    WHERE "IdUsuario" = :id_usr;
+                """), {"intentos": nuevos_intentos, "bloqueo": bloqueo, "id_usr": id_usuario})
+                db.commit()
+                raise PinBloqueadoException(bloqueo)
+            else:
+                db.execute(text("""
+                    UPDATE public."PinFirmaUsuario"
+                    SET "IntentosFallidos" = :intentos
+                    WHERE "IdUsuario" = :id_usr;
+                """), {"intentos": nuevos_intentos, "id_usr": id_usuario})
+                db.commit()
+                raise PinInvalidoException(nuevos_intentos)
