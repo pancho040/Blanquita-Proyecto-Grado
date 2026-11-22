@@ -55,6 +55,7 @@ from app.Routes.Movil.MovilRouter import MovilRouter
 from app.Routes.Movil.ChoferMovilRouter import ChoferMovilRouter
 from app.Routes.Firma.MfaRouter import MfaRouter
 from app.Routes.Firma.FirmaRouter import FirmaRouter
+from app.Routes.Reportes.DocumentosFirmablesRouter import DocumentosFirmablesRouter
 
 from slowapi.errors import RateLimitExceeded
 from slowapi import _rate_limit_exceeded_handler
@@ -304,4 +305,6 @@ app.include_router(MfaRouter)
 app.include_router(MfaRouter, prefix="/api")
 app.include_router(FirmaRouter)
 app.include_router(FirmaRouter, prefix="/api")
+app.include_router(DocumentosFirmablesRouter)
+app.include_router(DocumentosFirmablesRouter, prefix="/api")
 

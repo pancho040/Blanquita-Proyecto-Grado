@@ -79,13 +79,28 @@ class TotpAuthService:
             )
 
     def confirmar_inscripcion(self, user_jwt: str, factor_id: str, codigo_totp: str) -> Dict[str, Any]:
-        """Verifica el código inicial para marcar el factor TOTP como verificado."""
-        url = f"{self.supabase_url}/auth/v1/factors/{factor_id}/verify"
-        payload = {"code": codigo_totp.strip()}
+        """Verifica el código inicial para marcar el factor TOTP como verificado creando challenge previo."""
+        challenge_url = f"{self.supabase_url}/auth/v1/factors/{factor_id}/challenge"
+        verify_url = f"{self.supabase_url}/auth/v1/factors/{factor_id}/verify"
 
         try:
             with httpx.Client(timeout=self.timeout) as client:
-                resp = client.post(url, headers=self._headers_usuario(user_jwt), json=payload)
+                # 1. Crear challenge de verificación inicial
+                resp_chall = client.post(challenge_url, headers=self._headers_usuario(user_jwt), json={})
+                if resp_chall.status_code >= 400:
+                    logger.warning(f"Error creando challenge para confirmar factor: {resp_chall.status_code}")
+                    raise HTTPException(
+                        status_code=resp_chall.status_code,
+                        detail="No se pudo iniciar el desafío de verificación TOTP"
+                    )
+                challenge_id = resp_chall.json().get("id")
+
+                # 2. Verificar código con el challenge_id
+                payload = {
+                    "challenge_id": challenge_id,
+                    "code": codigo_totp.strip()
+                }
+                resp = client.post(verify_url, headers=self._headers_usuario(user_jwt), json=payload)
                 if resp.status_code >= 400:
                     logger.warning(f"Código TOTP inválido al confirmar inscripción: {resp.status_code}")
                     raise HTTPException(

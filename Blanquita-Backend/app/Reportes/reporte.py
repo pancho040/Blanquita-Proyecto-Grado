@@ -147,6 +147,80 @@ class Reporte:
 
         self._contenido.append(tabla)
         return self
+    def con_firmas(
+        self,
+        layout_tipo: str,
+        slots: list,
+        codigo_verificacion: str,
+        verificador_url_base: str | None = None,
+    ) -> "Reporte":
+        """Adjunta al final del reporte la hoja anexa de firmas con código QR de verificación.
+
+        Cumple con:
+        - Inclusión de PageBreak() para aislar la hoja de firmas del cuerpo del reporte.
+        - Generación del código QR en memoria vía `segno` con enlace al verificador web.
+        - Resumen de integridad y metadatos de validación pública.
+        - Zero side-effects sobre reportes que no invoquen este método.
+        """
+        import os
+        import segno
+        from reportlab.platypus import PageBreak, Image as RLImage
+
+        url_base = (
+            verificador_url_base
+            or os.getenv("VERIFICADOR_URL_BASE", "https://erp.papelerablanquita.com")
+        ).rstrip("/")
+        url_verificacion = f"{url_base}/verificar-firma/{codigo_verificacion}"
+
+        # 1. Salto de página a la hoja de firmas
+        self._contenido.append(PageBreak())
+
+        # 2. Encabezado de la hoja de firmas
+        self.titulo_seccion("HOJA DE FIRMAS Y REGISTRO DE INTEGRIDAD")
+        self.parrafo(
+            "El presente documento corporativo ha sido emitido con firmas digitales y registro criptográfico de inmutabilidad "
+            "conforme a la Ley General de Telecomunicaciones, Tecnologías de Información y Comunicación (Ley N° 164 de Bolivia). "
+            "Para verificar la validez legal, la secuencia de firmantes y la integridad de este reporte, escanee el código QR adjunto "
+            "o ingrese el código de verificación en el portal institucional."
+        )
+        self.salto(0.3 * cm)
+
+        # 3. Generación de QR en memoria con segno
+        qr = segno.make_qr(url_verificacion)
+        qr_buffer = io.BytesIO()
+        qr.save(qr_buffer, kind="png", scale=4, border=1)
+        qr_buffer.seek(0)
+
+        qr_img = RLImage(qr_buffer, width=2.8 * cm, height=2.8 * cm)
+
+        # 4. Tabla de información de verificación (QR a la izquierda, detalles a la derecha)
+        info_verificacion = [
+            Paragraph("<b>DOCUMENTO DIGITAL CORPORATIVO VERIFICABLE</b>", self._estilo_parrafo),
+            Paragraph(f"<b>Código de Verificación:</b> <font name='Helvetica-Bold' color='{self.COLOR_PRIMARIO.hexval()}'>{codigo_verificacion}</font>", self._estilo_parrafo),
+            Paragraph(f"<b>Portal de Validación:</b> {url_verificacion}", self._estilo_parrafo),
+            Paragraph(f"<b>Fecha de Emisión:</b> {date_formatter(self.generado_en)}", self._estilo_parrafo),
+            Paragraph(f"<b>Firmas Requeridas:</b> {len(slots)} firma(s) en secuencia", self._estilo_parrafo),
+        ]
+
+        tabla_qr = Table(
+            [[qr_img, info_verificacion]],
+            colWidths=[3.2 * cm, self.tamanio_hoja[0] - 2 * self.MARGEN - 3.4 * cm],
+            hAlign="LEFT"
+        )
+        tabla_qr.setStyle(TableStyle([
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+            ("BOX", (0, 0), (-1, -1), 0.5, self.COLOR_BORDE),
+            ("BACKGROUND", (0, 0), (-1, -1), self.COLOR_FILA_ALTERNA),
+        ]))
+        self._contenido.append(tabla_qr)
+        self.salto(0.5 * cm)
+
+        return self
+
     def a_pdf(self) -> bytes:
         buffer = io.BytesIO()
         doc = SimpleDocTemplate(
