@@ -6,7 +6,10 @@ import { validarRolServidor } from '@/lib/auth-server';
 const { usuario } = Astro.locals;
 const authCheck = validarRolServidor(Astro.locals, [4]);
 if (!authCheck.permitido) {
-  return Astro.redirect(authCheck.redirect);
+  return new Response("403 - Acceso Denegado: Rol no autorizado para seguridad MFA de contabilidad", {
+    status: 403,
+    headers: { "Content-Type": "text/plain; charset=utf-8" }
+  });
 }
 ---
 

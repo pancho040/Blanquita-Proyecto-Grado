@@ -6,7 +6,10 @@ import { validarRolServidor } from '@/lib/auth-server';
 
 const authCheck = validarRolServidor(Astro.locals, [5]);
 if (!authCheck.permitido) {
-  return Astro.redirect(authCheck.redirect);
+  return new Response("403 - Acceso Denegado: Rol no autorizado para perfil de logística", {
+    status: 403,
+    headers: { "Content-Type": "text/plain; charset=utf-8" }
+  });
 }
 ---
 

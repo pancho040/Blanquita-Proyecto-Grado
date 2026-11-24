@@ -43,8 +43,65 @@ const RUTAS_SOLO_ADMIN = ["/admin", "/administracion"];
 const RUTAS_PUBLICAS_EXENTAS = [];
 const RUTAS_PUBLICAS_AUTH = ["/"];
 
+function crearRespuesta403(motivo, ruta, idRol, acceptHeader = "") {
+  const esJson = acceptHeader.includes("application/json") || ruta.startsWith("/api/");
+  if (esJson) {
+    return new Response(
+      JSON.stringify({
+        detail: motivo || "Acceso denegado",
+        codigo: "ACCESO_DENEGADO",
+        ruta,
+        rol: idRol
+      }),
+      {
+        status: 403,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "X-Error-Code": "ACCESO_DENEGADO"
+        }
+      }
+    );
+  }
+
+  const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>403 - Acceso Denegado | Papelera Blanquita</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background-color: #f8fafc; color: #1e293b; }
+    .card { background: white; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 2rem; max-width: 28rem; width: 100%; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
+    h1 { color: #dc2626; font-size: 1.5rem; margin-top: 0; }
+    p { margin: 0.5rem 0; font-size: 0.875rem; color: #475569; }
+    .motivo { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 0.75rem; border-radius: 0.375rem; font-weight: 500; margin: 1rem 0; }
+    a { display: inline-block; margin-top: 1rem; color: #0284c7; text-decoration: none; font-weight: 500; font-size: 0.875rem; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>403 - Acceso Denegado</h1>
+    <div class="motivo">${motivo || "No tienes permisos para acceder a esta ruta."}</div>
+    <p><strong>Ruta solicitada:</strong> ${ruta}</p>
+    <p><strong>Tu rol:</strong> ${idRol || "Desconocido"}</p>
+    <a href="/">Volver al Inicio</a>
+  </div>
+</body>
+</html>`;
+
+  return new Response(html, {
+    status: 403,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "X-Error-Code": "ACCESO_DENEGADO"
+    }
+  });
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
+  const acceptHeader = context.request.headers.get("accept") || "";
 
   // Exención explícita de autenticación UNICAMENTE para verificador público /v/{codigo} (A5)
   if (pathname.startsWith("/v/")) {
@@ -77,39 +134,63 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return context.redirect(`/?redirigir=${destino}`);
   }
 
+  sesion.IdRol = Number(sesion.IdRol);
+  sesion.IdUsuario = Number(sesion.IdUsuario);
+  const esAdmin = Boolean(sesion.IsAdmin || sesion.IdRol === 3);
+
   const requiereAdmin = RUTAS_SOLO_ADMIN.some((prefijo) =>
     pathname.startsWith(prefijo)
   );
 
-  if (requiereAdmin && !sesion.IsAdmin) {
-    return context.redirect(RUTA_POR_ROL[sesion.IdRol] || "/");
+  if (requiereAdmin && !esAdmin) {
+    return crearRespuesta403("Esta sección requiere permisos de Administrador.", pathname, sesion.IdRol, acceptHeader);
   }
 
   // Regla de Seguridad Territorial y RBAC:
   // La administración de roles y permisos territoriales (/admin/roles) es EXCLUSIVA para el Gerente General (IdRol = 3).
   // Ningún usuario con IsAdmin = true de otro rol (ej. Líder de Inventario) puede acceder a esta pantalla.
   if ((pathname.startsWith("/admin/roles") || pathname.startsWith("/administracion/roles")) && sesion.IdRol !== 3) {
-    return context.redirect(RUTA_POR_ROL[sesion.IdRol] || "/");
+    return crearRespuesta403("La administración de roles es exclusiva de la Gerencia General.", pathname, sesion.IdRol, acceptHeader);
   }
 
   // Permisos de firma: exclusivo para Gerente (Rol 3) o Administrador
-  if (pathname.startsWith("/admin/permisos-firma") && sesion.IdRol !== 3 && !sesion.IsAdmin) {
-    return context.redirect(RUTA_POR_ROL[sesion.IdRol] || "/");
+  if (pathname.startsWith("/admin/permisos-firma") && sesion.IdRol !== 3 && !esAdmin) {
+    return crearRespuesta403("La gestión de permisos de firma es exclusiva de Gerencia o Administrador.", pathname, sesion.IdRol, acceptHeader);
   }
 
   // Bandeja de documentos: accesible para roles que firman en web (2, 3, 4, 5) o Admin
-  if (pathname.startsWith("/documentos") && ![2, 3, 4, 5].includes(sesion.IdRol) && !sesion.IsAdmin) {
-    return context.redirect(RUTA_POR_ROL[sesion.IdRol] || "/");
+  if (pathname.startsWith("/documentos") && ![2, 3, 4, 5].includes(sesion.IdRol) && !esAdmin) {
+    return crearRespuesta403("No tienes un rol habilitado para la bandeja de documentos firmables.", pathname, sesion.IdRol, acceptHeader);
   }
 
   // Regla de Servidor para /contador/* (Exclusivo Contador IdRol=4 o Administrador)
-  if (pathname.startsWith("/contador") && sesion.IdRol !== 4 && !sesion.IsAdmin) {
-    return context.redirect(RUTA_POR_ROL[sesion.IdRol] || "/");
+  if (pathname.startsWith("/contador") && sesion.IdRol !== 4 && !esAdmin) {
+    return crearRespuesta403("El módulo de contabilidad es exclusivo para usuarios con rol Contador.", pathname, sesion.IdRol, acceptHeader);
   }
 
   // Regla de Servidor para /supervisor/* (Exclusivo Supervisor IdRol=5 o Administrador)
-  if (pathname.startsWith("/supervisor") && sesion.IdRol !== 5 && !sesion.IsAdmin) {
-    return context.redirect(RUTA_POR_ROL[sesion.IdRol] || "/");
+  if (pathname.startsWith("/supervisor") && sesion.IdRol !== 5 && !esAdmin) {
+    return crearRespuesta403("El módulo de logística es exclusivo para usuarios con rol Supervisor.", pathname, sesion.IdRol, acceptHeader);
+  }
+
+  // Regla de Servidor para /encargado/* (Exclusivo Encargado IdRol=2 o Administrador)
+  if (pathname.startsWith("/encargado") && sesion.IdRol !== 2 && !esAdmin) {
+    return crearRespuesta403("El módulo de producción es exclusivo para usuarios con rol Encargado.", pathname, sesion.IdRol, acceptHeader);
+  }
+
+  // Regla de Servidor para /operador/* (Exclusivo Operador IdRol=1 o Administrador)
+  if (pathname.startsWith("/operador") && sesion.IdRol !== 1 && !esAdmin) {
+    return crearRespuesta403("El módulo de operaciones es exclusivo para usuarios con rol Operador.", pathname, sesion.IdRol, acceptHeader);
+  }
+
+  // Regla de Servidor para /repartidor/* (Exclusivo Repartidor IdRol=6 o Administrador)
+  if (pathname.startsWith("/repartidor") && sesion.IdRol !== 6 && !esAdmin) {
+    return crearRespuesta403("El módulo de reparto es exclusivo para usuarios con rol Repartidor.", pathname, sesion.IdRol, acceptHeader);
+  }
+
+  // Regla de Servidor para /gerente/* (Exclusivo Gerente IdRol=3 o Administrador)
+  if (pathname.startsWith("/gerente") && sesion.IdRol !== 3 && !esAdmin) {
+    return crearRespuesta403("El módulo gerencial es exclusivo para usuarios con rol Gerente General.", pathname, sesion.IdRol, acceptHeader);
   }
 
   // Hidratar permisos dinámicos del usuario desde Cookie o configuración inicial
@@ -136,10 +217,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   );
 
   // Verificación RBAC granular y dinámica
-  if (!omitePrefijoRol && !sesion.IsAdmin) {
+  if (!omitePrefijoRol && !esAdmin) {
     const tieneAcceso = usuarioTieneAccesoRuta(sesion, pathname);
     if (!tieneAcceso) {
-      return context.redirect(RUTA_POR_ROL[sesion.IdRol] || "/");
+      return crearRespuesta403("No tienes permisos suficientes asignados para acceder a esta ruta.", pathname, sesion.IdRol, acceptHeader);
     }
   }
 

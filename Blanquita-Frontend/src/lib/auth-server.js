@@ -2,7 +2,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { refresh } from "../services/Usuario/Auth";
 import { SesionUsuario } from "../models/Usuario/Auth";
 
-const SUPABASE_URL = import.meta.env.SUPABASE_URL.replace(/\/+$/, "");
+const SUPABASE_URL = (import.meta.env?.SUPABASE_URL || "https://fake-supabase.invalid").replace(/\/+$/, "");
 const ISSUER = `${SUPABASE_URL}/auth/v1`;
 const AUDIENCE = "authenticated";
 const ALGORITMOS = ["ES256"];
@@ -129,18 +129,15 @@ export async function resolverSesion(cookies) {
 export function validarRolServidor(locals, rolesPermitidos = []) {
   const usuario = locals?.usuario;
   if (!usuario) {
-    return { permitido: false, redirect: "/" };
+    return { permitido: false, redirect: "/", status: 401 };
   }
-  if (usuario.IsAdmin || rolesPermitidos.includes(usuario.IdRol)) {
-    return { permitido: true, redirect: null };
+  const idRol = Number(usuario.IdRol);
+  if (usuario.IsAdmin || rolesPermitidos.map(Number).includes(idRol)) {
+    return { permitido: true, redirect: null, status: 200 };
   }
-  const RUTA_POR_ROL = {
-    1: "/operador/inicio",
-    2: "/encargado/inicio",
-    3: "/gerente/inicio",
-    4: "/contador/inicio",
-    5: "/supervisor/inicio",
-    6: "/repartidor/inicio"
+  return {
+    permitido: false,
+    status: 403,
+    motivo: `Rol (${idRol}) no autorizado para este recurso. Se requiere uno de: [${rolesPermitidos.join(", ")}].`
   };
-  return { permitido: false, redirect: RUTA_POR_ROL[usuario.IdRol] || "/" };
 }

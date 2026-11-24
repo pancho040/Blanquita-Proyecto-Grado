@@ -577,6 +577,10 @@ export function usuarioTieneAccesoRuta(usuario, ruta) {
   // Gerente General o IsAdmin tiene acceso a todo
   if (esAdmin) return true;
 
+  // Acceso garantizado a rutas base del rol asignado
+  if (rutaNorm.startsWith("/repartidor") && idRol === 6) return true;
+  if (rutaNorm.startsWith("/operador") && idRol === 1) return true;
+
   // Rutas públicas de sesión y perfil
   if (rutaNorm === "/" || rutaNorm === "/inicio" || rutaNorm.endsWith("/perfil") || rutaNorm === "/sidebar-test") {
     return true;
