@@ -48,7 +48,8 @@ export const ALL = async (context) => {
     "x-request-id",
     "user-agent",
     "accept",
-    "x-canal-firma"
+    "x-canal-firma",
+    "x-forwarded-for"
   ];
   for (const h of cabecerasAReenviar) {
     const val = request.headers.get(h);

@@ -36,6 +36,7 @@ export function obtenerHeadersProxy(request, clientAddress = null, headersBase =
 
   if (clientIp) {
     headers["X-Client-IP"] = clientIp;
+    headers["X-Forwarded-For"] = clientIp;
   }
   if (proxySecret) {
     headers["X-Internal-Proxy-Secret"] = proxySecret;
