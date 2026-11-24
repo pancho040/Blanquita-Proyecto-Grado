@@ -152,13 +152,6 @@ async def custom_http_exception_handler(request: Request, exc: HTTPException):
         headers=exc.headers
     )
 
-@app.exception_handler(ValueError)
-async def custom_value_error_handler(request: Request, exc: ValueError):
-    return JSONResponse(
-        status_code=status.HTTP_400_BAD_REQUEST,
-        content={"detail": str(exc), "codigo": "DATOS_FALTANTES_O_INVALIDOS", "mensaje": str(exc)}
-    )
-
 @app.on_event("startup")
 def startup_event():
     """Precarga JWKS, calienta el pool de conexiones y reintenta comprobantes pendientes de resubida."""

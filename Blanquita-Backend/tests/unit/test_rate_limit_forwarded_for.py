@@ -113,3 +113,48 @@ def test_cliente_con_x_forwarded_for_falso_no_cambia_clave_rate_limit(monkeypatc
     }
     res3 = client.get("/test-proxy-limited", headers=headers_3)
     assert res3.status_code == 429
+
+
+def test_proxy_dos_ips_distintas_astrojs_node_generan_claves_rate_limit_distintas():
+    """
+    Verifica que dos clientes con IPs distintas en @astrojs/node reenviadas por el proxy
+    generan claves de rate limit independientes tanto en IP pura como en clave compuesta IP:usuario.
+    """
+    from app.Auth.Limiter import clave_ip_usuario
+
+    # Cliente 1 via proxy @astrojs/node
+    scope1 = {
+        "type": "http",
+        "headers": [
+            (b"x-forwarded-for", b"198.51.100.1"),
+            (b"x-client-ip", b"198.51.100.1"),
+            (b"authorization", b"Bearer token_cliente_1")
+        ],
+        "client": ("127.0.0.1", 50001)
+    }
+    req1 = Request(scope1)
+
+    # Cliente 2 via proxy @astrojs/node
+    scope2 = {
+        "type": "http",
+        "headers": [
+            (b"x-forwarded-for", b"203.0.113.2"),
+            (b"x-client-ip", b"203.0.113.2"),
+            (b"authorization", b"Bearer token_cliente_2")
+        ],
+        "client": ("127.0.0.1", 50002)
+    }
+    req2 = Request(scope2)
+
+    ip1 = obtener_ip_cliente(req1)
+    ip2 = obtener_ip_cliente(req2)
+    assert ip1 == "198.51.100.1"
+    assert ip2 == "203.0.113.2"
+    assert ip1 != ip2
+
+    k1 = clave_ip_usuario(req1)
+    k2 = clave_ip_usuario(req2)
+    assert k1 != k2
+    assert k1.startswith("198.51.100.1:")
+    assert k2.startswith("203.0.113.2:")
+

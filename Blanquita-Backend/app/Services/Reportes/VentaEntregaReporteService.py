@@ -27,6 +27,8 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from app.Reportes.reporte import Reporte
 from app.Reportes.LayoutFirmas import SlotFirma, layout_pie_documento_corto
 from app.Auth.AlcanceSucursal import AlcanceUsuario
+from app.Reportes.Snapshots.Excepciones import DatosFaltantesError
+from app.Reportes.Snapshots.GeneradorSnapshot import formatear_fecha_bolivia
 
 logger = logging.getLogger(__name__)
 
@@ -88,7 +90,7 @@ class VentaEntregaReporteService:
         """)
         row = db.execute(sql_nota, {"id_nota": id_nota_venta}).mappings().first()
         if not row:
-            raise ValueError(f"Nota de Venta #{id_nota_venta} no encontrada")
+            raise DatosFaltantesError(f"Nota de Venta #{id_nota_venta} no encontrada en la base de datos.")
 
         sql_detalles = text("""
             SELECT 
@@ -117,13 +119,15 @@ class VentaEntregaReporteService:
                 "es_bonificacion": bool(d["EsBonificacionBandeo"])
             })
 
+        obs_limpia = (row["Observacion"] or "").replace("[PIDIO_MENOS]", "Ajuste por menor cantidad solicitada").strip()
+
         snapshot = {
             "plantilla_version": cls.PLANTILLA_VERSION,
             "id_nota_venta": int(row["IdNotaVenta"]),
             "numero_nota_venta": str(row["NumeroNotaVenta"]),
             "numero_nota_entrega": row["NumeroNotaEntrega"],
-            "fecha_venta": str(row["FechaVenta"]),
-            "congelado_en": datetime.utcnow().isoformat() + "Z",
+            "fecha_venta": formatear_fecha_bolivia(row["FechaVenta"]),
+            "congelado_en": formatear_fecha_bolivia(datetime.now()),
             "cliente": {
                 "id": row["IdCliente"],
                 "nombre": row["ClienteNombre"],
@@ -150,7 +154,7 @@ class VentaEntregaReporteService:
                 "qr": float(row["MontoQR"] or 0.0),
                 "credito": float(row["MontoCredito"] or 0.0)
             },
-            "observacion": row["Observacion"],
+            "observacion": obs_limpia,
             "items": items
         }
         return snapshot

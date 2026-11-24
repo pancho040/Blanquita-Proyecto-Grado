@@ -52,6 +52,7 @@ from app.Services.Firma.TicketFirmaService import TicketFirmaService, TicketExce
 from app.Services.Firma.AutorizacionFirmaService import AutorizacionFirmaService, AutorizacionFirmaException
 from app.Services.Firma.PinFirmaService import PinFirmaService, PinException
 from app.Services.Firma.CertificadoService import CertificadoService, CertificadoException
+from app.Reportes.Snapshots.Excepciones import DatosFaltantesError
 
 logger = logging.getLogger(__name__)
 
@@ -133,6 +134,85 @@ def crear_documento_firmable(
                 detail=f"La planilla #{id_plan} se encuentra en estado '{estado_plan}'. Solo se puede emitir documento firmable sobre planillas en estado CONSOLIDADA."
             )
 
+    # B2: Validación de estado final para CIERRE_RUTA (ruta cerrada)
+    elif tipo_norm == "CIERRE_RUTA":
+        id_asig = payload.parametros.get("id_asignacion") or payload.parametros.get("id_asignacion_ruta") or payload.parametros.get("id_ruta")
+        if not id_asig:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Para emitir el reporte firmable CIERRE_RUTA se requiere especificar 'id_asignacion' en los parámetros."
+            )
+        sql_asig = text('SELECT "Estado" FROM public."AsignacionRuta" WHERE "IdAsignacionRuta" = :id;')
+        try:
+            asig_row = db.execute(sql_asig, {"id": id_asig}).mappings().first()
+        except Exception:
+            asig_row = None
+        if not asig_row:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"No se encontró la asignación de ruta #{id_asig}."
+            )
+        estado_asig = str(asig_row["Estado"] or "").strip().upper()
+        if estado_asig not in ("FINALIZADA", "CERRADA", "LIQUIDADA"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"La asignación de ruta #{id_asig} se encuentra en estado '{asig_row['Estado']}'. Solo se puede emitir acta de rendición sobre rutas en estado FINALIZADA."
+            )
+
+    # B2: Validación de estado final para ARQUEO_CAJA (caja cerrada)
+    elif tipo_norm == "ARQUEO_CAJA":
+        id_ac = payload.parametros.get("id_apertura") or payload.parametros.get("id_caja")
+        if not id_ac:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Para emitir el reporte firmable ARQUEO_CAJA se requiere especificar 'id_caja' o 'id_apertura' en los parámetros."
+            )
+        sql_ac = text('''
+            SELECT ac."IdAperturaCierreCaja", ac."FechaCierre", ac."IdEstadoAperturaCaja"
+            FROM public."AperturaCierreCaja" ac
+            WHERE ac."IdAperturaCierreCaja" = :id OR ac."IdCaja" = :id
+            ORDER BY ac."IdAperturaCierreCaja" DESC LIMIT 1;
+        ''')
+        try:
+            ac_row = db.execute(sql_ac, {"id": id_ac}).mappings().first()
+        except Exception:
+            ac_row = None
+        if not ac_row:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"No se encontró el arqueo/apertura de caja #{id_ac}."
+            )
+        if not ac_row["FechaCierre"] and ac_row["IdEstadoAperturaCaja"] == 1:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"El arqueo de caja #{id_ac} se encuentra en estado 'Abierta'. Solo se puede emitir acta de arqueo sobre cajas en estado CERRADA."
+            )
+
+    # B2: Validación de estado final para SALIDA_CARGA (solicitud APROBADA)
+    elif tipo_norm == "SALIDA_CARGA":
+        id_sc = payload.parametros.get("id_solicitud") or payload.parametros.get("id_solicitud_carga")
+        if not id_sc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Para emitir el reporte firmable SALIDA_CARGA se requiere especificar 'id_solicitud' en los parámetros."
+            )
+        sql_sc = text('SELECT "estado" FROM public.solicitud_carga_camion WHERE "id_solicitud" = :id;')
+        try:
+            sc_row = db.execute(sql_sc, {"id": id_sc}).mappings().first()
+        except Exception:
+            sc_row = None
+        if not sc_row:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"No se encontró la solicitud de carga #{id_sc}."
+            )
+        estado_sc = str(sc_row["estado"] or "").strip().upper()
+        if estado_sc not in ("APROBADA", "APROBADO"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"La solicitud de carga #{id_sc} se encuentra en estado '{sc_row['estado']}'. Solo se puede emitir acta de salida sobre solicitudes en estado APROBADA."
+            )
+
     # Validar que el tipo de reporte esté activo en el catálogo (A1.f)
     sql_activo = text('SELECT "Activo" FROM public."ReporteTipo" WHERE "TipoReporte" = :tipo;')
     tipo_db = db.execute(sql_activo, {"tipo": tipo_norm}).mappings().first()
@@ -200,11 +280,11 @@ def crear_documento_firmable(
         )
     except HTTPException:
         raise
-    except ValueError as e:
+    except DatosFaltantesError as e:
         logger.warning(f"Rechazo de creación de documento {tipo_norm} por datos faltantes en BD: {e}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
+            detail={"detail": str(e), "codigo": getattr(e, "codigo", "DATOS_FALTANTES"), "mensaje": str(e)}
         )
     except Exception as e:
         logger.error(f"Error generando PDF para {tipo_norm}: {e}")

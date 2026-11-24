@@ -43,4 +43,29 @@ describe("Proxy Helper: Sobreescritura estricta de IP y prevención de spoofing 
     // La IP certificada al backend es invariante ante spoofing
     expect(h1["X-Forwarded-For"]).toEqual(h2["X-Forwarded-For"]);
   });
+
+  it("en @astrojs/node dos IPs de cliente distintas generan cabeceras y claves de rate limit distintas", () => {
+    // Simula dos peticiones recibidas por el adaptador @astrojs/node con IPs de conexión distintas
+    const clientAddress1 = "198.51.100.1";
+    const clientAddress2 = "203.0.113.2";
+
+    const req1 = { headers: new Headers({ "user-agent": "ClientA" }) };
+    const req2 = { headers: new Headers({ "user-agent": "ClientB" }) };
+
+    const headers1 = obtenerHeadersProxy(req1, clientAddress1);
+    const headers2 = obtenerHeadersProxy(req2, clientAddress2);
+
+    expect(headers1["X-Forwarded-For"]).toBe("198.51.100.1");
+    expect(headers1["X-Client-IP"]).toBe("198.51.100.1");
+
+    expect(headers2["X-Forwarded-For"]).toBe("203.0.113.2");
+    expect(headers2["X-Client-IP"]).toBe("203.0.113.2");
+
+    // Claves de rate limit derivadas de la IP certificada
+    const key1 = `${headers1["X-Client-IP"]}:anon`;
+    const key2 = `${headers2["X-Client-IP"]}:anon`;
+    expect(key1).not.toBe(key2);
+    expect(key1).toBe("198.51.100.1:anon");
+    expect(key2).toBe("203.0.113.2:anon");
+  });
 });

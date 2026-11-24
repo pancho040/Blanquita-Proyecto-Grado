@@ -30,6 +30,7 @@ from app.Constants.Roles import (
 from app.Services.Reportes.VentaEntregaReporteService import VentaEntregaReporteService
 from app.Reportes.Registro import REGISTRO_REPORTES, resolver_slots_dinamicos, construir_slots_geometria
 from app.Reportes.Snapshots.GeneradorSnapshot import snapshot_salida_carga, snapshot_cobro
+from app.Reportes.Snapshots.Excepciones import DatosFaltantesError
 from app.Services.Firma.StorageReportesService import StorageReportesService
 from app.Services.Firma.PdfFirmaService import PdfFirmaService
 from app.Auth.Limiter import limiter, clave_usuario_sin_ip
@@ -159,6 +160,12 @@ def crear_documento_venta_entrega(
             alcance=alcance,
             codigo_verificacion=codigo_verif,
             slots=slots_geo
+        )
+    except DatosFaltantesError as e:
+        logger.warning(f"Rechazo de creación de documento VENTA_ENTREGA por datos faltantes en BD: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"detail": str(e), "codigo": getattr(e, "codigo", "DATOS_FALTANTES"), "mensaje": str(e)}
         )
     except Exception as e:
         logger.error(f"Error generando PDF VENTA_ENTREGA: {e}")
@@ -568,7 +575,14 @@ def crear_documento_salida_carga(
         "id_sucursal": asig["IdSucursal"],
         "observacion": payload.observacion
     }
-    snapshot = snapshot_salida_carga(db, params)
+    try:
+        snapshot = snapshot_salida_carga(db, params)
+    except DatosFaltantesError as e:
+        logger.warning(f"Rechazo de creación de documento SALIDA_CARGA por datos faltantes en BD: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"detail": str(e), "codigo": getattr(e, "codigo", "DATOS_FALTANTES"), "mensaje": str(e)}
+        )
     slots_db = resolver_slots_dinamicos(db, "SALIDA_CARGA")
     slots_geo = construir_slots_geometria(slots_db, layout_tipo="PIE_CORTO", pagina=1)
 
@@ -738,7 +752,14 @@ def crear_documento_cobro(
         "id_sucursal": id_sucursal_final,
         "observacion": payload.observacion
     }
-    snapshot = snapshot_cobro(db, params)
+    try:
+        snapshot = snapshot_cobro(db, params)
+    except DatosFaltantesError as e:
+        logger.warning(f"Rechazo de creación de documento COBRO por datos faltantes en BD: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"detail": str(e), "codigo": getattr(e, "codigo", "DATOS_FALTANTES"), "mensaje": str(e)}
+        )
     slots_db = resolver_slots_dinamicos(db, "COBRO")
     slots_geo = construir_slots_geometria(slots_db, layout_tipo="PIE_CORTO", pagina=1)
 
