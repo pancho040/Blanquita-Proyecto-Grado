@@ -207,6 +207,7 @@ export default function RegistrarFirma({ usuario }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          correo: usuario?.Correo || undefined,
           contrasena,
           codigo_totp: codigoTotp || undefined
         })

@@ -10,7 +10,7 @@ import logging
 import io
 import uuid
 import hashlib
-import logging
+from datetime import datetime, timezone
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status, Request, Response, UploadFile, File, Form, Header, Query
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -42,7 +42,10 @@ from app.Services.Firma.PinFirmaService import (
 from app.Services.Firma.TicketFirmaService import TicketFirmaService
 from app.Services.Firma.StorageReportesService import StorageReportesService, STORAGE_BUCKET_FIRMAS
 from app.Services.Firma.AutorizacionFirmaService import AutorizacionFirmaService, AutorizacionFirmaException
+from app.Services.Firma.CertificadoService import CertificadoService
 from app.Services.Usuario.AuditService import AuditService
+
+CertificadoFirmaService = CertificadoService
 
 FirmaRouter = APIRouter(prefix="/firma", tags=["Firma Digital y Step-Up"])
 seguridad = HTTPBearer()
@@ -53,12 +56,13 @@ seguridad = HTTPBearer()
 # =============================================================================
 
 class StepUpAal2Request(BaseModel):
-    correo: str = Field(..., min_length=3, max_length=150, description="Correo electrónico corporativo")
-    password: str = Field(..., min_length=6, description="Contraseña de la cuenta")
-    codigo_totp: str = Field(..., min_length=6, max_length=8, description="Código de 6 dígitos del autenticador TOTP")
-    id_reporte: str = Field(..., description="UUID del reporte a firmar")
-    sha256_esperado: str = Field(..., min_length=64, max_length=64, description="Huella SHA-256 del PDF en el cliente")
-    clave_slot: str = Field(..., min_length=1, max_length=32, description="Clave de slot en mayúsculas (ej. GERENCIA_GENERAL)")
+    correo: Optional[str] = Field(None, max_length=150, description="Correo electrónico corporativo")
+    password: Optional[str] = Field(None, description="Contraseña de la cuenta")
+    contrasena: Optional[str] = Field(None, description="Alias para contraseña")
+    codigo_totp: Optional[str] = Field(None, description="Código de 6 dígitos del autenticador TOTP")
+    id_reporte: Optional[str] = Field(None, description="UUID del reporte a firmar (opcional en registro de firma)")
+    sha256_esperado: Optional[str] = Field(None, description="Huella SHA-256 del PDF en el cliente (opcional)")
+    clave_slot: Optional[str] = Field(None, max_length=32, description="Clave de slot en mayúsculas (ej. GERENCIA_GENERAL)")
 
 
 class ConfigurarPinRequest(BaseModel):
@@ -127,15 +131,54 @@ def step_up_aal2(
     """
     ip_cliente = obtener_ip_cliente(request)
 
-    # 1. Resolver IdUsuario preliminar para auditoría si se envió AuthUserId
-    correo_limpio = datos.correo.strip().lower()
+    password_efectivo = datos.password or datos.contrasena
+    if not password_efectivo:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"codigo": "PASSWORD_REQUERIDO", "mensaje": "Se requiere la contraseña para re-autenticación."}
+        )
+
+    # 1. Resolver correo si no fue enviado en el cuerpo
+    correo_limpio = (datos.correo or "").strip().lower()
+    auth_header = request.headers.get("authorization") or request.headers.get("Authorization")
+    if not correo_limpio and auth_header and auth_header.startswith("Bearer "):
+        try:
+            from app.Auth.Jwt import verificar_token
+            payload = verificar_token(auth_header.split(" ")[1])
+            correo_limpio = (payload.get("email") or payload.get("correo") or "").strip().lower()
+            if not correo_limpio and payload.get("sub"):
+                row_sub = db.execute(
+                    text('SELECT "Correo" FROM public."Usuario" WHERE "AuthUserId" = :sub LIMIT 1;'),
+                    {"sub": payload["sub"]}
+                ).mappings().first()
+                if row_sub:
+                    correo_limpio = (row_sub["Correo"] or "").strip().lower()
+        except Exception:
+            pass
+
+    if not correo_limpio:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"codigo": "CORREO_REQUERIDO", "mensaje": "Se requiere el correo corporativo del usuario."}
+        )
+
+    # Si no se envió código TOTP, requerir MFA con HTTP 403 claro
+    if not datos.codigo_totp or not datos.codigo_totp.strip():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "codigo": "MFA_REQUERIDO",
+                "mensaje": "Se requiere autenticación de dos factores (MFA). Por favor ingresa tu código TOTP o configúralo en /contador/seguridad/mfa."
+            }
+        )
+
     id_usr_potencial = None
     try:
         row_pre = db.execute(
             text("""
                 SELECT u."IdUsuario"
                 FROM public."Usuario" u
-                WHERE u."AuthUserId"::text = :ident
+                WHERE LOWER(u."Correo") = :ident OR u."AuthUserId"::text = :ident
                 LIMIT 1;
             """),
             {"ident": correo_limpio}
@@ -149,18 +192,18 @@ def step_up_aal2(
 
     try:
         resultado_mfa = totp_service.reautenticar_y_verificar_mfa(
-            correo=datos.correo,
-            password=datos.password,
-            codigo_totp=datos.codigo_totp
+            correo=correo_limpio,
+            password=password_efectivo,
+            codigo_totp=datos.codigo_totp.strip()
         )
     except MfaNoConfiguradoException:
         if id_usr_potencial:
             registrar_intento_stepup(db, id_usr_potencial, False, ip_cliente, "TOTP")
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=status.HTTP_403_FORBIDDEN,
             detail={
-                "codigo": "MFA_NO_CONFIGURADO",
-                "mensaje": "El usuario no tiene autenticación de dos factores configurada en el sistema."
+                "codigo": "MFA_REQUERIDO",
+                "mensaje": "El usuario no tiene autenticación de dos factores (MFA) configurada. Por favor configúrala en /contador/seguridad/mfa."
             }
         )
     except MfaCredencialesInvalidasException:
@@ -201,12 +244,16 @@ def step_up_aal2(
     registrar_intento_stepup(db, id_usuario, True, ip_cliente, "TOTP")
 
     # 3. Emitir FirmaTicket vinculado a AAL2
+    id_rep = datos.id_reporte or "00000000-0000-0000-0000-000000000000"
+    sha_esp = datos.sha256_esperado or ("0" * 64)
+    clave_slot = datos.clave_slot or "REGISTRO_FIRMA"
+
     ticket_info = TicketFirmaService.emitir_ticket(
         db=db,
-        id_reporte=datos.id_reporte,
-        sha256_esperado=datos.sha256_esperado,
+        id_reporte=id_rep,
+        sha256_esperado=sha_esp,
         id_usuario=id_usuario,
-        clave_slot=datos.clave_slot,
+        clave_slot=clave_slot,
         tipo_ticket="USUARIO",
         duracion_minutos=10
     )
@@ -576,14 +623,10 @@ def obtener_mi_firma(
     valido_hasta = None
 
     try:
-        cert_info = CertificadoFirmaService.obtener_o_generar_certificado(
-            id_usuario=id_usuario,
-            nombre_completo=nombre_completo,
-            ci=ci
-        )
-        if cert_info.certificado.not_valid_after_utc <= datetime.now(timezone.utc):
+        cert_service = CertificadoService.get_instance()
+        if cert_service.not_valid_after <= datetime.now(timezone.utc):
             estado_cert = "vencido"
-        valido_hasta = cert_info.certificado.not_valid_after_utc.isoformat()
+        valido_hasta = cert_service.not_valid_after.isoformat()
     except Exception as e:
         logger.warning(f"No se pudo consultar certificado para usuario {id_usuario}: {e}")
 

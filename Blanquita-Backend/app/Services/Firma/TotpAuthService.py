@@ -53,7 +53,17 @@ class TotpAuthService:
         }
 
     def inscribir_factor(self, user_jwt: str, nombre_amigable: str = "Dispositivo ERP") -> Dict[str, Any]:
-        """Inscribe un nuevo factor TOTP para el usuario autenticado."""
+        """Inscribe un nuevo factor TOTP para el usuario autenticado.
+        Si existen factores sin verificar previos, los limpia antes de inscribir para evitar conflictos.
+        """
+        factores_existentes = self.consultar_factores(user_jwt)
+        # Limpiar factores unverified previos que causen mfa_factor_name_conflict
+        for f in factores_existentes:
+            if f.get("status") == "unverified":
+                fid = f.get("id")
+                if fid:
+                    self.eliminar_factor(user_jwt, fid)
+
         url = f"{self.supabase_url}/auth/v1/factors"
         payload = {
             "factor_type": "totp",
@@ -65,10 +75,18 @@ class TotpAuthService:
             with httpx.Client(timeout=self.timeout) as client:
                 resp = client.post(url, headers=self._headers_usuario(user_jwt), json=payload)
                 if resp.status_code >= 400:
+                    err_json = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}
+                    err_msg = err_json.get("msg") or err_json.get("message") or resp.text
+                    for f in factores_existentes:
+                        if f.get("status") == "verified":
+                            raise HTTPException(
+                                status_code=status.HTTP_400_BAD_REQUEST,
+                                detail="El usuario ya tiene un factor MFA TOTP activo. Para reconfigurarlo, primero desactiva el factor actual."
+                            )
                     logger.error(f"Error inscribiendo factor MFA: {resp.status_code} - {resp.text}")
                     raise HTTPException(
                         status_code=resp.status_code,
-                        detail="No se pudo iniciar la inscripción de autenticación de dos factores"
+                        detail=f"No se pudo iniciar la inscripción de autenticación de dos factores: {err_msg}"
                     )
                 return resp.json()
         except httpx.RequestError as e:
@@ -116,15 +134,26 @@ class TotpAuthService:
             )
 
     def consultar_factores(self, user_jwt: str) -> list[Dict[str, Any]]:
-        """Consulta los factores MFA asociados al usuario."""
+        """Consulta los factores MFA asociados al usuario desde /auth/v1/user."""
         try:
             with httpx.Client(timeout=self.timeout) as client:
                 resp = client.get(
-                    f"{self.supabase_url}/auth/v1/factors",
+                    f"{self.supabase_url}/auth/v1/user",
                     headers=self._headers_usuario(user_jwt)
                 )
                 if resp.status_code == 200:
-                    return resp.json()
+                    data = resp.json()
+                    return data.get("factors", [])
+                resp_f = client.get(
+                    f"{self.supabase_url}/auth/v1/factors",
+                    headers=self._headers_usuario(user_jwt)
+                )
+                if resp_f.status_code == 200:
+                    data_f = resp_f.json()
+                    if isinstance(data_f, list):
+                        return data_f
+                    elif isinstance(data_f, dict) and "all" in data_f:
+                        return data_f["all"]
                 return []
         except Exception as e:
             logger.error(f"Error consultando factores MFA: {e}")
