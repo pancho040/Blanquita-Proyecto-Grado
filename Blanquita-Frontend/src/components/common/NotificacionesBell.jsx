@@ -172,7 +172,25 @@ export default function NotificacionesBell({
         return;
       }
 
-      const defaultBase = esAdmin ? "/admin/despachos" : "/supervisor/despachos";
+      const esContador = Number(idRol) === 2 || Number(idRol) === 4 || basePath === "contador";
+      let defaultBase = esAdmin
+        ? "/admin/aprobaciones"
+        : (esContador ? "/contador/aprobaciones" : "/supervisor/despachos");
+
+      let resolvedAccionUrl = nuevo.accionUrl;
+      if (!resolvedAccionUrl || resolvedAccionUrl.includes("/admin/despachos")) {
+        if (categoria === "COBROS") {
+          resolvedAccionUrl = esAdmin
+            ? "/admin/aprobaciones?tab=cobros_ruta"
+            : (esContador ? "/contador/aprobaciones?tab=cobros_ruta" : "/supervisor/despachos?tab=cobros");
+        } else {
+          resolvedAccionUrl = defaultBase;
+        }
+        if (idSede) {
+          resolvedAccionUrl += `${resolvedAccionUrl.includes("?") ? "&" : "?"}sucursal=${idSede}`;
+        }
+      }
+
       const itemFormateado = {
         id: nuevo.id || `notif-${Date.now()}`,
         tipo: nuevo.tipo || "alerta",
@@ -184,7 +202,7 @@ export default function NotificacionesBell({
         fecha: "Ahora mismo",
         creadoEn: Date.now(),
         leida: false,
-        accionUrl: nuevo.accionUrl || (idSede ? `${defaultBase}?sucursal=${idSede}` : defaultBase),
+        accionUrl: resolvedAccionUrl,
         accionTexto: nuevo.accionTexto || "Ver Detalles",
         color: nuevo.color || "amber",
         payload: nuevo.payload || nuevo,

@@ -1969,10 +1969,10 @@ async def revisar_operacion_ruta_1a1(
     op_id = id
 
     tipo_norm = str(tipo or "").strip().lower()
-    if tipo_norm not in ("entrega", "cobro"):
+    if tipo_norm not in ("entrega", "cobro", "rendicion"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Tipo de operación inválido: '{tipo}'. Debe ser 'entrega' o 'cobro'."
+            detail=f"Tipo de operación inválido: '{tipo}'. Debe ser 'entrega', 'cobro' o 'rendicion'."
         )
 
     estado_norm = str(dto.estado or dto.EstadoRevisionWeb or "").strip().upper()
@@ -2051,6 +2051,28 @@ async def revisar_operacion_ruta_1a1(
                 WHERE "IdAbonoCuentaCobrar" = :op_id;
             """), {"est": estado_norm, "obs": obs_norm, "adm": admin_id, "op_id": op_id})
 
+    elif tipo_norm == "rendicion":
+        sql_rend = text("""
+            SELECT rr."IdRendicionRuta", rr."IdUsuarioRepartidor", r."IdSucursal"
+            FROM public."RendicionRuta" rr
+            LEFT JOIN public."AsignacionRuta" ar ON rr."IdAsignacionRuta" = ar."IdAsignacionRuta"
+            LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
+            WHERE rr."IdRendicionRuta" = :op_id;
+        """)
+        rend = db.execute(sql_rend, {"op_id": op_id}).fetchone()
+        if not rend:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Rendición de ruta no encontrada")
+        chofer_id = rend.IdUsuarioRepartidor
+        conciliada_val = (estado_norm == "APROBADO")
+        db.execute(text("""
+            UPDATE public."RendicionRuta"
+            SET "EstadoConciliacion" = :est,
+                "Conciliada" = :conciliada,
+                "ObservacionesCierre" = :obs,
+                "IdUsuarioAprueba" = :adm
+            WHERE "IdRendicionRuta" = :op_id;
+        """), {"est": estado_norm, "conciliada": conciliada_val, "obs": obs_norm, "adm": admin_id, "op_id": op_id})
+
     db.commit()
 
     # Emitir WebSocket operacion_revisada al chofer
@@ -2076,6 +2098,7 @@ async def revisar_operacion_ruta_1a1(
     return {
         "codigo": "EXITO",
         "mensaje": f"Operación {tipo_norm} marcada como {estado_norm}",
+        "estado_revision_web": estado_norm,
         "datos": {
             "tipo": tipo_norm,
             "id": op_id,
@@ -2379,6 +2402,136 @@ async def solicitar_ubicacion_actual_flota(
         "total_choferes": len(lista_resultado),
         "choferes_en_vivo_count": sum(1 for c in lista_resultado if c["ubicacion_en_vivo"]),
         "choferes": lista_resultado
+    }
+
+
+# -------------------------------------------------------------
+# BANDEJA UNIFICADA DE APROBACIONES: OPERACIONES PENDIENTES
+# -------------------------------------------------------------
+@RutaRouter.get("/operaciones/pendientes", response_model=dict)
+def listar_operaciones_pendientes_globales(
+    sucursal: Optional[int] = Query(None),
+    tipo: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_LOGISTICA)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
+):
+    """
+    Bandeja unificada de aprobaciones para Contador y Admin:
+    Lista cobros en efectivo en ruta pendientes, entregas con incidencias/diferencias pendientes,
+    y rendiciones de choferes pendientes de validación.
+    """
+    suc_filtro = alcance.sucursal_efectiva if alcance.sucursal_efectiva is not None else sucursal
+
+    filtro_suc_pp = ""
+    filtro_suc_ped = ""
+    filtro_suc_rr = ""
+    params = {}
+    if suc_filtro:
+        filtro_suc_pp = "AND r.\"IdSucursal\" = :suc"
+        filtro_suc_ped = "AND r.\"IdSucursal\" = :suc"
+        filtro_suc_rr = "AND rr.\"IdSucursal\" = :suc"
+        params["suc"] = suc_filtro
+
+    # 1. Cobros en ruta pendientes (PagoPedido)
+    sql_cobros = text(f"""
+        SELECT 
+            pp."IdPagoPedido" as id_operacion,
+            'COBRO' as tipo_operacion,
+            pp."IdPedido" as id_pedido,
+            p."NumeroPedido" as numero_pedido,
+            COALESCE(c."NombreComercial", c."RazonSocial", 'Cliente Final') as cliente,
+            pp."Monto"::float as monto,
+            COALESCE(mp."NombreMetodoPago", 'Efectivo') as metodo_pago,
+            pp."FechaPago"::text as fecha_hora,
+            COALESCE(pp."estado_revision_web", 'PENDIENTE') as estado_revision_web,
+            pp."observacion_revision" as observacion_revision,
+            pp."NumeroReferencia" as numero_referencia,
+            pp."Observacion" as observacion,
+            ar."IdAsignacionRuta" as id_asignacion,
+            r."NombreRuta" as ruta_nombre,
+            r."IdSucursal" as id_sucursal,
+            CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno") as chofer,
+            ar."IdUsuarioRepartidor" as id_chofer
+        FROM public."PagoPedido" pp
+        JOIN public."Pedido" p ON pp."IdPedido" = p."IdPedido"
+        LEFT JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
+        LEFT JOIN public."MetodoPago" mp ON pp."IdMetodoPago" = mp."IdMetodoPago"
+        LEFT JOIN public."AsignacionRuta" ar ON p."IdAsignacionRuta" = ar."IdAsignacionRuta"
+        LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
+        LEFT JOIN public."Usuario" u ON ar."IdUsuarioRepartidor" = u."IdUsuario"
+        WHERE COALESCE(pp."estado_revision_web", 'PENDIENTE') = 'PENDIENTE'
+        {filtro_suc_pp}
+        ORDER BY pp."IdPagoPedido" DESC;
+    """)
+    cobros = [dict(r) for r in db.execute(sql_cobros, params).mappings().fetchall()]
+
+    # 2. Entregas pendientes (Pedido)
+    sql_entregas = text(f"""
+        SELECT 
+            p."IdPedido" as id_operacion,
+            'ENTREGA' as tipo_operacion,
+            p."IdPedido" as id_pedido,
+            p."NumeroPedido" as numero_pedido,
+            COALESCE(c."NombreComercial", c."RazonSocial", 'Cliente Final') as cliente,
+            p."MontoTotal"::float as monto,
+            'Entrega en ruta' as metodo_pago,
+            COALESCE(p."FechaEntrega", p."FechaPedido")::text as fecha_hora,
+            COALESCE(p."estado_revision_web", 'PENDIENTE') as estado_revision_web,
+            p."observacion_revision" as observacion_revision,
+            NULL as numero_referencia,
+            p."Observacion" as observacion,
+            ar."IdAsignacionRuta" as id_asignacion,
+            r."NombreRuta" as ruta_nombre,
+            r."IdSucursal" as id_sucursal,
+            CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno") as chofer,
+            ar."IdUsuarioRepartidor" as id_chofer
+        FROM public."Pedido" p
+        LEFT JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
+        LEFT JOIN public."AsignacionRuta" ar ON p."IdAsignacionRuta" = ar."IdAsignacionRuta"
+        LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
+        LEFT JOIN public."Usuario" u ON ar."IdUsuarioRepartidor" = u."IdUsuario"
+        WHERE COALESCE(p."estado_revision_web", 'PENDIENTE') = 'PENDIENTE'
+        {filtro_suc_ped}
+        ORDER BY p."IdPedido" DESC;
+    """)
+    entregas = [dict(r) for r in db.execute(sql_entregas, params).mappings().fetchall()]
+
+    # 3. Rendiciones de choferes pendientes de consolidación (RendicionRuta)
+    sql_rendiciones = text(f"""
+        SELECT 
+            rr."IdRendicionRuta" as id_operacion,
+            'RENDICION' as tipo_operacion,
+            rr."IdAsignacionRuta" as id_asignacion,
+            r."NombreRuta" as ruta_nombre,
+            rr."IdSucursal" as id_sucursal,
+            CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno") as chofer,
+            rr."IdUsuarioRepartidor" as id_chofer,
+            rr."MontoTotalCobradoRuta"::float as monto_cobrado,
+            rr."MontoEfectivoEntregado"::float as monto,
+            rr."MontoQrReportado"::float as monto_qr,
+            rr."Diferencia"::float as diferencia,
+            rr."FechaRendicion"::text as fecha_hora,
+            COALESCE(rr."EstadoConciliacion", 'PENDIENTE') as estado_revision_web,
+            rr."Observacion" as observacion
+        FROM public."RendicionRuta" rr
+        LEFT JOIN public."AsignacionRuta" ar ON rr."IdAsignacionRuta" = ar."IdAsignacionRuta"
+        LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
+        LEFT JOIN public."Usuario" u ON rr."IdUsuarioRepartidor" = u."IdUsuario"
+        WHERE (rr."Conciliada" = false OR COALESCE(rr."EstadoConciliacion", 'PENDIENTE') = 'PENDIENTE')
+        {filtro_suc_rr}
+        ORDER BY rr."IdRendicionRuta" DESC;
+    """)
+    rendiciones = [dict(r) for r in db.execute(sql_rendiciones, params).mappings().fetchall()]
+
+    return {
+        "cobros_pendientes": cobros,
+        "entregas_pendientes": entregas,
+        "rendiciones_pendientes": rendiciones,
+        "total_cobros": len(cobros),
+        "total_entregas": len(entregas),
+        "total_rendiciones": len(rendiciones),
+        "total_general": len(cobros) + len(entregas) + len(rendiciones)
     }
 
 

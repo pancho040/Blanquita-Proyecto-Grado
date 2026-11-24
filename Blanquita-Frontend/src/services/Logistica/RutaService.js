@@ -519,6 +519,17 @@ export async function ObtenerOperacionesAsignacion(idAsignacion) {
   return await response.json();
 }
 
+export async function ListarOperacionesPendientesGlobales(sucursal = null) {
+  const url = sucursal && sucursal !== "todas"
+    ? `/api/logistica/operaciones/pendientes?sucursal=${sucursal}`
+    : `/api/logistica/operaciones/pendientes`;
+  const response = await fetch(url);
+  if (!response.ok) {
+    await manejarErrorBackend(response);
+  }
+  return await response.json();
+}
+
 export async function AprobarTodasOperacionesAsignacion(idAsignacion) {
   const response = await fetch(`/api/logistica/asignaciones/${idAsignacion}/aprobar-todo`, {
     method: "POST",

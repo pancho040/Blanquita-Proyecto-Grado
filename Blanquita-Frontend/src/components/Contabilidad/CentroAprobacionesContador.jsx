@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   QrCode,
   Receipt,
@@ -15,7 +15,12 @@ import {
   AlertCircle,
   Building,
   Loader2,
-  DollarSign
+  DollarSign,
+  Truck,
+  User,
+  Calendar,
+  Layers,
+  MapPin
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,12 +31,13 @@ import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
 import { usePaginacion } from "@/hooks/usePaginacion";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
 import TabPills from "@/components/common/TabPills";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { ObtenerAbonosPendientes, ResolverAbonoKevin } from "@/services/Contabilidad/cuentasCobrarService";
 import { ListarPendientesGerencia, ResolverAprobacionGerencial } from "@/services/Contabilidad/tesoreriaService";
+import { ListarOperacionesPendientesGlobales, RevisarOperacionRuta } from "@/services/Logistica/RutaService";
 
-export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" }) {
+export default function CentroAprobacionesContador({ usuario, tabInicial = "cobros_ruta" }) {
   const {
     sucursal,
     setSucursal,
@@ -43,22 +49,36 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
     permiteTodas: true,
   });
 
-  // Pestaña activa: "qr" | "cajachica"
+  // Pestaña activa: "cobros_ruta" | "qr" | "entregas" | "rendiciones" | "cajachica"
   const [tabActiva, setTabActiva] = useState(tabInicial);
 
   // Estados de datos
+  const [cobrosRuta, setCobrosRuta] = useState([]);
+  const [entregasIncidencias, setEntregasIncidencias] = useState([]);
+  const [rendicionesChoferes, setRendicionesChoferes] = useState([]);
   const [abonosQR, setAbonosQR] = useState([]);
   const [valesCaja, setValesCaja] = useState([]);
+
+  // Estados de carga
+  const [cargandoRuta, setCargandoRuta] = useState(true);
   const [cargandoQR, setCargandoQR] = useState(true);
   const [cargandoCaja, setCargandoCaja] = useState(true);
 
   // Filtros de búsqueda
+  const [busquedaCobros, setBusquedaCobros] = useState("");
   const [busquedaQR, setBusquedaQR] = useState("");
+  const [busquedaEntregas, setBusquedaEntregas] = useState("");
+  const [busquedaRendiciones, setBusquedaRendiciones] = useState("");
   const [busquedaCaja, setBusquedaCaja] = useState("");
 
   // Modales
   const [fotoModal, setFotoModal] = useState(null);
   const [procesandoQRId, setProcesandoQRId] = useState(null);
+
+  const [modalCobroOpen, setModalCobroOpen] = useState(false);
+  const [cobroSeleccionado, setCobroSeleccionado] = useState(null);
+  const [observacionCobro, setObservacionCobro] = useState("");
+  const [procesandoCobro, setProcesandoCobro] = useState(false);
 
   const [modalGerenciaOpen, setModalGerenciaOpen] = useState(false);
   const [solicitudSeleccionada, setSolicitudSeleccionada] = useState(null);
@@ -83,6 +103,22 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
     }, 10000);
     return () => clearInterval(timer);
   }, [ultimaActualizacion]);
+
+  // Carga de Operaciones de Ruta (Cobros, Entregas y Rendiciones)
+  const cargarOperacionesRuta = useCallback(async (manual = false) => {
+    try {
+      if (manual) setCargandoRuta(true);
+      const res = await ListarOperacionesPendientesGlobales(sucursal);
+      setCobrosRuta(res?.cobros_pendientes || []);
+      setEntregasIncidencias(res?.entregas_pendientes || []);
+      setRendicionesChoferes(res?.rendiciones_pendientes || []);
+      setUltimaActualizacion(new Date());
+    } catch (err) {
+      if (manual) toast.error("Error al cargar operaciones en ruta: " + err.message);
+    } finally {
+      setCargandoRuta(false);
+    }
+  }, [sucursal]);
 
   // Carga de Cobros QR
   const cargarAbonosQR = useCallback(async (manual = false) => {
@@ -113,8 +149,8 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
   }, [sucursal]);
 
   const cargarTodo = useCallback(async (manual = false) => {
-    await Promise.all([cargarAbonosQR(manual), cargarValesCaja(manual)]);
-  }, [cargarAbonosQR, cargarValesCaja]);
+    await Promise.all([cargarOperacionesRuta(manual), cargarAbonosQR(manual), cargarValesCaja(manual)]);
+  }, [cargarOperacionesRuta, cargarAbonosQR, cargarValesCaja]);
 
   useEffect(() => {
     cargarTodo(true);
@@ -141,6 +177,23 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
     };
   }, [cargarTodo]);
 
+  // Filtrado y paginación para Cobros en Ruta (Efectivo)
+  const cobrosFiltrados = useMemo(() => {
+    if (!busquedaCobros.trim()) return cobrosRuta;
+    const q = busquedaCobros.toLowerCase().trim();
+    return (cobrosRuta || []).filter((c) => {
+      return (
+        (c.cliente && c.cliente.toLowerCase().includes(q)) ||
+        (c.chofer && c.chofer.toLowerCase().includes(q)) ||
+        (c.numero_referencia && c.numero_referencia.toLowerCase().includes(q)) ||
+        (c.observacion && c.observacion.toLowerCase().includes(q)) ||
+        (c.monto && String(c.monto).includes(q))
+      );
+    });
+  }, [cobrosRuta, busquedaCobros]);
+
+  const paginacionCobros = usePaginacion(cobrosFiltrados, 10);
+
   // Filtrado y paginación para Cobros QR
   const abonosFiltrados = useMemo(() => {
     if (!busquedaQR.trim()) return abonosQR;
@@ -156,6 +209,36 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
   }, [abonosQR, busquedaQR]);
 
   const paginacionQR = usePaginacion(abonosFiltrados, 10);
+
+  // Filtrado y paginación para Entregas
+  const entregasFiltradas = useMemo(() => {
+    if (!busquedaEntregas.trim()) return entregasIncidencias;
+    const q = busquedaEntregas.toLowerCase().trim();
+    return (entregasIncidencias || []).filter((e) => {
+      return (
+        (e.cliente && e.cliente.toLowerCase().includes(q)) ||
+        (e.chofer && e.chofer.toLowerCase().includes(q)) ||
+        (e.observacion && e.observacion.toLowerCase().includes(q))
+      );
+    });
+  }, [entregasIncidencias, busquedaEntregas]);
+
+  const paginacionEntregas = usePaginacion(entregasFiltradas, 10);
+
+  // Filtrado y paginación para Rendiciones
+  const rendicionesFiltradas = useMemo(() => {
+    if (!busquedaRendiciones.trim()) return rendicionesChoferes;
+    const q = busquedaRendiciones.toLowerCase().trim();
+    return (rendicionesChoferes || []).filter((r) => {
+      return (
+        (r.chofer && r.chofer.toLowerCase().includes(q)) ||
+        (r.ruta_nombre && r.ruta_nombre.toLowerCase().includes(q)) ||
+        (r.observacion && r.observacion.toLowerCase().includes(q))
+      );
+    });
+  }, [rendicionesChoferes, busquedaRendiciones]);
+
+  const paginacionRendiciones = usePaginacion(rendicionesFiltradas, 8);
 
   // Filtrado y paginación para Caja Chica
   const valesFiltrados = useMemo(() => {
@@ -174,6 +257,10 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
   const paginacionCaja = usePaginacion(valesFiltrados, 8);
 
   // Métricas Totales
+  const totalMontoCobrosRuta = useMemo(() => {
+    return (cobrosRuta || []).reduce((acc, c) => acc + (parseFloat(c.monto) || 0), 0);
+  }, [cobrosRuta]);
+
   const totalMontoQR = useMemo(() => {
     return (abonosQR || []).reduce((acc, a) => acc + (parseFloat(a.MontoAbonado) || 0), 0);
   }, [abonosQR]);
@@ -181,6 +268,27 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
   const totalMontoCaja = useMemo(() => {
     return (valesCaja || []).reduce((acc, v) => acc + (parseFloat(v.MontoGastoReal || v.MontoSolicitado) || 0), 0);
   }, [valesCaja]);
+
+  const totalOperacionesCola = cobrosRuta.length + abonosQR.length + entregasIncidencias.length + rendicionesChoferes.length + valesCaja.length;
+
+  // Resolución de Cobro en Ruta (Marcos Condori u otros choferes)
+  const handleResolverCobroRuta = async (idCobro, aprobado) => {
+    try {
+      setProcesandoCobro(true);
+      const estado = aprobado ? "APROBADO" : "RECHAZADO";
+      const obs = observacionCobro || (aprobado ? "Cobro en ruta verificado y aprobado conforme" : "Cobro rechazado por inconsistencia");
+      await RevisarOperacionRuta(idCobro, estado, obs, "cobro");
+      toast.success(aprobado ? "¡Cobro en ruta aprobado con éxito!" : "Cobro en ruta marcado como rechazado");
+      setModalCobroOpen(false);
+      setCobroSeleccionado(null);
+      setObservacionCobro("");
+      await cargarOperacionesRuta();
+    } catch (err) {
+      toast.error("Error al procesar cobro en ruta: " + err.message);
+    } finally {
+      setProcesandoCobro(false);
+    }
+  };
 
   // Resolución de Abono QR
   const handleResolverQR = async (idAbono, aprobado) => {
@@ -229,8 +337,8 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
     <div className="w-full space-y-4">
       {/* Encabezado Principal */}
       <PageHeader
-        title="Centro de Aprobaciones Contables"
-        subtitle="Verificación y autorización centralizada de cobros QR, transferencias bancarias y rendiciones de Caja Chica."
+        title="Centro de Aprobaciones Unificadas"
+        subtitle="Verificación y autorización centralizada de cobros en ruta, abonos QR, entregas con incidencia, rendiciones de choferes y vales de caja chica."
         icon={ShieldCheck}
         branchFilter={
           <BranchFilter
@@ -247,11 +355,11 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
             variant="outline"
             size="sm"
             onClick={() => cargarTodo(true)}
-            disabled={cargandoQR || cargandoCaja}
+            disabled={cargandoRuta || cargandoQR || cargandoCaja}
             className="h-8 gap-1.5 text-xs text-slate-700 border-slate-300 rounded hover:bg-slate-50"
             title="Actualizar listados de aprobaciones"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-slate-600 ${cargandoQR || cargandoCaja ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-slate-600 ${cargandoRuta || cargandoQR || cargandoCaja ? "animate-spin" : ""}`} />
             <span>Actualizar</span>
           </Button>
           <span className="text-[11px] text-slate-400 font-mono hidden sm:inline" title="Última verificación">
@@ -261,7 +369,34 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
       </PageHeader>
 
       {/* Tarjetas de Métricas Generales */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+        {/* Métrica Cobros en Ruta */}
+        <div
+          onClick={() => setTabActiva("cobros_ruta")}
+          className={`p-3.5 rounded border transition-all cursor-pointer ${
+            tabActiva === "cobros_ruta"
+              ? "bg-[#F0FDF4] border-[#BBF7D0] shadow-xs"
+              : "bg-white border-slate-200 hover:border-slate-300"
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+              <DollarSign className="w-3.5 h-3.5 text-[#15803D]" />
+              Cobros Efectivo Ruta
+            </span>
+            <span className={`px-2 py-0.5 rounded text-xs font-bold font-mono ${
+              cobrosRuta.length > 0 ? "bg-[#15803D] text-white" : "bg-slate-100 text-slate-500"
+            }`}>
+              {cobrosRuta.length}
+            </span>
+          </div>
+          <div className="text-xl font-bold font-mono tabular-nums text-slate-900 mt-2">
+            Bs. {totalMontoCobrosRuta.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          <span className="text-[11px] text-slate-500 mt-0.5 block">Pendientes de confirmación contable</span>
+        </div>
+
+        {/* Métrica Cobros QR */}
         <div
           onClick={() => setTabActiva("qr")}
           className={`p-3.5 rounded border transition-all cursor-pointer ${
@@ -273,7 +408,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
               <QrCode className="w-3.5 h-3.5 text-[#0369A1]" />
-              Cobros QR Pendientes
+              Cobros QR & Transf.
             </span>
             <span className={`px-2 py-0.5 rounded text-xs font-bold font-mono ${
               abonosQR.length > 0 ? "bg-[#0369A1] text-white" : "bg-slate-100 text-slate-500"
@@ -287,6 +422,33 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
           <span className="text-[11px] text-slate-500 mt-0.5 block">Por conciliar con extracto bancario</span>
         </div>
 
+        {/* Métrica Rendiciones Choferes */}
+        <div
+          onClick={() => setTabActiva("rendiciones")}
+          className={`p-3.5 rounded border transition-all cursor-pointer ${
+            tabActiva === "rendiciones"
+              ? "bg-[#FAF5FF] border-[#E9D5FF] shadow-xs"
+              : "bg-white border-slate-200 hover:border-slate-300"
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+              <Truck className="w-3.5 h-3.5 text-[#7E22CE]" />
+              Rendiciones Chofer
+            </span>
+            <span className={`px-2 py-0.5 rounded text-xs font-bold font-mono ${
+              rendicionesChoferes.length > 0 ? "bg-[#7E22CE] text-white" : "bg-slate-100 text-slate-500"
+            }`}>
+              {rendicionesChoferes.length}
+            </span>
+          </div>
+          <div className="text-xl font-bold font-mono tabular-nums text-slate-900 mt-2">
+            {rendicionesChoferes.length} Rutas
+          </div>
+          <span className="text-[11px] text-slate-500 mt-0.5 block">Cierres de ruta por consolidar</span>
+        </div>
+
+        {/* Métrica Vales Caja Chica */}
         <div
           onClick={() => setTabActiva("cajachica")}
           className={`p-3.5 rounded border transition-all cursor-pointer ${
@@ -298,7 +460,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
               <Receipt className="w-3.5 h-3.5 text-[#B45309]" />
-              Vales Caja Chica Pendientes
+              Vales Caja Chica
             </span>
             <span className={`px-2 py-0.5 rounded text-xs font-bold font-mono ${
               valesCaja.length > 0 ? "bg-[#B45309] text-white" : "bg-slate-100 text-slate-500"
@@ -309,22 +471,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
           <div className="text-xl font-bold font-mono tabular-nums text-slate-900 mt-2">
             Bs. {totalMontoCaja.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Rendiciones listas para firma contable</span>
-        </div>
-
-        <div className="bg-white p-3.5 rounded border border-slate-200 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
-              Total Solicitudes en Cola
-            </span>
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
-              <Clock className="w-3 h-3 text-[#1C96C5]" /> Flujo Activo
-            </span>
-          </div>
-          <div className="text-xl font-bold font-mono tabular-nums text-[#1C96C5] mt-2">
-            {abonosQR.length + valesCaja.length} Operaciones
-          </div>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Requieren revisión del Contador</span>
+          <span className="text-[11px] text-slate-500 mt-0.5 block">Rendiciones listas para firma</span>
         </div>
       </div>
 
@@ -332,14 +479,32 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
       <TabPills
         tabs={[
           {
+            id: "cobros_ruta",
+            label: "Cobros en Efectivo (Ruta)",
+            icono: DollarSign,
+            count: cobrosRuta.length,
+          },
+          {
             id: "qr",
             label: "Cobros QR & Transferencias",
             icono: QrCode,
             count: abonosQR.length,
           },
           {
+            id: "entregas",
+            label: "Entregas con Incidencia",
+            icono: AlertCircle,
+            count: entregasIncidencias.length,
+          },
+          {
+            id: "rendiciones",
+            label: "Rendiciones de Choferes",
+            icono: Truck,
+            count: rendicionesChoferes.length,
+          },
+          {
             id: "cajachica",
-            label: "Rendición de Vales de Caja Chica",
+            label: "Vales de Caja Chica",
             icono: Receipt,
             count: valesCaja.length,
           },
@@ -349,7 +514,127 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
       />
 
       {/* ========================================================================= */}
-      {/* SECCIÓN 1: BANDEJA DE COBROS QR */}
+      {/* SECCIÓN 1: BANDEJA DE COBROS EN EFECTIVO EN RUTA (MARCOS CONDORI Y OTROS) */}
+      {/* ========================================================================= */}
+      {tabActiva === "cobros_ruta" && (
+        <div className="space-y-3">
+          {/* Barra de Filtro y Búsqueda */}
+          <div className="bg-white p-3 rounded border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="relative flex-1 w-full sm:max-w-xs">
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              <Input
+                placeholder="Buscar por cliente, chofer o referencia..."
+                value={busquedaCobros}
+                onChange={(e) => setBusquedaCobros(e.target.value)}
+                className="pl-8 h-8 rounded border-slate-300 bg-white text-xs w-full"
+              />
+            </div>
+            <div className="flex items-center gap-2 text-xs text-slate-500 w-full sm:w-auto justify-between sm:justify-end">
+              <span>
+                Mostrando <strong>{paginacionCobros.itemsPaginados.length}</strong> de <strong>{cobrosFiltrados.length}</strong> cobros
+              </span>
+            </div>
+          </div>
+
+          {cargandoRuta ? (
+            <div className="bg-white border border-slate-200 rounded p-8 text-center text-xs text-slate-500 font-mono">
+              Cargando cobros en efectivo en ruta...
+            </div>
+          ) : cobrosFiltrados.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded p-10 text-center">
+              <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
+              <p className="text-sm font-semibold text-slate-800">
+                {busquedaCobros.trim() ? "No se encontraron cobros coincidentes" : "No hay cobros en efectivo pendientes de aprobación"}
+              </p>
+              <p className="text-xs text-slate-500 mt-1">
+                Todos los cobros reportados por choferes han sido revisados.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="space-y-2.5">
+                {paginacionCobros.itemsPaginados.map((cobro) => (
+                  <div
+                    key={`cobro-${cobro.id_operacion}`}
+                    className="bg-white p-3.5 rounded border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 hover:border-slate-300 transition-colors"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-slate-900 text-xs sm:text-sm">{cobro.cliente}</span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium border bg-[#F0FDF4] border-[#BBF7D0] text-[#15803D]">
+                          {cobro.metodo_pago || "Efectivo"}
+                        </span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#FEF08A] text-[#854D0E]">
+                          {cobro.estado_revision_web || "PENDIENTE"}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600">
+                        Chofer: <strong className="text-slate-800">{cobro.chofer || "Chofer en ruta"}</strong>
+                        <span className="mx-1.5 text-slate-300">|</span>
+                        Ruta: <span className="text-slate-700">{cobro.ruta_nombre || `Asignación #${cobro.id_asignacion}`}</span>
+                        <span className="mx-1.5 text-slate-300">|</span>
+                        Fecha: <span className="font-mono text-slate-700">{new Date(cobro.fecha_hora).toLocaleDateString("es-BO")}</span>
+                      </p>
+                      <p className="text-xs text-slate-500 font-mono">
+                        Ref: {cobro.numero_referencia || "S/Ref"} • Obs: {cobro.observacion || "Sin observaciones"}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
+                      <div className="text-right">
+                        <span className="text-[10px] text-slate-500 uppercase font-medium tracking-wide block">Monto Cobrado</span>
+                        <p className="text-base font-bold text-[#15803D] font-mono tabular-nums">
+                          Bs. {Number(cobro.monto).toFixed(2)}
+                        </p>
+                      </div>
+
+                      <div className="flex gap-1.5">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setCobroSeleccionado(cobro);
+                            setObservacionCobro(`Verificado y aprobado conforme por ${usuario?.NombreCompleto || "Contador"}`);
+                            setModalCobroOpen(true);
+                          }}
+                          className="h-8 gap-1 text-xs text-slate-700 border-slate-300 rounded hover:bg-slate-50"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-[#1C96C5]" /> Ver Detalle
+                        </Button>
+                        <Button
+                          size="sm"
+                          disabled={procesandoCobro}
+                          onClick={() => handleResolverCobroRuta(cobro.id_operacion, true)}
+                          className="h-8 bg-[#15803D] hover:bg-green-800 text-white text-xs gap-1 rounded font-medium border-0"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Aprobar
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          disabled={procesandoCobro}
+                          onClick={() => handleResolverCobroRuta(cobro.id_operacion, false)}
+                          className="h-8 bg-[#B91C1C] hover:bg-red-800 text-white text-xs gap-1 rounded font-medium border-0"
+                        >
+                          <XCircle className="w-3.5 h-3.5" /> Rechazar
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Paginación Cobros */}
+              <div className="bg-white rounded border border-slate-200 overflow-hidden">
+                <PaginacionTabla {...paginacionCobros} opcionesPageSize={[5, 10, 15, 25]} />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* SECCIÓN 2: BANDEJA DE COBROS QR */}
       {/* ========================================================================= */}
       {tabActiva === "qr" && (
         <div className="space-y-3">
@@ -467,11 +752,148 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
       )}
 
       {/* ========================================================================= */}
-      {/* SECCIÓN 2: BANDEJA DE CAJA CHICA */}
+      {/* SECCIÓN 3: ENTREGAS CON INCIDENCIAS */}
+      {/* ========================================================================= */}
+      {tabActiva === "entregas" && (
+        <div className="space-y-3">
+          <div className="bg-white p-3 rounded border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="relative flex-1 w-full sm:max-w-xs">
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              <Input
+                placeholder="Buscar por cliente, chofer u observación..."
+                value={busquedaEntregas}
+                onChange={(e) => setBusquedaEntregas(e.target.value)}
+                className="pl-8 h-8 rounded border-slate-300 bg-white text-xs w-full"
+              />
+            </div>
+            <div className="flex items-center gap-2 text-xs text-slate-500 w-full sm:w-auto justify-between sm:justify-end">
+              <span>
+                Mostrando <strong>{paginacionEntregas.itemsPaginados.length}</strong> de <strong>{entregasFiltradas.length}</strong> entregas
+              </span>
+            </div>
+          </div>
+
+          {entregasFiltradas.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded p-10 text-center">
+              <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
+              <p className="text-sm font-semibold text-slate-800">
+                No hay entregas con incidencias pendientes de revisión
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {paginacionEntregas.itemsPaginados.map((ent) => (
+                <div
+                  key={`ent-${ent.id_operacion}`}
+                  className="bg-white p-3.5 rounded border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 hover:border-slate-300 transition-colors"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-slate-900 text-xs sm:text-sm">{ent.cliente}</span>
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#FEF08A] text-[#854D0E]">
+                        {ent.estado_revision_web}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600">
+                      Chofer: <strong>{ent.chofer}</strong> | Ruta: {ent.ruta_nombre} | Pedido #{ent.id_pedido}
+                    </p>
+                    <p className="text-xs text-slate-500 font-mono">
+                      Obs: {ent.observacion || "Entrega en ruta"}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="text-right">
+                      <span className="text-[10px] text-slate-500 uppercase block">Importe Pedido</span>
+                      <p className="text-base font-bold text-slate-900 font-mono">
+                        Bs. {Number(ent.monto).toFixed(2)}
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      onClick={() => RevisarOperacionRuta(ent.id_operacion, "APROBADO", "Aprobado por Contador", "entrega").then(() => cargarOperacionesRuta())}
+                      className="h-8 bg-[#15803D] hover:bg-green-800 text-white text-xs rounded"
+                    >
+                      Aprobar
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* SECCIÓN 4: RENDICIONES DE CHOFERES */}
+      {/* ========================================================================= */}
+      {tabActiva === "rendiciones" && (
+        <div className="space-y-3">
+          <div className="bg-white p-3 rounded border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="relative flex-1 w-full sm:max-w-xs">
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              <Input
+                placeholder="Buscar por chofer o ruta..."
+                value={busquedaRendiciones}
+                onChange={(e) => setBusquedaRendiciones(e.target.value)}
+                className="pl-8 h-8 rounded border-slate-300 bg-white text-xs w-full"
+              />
+            </div>
+            <div className="flex items-center gap-2 text-xs text-slate-500 w-full sm:w-auto justify-between sm:justify-end">
+              <span>
+                Mostrando <strong>{paginacionRendiciones.itemsPaginados.length}</strong> de <strong>{rendicionesFiltradas.length}</strong> rendiciones
+              </span>
+            </div>
+          </div>
+
+          {rendicionesFiltradas.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded p-10 text-center">
+              <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
+              <p className="text-sm font-semibold text-slate-800">
+                No hay rendiciones de choferes pendientes de consolidación
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {paginacionRendiciones.itemsPaginados.map((rend) => (
+                <div
+                  key={`rend-${rend.id_operacion}`}
+                  className="bg-white p-3.5 rounded border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 hover:border-slate-300 transition-colors"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-slate-900 text-xs sm:text-sm">{rend.chofer}</span>
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono border bg-purple-50 text-purple-700 border-purple-200">
+                        {rend.ruta_nombre || `Asignación #${rend.id_asignacion}`}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600">
+                      Fecha: {new Date(rend.fecha_hora).toLocaleDateString("es-BO")} | Efectivo Entregado: <strong className="font-mono">Bs. {Number(rend.monto).toFixed(2)}</strong>
+                    </p>
+                    <p className="text-xs text-slate-500 font-mono">
+                      Diferencia: Bs. {Number(rend.diferencia || 0).toFixed(2)} • Obs: {rend.observacion || "Sin observaciones"}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      onClick={() => RevisarOperacionRuta(rend.id_operacion, "APROBADO", "Consolidado por Contabilidad", "rendicion").then(() => cargarOperacionesRuta())}
+                      className="h-8 bg-[#15803D] hover:bg-green-800 text-white text-xs rounded"
+                    >
+                      Consolidar Rendición
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* SECCIÓN 5: BANDEJA DE CAJA CHICA */}
       {/* ========================================================================= */}
       {tabActiva === "cajachica" && (
         <div className="space-y-3">
-          {/* Barra de Filtro y Búsqueda */}
           <div className="bg-white p-3 rounded border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="relative flex-1 w-full sm:max-w-xs">
               <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
@@ -585,7 +1007,6 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
                 ))}
               </div>
 
-              {/* Paginación Caja Chica */}
               <div className="bg-white rounded border border-slate-200 overflow-hidden">
                 <PaginacionTabla {...paginacionCaja} opcionesPageSize={[6, 8, 12, 20]} />
               </div>
@@ -593,6 +1014,93 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" 
           )}
         </div>
       )}
+
+      {/* Modal Detalle y Aprobación de Cobro en Ruta (Marcos Condori u otros) */}
+      <Dialog open={modalCobroOpen} onOpenChange={setModalCobroOpen}>
+        <DialogContent className="w-full sm:max-w-md p-5 bg-white rounded border border-slate-300">
+          <DialogHeader className="pb-2 border-b border-slate-200">
+            <DialogTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <DollarSign className="h-4 w-4 text-[#15803D]" />
+              Detalle de Cobro Registrado en Ruta
+            </DialogTitle>
+          </DialogHeader>
+
+          {cobroSeleccionado && (
+            <div className="space-y-3 text-xs pt-2">
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded space-y-2">
+                <div className="flex justify-between items-center">
+                  <span className="text-[11px] text-slate-500 uppercase font-semibold">Cliente Receptor</span>
+                  <span className="font-bold text-slate-900 text-sm">{cobroSeleccionado.cliente}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[11px] text-slate-500 uppercase font-semibold">Chofer / Cobrador</span>
+                  <span className="font-semibold text-slate-800">{cobroSeleccionado.chofer}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[11px] text-slate-500 uppercase font-semibold">Método de Pago</span>
+                  <span className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-[#F0FDF4] text-[#15803D] border border-[#BBF7D0]">
+                    {cobroSeleccionado.metodo_pago}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[11px] text-slate-500 uppercase font-semibold">Monto Total Cobrado</span>
+                  <span className="font-mono font-bold text-base text-[#15803D]">
+                    Bs. {Number(cobroSeleccionado.monto).toFixed(2)}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[11px] text-slate-500 uppercase font-semibold">Fecha y Hora</span>
+                  <span className="font-mono text-slate-700">
+                    {new Date(cobroSeleccionado.fecha_hora).toLocaleString("es-BO")}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[11px] text-slate-500 uppercase font-semibold">Número de Referencia</span>
+                  <span className="font-mono text-slate-700">
+                    {cobroSeleccionado.numero_referencia || "S/Ref"}
+                  </span>
+                </div>
+                {cobroSeleccionado.observacion && (
+                  <div className="pt-1 border-t border-slate-200">
+                    <span className="text-[10px] text-slate-500 uppercase block font-semibold">Observación de Ruta:</span>
+                    <p className="font-mono text-slate-800 mt-0.5">{cobroSeleccionado.observacion}</p>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">
+                  Observación de Auditoría Contable:
+                </label>
+                <Input
+                  placeholder="Verificado y aprobado conforme"
+                  value={observacionCobro}
+                  onChange={(e) => setObservacionCobro(e.target.value)}
+                  className="text-xs h-8 rounded border-slate-300"
+                />
+              </div>
+
+              <div className="flex gap-2 pt-2 border-t border-slate-200">
+                <Button
+                  onClick={() => handleResolverCobroRuta(cobroSeleccionado.id_operacion, true)}
+                  disabled={procesandoCobro}
+                  className="flex-1 bg-[#15803D] hover:bg-green-800 text-white font-medium text-xs h-8 rounded border-0"
+                >
+                  {procesandoCobro ? "Procesando..." : "Aprobar Cobro"}
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={() => handleResolverCobroRuta(cobroSeleccionado.id_operacion, false)}
+                  disabled={procesandoCobro}
+                  className="text-xs font-medium bg-[#B91C1C] hover:bg-red-800 h-8 px-3 rounded"
+                >
+                  Rechazar
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Modal Visor de Comprobante QR */}
       <Dialog open={!!fotoModal} onOpenChange={() => setFotoModal(null)}>

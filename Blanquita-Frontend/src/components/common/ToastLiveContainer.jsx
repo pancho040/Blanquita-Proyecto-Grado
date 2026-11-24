@@ -130,7 +130,11 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
     const idAsig = datos.id_asignacion || datos.id_asignacion_ruta || datos.asignacion_id;
     const rutaRaw = datos.nombre_ruta || datos.ruta || "";
     const rutaCorta = rutaRaw ? (rutaRaw.includes(" - ") ? rutaRaw.split(" - ")[0] : rutaRaw) : (idAsig ? `Asignación #${idAsig}` : "Ruta");
-    const rutaBase = esAdmin ? "/admin/despachos" : "/supervisor/despachos";
+    const esContador = basePath === "contador";
+    const esSupervisor = basePath === "supervisor";
+    const rutaBase = esAdmin
+      ? "/admin/aprobaciones"
+      : (esContador ? "/contador/aprobaciones" : "/supervisor/despachos");
 
     switch (tipo) {
       case "solicitud_carga_recibida":
@@ -147,7 +151,7 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
           titulo: "Solicitud de Carga de Camión",
           nombreChofer: `${rutaCorta} · ${chofer}`,
           detalle: datos.mensaje || `Solicitó validación de stock para salir a reparto en ${rutaCorta}.`,
-          accionUrl: `${rutaBase}?${queryParams.toString()}`,
+          accionUrl: `${esSupervisor ? "/supervisor/despachos" : rutaBase}?${queryParams.toString()}`,
           accionTexto: "Ver y Aprobar Carga",
           color: "amber",
           icono: Truck,
@@ -165,7 +169,7 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
         const queryParams = new URLSearchParams();
         queryParams.set("sucursal", sedeEvento);
         if (idAsig) queryParams.set("asignacion", idAsig);
-        queryParams.set("tab", "cobros");
+        queryParams.set("tab", esCobro && !esSupervisor ? "cobros_ruta" : "cobros");
         if (idFoco) queryParams.set("foco", idFoco);
 
         const montoStr = Number(datos.monto || 0).toFixed(2);
@@ -173,12 +177,16 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
           ? `Cobro registrado · ${rutaCorta} · ${chofer} · Bs. ${montoStr}`
           : `Entrega registrada · ${rutaCorta} · ${chofer} · Bs. ${montoStr}`);
 
+        const urlFinal = esSupervisor
+          ? `/supervisor/despachos?${queryParams.toString()}`
+          : `${rutaBase}?${queryParams.toString()}`;
+
         agregarToastRef.current({
           tipo: esCobro ? "cobro_ruta" : "entrega_ruta",
           titulo: esCobro ? "Cobro Registrado en Ruta" : "Entrega Registrada en Ruta",
           nombreChofer: `${rutaCorta} · ${chofer}`,
           detalle: detalleCanonico,
-          accionUrl: `${rutaBase}?${queryParams.toString()}`,
+          accionUrl: urlFinal,
           accionTexto: "Ir a Revisar / Aprobar",
           color: "emerald",
           icono: esCobro ? DollarSign : CheckCircle2,
