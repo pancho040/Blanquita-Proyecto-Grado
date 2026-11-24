@@ -1,6 +1,6 @@
 import os
 from typing import Optional
-from fastapi import FastAPI, Request, WebSocket, HTTPException, Depends
+from fastapi import FastAPI, Request, WebSocket, HTTPException, Depends, status
 from sqlalchemy.orm import Session
 from app.Config.supabase import get_db, engine
 from fastapi.responses import JSONResponse
@@ -150,6 +150,13 @@ async def custom_http_exception_handler(request: Request, exc: HTTPException):
         status_code=exc.status_code,
         content={"detail": exc.detail, "codigo": "ERROR", "mensaje": str(exc.detail)},
         headers=exc.headers
+    )
+
+@app.exception_handler(ValueError)
+async def custom_value_error_handler(request: Request, exc: ValueError):
+    return JSONResponse(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        content={"detail": str(exc), "codigo": "DATOS_FALTANTES_O_INVALIDOS", "mensaje": str(exc)}
     )
 
 @app.on_event("startup")

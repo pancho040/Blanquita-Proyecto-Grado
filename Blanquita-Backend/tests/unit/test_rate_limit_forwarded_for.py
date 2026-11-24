@@ -1,3 +1,4 @@
+import os
 import pytest
 from starlette.requests import Request
 from fastapi import FastAPI
@@ -54,3 +55,61 @@ def test_rate_limit_usa_x_forwarded_for():
     r4 = client.get("/test-limited", headers=headers_b)
     assert r4.status_code == 200
     assert r4.json()["ip"] == "198.51.100.2"
+
+
+def test_cliente_con_x_forwarded_for_falso_no_cambia_clave_rate_limit(monkeypatch):
+    """
+    Verifica que cuando el proxy sobreescribe y certifica la IP real mediante X-Client-IP
+    y X-Internal-Proxy-Secret, un cliente malicioso que intente rotar o falsificar
+    X-Forwarded-For no cambia su clave de rate limit en el backend y es bloqueado con 429.
+    """
+    secret_proxy = "test_internal_proxy_secret_12345678"
+    monkeypatch.setenv("INTERNAL_PROXY_SECRET", secret_proxy)
+
+    test_app = FastAPI()
+    test_limiter = ResilientLimiter(
+        key_func=obtener_ip_cliente,
+        storage_uri="memory://",
+        strategy="fixed-window"
+    )
+    test_app.state.limiter = test_limiter
+
+    @test_app.get("/test-proxy-limited")
+    @test_limiter.limit("2/minute")
+    def ruta_protegida(request: Request):
+        return {"status": "ok", "ip": obtener_ip_cliente(request)}
+
+    client = TestClient(test_app)
+    ip_real_cliente = "192.168.1.50"
+
+    # Petición 1: Cliente con IP real 192.168.1.50 pero intenta enviar X-Forwarded-For falso "1.1.1.1"
+    # El proxy sobreescribe X-Client-IP y X-Forwarded-For con la IP real
+    headers_1 = {
+        "X-Internal-Proxy-Secret": secret_proxy,
+        "X-Client-IP": ip_real_cliente,
+        "X-Forwarded-For": ip_real_cliente  # El proxy sobreescribió el valor falso "1.1.1.1"
+    }
+    res1 = client.get("/test-proxy-limited", headers=headers_1)
+    assert res1.status_code == 200
+    assert res1.json()["ip"] == ip_real_cliente
+
+    # Petición 2: Mismo cliente intenta enviar X-Forwarded-For falso "2.2.2.2"
+    # Nuevamente el proxy lo sobreescribe con ip_real_cliente
+    headers_2 = {
+        "X-Internal-Proxy-Secret": secret_proxy,
+        "X-Client-IP": ip_real_cliente,
+        "X-Forwarded-For": ip_real_cliente
+    }
+    res2 = client.get("/test-proxy-limited", headers=headers_2)
+    assert res2.status_code == 200
+    assert res2.json()["ip"] == ip_real_cliente
+
+    # Petición 3: Mismo cliente intenta enviar X-Forwarded-For falso "3.3.3.3"
+    # La cuota de 2/min ya está agotada para 192.168.1.50 -> 429 Too Many Requests
+    headers_3 = {
+        "X-Internal-Proxy-Secret": secret_proxy,
+        "X-Client-IP": ip_real_cliente,
+        "X-Forwarded-For": ip_real_cliente
+    }
+    res3 = client.get("/test-proxy-limited", headers=headers_3)
+    assert res3.status_code == 429

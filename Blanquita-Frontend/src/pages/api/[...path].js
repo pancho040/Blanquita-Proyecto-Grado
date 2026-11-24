@@ -42,14 +42,14 @@ export const ALL = async (context) => {
   const headers = obtenerHeadersProxy(request, clientAddress, baseHeaders);
 
   // Reenviar cabeceras del cliente necesarias para autenticación, multi-sucursal y trazabilidad
+  // NUNCA reenviar x-forwarded-for ni x-client-ip del cliente (el proxy las sobreescribe con la IP real de conexión)
   const cabecerasAReenviar = [
     "x-sucursal-id",
     "x-idempotency-key",
     "x-request-id",
     "user-agent",
     "accept",
-    "x-canal-firma",
-    "x-forwarded-for"
+    "x-canal-firma"
   ];
   for (const h of cabecerasAReenviar) {
     const val = request.headers.get(h);

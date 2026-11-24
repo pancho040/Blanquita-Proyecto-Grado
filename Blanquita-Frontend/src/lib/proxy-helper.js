@@ -34,6 +34,13 @@ export function obtenerHeadersProxy(request, clientAddress = null, headersBase =
     (typeof import.meta !== "undefined" && (import.meta.env?.INTERNAL_PROXY_SECRET || import.meta.env?.INTERNAL_SECRET)) ||
     "";
 
+  // Descartar cabeceras previas de IP que el cliente pudiera haber inyectado
+  delete headers["x-forwarded-for"];
+  delete headers["X-Forwarded-For"];
+  delete headers["x-client-ip"];
+  delete headers["X-Client-IP"];
+
+  // Sobreescribir X-Forwarded-For y X-Client-IP exclusivamente con la IP real de conexión
   if (clientIp) {
     headers["X-Client-IP"] = clientIp;
     headers["X-Forwarded-For"] = clientIp;
