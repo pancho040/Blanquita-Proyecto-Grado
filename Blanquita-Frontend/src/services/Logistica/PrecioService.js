@@ -12,10 +12,9 @@ export async function ObtenerPrecios(idSucursal = null) {
 }
 
 export async function GuardarPrecio(precio) {
-  const rawSid = precio?.IdSucursal != null ? precio.IdSucursal : precio?.id_sucursal;
-  const sid = rawSid != null && rawSid !== "" && rawSid !== "todas" ? Number(rawSid) : null;
-  const query = sid != null ? `?sucursal=${sid}&id_sucursal=${sid}` : "";
-  const bodyData = sid != null ? { ...precio, IdSucursal: sid, id_sucursal: sid } : { ...precio };
+  const sid = Number(precio?.IdSucursal || precio?.id_sucursal) || 1;
+  const query = `?sucursal=${sid}&id_sucursal=${sid}`;
+  const bodyData = { ...precio, IdSucursal: sid, id_sucursal: sid };
   const response = await fetch(`/api/logistica/precios${query}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

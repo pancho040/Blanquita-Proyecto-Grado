@@ -72,7 +72,7 @@ class PinFirmaService:
         pin_hash = _hasher.hash(pin_limpio)
         ahora = datetime.now(timezone.utc)
 
-        # 1. Actualizar FirmaPinChofer (tabla normalizada Fase 5)
+        # 1. Actualizar FirmaPinChofer (tabla única normalizada)
         sql_chofer = text("""
             INSERT INTO public."FirmaPinChofer" (
                 "IdUsuario", "PinHash", "IntentosFallidos", "BloqueadoHasta", "FechaActualizacion"
@@ -85,24 +85,6 @@ class PinFirmaService:
                 "FechaActualizacion" = EXCLUDED."FechaActualizacion";
         """)
         db.execute(sql_chofer, {"id_usr": id_usuario, "phash": pin_hash, "ahora": ahora})
-
-        # 2. Actualizar PinFirmaUsuario para compatibilidad
-        try:
-            sql_usuario = text("""
-                INSERT INTO public."PinFirmaUsuario" (
-                    "IdUsuario", "PinHash", "FechaCambio", "IntentosFallidos", "BloqueadoHasta"
-                )
-                VALUES (:id_usr, :phash, :ahora, 0, NULL)
-                ON CONFLICT ("IdUsuario") DO UPDATE SET
-                    "PinHash" = EXCLUDED."PinHash",
-                    "FechaCambio" = EXCLUDED."FechaCambio",
-                    "IntentosFallidos" = 0,
-                    "BloqueadoHasta" = NULL;
-            """)
-            db.execute(sql_usuario, {"id_usr": id_usuario, "phash": pin_hash, "ahora": ahora})
-        except Exception as e:
-            logger.debug(f"Sincronización retroactiva PinFirmaUsuario omitida: {e}")
-
         db.commit()
 
     @classmethod
@@ -118,16 +100,6 @@ class PinFirmaService:
             FOR UPDATE;
         """)
         fila = db.execute(sql, {"id_usr": id_usuario}).mappings().fetchone()
-
-        if not fila:
-            # Fallback a PinFirmaUsuario si no existía en FirmaPinChofer
-            sql_fb = text("""
-                SELECT "PinHash", "IntentosFallidos", "BloqueadoHasta"
-                FROM public."PinFirmaUsuario"
-                WHERE "IdUsuario" = :id_usr
-                FOR UPDATE;
-            """)
-            fila = db.execute(sql_fb, {"id_usr": id_usuario}).mappings().fetchone()
 
         if not fila:
             raise PinNoConfiguradoException("El usuario no tiene un PIN de firma configurado.")
@@ -147,14 +119,6 @@ class PinFirmaService:
                     SET "IntentosFallidos" = 0, "BloqueadoHasta" = NULL
                     WHERE "IdUsuario" = :id_usr;
                 """), {"id_usr": id_usuario})
-                try:
-                    db.execute(text("""
-                        UPDATE public."PinFirmaUsuario"
-                        SET "IntentosFallidos" = 0, "BloqueadoHasta" = NULL
-                        WHERE "IdUsuario" = :id_usr;
-                    """), {"id_usr": id_usuario})
-                except Exception:
-                    pass
                 intentos_actuales = 0
         else:
             intentos_actuales = fila["IntentosFallidos"] or 0
@@ -168,14 +132,6 @@ class PinFirmaService:
                 SET "IntentosFallidos" = 0, "BloqueadoHasta" = NULL
                 WHERE "IdUsuario" = :id_usr;
             """), {"id_usr": id_usuario})
-            try:
-                db.execute(text("""
-                    UPDATE public."PinFirmaUsuario"
-                    SET "IntentosFallidos" = 0, "BloqueadoHasta" = NULL
-                    WHERE "IdUsuario" = :id_usr;
-                """), {"id_usr": id_usuario})
-            except Exception:
-                pass
             db.commit()
             return True
         except (VerifyMismatchError, InvalidHashError):
@@ -187,14 +143,6 @@ class PinFirmaService:
                     SET "IntentosFallidos" = :intentos, "BloqueadoHasta" = :bloqueo
                     WHERE "IdUsuario" = :id_usr;
                 """), {"intentos": nuevos_intentos, "bloqueo": bloqueo, "id_usr": id_usuario})
-                try:
-                    db.execute(text("""
-                        UPDATE public."PinFirmaUsuario"
-                        SET "IntentosFallidos" = :intentos, "BloqueadoHasta" = :bloqueo
-                        WHERE "IdUsuario" = :id_usr;
-                    """), {"intentos": nuevos_intentos, "bloqueo": bloqueo, "id_usr": id_usuario})
-                except Exception:
-                    pass
                 db.commit()
                 raise PinBloqueadoException(bloqueo)
             else:
@@ -203,14 +151,5 @@ class PinFirmaService:
                     SET "IntentosFallidos" = :intentos
                     WHERE "IdUsuario" = :id_usr;
                 """), {"intentos": nuevos_intentos, "id_usr": id_usuario})
-                try:
-                    db.execute(text("""
-                        UPDATE public."PinFirmaUsuario"
-                        SET "IntentosFallidos" = :intentos
-                        WHERE "IdUsuario" = :id_usr;
-                    """), {"intentos": nuevos_intentos, "id_usr": id_usuario})
-                except Exception:
-                    pass
                 db.commit()
                 raise PinInvalidoException(nuevos_intentos, max_intentos=cls.MAX_INTENTOS)
-                raise PinInvalidoException(nuevos_intentos)

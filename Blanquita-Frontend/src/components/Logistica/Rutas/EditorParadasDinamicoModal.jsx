@@ -173,9 +173,9 @@ export default function EditorParadasDinamicoModal({
     if (idRuta) {
       try {
         await InsertarParadaOrden(idRuta, pvObj.IdPuntoVenta, posicionInsertar);
-        toast.success(`Parada #${posicionInsertar} insertada en base de datos; desplazando siguientes +1`);
+        toast.success(`Parada #${posicionInsertar} agregada a la ruta correctamente`);
       } catch (err) {
-        toast.error(err.message || "Error al insertar parada en el servidor");
+        toast.error(err.message || "Error al insertar parada");
         return;
       }
     }
@@ -219,7 +219,7 @@ export default function EditorParadasDinamicoModal({
         await QuitarParadaRuta(idRuta, objetivo.IdPuntoVenta);
         toast.info("Parada quitada y orden actualizado");
       } catch (err) {
-        toast.error(err.message || "Error al quitar parada en servidor");
+        toast.error(err.message || "Error al quitar parada");
         return;
       }
     }

@@ -37,7 +37,9 @@ class AutorizacionFirmaService:
         clave_slot: str,
         id_rol: int,
         is_admin: bool = False,
-        tipo_firmante: str = "USUARIO"
+        tipo_firmante: str = "USUARIO",
+        id_sucursal_doc: Optional[int] = None,
+        id_sucursal_usuario: Optional[int] = None,
     ) -> Tuple[bool, str]:
         """Evalúa las reglas de autorización y retorna (True, BaseAutorizacion).
 
@@ -46,6 +48,26 @@ class AutorizacionFirmaService:
         # Caso especial: firmante EXTERNO (clientes sin cuenta ERP)
         if tipo_firmante == "EXTERNO":
             return True, "DISPOSITIVO:MOVIL_EXTERNO"
+
+        # 0. Aislamiento por sucursal (B4)
+        if id_sucursal_doc is not None and id_sucursal_usuario is not None:
+            # Rol 3 (Gerente General) tiene alcance nacional
+            if id_rol != 3 and id_sucursal_doc != id_sucursal_usuario:
+                sql_suc = text("""
+                    SELECT 1 FROM public."UsuarioSucursalPermiso"
+                    WHERE "IdUsuario" = :uid
+                      AND "IdSucursal" = :suc_doc
+                      AND "PermiteEscritura" = true;
+                """)
+                perm_suc = db.execute(sql_suc, {
+                    "uid": id_usuario,
+                    "suc_doc": id_sucursal_doc
+                }).first()
+                if not perm_suc:
+                    raise AutorizacionFirmaException(
+                        f"Aislamiento de sucursal: El usuario de la sede {id_sucursal_usuario} "
+                        f"no tiene autorización para firmar documentos de la sede {id_sucursal_doc}."
+                    )
 
         # 1. Consultar overrides explícitos en PermisoFirmaUsuario (activos: FechaRevocado IS NULL)
         sql_permisos = text("""
@@ -68,23 +90,18 @@ class AutorizacionFirmaService:
             "slot": clave_slot
         }).mappings().fetchall()
 
-        # Si hay un DENEGAR explícito, rechazar de inmediato
+        # Si hay un DENEGAR explícito, rechazar de inmediato (DENEGAR siempre gana)
         for p in permisos:
             if p["Efecto"] == "DENEGAR":
                 motivo = f"Firma denegada: El usuario {id_usuario} tiene revocación explícita (Permiso #{p['IdPermiso']}) para el slot '{clave_slot}'."
                 logger.warning(motivo)
                 raise AutorizacionFirmaException(motivo)
 
-        # Si hay un PERMITIR explícito, autorizar
-        for p in permisos:
-            if p["Efecto"] == "PERMITIR":
-                base = f"PERMISO:{p['IdPermiso']}"
-                logger.info(f"Usuario {id_usuario} autorizado por override granular: {base}")
-                return True, base
+        permiso_permitir = next((p for p in permisos if p["Efecto"] == "PERMITIR"), None)
 
-        # 2. Sin override: consultar la configuración del slot en ReporteTipoFirmante
+        # 2. Consultar la configuración del slot en ReporteTipoFirmante
         sql_slot = text("""
-            SELECT "IdRolesPermitidos", "RequiereAdmin", "TipoFirmante"
+            SELECT "IdRolesPermitidos", "RequiereAdmin", "TipoFirmante", "RequierePermisoExplicito"
             FROM public."ReporteTipoFirmante"
             WHERE "TipoReporte" = :tipo AND "ClaveSlot" = :slot;
         """)
@@ -94,23 +111,46 @@ class AutorizacionFirmaService:
         }).mappings().first()
 
         if not slot_conf:
-            # Slot no registrado en la matriz
             raise AutorizacionFirmaException(f"El slot '{clave_slot}' no existe en la configuración de '{tipo_reporte}'.")
 
         roles_permitidos = slot_conf["IdRolesPermitidos"] or []
         requiere_admin = slot_conf.get("RequiereAdmin", False)
+        requiere_permiso_explicito = bool(slot_conf.get("RequierePermisoExplicito", False))
 
-        if id_rol in roles_permitidos:
-            if requiere_admin and not is_admin:
-                raise AutorizacionFirmaException(f"El slot '{clave_slot}' requiere privilegios de Administrador (IsAdmin=True).")
-            base = f"ROL:{id_rol}"
+        if requiere_admin and not is_admin:
+            raise AutorizacionFirmaException(f"El slot '{clave_slot}' requiere privilegios de Administrador (IsAdmin=True).")
+
+        # 3. Regla de RequierePermisoExplicito (B3)
+        if requiere_permiso_explicito:
+            # Exención por rol: Gerente General (rol 3) queda exento de permiso explícito
+            if id_rol == 3:
+                return True, "ROL"
+            
+            # Cualquier otro usuario requiere tener el rol permitido Y un PERMITIR vigente
+            if id_rol in roles_permitidos:
+                if permiso_permitir:
+                    base = f"PERMISO:{permiso_permitir['IdPermiso']}"
+                    return True, base
+                raise AutorizacionFirmaException(
+                    f"El slot '{clave_slot}' requiere autorización explícita individual (RequierePermisoExplicito=True). "
+                    f"El usuario con rol {id_rol} no posee un permiso PERMITIR activo para este slot."
+                )
+            else:
+                raise AutorizacionFirmaException(
+                    f"El usuario con rol {id_rol} no pertenece a los roles permitidos {roles_permitidos} para el slot '{clave_slot}'."
+                )
+
+        # 4. Slots sin RequierePermisoExplicito
+        if permiso_permitir:
+            base = f"PERMISO:{permiso_permitir['IdPermiso']}"
             return True, base
 
-        # Si el usuario es Admin global pero su rol específico no está en roles_permitidos
-        if is_admin and 3 in roles_permitidos:
-            return True, f"ROL:3"
+        if id_rol in roles_permitidos:
+            return True, "ROL"
 
-        # 3. Ninguna regla autorizó la firma
+        if is_admin and 3 in roles_permitidos:
+            return True, "ROL"
+
         raise AutorizacionFirmaException(
             f"El usuario con rol {id_rol} no está autorizado para firmar el slot '{clave_slot}' del reporte '{tipo_reporte}'. Roles permitidos: {roles_permitidos}."
         )
@@ -183,15 +223,13 @@ class AutorizacionFirmaService:
         sql = text("""
             UPDATE public."PermisoFirmaUsuario"
             SET "RevocadoPor" = :admin,
-                "FechaRevocado" = timezone('utc', now()),
-                "Motivo" = COALESCE(:motivo, "Motivo")
+                "FechaRevocado" = timezone('utc', now())
             WHERE "IdPermiso" = :id_p AND "FechaRevocado" IS NULL
             RETURNING "IdPermiso", "IdUsuario";
         """)
         row = db.execute(sql, {
             "id_p": id_permiso,
-            "admin": revocado_por,
-            "motivo": motivo
+            "admin": revocado_por
         }).mappings().first()
 
         if not row:
@@ -218,10 +256,10 @@ class AutorizacionFirmaService:
         condiciones = []
         params = {}
         if id_usuario:
-            condiciones.append('"IdUsuario" = :id_usr')
+            condiciones.append('p."IdUsuario" = :id_usr')
             params["id_usr"] = id_usuario
         if not incluir_revocados:
-            condiciones.append('"FechaRevocado" IS NULL')
+            condiciones.append('p."FechaRevocado" IS NULL')
 
         where_clause = ("WHERE " + " AND ".join(condiciones)) if condiciones else ""
 
@@ -246,3 +284,67 @@ class AutorizacionFirmaService:
         """)
         rows = db.execute(sql, params).mappings().fetchall()
         return [dict(r) for r in rows]
+
+    @classmethod
+    def puede_ver_reporte(
+        cls,
+        db: Session,
+        id_usuario: int,
+        id_rol: int,
+        tipo_reporte: str,
+        id_sucursal_doc: int,
+        id_sucursal_usuario: Optional[int] = None,
+        id_creador: Optional[int] = None
+    ) -> bool:
+        """Verifica si el usuario puede ver el documento o descargar evidencia probatoria (D1).
+        
+        Para reportes con datos sensibles (PLANILLA, REPORTE_RRHH, PLANILLA_SUELDOS):
+        Solo roles 3 y 4 de la sucursal, el creador, y quienes tengan permiso explícito VER o FIRMAR.
+        """
+        tipo_norm = tipo_reporte.upper().strip()
+        es_sensible = tipo_norm in ("PLANILLA", "REPORTE_RRHH", "PLANILLA_SUELDOS")
+
+        # 1. Overrides en PermisoFirmaUsuario (Accion='VER' o 'FIRMAR')
+        sql_perm = text("""
+            SELECT "Efecto"
+            FROM public."PermisoFirmaUsuario"
+            WHERE "IdUsuario" = :uid
+              AND "Accion" IN ('VER', 'FIRMAR')
+              AND "FechaRevocado" IS NULL
+              AND ("TipoReporte" IS NULL OR "TipoReporte" = :tipo)
+            ORDER BY CASE WHEN "Efecto" = 'DENEGAR' THEN 1 ELSE 2 END ASC;
+        """)
+        perm = db.execute(sql_perm, {"uid": id_usuario, "tipo": tipo_norm}).mappings().first()
+        if perm:
+            if perm["Efecto"] == "DENEGAR":
+                return False
+            if perm["Efecto"] == "PERMITIR":
+                return True
+
+        # 2. Creador del documento siempre puede ver su propio documento
+        if id_creador is not None and id_usuario == id_creador:
+            return True
+
+        # 3. Rol 3 (Gerente General) tiene acceso global
+        if id_rol == 3:
+            return True
+
+        # 4. Rol 4 (Contador) solo de su sucursal
+        if id_rol == 4:
+            if id_sucursal_usuario is None or id_sucursal_usuario == id_sucursal_doc:
+                return True
+
+        # 5. Para documentos no sensibles, usuarios autorizados en los slots del tipo
+        if not es_sensible:
+            sql_slots = text("""
+                SELECT "IdRolesPermitidos"
+                FROM public."ReporteTipoFirmante"
+                WHERE "TipoReporte" = :tipo;
+            """)
+            slots = db.execute(sql_slots, {"tipo": tipo_norm}).fetchall()
+            for s in slots:
+                if s[0] and id_rol in s[0]:
+                    if id_sucursal_usuario is None or id_sucursal_usuario == id_sucursal_doc:
+                        return True
+
+        return False

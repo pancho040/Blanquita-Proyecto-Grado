@@ -5,12 +5,20 @@ import { validarPagoComprobante } from "../../utils/paymentValidator";
 
 export { validarPagoComprobante };
 
-export const PaymentSelector = ({ metodoSeleccionado, onSeleccionarMetodo }) => {
+export const PaymentSelector = ({
+  metodoSeleccionado,
+  onSeleccionarMetodo,
+  selectedMethod,
+  onSelectMethod,
+}) => {
+  const metodoActual = metodoSeleccionado || selectedMethod;
+  const handlerSeleccion = onSeleccionarMetodo || onSelectMethod || (() => {});
+
   const metodos = [
     { id: "EFECTIVO", label: "Efectivo", icon: "💵" },
     { id: "QR", label: "QR Bancario", icon: "📱", badge: "Foto Obligatoria" },
-    { id: "CREDITO", label: "Abono / Crédito", icon: "📝" },
-    { id: "MIXTO", label: "Cobro Mixto", icon: "⚖️" },
+    { id: "CREDITO", label: "Crédito", icon: "📝" },
+    { id: "MIXTO", label: "Mixto", icon: "⚖️" },
   ];
 
   return (
@@ -18,12 +26,12 @@ export const PaymentSelector = ({ metodoSeleccionado, onSeleccionarMetodo }) => 
       <Text style={styles.label}>Método de Pago</Text>
       <View style={styles.grid}>
         {metodos.map((m) => {
-          const activo = metodoSeleccionado === m.id;
+          const activo = metodoActual === m.id;
           return (
             <TouchableOpacity
               key={m.id}
               style={[styles.opcion, activo && styles.opcionActiva]}
-              onPress={() => onSeleccionarMetodo(m.id)}
+              onPress={() => handlerSeleccion(m.id)}
               activeOpacity={0.7}
             >
               <Text style={styles.opcionTexto}>{m.label}</Text>

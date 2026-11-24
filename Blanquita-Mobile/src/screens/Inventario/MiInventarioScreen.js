@@ -185,21 +185,21 @@ export const MiInventarioScreen = () => {
         {/* Banner de Bandeo (Cortesía costo 0) */}
         {item.es_bandeo && item.valor_bandeo > 0 && (
           <View style={styles.bandeoBanner}>
-            <Gift size={14} color="#16A34A" />
+            <Gift size={13} color="#16A34A" />
             <Text style={styles.bandeoTexto}>
-              Bandeo: {item.valor_bandeo} servilleta(s) de cortesía (Costo Bs. 0.00)
+              Bandeo: {item.valor_bandeo} cortesía (Bs. 0.00)
             </Text>
           </View>
         )}
 
         {/* Valorización del Remanente */}
         <View style={styles.cardFooter}>
-          <Text style={styles.footerLabel}>Valor a rendir remanente:</Text>
+          <Text style={styles.footerLabel}>Rendición remanente:</Text>
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={styles.footerMonto}>Bs. {valorRemReval.toFixed(2)}</Text>
             {difUnit !== 0 && (
               <Text style={styles.footerDif}>
-                {difUnit > 0 ? '+' : ''}{(difUnit * remanente).toFixed(2)} Bs. por revalorización
+                {difUnit > 0 ? '+' : ''}{(difUnit * remanente).toFixed(2)} Bs. reval.
               </Text>
             )}
           </View>
@@ -265,22 +265,22 @@ export const MiInventarioScreen = () => {
           ListHeaderComponent={
             inventario ? (
               <View style={styles.headerKpis}>
-                {/* TARJETA TOTAL ÚNICO A RENDIR CON DESGLOSE */}
+                {/* TARJETA TOTAL A RENDIR MINIMALISTA */}
                 <View style={styles.kpiTotalRendirCard}>
                   <View style={styles.kpiTotalRendirHeader}>
-                    <DollarSign size={18} color="#38BDF8" />
-                    <Text style={styles.kpiTotalRendirTitulo}>TOTAL ÚNICO A RENDIR</Text>
+                    <DollarSign size={16} color="#38BDF8" />
+                    <Text style={styles.kpiTotalRendirTitulo}>TOTAL A RENDIR</Text>
                   </View>
                   <Text style={styles.kpiTotalRendirMonto}>
                     Bs. {totalUnicoRendir.toFixed(2)}
                   </Text>
                   <View style={styles.desgloseRendirBox}>
                     <View style={styles.desgloseRendirRow}>
-                      <Text style={styles.desgloseRendirLabel}>• Ventas en ruta (a precio de salida):</Text>
+                      <Text style={styles.desgloseRendirLabel}>Ventas en ruta:</Text>
                       <Text style={styles.desgloseRendirValor}>Bs. {totalVentasSalida.toFixed(2)}</Text>
                     </View>
                     <View style={styles.desgloseRendirRow}>
-                      <Text style={styles.desgloseRendirLabel}>• Sobrante en camión (a precio vigente):</Text>
+                      <Text style={styles.desgloseRendirLabel}>Sobrante (vigente):</Text>
                       <Text style={styles.desgloseRendirValor}>Bs. {valorReval.toFixed(2)}</Text>
                     </View>
                   </View>
@@ -310,48 +310,35 @@ export const MiInventarioScreen = () => {
                       </Text>
                     </View>
                   </View>
-
-                  <View style={styles.kpiTotalRow}>
-                    <Text style={styles.kpiTotalLabel}>Total a Rendir (Salida):</Text>
-                    <Text style={styles.kpiTotalValor}>Bs. {valorBase.toFixed(2)}</Text>
-                  </View>
                 </View>
 
-                {/* Tarjeta de Revalorización en Vivo */}
-                <View
-                  style={[
-                    styles.revalCard,
-                    ajusteReval > 0
-                      ? styles.revalCardUp
-                      : ajusteReval < 0
-                      ? styles.revalCardDown
-                      : styles.revalCardNeutral,
-                  ]}
-                >
-                  <View style={styles.revalIconWrapper}>
-                    {ajusteReval > 0 ? (
-                      <TrendingUp size={22} color="#16A34A" />
-                    ) : ajusteReval < 0 ? (
-                      <TrendingDown size={22} color="#DC2626" />
-                    ) : (
-                      <ShieldCheck size={22} color="#0284C7" />
-                    )}
+                {/* Revalorización si aplica */}
+                {ajusteReval !== 0 && (
+                  <View
+                    style={[
+                      styles.revalCard,
+                      ajusteReval > 0
+                        ? styles.revalCardUp
+                        : styles.revalCardDown,
+                    ]}
+                  >
+                    <View style={styles.revalIconWrapper}>
+                      {ajusteReval > 0 ? (
+                        <TrendingUp size={18} color="#16A34A" />
+                      ) : (
+                        <TrendingDown size={18} color="#DC2626" />
+                      )}
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.revalTitle}>
+                        {ajusteReval > 0 ? 'Sobrante Revalorizado' : 'Ajuste de Precios'}
+                      </Text>
+                      <Text style={styles.revalDesc}>
+                        Ajuste de {ajusteReval > 0 ? '+' : ''}Bs. {ajusteReval.toFixed(2)} sobre el sobrante
+                      </Text>
+                    </View>
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.revalTitle}>
-                      {ajusteReval > 0
-                        ? 'Sobrante Revalorizado (+)'
-                        : ajusteReval < 0
-                        ? 'Ajuste de Precios (-)'
-                        : 'Precios Vigentes Estables'}
-                    </Text>
-                    <Text style={styles.revalDesc}>
-                      {ajusteReval !== 0
-                        ? `Al cierre de jornada o traspaso, tu sobrante rinde Bs. ${valorReval.toFixed(2)} (${ajusteReval > 0 ? '+' : ''}${ajusteReval.toFixed(2)} Bs. de ajuste)`
-                        : `El sobrante en camión mantiene su precio de salida (Total: Bs. ${valorBase.toFixed(2)})`}
-                    </Text>
-                  </View>
-                </View>
+                )}
 
                 {/* Estado Operativo de Carga / Botón */}
                 {esCargaSolicitada ? (

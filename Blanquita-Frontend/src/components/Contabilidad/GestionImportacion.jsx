@@ -171,7 +171,7 @@ export default function GestionImportacion({ usuario }) {
                     {resultado.ok ? (
                       <div className="text-[#15803D] flex items-center gap-1.5 font-medium">
                         <CheckCircle2 className="h-3.5 w-3.5 text-[#15803D] shrink-0" />
-                        <span>{resultado.data?.mensaje || "Datos importados a la base de datos correctamente"}</span>
+                        <span>{resultado.data?.mensaje || "Datos importados correctamente"}</span>
                       </div>
                     ) : (
                       <div className="text-[#B91C1C] flex items-center gap-1.5 font-medium">

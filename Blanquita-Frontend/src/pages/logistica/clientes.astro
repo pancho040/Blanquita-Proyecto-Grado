@@ -1,0 +1,9 @@
+---
+import Layout from '@/layouts/Layout.astro';
+const { usuario } = Astro.locals;
+import TablaClientes from '@/components/Logistica/Clientes/TablaClientes';
+---
+
+<Layout title="Clientes y Puntos de Venta | Papelera Blanquita">
+  <TablaClientes client:only="react" usuario={usuario} />
+</Layout>

@@ -359,13 +359,13 @@ export const HojaRutaScreen = ({ navigation }) => {
             </View>
 
             <Text style={styles.solicitudEnviadaNota}>
-              El encargado de almacén debe autorizar tu salida desde el panel Web. Las paradas se desbloquearán de forma automática.
+              Pendiente de autorización en almacén. Las paradas se activarán al autorizar la salida.
             </Text>
 
             {/* Botón secundario pequeño "Actualizar estado" */}
             <View style={styles.btnActualizarContainer}>
               <Button
-                title="Actualizar estado"
+                title="Actualizar"
                 icon={RotateCw}
                 variant="outline"
                 size="sm"
@@ -385,7 +385,7 @@ export const HojaRutaScreen = ({ navigation }) => {
             <View style={styles.badgeObservada}>
               <AlertTriangle size={18} color="#92400E" />
               <Text style={styles.badgeObservadaTexto}>
-                Solicitud Observada por Almacén
+                Carga Observada
               </Text>
             </View>
 
@@ -397,11 +397,11 @@ export const HojaRutaScreen = ({ navigation }) => {
             </View>
 
             <Text style={styles.observadaExplicacion}>
-              Tu solicitud requiere corrección antes de ser aprobada. Presiona el botón para ajustar las cantidades y reenviarla.
+              Ajusta las cantidades solicitadas y reenvía para aprobación.
             </Text>
 
             <Button
-              title="Corregir y Reenviar Solicitud de Carga"
+              title="Corregir Solicitud"
               icon={Package}
               variant="primary"
               size="lg"
@@ -411,7 +411,7 @@ export const HojaRutaScreen = ({ navigation }) => {
 
             <View style={styles.btnActualizarContainer}>
               <Button
-                title="Actualizar estado"
+                title="Actualizar"
                 icon={RotateCw}
                 variant="outline"
                 size="sm"
@@ -431,7 +431,7 @@ export const HojaRutaScreen = ({ navigation }) => {
             <View style={styles.badgeRechazada}>
               <AlertCircle size={18} color="#991B1B" />
               <Text style={styles.badgeRechazadaTexto}>
-                Solicitud de Carga Rechazada
+                Carga Rechazada
               </Text>
             </View>
 
@@ -443,11 +443,11 @@ export const HojaRutaScreen = ({ navigation }) => {
             </View>
 
             <Text style={styles.rechazadaExplicacion}>
-              El supervisor de almacén rechazó tu solicitud anterior. Debes generar una nueva solicitud de carga para iniciar la ruta.
+              Genera una nueva solicitud de carga para iniciar la ruta.
             </Text>
 
             <Button
-              title="Nueva Solicitud de Carga"
+              title="Nueva Solicitud"
               icon={Package}
               variant="primary"
               size="lg"
@@ -457,7 +457,7 @@ export const HojaRutaScreen = ({ navigation }) => {
 
             <View style={styles.btnActualizarContainer}>
               <Button
-                title="Actualizar estado"
+                title="Actualizar"
                 icon={RotateCw}
                 variant="outline"
                 size="sm"
@@ -475,27 +475,31 @@ export const HojaRutaScreen = ({ navigation }) => {
         <>
           {/* Barra de Progreso y Selector de Vista (Limpio y Minimalista) */}
           <View style={styles.topControlPanel}>
-            <View style={styles.resumenChip}>
-              <CheckCircle2 size={15} color={Colors.primary} />
-              <Text style={styles.statNumero}>
-                {metricas?.entregados || 0}/{metricas?.total_paradas || paradasList.length}
-              </Text>
-              <Text style={styles.statLabel}>Entregas</Text>
+            <View style={styles.resumenRow}>
+              <View style={styles.resumenCol}>
+                <Text style={styles.statLabel}>Entregas</Text>
+                <Text style={styles.statNumero}>
+                  {metricas?.entregados || 0}/{metricas?.total_paradas || paradasList.length}
+                </Text>
+              </View>
 
-              <View style={styles.dividerDot} />
+              <View style={styles.statColDivider} />
 
-              <Wallet size={15} color={Colors.success} />
-              <Text style={[styles.statNumero, { color: Colors.success }]}>
-                Bs. {totalRecaudado.toFixed(2)}
-              </Text>
+              <View style={styles.resumenCol}>
+                <Text style={styles.statLabel}>Recaudado</Text>
+                <Text style={[styles.statNumero, { color: Colors.success }]}>
+                  Bs. {totalRecaudado.toFixed(2)}
+                </Text>
+              </View>
 
-              <View style={styles.dividerDot} />
+              <View style={styles.statColDivider} />
 
-              <Clock size={14} color="#B45309" />
-              <Text style={styles.statLabel}>Resta:</Text>
-              <Text style={[styles.statNumero, { color: '#B45309' }]}>
-                Bs. {saldoPorCobrarRuta.toFixed(2)}
-              </Text>
+              <View style={styles.resumenCol}>
+                <Text style={styles.statLabel}>Por Cobrar</Text>
+                <Text style={[styles.statNumero, { color: '#B45309' }]}>
+                  Bs. {saldoPorCobrarRuta.toFixed(2)}
+                </Text>
+              </View>
             </View>
 
             {/* Fila de Acciones: Selector Mapa/Lista y Botón Nuevo Cliente */}
@@ -627,24 +631,46 @@ const styles = StyleSheet.create({
     borderBottomColor: '#E2E8F0',
     gap: 8,
   },
+  resumenRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  resumenCol: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  statColDivider: {
+    width: 1,
+    height: 22,
+    backgroundColor: '#E2E8F0',
+  },
   resumenChip: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#F1F5F9',
-    paddingVertical: 7,
-    paddingHorizontal: 12,
-    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 4,
     gap: 6,
   },
   statNumero: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '800',
     color: '#0F172A',
   },
   statLabel: {
-    fontSize: 12,
+    fontSize: 10.5,
     fontWeight: '600',
     color: '#64748B',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
   },
   dividerDot: {
     width: 4,
@@ -662,8 +688,8 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     backgroundColor: '#F1F5F9',
-    borderRadius: 8,
-    padding: 3,
+    borderRadius: 4,
+    padding: 2,
     gap: 4,
   },
   btnNuevoCliente: {
@@ -672,7 +698,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
     paddingHorizontal: 10,
     paddingVertical: 7,
-    borderRadius: 8,
+    borderRadius: 4,
     gap: 4,
   },
   btnNuevoClienteText: {
@@ -683,12 +709,12 @@ const styles = StyleSheet.create({
   btnHistorial: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#F0F9FF',
     borderWidth: 1,
     borderColor: '#BAE6FD',
     paddingHorizontal: 10,
     paddingVertical: 7,
-    borderRadius: 8,
+    borderRadius: 4,
     gap: 4,
   },
   btnHistorialText: {
@@ -702,7 +728,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 6,
-    borderRadius: 6,
+    borderRadius: 4,
     gap: 5,
   },
   tabBtnActive: {

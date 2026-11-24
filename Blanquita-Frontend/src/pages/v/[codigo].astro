@@ -1,0 +1,44 @@
+---
+export const prerender = false;
+
+import { obtenerHeadersProxy } from "../../lib/proxy-helper";
+
+const { codigo } = Astro.params;
+const BACKEND_URL = import.meta.env.BACKEND_URL;
+
+const headers = obtenerHeadersProxy(Astro.request, Astro.clientAddress);
+const targetUrl = `${BACKEND_URL}/v/${encodeURIComponent(codigo || "")}`;
+
+let responseHtml = "";
+let responseStatus = 200;
+let responseHeaders = {
+  "Content-Type": "text/html; charset=utf-8",
+  "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+  "X-Robots-Tag": "noindex, nofollow",
+  "Referrer-Policy": "no-referrer",
+  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+};
+
+try {
+  const res = await fetch(targetUrl, {
+    method: "GET",
+    headers
+  });
+
+  responseStatus = res.status;
+  responseHtml = await res.text();
+
+  const csp = res.headers.get("content-security-policy");
+  if (csp) responseHeaders["Content-Security-Policy"] = csp;
+  const xRobots = res.headers.get("x-robots-tag");
+  if (xRobots) responseHeaders["X-Robots-Tag"] = xRobots;
+} catch (e) {
+  responseStatus = 502;
+  responseHtml = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Error</title></head><body style="font-family:sans-serif;text-align:center;padding:40px;"><h1>Servicio de Verificación Temporalmente no disponible</h1></body></html>`;
+}
+
+return new Response(responseHtml, {
+  status: responseStatus,
+  headers: responseHeaders
+});
+---

@@ -48,9 +48,11 @@ import {
 } from "lucide-react";
 import MapaRuta from "../Rutas/MapaRuta";
 import BuscadorSelect from "../Common/BuscadorSelect";
-import KpiCard from "../Common/KpiCard";
+import KpiCard from "@/components/common/KpiCard";
+import TabPills from "@/components/common/TabPills";
 import GestionChoferesModal from "./GestionChoferesModal";
 import HojaDeRutaModal from "./HojaDeRutaModal";
+import ModalActaDespachoCarga from "../Reparto/ModalActaDespachoCarga";
 import EntregaChoferMovil from "../Reparto/EntregaChoferMovil";
 import CierreTurnoChoferComponent from "../Reparto/CierreTurnoChofer";
 import InventarioCamionTab from "../Reparto/InventarioCamionTab";
@@ -169,6 +171,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
   // Modales de Choferes y Hoja de Ruta
   const [modalChoferesAbierto, setModalChoferesAbierto] = useState(false);
   const [hojaRutaAsignacion, setHojaRutaAsignacion] = useState(null);
+  const [actaDespachoAsignacion, setActaDespachoAsignacion] = useState(null);
 
   // Modales para Nuevos Requerimientos (Editor 1..N, Reasignar Paradas, Solicitud de Carga)
   const [modalEditorParadas, setModalEditorParadas] = useState(false);
@@ -637,6 +640,9 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
     switch (estado) {
       case "Finalizada":
         return <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded text-[11px] px-2 py-0.5">Finalizada</Badge>;
+      case "Incompleta":
+      case "Abandonada":
+        return <Badge className="bg-amber-600 hover:bg-amber-700 text-white font-medium rounded text-[11px] px-2 py-0.5">Incompleta</Badge>;
       case "En Ruta":
         return <Badge className="bg-[#1C96C5] hover:bg-[#157A9E] text-white font-medium rounded text-[11px] px-2 py-0.5">En Ruta</Badge>;
       case "Cancelada":
@@ -732,36 +738,18 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
       </PageHeader>
 
       {/* Pestañas de Navegación del Hub de Reparto */}
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-2">
-        <button
-          type="button"
-          onClick={() => cambiarVista("despachos")}
-          className={`px-3 py-1.5 text-xs font-semibold rounded border transition-all flex items-center gap-1.5 ${
-            vistaActiva === "despachos"
-              ? "bg-[#1C96C5] text-white border-[#1C96C5]"
-              : "bg-white text-slate-700 hover:bg-slate-50 border-slate-200"
-          }`}
-        >
-          <Truck className="h-3.5 w-3.5" />
-          <span>Despachos</span>
-          <span className={`px-1.5 py-0.2 rounded text-[11px] font-mono ${vistaActiva === "despachos" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`}>
-            {asignaciones.length}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => cambiarVista("cierre")}
-          className={`px-3 py-1.5 text-xs font-semibold rounded border transition-all flex items-center gap-1.5 ${
-            vistaActiva === "cierre"
-              ? "bg-[#1C96C5] text-white border-[#1C96C5]"
-              : "bg-white text-slate-700 hover:bg-slate-50 border-slate-200"
-          }`}
-        >
-          <Clock className="h-3.5 w-3.5" />
-          <span>Cierre y rendición</span>
-        </button>
-      </div>
+      <TabPills
+        tabs={[
+          {
+            id: "despachos",
+            label: "Despachos",
+            icono: Truck,
+            count: asignaciones.length,
+          },
+        ]}
+        tabActiva={vistaActiva}
+        alCambiarTab={cambiarVista}
+      />
 
       {vistaActiva === "cierre" && (
         <div className="space-y-6">
@@ -777,10 +765,10 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
             <div className="border-b border-slate-200 pb-2 mb-3">
               <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                <span>Historial de Entregas y Cobros de la Ruta para Liquidación y Cierre</span>
+                <span>Historial de Ruta</span>
               </h3>
               <p className="text-xs text-slate-500">
-                Auditoría obligatoria de cierre: se verifica que 0 operaciones estén en PENDIENTE antes de finalizar la ruta
+                Verificación de liquidación sin operaciones pendientes.
               </p>
             </div>
             <HistorialRepartoTab
@@ -884,11 +872,12 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                 onChange={(e) => setFiltroEstado(e.target.value)}
                 className="w-full h-9 text-xs rounded border border-slate-200 bg-white px-2.5 text-slate-700 font-medium"
               >
-                <option value="TODOS">Todos los Estados</option>
-                <option value="Pendiente">Solo Pendientes</option>
-                <option value="En Ruta">Solo En Ruta</option>
-                <option value="Finalizada">Solo Finalizadas</option>
-                <option value="Cancelada">Solo Canceladas</option>
+                <option value="TODOS">Todos los estados</option>
+                <option value="Pendiente">Pendiente</option>
+                <option value="En Ruta">En Ruta</option>
+                <option value="Incompleta">Incompleta</option>
+                <option value="Finalizada">Finalizada</option>
+                <option value="Cancelada">Cancelada</option>
               </select>
             </div>
 
@@ -1057,8 +1046,8 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                 <table className="w-full text-sm text-left border-collapse">
                   <thead className="bg-slate-50/90 text-xs text-slate-600 uppercase font-semibold border-b border-slate-200">
                     <tr>
-                      <th className="px-4 py-3.5 min-w-[260px]">Ruta y zona</th>
-                      <th className="px-4 py-3.5">Repartidor Asignado</th>
+                      <th className="px-4 py-3.5 min-w-[260px]">Ruta</th>
+                      <th className="px-4 py-3.5">Repartidor</th>
                       <th className="px-4 py-3.5 text-center">Estado</th>
                       {columnasVisibles.kmInicial && (
                         <th className="px-4 py-3.5 text-center">Km Inicial</th>
@@ -1067,7 +1056,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                         <th className="px-4 py-3.5 text-center">Km Final</th>
                       )}
                       {columnasVisibles.flotaObs && (
-                        <th className="px-4 py-3.5">Flota y observaciones</th>
+                        <th className="px-4 py-3.5">Observaciones</th>
                       )}
                       <th className="px-4 py-3.5 text-center w-[150px]">Acciones</th>
                     </tr>
@@ -1311,6 +1300,21 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                           const asig = menuKebabAsignacion;
                           setMenuKebabAsignacion(null);
                           setMenuKebabAnchor(null);
+                          setActaDespachoAsignacion(asig);
+                        }}
+                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 text-slate-800 font-medium cursor-pointer"
+                        title="Imprimir Acta Oficial de Despacho y Entrega de Carga en Camión con doble firma"
+                      >
+                        <Printer className="h-4 w-4 text-[#1C96C5] shrink-0" />
+                        <span>Acta de Despacho (Carga)</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const asig = menuKebabAsignacion;
+                          setMenuKebabAsignacion(null);
+                          setMenuKebabAnchor(null);
                           verRutaEnMapa(asig);
                         }}
                         className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 text-[#1C96C5] font-medium cursor-pointer"
@@ -1349,26 +1353,6 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                         </button>
                       )}
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const asig = menuKebabAsignacion;
-                          setMenuKebabAsignacion(null);
-                          setMenuKebabAnchor(null);
-                          abrirModalExclusivo(MODAL_TIPOS.DETALLE_RUTA, {
-                            asignacion: asig,
-                            chofer: {
-                              IdUsuario: asig.IdUsuarioRepartidor,
-                              NombreCompleto: asig.NombreRepartidor,
-                            },
-                            tab: "cierre"
-                          });
-                        }}
-                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 text-slate-800 font-medium cursor-pointer"
-                      >
-                        <Clock className="h-4 w-4 text-slate-500 shrink-0" />
-                        <span>Cierre de Jornada</span>
-                      </button>
                     </div>
                   </div>
                 )}
@@ -1520,9 +1504,9 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                 onChange={(e) => setNuevoEstado(e.target.value)}
                 className="mt-1 w-full text-sm rounded border border-slate-300 bg-white px-3 py-2 text-slate-800 shadow-2xs font-medium"
               >
-                <option value="Pendiente">Pendiente (En espera de salida)</option>
-                <option value="En Ruta">En Ruta (Vehículo en tránsito)</option>
-                <option value="Finalizada">Finalizada (Ruta y entregas concluidas)</option>
+                <option value="Pendiente">Pendiente</option>
+                <option value="En Ruta">En Ruta</option>
+                <option value="Finalizada">Finalizada</option>
                 <option value="Cancelada">Cancelada</option>
               </select>
             </div>
@@ -1595,7 +1579,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
             <div className="py-24 flex flex-col justify-center items-center gap-3">
               <Loader2 className="h-10 w-10 animate-spin text-[#1C96C5]" />
               <p className="text-sm font-medium text-slate-600">
-                Calculando trazado vial por calles de {Number(sucursal) === 2 ? "Potosí" : "Sucre"} (OSRM)...
+                Calculando trazado vial por calles de {Number(sucursal) === 2 ? "Potosí" : "Sucre"}...
               </p>
             </div>
           ) : (
@@ -1657,6 +1641,16 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
           asignacion={hojaRutaAsignacion}
           abierto={hojaRutaAsignacion !== null}
           onCerrar={() => setHojaRutaAsignacion(null)}
+        />
+      )}
+
+      {/* MODAL ACTA OFICIAL DE DESPACHO Y ENTREGA DE CARGA */}
+      {actaDespachoAsignacion !== null && (
+        <ModalActaDespachoCarga
+          asignacion={actaDespachoAsignacion}
+          abierto={actaDespachoAsignacion !== null}
+          onCerrar={() => setActaDespachoAsignacion(null)}
+          usuario={usuario}
         />
       )}
 

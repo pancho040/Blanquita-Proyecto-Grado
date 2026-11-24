@@ -30,8 +30,8 @@ export function obtenerHeadersProxy(request, clientAddress = null, headersBase =
   const headers = { ...headersBase };
   const clientIp = extraerIpCliente(request, clientAddress);
   const proxySecret =
-    (typeof process !== "undefined" && process.env?.INTERNAL_PROXY_SECRET) ||
-    (typeof import.meta !== "undefined" && import.meta.env?.INTERNAL_PROXY_SECRET) ||
+    (typeof process !== "undefined" && (process.env?.INTERNAL_PROXY_SECRET || process.env?.INTERNAL_SECRET)) ||
+    (typeof import.meta !== "undefined" && (import.meta.env?.INTERNAL_PROXY_SECRET || import.meta.env?.INTERNAL_SECRET)) ||
     "";
 
   if (clientIp) {
@@ -39,6 +39,7 @@ export function obtenerHeadersProxy(request, clientAddress = null, headersBase =
   }
   if (proxySecret) {
     headers["X-Internal-Proxy-Secret"] = proxySecret;
+    headers["X-Internal-Secret"] = proxySecret;
   }
 
   return headers;

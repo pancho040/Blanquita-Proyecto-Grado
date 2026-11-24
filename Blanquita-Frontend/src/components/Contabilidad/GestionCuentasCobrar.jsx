@@ -43,6 +43,7 @@ import {
 } from "@/services/Contabilidad/cuentasCobrarService";
 import { ObtenerCuentasBancarias } from "@/services/Contabilidad/tesoreriaService";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
+import FiltroEstadoPills from "@/components/common/FiltroEstadoPills";
 import { SkeletonRow, SkeletonMetrics } from "@/components/common/LoadingStates";
 import ModalImportarExcel from "./ModalImportarExcel";
 import StatusBadge from "@/components/common/StatusBadge";
@@ -182,7 +183,7 @@ export default function GestionCuentasCobrar({ usuario }) {
     if (!cargandoAlcance) {
       cargarDatos();
     }
-  }, [pagina, filtroEstado, filtroSoloVencidas, sucursal, cargandoAlcance, cargarDatos]);
+  }, [pagina, limite, filtroEstado, filtroSoloVencidas, sucursal, cargandoAlcance, cargarDatos]);
 
   // Debounce de 250ms para búsqueda de cuentas
   useEffect(() => {
@@ -193,15 +194,16 @@ export default function GestionCuentasCobrar({ usuario }) {
     return () => clearTimeout(timer);
   }, [busqueda, cargandoAlcance, cargarDatos]);
 
-  // Renderizado optimizado: ventana virtual de registros para no sobrecargar el DOM
+  // Si el backend ya devolvió los datos paginados por límite, no volver a cortar;
+  // sólo aplicar corte en cliente si la lista devuelta excede el límite y no vino paginada por servidor
   const cuentasAMostrar = useMemo(() => {
     const lista = Array.isArray(cuentas) ? cuentas : [];
-    if (lista.length > limite) {
+    if (lista.length > limite && totalRegistros <= lista.length) {
       const inicio = (pagina - 1) * limite;
       return lista.slice(inicio, inicio + limite);
     }
     return lista;
-  }, [cuentas, pagina, limite]);
+  }, [cuentas, pagina, limite, totalRegistros]);
 
   const abrirDetalle = async (cuenta) => {
     setCuentaSeleccionada(cuenta);
@@ -362,7 +364,7 @@ export default function GestionCuentasCobrar({ usuario }) {
       {/* Encabezado Operativo */}
       <PageHeader
         title="Cuentas por Cobrar"
-        subtitle="Control de cartera de clientes, estados de cuenta, control de mora y registro de abonos bancarios."
+        subtitle="Cartera de clientes, mora y abonos bancarios."
         branchFilter={
           <BranchFilter
             sucursal={sucursal}
@@ -408,7 +410,7 @@ export default function GestionCuentasCobrar({ usuario }) {
           {/* Total Cartera */}
           <div className="bg-white p-3.5 rounded border border-slate-200 flex flex-col justify-between">
             <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-              Total Cartera por Cobrar
+              Total Cartera
             </span>
             <div className="mt-2">
               <div className="text-xl font-bold font-mono tabular-nums text-slate-900">
@@ -421,7 +423,7 @@ export default function GestionCuentasCobrar({ usuario }) {
           {/* Cartera Vigente */}
           <div className="bg-white p-3.5 rounded border border-slate-200 flex flex-col justify-between">
             <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-              Cartera Vigente (&le; 15 días)
+              Cartera al Día
             </span>
             <div className="mt-2">
               <div className="text-xl font-bold font-mono tabular-nums text-[#15803D]">
@@ -451,13 +453,13 @@ export default function GestionCuentasCobrar({ usuario }) {
           {/* Total Abonos del Período */}
           <div className="bg-white border border-slate-200 p-3.5 rounded flex flex-col justify-between">
             <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-              Total Recuperado / Abonos
+              Recuperado
             </span>
             <div className="mt-2">
               <div className="text-xl font-bold font-mono tabular-nums text-slate-900">
                 Bs. {(resumen?.TotalAbonado || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
               </div>
-              <span className="text-[11px] text-slate-500 mt-0.5 block">Depósitos bancarios verificados</span>
+              <span className="text-[11px] text-slate-500 mt-0.5 block">Depósitos verificados</span>
             </div>
           </div>
         </div>
@@ -496,22 +498,19 @@ export default function GestionCuentasCobrar({ usuario }) {
               Solo Vencidos (&gt;15 días)
             </button>
 
-            <div className="flex rounded border border-slate-200 bg-white p-0.5 text-xs font-medium text-slate-600">
-              {["TODOS", "Pendiente", "Parcial", "Pagada"].map((est) => (
-                <button
-                  key={est}
-                  onClick={() => {
-                    setFiltroEstado(est);
-                    setPagina(1);
-                  }}
-                  className={`h-7 px-2.5 rounded text-xs transition-colors ${
-                    filtroEstado === est ? "bg-[#1C96C5] text-white font-medium" : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  {est}
-                </button>
-              ))}
-            </div>
+            <FiltroEstadoPills
+              opciones={[
+                { id: "TODOS", label: "Todos" },
+                { id: "Pendiente", label: "Pendiente" },
+                { id: "Parcial", label: "Parcial" },
+                { id: "Pagada", label: "Pagada" },
+              ]}
+              valorSeleccionado={filtroEstado}
+              alSeleccionar={(val) => {
+                setFiltroEstado(val);
+                setPagina(1);
+              }}
+            />
           </div>
         </div>
 
@@ -650,13 +649,13 @@ export default function GestionCuentasCobrar({ usuario }) {
           totalPaginas={totalPaginas}
           totalItems={totalRegistros}
           pageSize={limite}
-          indiceInicio={cuentas.length > 0 ? (pagina - 1) * limite + 1 : 0}
+          indiceInicio={totalRegistros > 0 ? (pagina - 1) * limite + 1 : 0}
           indiceFin={Math.min(pagina * limite, totalRegistros)}
           puedeRetroceder={pagina > 1}
           puedeAvanzar={pagina < totalPaginas}
-          cambiarPagina={(p) => setPagina(p)}
+          cambiarPagina={(p) => setPagina(Number(p))}
           cambiarPageSize={(nuevo) => {
-            setLimite(nuevo);
+            setLimite(Number(nuevo));
             setPagina(1);
           }}
           opcionesPageSize={[10, 15, 25, 50]}
@@ -912,7 +911,7 @@ export default function GestionCuentasCobrar({ usuario }) {
                 }}
                 className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:border-[#1C96C5]"
               >
-                <option value="">Seleccione Cuenta o Cliente...</option>
+                <option value="">Seleccionar cliente...</option>
                 {cuentas
                   .filter((c) => Number(c.SaldoPendiente || 0) > 0)
                   .map((c) => (
@@ -1051,7 +1050,7 @@ export default function GestionCuentasCobrar({ usuario }) {
         abierto={modalImportarOpen}
         onCerrar={() => setModalImportarOpen(false)}
         titulo="Importar Cuentas por Cobrar"
-        descripcion="Sube tu archivo Excel o procesa la cartera oficial del servidor para actualizar saldos de clientes y abonos."
+        descripcion="Sube tu archivo Excel o procesa la cartera oficial predeterminada para actualizar saldos de clientes y abonos."
         archivoPredeterminadoNombre="3_CUENTAS POR COBRAR GESTION 2025-2026.xlsx"
         onImportar={ImportarCuentasCobrar}
         onCompletado={async () => {

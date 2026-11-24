@@ -332,7 +332,7 @@ def test_catalogo_tipos_filtra_por_rol(db_session_rollback):
         assert "FLUJO_CAJA" in tipos_nombres
         assert "PLANILLA" in tipos_nombres
         assert "REPORTE_RRHH" in tipos_nombres
-        assert "CIERRE_RUTA" not in tipos_nombres  # Cierre de ruta es para Supervisor / Gerente
+        assert "SALIDA_CARGA" not in tipos_nombres  # Salida de carga es para Producción / Chofer
 
         # Verificar que expone el esquema JSON de parámetros
         flujo_tipo = next(t for t in tipos_contador if t["tipo"] == "FLUJO_CAJA")
@@ -348,7 +348,7 @@ def test_catalogo_tipos_filtra_por_rol(db_session_rollback):
         assert resp_chofer.status_code == 200
         tipos_chofer = [t["tipo"] for t in resp_chofer.json()]
         assert "FLUJO_CAJA" not in tipos_chofer
-        assert "CIERRE_RUTA" not in tipos_chofer
+        assert "ARQUEO_CAJA" not in tipos_chofer
         assert "PLANILLA" not in tipos_chofer
 
         # Caso C: Supervisor (rol 5)
@@ -384,13 +384,23 @@ def test_obtener_detalle_documento_y_aislamiento_idor(db_session_rollback):
         text("""
             INSERT INTO public."ReporteFirmable" (
                 id, "TipoReporte", "ParametrosJson", "IdSucursal", "IdUsuarioCreador",
-                "Estado", "VersionActual", "Sha256Actual", "CodigoVerificacion", "SlotsSnapshot"
+                "Estado", "VersionActual", "Sha256Actual", "Sha256Contenido", "PlantillaVersion", "CodigoVerificacion", "SlotsSnapshot"
             ) VALUES (
                 :id, 'FLUJO_CAJA', '{}'::jsonb, 1, :creador,
-                'PENDIENTE_FIRMA', 1, 'sha_dummy_123', :cod, CAST(:snapshot AS JSONB)
+                'PENDIENTE_FIRMA', 1, 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 1, :cod, CAST(:snapshot AS JSONB)
             );
         """),
         {"id": rep_id, "creador": usuario_contador["id_usuario"], "cod": cod_verif, "snapshot": str(slots_json).replace("'", '"')}
+    )
+    db_session_rollback.execute(
+        text("""
+            INSERT INTO public."ReporteFirmableVersion" (
+                id, "IdReporteFirmable", "Version", "StoragePath", "Sha256", "FechaCreacion"
+            ) VALUES (
+                gen_random_uuid(), :id, 1, 'test.pdf', 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', timezone('utc', now())
+            );
+        """),
+        {"id": rep_id}
     )
     db_session_rollback.flush()
 

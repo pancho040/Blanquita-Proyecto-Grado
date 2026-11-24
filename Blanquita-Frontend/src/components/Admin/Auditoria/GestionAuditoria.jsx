@@ -442,7 +442,7 @@ export default function GestionAuditoria({ usuario = null }) {
                   Descripción Operativa del Evento:
                 </span>
                 <p className="text-xs text-slate-800 bg-white border border-slate-200 p-2.5 rounded">
-                  {logSeleccionado.Detalle || "Operación registrada automáticamente por el servidor."}
+                  {logSeleccionado.Detalle || "Operación registrada automáticamente por el sistema."}
                 </p>
               </div>
 

@@ -264,6 +264,20 @@ export async function EntregarFondosCajaChica(idSolicitud, datos) {
   return await res.json();
 }
 
+export async function SubirComprobanteCajaChica(archivo, idSolicitud = null) {
+  const formData = new FormData();
+  formData.append("archivo", archivo);
+  if (idSolicitud) {
+    formData.append("id_solicitud", idSolicitud);
+  }
+  const res = await fetch("/api/tesoreria/caja-chica/subir-comprobante", {
+    method: "POST",
+    body: formData,
+  });
+  if (!res.ok) await manejarErrorBackend(res);
+  return await res.json();
+}
+
 export async function RendirGastoCajaChica(idSolicitud, datos) {
   const res = await fetch(`/api/tesoreria/caja-chica/${idSolicitud}/rendir`, {
     method: "POST",

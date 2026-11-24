@@ -447,7 +447,7 @@ export default function MapaRuta({
           </div>
           <div className="flex items-center gap-2">
             <span className="w-4 h-1 bg-[#0369A1] rounded shrink-0"></span>
-            <span>Ruta vehicular calculada por calles (OSRM)</span>
+            <span>Ruta vehicular calculada por calles</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="w-4 h-4 rounded bg-slate-600 text-white flex items-center justify-center font-bold text-xs shrink-0">+</span>

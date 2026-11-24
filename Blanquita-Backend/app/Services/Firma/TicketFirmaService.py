@@ -54,6 +54,12 @@ class TicketFirmaService:
         ahora = datetime.now(timezone.utc)
         expira = ahora + timedelta(minutes=duracion_minutos)
         tipo_final = "USUARIO" if tipo_ticket.upper() == "STEP_UP" else tipo_ticket.upper().strip()
+        if tipo_final == "EXTERNO":
+            if not id_dispositivo:
+                id_dispositivo = "DISPOSITIVO_MOVIL"
+            if not id_usuario_emisor:
+                id_usuario_emisor = id_usuario or 1
+            id_usuario = None
 
         sql = text("""
             INSERT INTO public."FirmaTicket" (
@@ -121,6 +127,26 @@ class TicketFirmaService:
             raise TicketInvalidoException("Ticket de firma inválido o inexistente.")
 
         if fila["Usado"]:
+            # Validar si corresponde a un reintento idempotente legítimo sobre el mismo documento y slot
+            sql_firmado = text("""
+                SELECT 1 FROM public."FirmaReporteAuditoria"
+                WHERE "IdReporteFirmable" = :id_rep AND "ClaveSlot" = :slot
+                LIMIT 1;
+            """)
+            ya_firmado = db.execute(sql_firmado, {
+                "id_rep": id_reporte,
+                "slot": (clave_slot or fila.get("ClaveSlot") or "").upper()
+            }).scalar()
+
+            if (
+                ya_firmado
+                and str(fila["IdReporteFirmable"]).lower() == str(id_reporte).lower()
+                and (not clave_slot or not fila["ClaveSlot"] or fila["ClaveSlot"].upper() == clave_slot.upper())
+            ):
+                resultado = dict(fila)
+                resultado["reintento_idempotente"] = True
+                return resultado
+
             raise TicketInvalidoException("El ticket de firma ya ha sido utilizado.")
 
         expira_dt = fila["Expira"]
@@ -144,10 +170,58 @@ class TicketFirmaService:
                     f"El ticket fue emitido para el slot '{fila['ClaveSlot']}', no para '{clave_slot}'."
                 )
 
-        # Si el ticket es STEP_UP o USUARIO, debe coincidir con el usuario firmante
-        if fila["TipoTicket"] in ("STEP_UP", "USUARIO") and fila["IdUsuario"] is not None:
+        # Si el ticket es USUARIO, debe coincidir con el usuario firmante
+        if fila["TipoTicket"] == "USUARIO" and fila["IdUsuario"] is not None:
             if id_usuario_firmante is not None and fila["IdUsuario"] != id_usuario_firmante:
                 raise TicketInvalidoException("El ticket pertenece a otro usuario.")
+
+        # Consumir atómicamente
+        db.execute(text("""
+            UPDATE public."FirmaTicket"
+            SET "Usado" = TRUE
+            WHERE id = :id_tck;
+        """), {"id_tck": fila["id"]})
+        db.commit()
+
+        return dict(fila)
+
+    @classmethod
+    def validar_y_consumir_ticket_stepup(
+        cls,
+        db: Session,
+        raw_token: str,
+        id_usuario: int
+    ) -> Dict[str, Any]:
+        """Verifica y consume un ticket emitido tras elevación de privilegios Step-Up AAL2."""
+        if not raw_token or not raw_token.strip():
+            raise TicketInvalidoException("Ticket de autenticación step-up requerido.")
+
+        token_hash = hashlib.sha256(raw_token.strip().encode("utf-8")).hexdigest()
+        ahora = datetime.now(timezone.utc)
+
+        sql = text("""
+            SELECT id, "IdUsuario", "Expira", "Usado", "TipoTicket", "ClaveSlot"
+            FROM public."FirmaTicket"
+            WHERE "TokenHash" = :thash
+            FOR UPDATE;
+        """)
+        fila = db.execute(sql, {"thash": token_hash}).mappings().fetchone()
+
+        if not fila:
+            raise TicketInvalidoException("Ticket step-up inexistente o inválido.")
+
+        if fila["Usado"]:
+            raise TicketInvalidoException("El ticket step-up ya ha sido utilizado.")
+
+        expira_dt = fila["Expira"]
+        if expira_dt.tzinfo is None:
+            expira_dt = expira_dt.replace(tzinfo=timezone.utc)
+
+        if ahora > expira_dt:
+            raise TicketExpiradoException("El ticket step-up ha expirado.")
+
+        if fila["IdUsuario"] != id_usuario:
+            raise TicketInvalidoException("El ticket step-up pertenece a otro usuario.")
 
         # Consumir atómicamente
         db.execute(text("""

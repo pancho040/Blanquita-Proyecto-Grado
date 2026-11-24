@@ -15,6 +15,7 @@ from app.Auth.AlcanceSucursal import (
     AlcanceUsuario,
     resolver_alcance_usuario,
     obtener_caja_para_alcance,
+    DependenciaAlcanceSucursal,
 )
 
 class TestAlcanceSucursal:
@@ -142,7 +143,8 @@ class TestAlcanceSucursal:
         with pytest.raises(HTTPException) as exc:
             resolver_alcance_usuario(id_usuario=9, db=db_mock, sucursal_solicitada=2)
         assert exc.value.status_code == 403
-        assert "No tiene autorización" in exc.value.detail
+        assert exc.value.detail.get("codigo") == "SUCURSAL_NO_PERMITIDA"
+        assert "No tiene autorización" in (exc.value.detail.get("detail") or exc.value.detail.get("mensaje"))
 
     def test_perfil_sede_fija_idor_en_recurso_ajeno_es_403(self):
         """Validación por recurso (IDOR) lanza 403 si el registro pertenece a otra sede."""
@@ -160,7 +162,8 @@ class TestAlcanceSucursal:
         with pytest.raises(HTTPException) as exc:
             alcance.validar_recurso(id_sucursal_recurso=2, nombre_recurso="solicitud")
         assert exc.value.status_code == 403
-        assert "fuera de su alcance autorizado" in exc.value.detail
+        assert exc.value.detail.get("codigo") == "SUCURSAL_NO_PERMITIDA"
+        assert "fuera de su alcance autorizado" in (exc.value.detail.get("detail") or exc.value.detail.get("mensaje"))
 
     def test_perfil_sede_fija_envio_sin_su_sede_es_403(self):
         """Envíos que no involucren su sucursal ni como origen ni como destino son bloqueados."""
@@ -178,6 +181,7 @@ class TestAlcanceSucursal:
         with pytest.raises(HTTPException) as exc:
             alcance.validar_envio(id_origen=2, id_destino=3)
         assert exc.value.status_code == 403
+        assert exc.value.detail.get("codigo") == "SUCURSAL_NO_PERMITIDA"
 
     def test_fallo_cerrado_usuario_sin_permisos_ni_sucursal(self):
         """Fallo cerrado: si no existe en usuario_sucursal_permiso ni tiene IdSucursal, 403 Forbidden."""
@@ -188,6 +192,7 @@ class TestAlcanceSucursal:
         with pytest.raises(HTTPException) as exc:
             resolver_alcance_usuario(id_usuario=99, db=db_mock, sucursal_solicitada=None)
         assert exc.value.status_code == 403
+        assert exc.value.detail.get("codigo") == "SUCURSAL_NO_PERMITIDA"
 
     # =========================================================================
     # CAJAS: RESOLUCIÓN DINÁMICA POR SUCURSAL
@@ -239,7 +244,8 @@ class TestAlcanceSucursal:
         with pytest.raises(HTTPException) as exc:
             resolver_alcance_usuario(id_usuario=5, db=db_mock, sucursal_solicitada=2)
         assert exc.value.status_code == 403
-        assert "No tiene autorización para acceder a los datos de la sucursal 2" in exc.value.detail
+        assert exc.value.detail.get("codigo") == "SUCURSAL_NO_PERMITIDA"
+        assert "No tiene autorización para acceder a los datos de la sucursal 2" in (exc.value.detail.get("detail") or exc.value.detail.get("mensaje"))
 
     def test_usuarios_de_prueba_entorno_fixtures(self, user_prueba_sucre, user_prueba_potosi, user_prueba_multisede):
         """Verifica que los fixtures de prueba representen exactamente los tres perfiles requeridos."""
@@ -293,7 +299,34 @@ class TestAlcanceSucursal:
         with pytest.raises(HTTPException) as exc:
             alcance_sucre.validar_escritura(id_sucursal_operacion=2)
         assert exc.value.status_code == 403
-        assert "No puede registrar operaciones en la sucursal 2" in exc.value.detail
+        assert exc.value.detail.get("codigo") == "SUCURSAL_NO_PERMITIDA"
+        msg = exc.value.detail.get("detail") or exc.value.detail.get("mensaje") or ""
+        assert "No puede registrar" in msg and "sucursal 2" in msg
+
+    def test_header_x_sucursal_id_bloquea_sede_no_autorizada_403(self):
+        """El header X-Sucursal-Id NO permite a un usuario de sede fija operar en otra sede (403 SUCURSAL_NO_PERMITIDA)."""
+        db_mock = MagicMock()
+        db_mock.execute.return_value.fetchall.return_value = [
+            (1, False, True),  # Solo permiso en Sucursal 1 (Sucre), no multisede
+        ]
+        db_mock.execute.return_value.fetchone.return_value = (1,)  # IdSucursal por defecto = 1
+
+        usuario_mock = {"IdUsuario": 9, "IdRol": 6}
+
+        # Intento con header X-Sucursal-Id apuntando a Potosí (2)
+        with pytest.raises(HTTPException) as exc:
+            DependenciaAlcanceSucursal(
+                id_sucursal=None,
+                filtro_sucursal_id=None,
+                sucursal=None,
+                x_sucursal_id=2,
+                usuario=usuario_mock,
+                db=db_mock
+            )
+        assert exc.value.status_code == 403
+        assert exc.value.detail.get("codigo") == "SUCURSAL_NO_PERMITIDA"
+        msg = exc.value.detail.get("detail") or exc.value.detail.get("mensaje") or ""
+        assert "No tiene autorización para acceder a los datos de la sucursal 2" in msg
 
     def test_escritura_sede_fija_sin_sucursal_fuerza_su_sede(self):
         """Usuario de sede fija que no envía sucursal en el payload adopta automáticamente su sede autorizada."""

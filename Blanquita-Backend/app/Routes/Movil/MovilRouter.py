@@ -75,11 +75,6 @@ def _limpiar_fallos_ci_ip(ci: str, ip: str) -> None:
     with _ci_lock:
         _fallos_ci_ip.pop(clave, None)
 
-ENTORNO_PRUEBAS_HABILITADO = (
-    os.getenv("ENTORNO_PRUEBAS", "true").lower() in ("true", "1", "test")
-    and os.getenv("PRODUCCION", "false").lower() != "true"
-)
-
 
 def _obtener_request_id(request: Request) -> str:
     return request.headers.get("x-request-id") or str(uuid.uuid4())
@@ -435,12 +430,6 @@ async def probar_operacion_con_idempotencia(
     - Sin clave o clave inválida -> Retorna HTTP 400 Bad Request.
     """
     req_id = _obtener_request_id(request)
-    if not ENTORNO_PRUEBAS_HABILITADO:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Endpoint de prueba de idempotencia deshabilitado en este entorno."
-        )
-
     if not x_idempotency_key:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

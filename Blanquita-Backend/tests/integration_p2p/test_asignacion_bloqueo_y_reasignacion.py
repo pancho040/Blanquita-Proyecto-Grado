@@ -171,3 +171,67 @@ def test_reasignar_ruta_motivo_corto_422(client):
         }
     )
     assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+
+def test_permite_asignar_ruta_previamente_incompleta_al_mismo_chofer():
+    """
+    Valida que si una ruta fue cerrada como 'Incompleta' (o 'Finalizada'),
+    se permite volver a crear una asignación para el mismo chofer o cualquier otro sin dar 409.
+    """
+    db_mock = MagicMock()
+    service = RutaService(db_mock)
+
+    # La asignación anterior de la ruta 10 con chofer 24 quedó Incompleta
+    service.repo.ListarAsignaciones = MagicMock(return_value=[
+        {
+            "IdAsignacionRuta": 250,
+            "IdRutaDistribucion": 10,
+            "IdUsuarioRepartidor": 24,
+            "NombreRepartidor": "Jaime Villegas",
+            "FechaAsignacion": date(2026, 11, 18),
+            "Estado": "Incompleta"
+        }
+    ])
+    service.repo.CrearAsignacion = MagicMock(return_value={"IdAsignacionRuta": 251, "estado_operativo": "PENDIENTE_CARGA"})
+
+    dto = AsignacionRutaCrear(
+        IdRutaDistribucion=10,
+        IdUsuarioRepartidor=24,
+        FechaAsignacion=date(2026, 11, 18),
+        KilometrajeInicial=45000,
+        Observacion="Reanudación de ruta incompleta"
+    )
+
+    # No debe lanzar 409 Conflict
+    res = service.CrearAsignacion(dto, id_usuario_asigna=20)
+    assert res["IdAsignacionRuta"] == 251
+
+def test_bloqueo_chofer_con_otra_ruta_activa_409():
+    """
+    Valida que si el chofer ya tiene una ruta activa hoy (ej. en ruta o pendiente),
+    no se le puede asignar una nueva ruta hasta que la cierre o finalice.
+    """
+    db_mock = MagicMock()
+    service = RutaService(db_mock)
+
+    service.repo.ListarAsignaciones = MagicMock(side_effect=lambda **kwargs: [
+        {
+            "IdAsignacionRuta": 300,
+            "IdRutaDistribucion": 5,
+            "NombreRuta": "Ruta 101 - Supermercados Centro",
+            "IdUsuarioRepartidor": 24,
+            "FechaAsignacion": date(2026, 11, 18),
+            "Estado": "En Ruta"
+        }
+    ] if kwargs.get("id_repartidor") == 24 else [])
+
+    dto = AsignacionRutaCrear(
+        IdRutaDistribucion=10,
+        IdUsuarioRepartidor=24,
+        FechaAsignacion=date(2026, 11, 18),
+        KilometrajeInicial=45000
+    )
+
+    with pytest.raises(Exception) as exc_info:
+        service.CrearAsignacion(dto, id_usuario_asigna=20)
+    assert exc_info.value.status_code == status.HTTP_409_CONFLICT
+    assert "ya tiene una ruta activa" in exc_info.value.detail

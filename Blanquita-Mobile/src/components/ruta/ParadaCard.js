@@ -81,9 +81,11 @@ export const ParadaCard = ({ parada, onPress, onDetalle, _onEntregar, _onCobrar 
           <Text style={styles.nombrePunto} numberOfLines={1}>
             {nombrePunto}
           </Text>
-          <Text style={styles.nombreCliente} numberOfLines={1}>
-            {nombreCliente}
-          </Text>
+          {nombreCliente && nombreCliente !== nombrePunto && (
+            <Text style={styles.nombreCliente} numberOfLines={1}>
+              {nombreCliente}
+            </Text>
+          )}
         </View>
 
         <View style={{ alignItems: "flex-end", gap: 3 }}>

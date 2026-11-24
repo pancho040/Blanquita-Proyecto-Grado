@@ -14,7 +14,7 @@ import { usePaginacion } from "@/hooks/usePaginacion";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
 import { cache } from "@/lib/cacheService";
 
-export default function TablaPrecios({ usuario = null }) {
+export default function TablaPrecios({ usuario = null, ocultarHeader = false }) {
   const { sucursal, setSucursal, sucursalesPermitidas, esMultisede, cargando: cargandoAlcance, listoParaConsultar } = usePaginaSucursal({
     usuario,
     permiteTodas: false,
@@ -175,14 +175,16 @@ export default function TablaPrecios({ usuario = null }) {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        titulo="Catálogo de Precios Oficiales"
-        subtitulo="Gestión de tarifas unitarias, mayoristas y control cronológico de vigencias por sucursal."
-        icono={Tag}
-        permiteTodas={false}
-        sucursal={sucursal}
-        setSucursal={setSucursal}
-      />
+      {!ocultarHeader && (
+        <PageHeader
+          titulo="Catálogo de Precios Oficiales"
+          subtitulo="Gestión de tarifas unitarias, mayoristas y control cronológico de vigencias por sucursal."
+          icono={Tag}
+          permiteTodas={false}
+          sucursal={sucursal}
+          setSucursal={setSucursal}
+        />
+      )}
 
       {/* Tarjetas de Resumen Rápido */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

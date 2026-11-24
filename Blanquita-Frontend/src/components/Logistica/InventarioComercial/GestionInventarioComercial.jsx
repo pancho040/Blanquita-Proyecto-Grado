@@ -19,7 +19,7 @@ import {
 import { usePaginacion } from "@/hooks/usePaginacion";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
 
-export default function GestionInventarioComercial({ usuario = null }) {
+export default function GestionInventarioComercial({ usuario = null, ocultarHeader = false }) {
   const { sucursal, setSucursal, sucursalesPermitidas, esMultisede, cargando: cargandoAlcance, listoParaConsultar } = usePaginaSucursal({
     usuario,
     permiteTodas: false,
@@ -112,34 +112,36 @@ export default function GestionInventarioComercial({ usuario = null }) {
   return (
     <div className="space-y-4">
       {/* Cabecera Principal */}
-      <PageHeader
-        title="Inventario Comercial de Sucursal"
-        subtitle="Gestión de stock físico, traslados a camiones y valoración formal por almacén."
-        branchFilter={
-          <BranchFilter
-            sucursal={sucursal}
-            onChange={setSucursal}
-            sucursales={sucursalesPermitidas}
-            esMultisede={esMultisede}
-            permiteTodas={false}
-          />
-        }
-      >
-        <button
-          onClick={() => setModalCargaAbierto(true)}
-          className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs font-semibold rounded cursor-pointer shadow-none"
+      {!ocultarHeader && (
+        <PageHeader
+          title="Inventario Comercial de Sucursal"
+          subtitle="Gestión de stock físico, traslados a camiones y valoración formal por almacén."
+          branchFilter={
+            <BranchFilter
+              sucursal={sucursal}
+              onChange={setSucursal}
+              sucursales={sucursalesPermitidas}
+              esMultisede={esMultisede}
+              permiteTodas={false}
+            />
+          }
         >
-          <Truck size={15} />
-          Cargar Camión a Chofer
-        </button>
-        <button
-          onClick={() => cargarDatos()}
-          className="p-1.5 text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded border border-slate-200 cursor-pointer"
-          title="Refrescar datos"
-        >
-          <RefreshCw size={15} className={cargando ? "animate-spin" : ""} />
-        </button>
-      </PageHeader>
+          <button
+            onClick={() => setModalCargaAbierto(true)}
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs font-semibold rounded cursor-pointer shadow-none"
+          >
+            <Truck size={15} />
+            Cargar Camión a Chofer
+          </button>
+          <button
+            onClick={() => cargarDatos()}
+            className="p-1.5 text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded border border-slate-200 cursor-pointer"
+            title="Refrescar datos"
+          >
+            <RefreshCw size={15} className={cargando ? "animate-spin" : ""} />
+          </button>
+        </PageHeader>
+      )}
 
       {/* Tabs de Navegación */}
       <div className="flex border-b border-slate-200 gap-1">

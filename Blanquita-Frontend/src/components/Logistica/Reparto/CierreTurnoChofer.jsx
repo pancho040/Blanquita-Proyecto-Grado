@@ -143,7 +143,7 @@ export default function CierreTurnoChoferComponent({
         alCompletar(res);
       }
     } catch (err) {
-      toast.error("Error al procesar cierre de turno: " + (err.message || "Error en el servidor"));
+      toast.error("Error al procesar cierre de turno: " + (err.message || "Ocurrió un error inesperado"));
     } finally {
       setEnviando(false);
     }

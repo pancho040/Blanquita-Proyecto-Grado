@@ -288,11 +288,11 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
   };
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
+    <div className="w-full space-y-4">
       {/* Encabezado con PageHeader y BranchFilter Unificado */}
       <PageHeader
-        title="Gestión de Personal y Planillas"
-        subtitle="Planilla Oficial vs Interna, Control de Asistencia, Deducción No Venta y Finiquitos"
+        title="Personal y Planillas"
+        subtitle="Nómina, asistencia, deducciones y finiquitos."
         branchFilter={
           <BranchFilter
             sucursal={sucursal}
@@ -304,7 +304,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
         }
       />
 
-      {/* Pestañas Principales Compartidas */}
+      {/* Pestañas Principales */}
       <div className="flex flex-wrap gap-1 bg-slate-100 p-1 rounded border border-slate-200 text-xs font-medium">
         <button
           onClick={() => setPestañaActiva("personal")}
@@ -314,7 +314,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          1. Nómina de Personal
+          Personal
         </button>
         <button
           onClick={() => setPestañaActiva("planillas")}
@@ -324,7 +324,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          2. Planillas de Sueldos
+          Planillas
         </button>
         <button
           onClick={() => setPestañaActiva("excel")}
@@ -334,7 +334,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          3. Importar Asistencia
+          Asistencia
         </button>
         <button
           onClick={() => setPestañaActiva("finiquitos")}
@@ -344,7 +344,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          4. Finiquitos (LGT)
+          Finiquitos
         </button>
         <button
           onClick={() => setPestañaActiva("noventa")}
@@ -354,7 +354,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          5. No Venta Prorrateada
+          No Venta
         </button>
       </div>
 
@@ -375,7 +375,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                 }`}
               >
                 <ShieldCheck className="h-4 w-4" />
-                Asegurados (Gestora 12.71%)
+                Asegurados
               </Button>
               <Button
                 variant={subPestañaPersonal === "externos" ? "default" : "outline"}
@@ -386,7 +386,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                 }`}
               >
                 <ShieldAlert className="h-4 w-4" />
-                Externos / Eventuales (Sin AFP)
+                Externos
               </Button>
             </div>
 
@@ -453,7 +453,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                         <td className="py-2.5 px-3">
                           <StatusBadge
                             estado={emp.EsAsegurado ? "APROBADO" : "OBSERVADO"}
-                            label={emp.EsAsegurado ? "Asegurado (Oficial)" : "Externo (Interno)"}
+                            label={emp.EsAsegurado ? "Asegurado" : "Externo"}
                           />
                         </td>
                         <td className="py-2.5 px-3 font-mono tabular-nums text-slate-500">{emp.FechaIngreso || "-"}</td>
@@ -768,7 +768,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                   onChange={(e) => setFormFiniquito({ ...formFiniquito, motivo: e.target.value })}
                   className="w-full px-2.5 h-8 rounded border border-slate-300 bg-white text-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-slate-900"
                 >
-                  <option value="DESPIDO_INJUSTIFICADO">Despido Intempestivo / Injustificado</option>
+                  <option value="DESPIDO_INJUSTIFICADO">Despido Intempestivo</option>
                   <option value="RETIRO_VOLUNTARIO">Retiro Voluntario</option>
                   <option value="CONCLUSION_CONTRATO">Conclusión de Contrato</option>
                 </select>

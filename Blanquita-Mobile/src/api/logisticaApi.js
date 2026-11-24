@@ -365,6 +365,34 @@ export const LogisticaApi = {
       return [];
     }
   },
+
+  // 11. Soporte Genérico para Emisión y Firma de Documentos (Fase 9.0 - SALIDA_CARGA, COBRO)
+  async emitirDocumentoSalidaCarga(payload) {
+    try {
+      const response = await apiClient.post("/api/movil/v1/documentos/salida-carga", payload);
+      return { success: true, data: response.data };
+    } catch (err) {
+      return procesarErrorApi(err);
+    }
+  },
+
+  async emitirDocumentoCobro(payload) {
+    try {
+      const response = await apiClient.post("/api/movil/v1/documentos/cobro", payload);
+      return { success: true, data: response.data };
+    } catch (err) {
+      return procesarErrorApi(err);
+    }
+  },
+
+  async firmarDocumentoMovil(idDocumento, datosFirma) {
+    try {
+      const response = await apiClient.post(`/api/documentos-firmables/${idDocumento}/firmar`, datosFirma);
+      return { success: true, data: response.data };
+    } catch (err) {
+      return procesarErrorApi(err);
+    }
+  },
 };
 
 export const logisticaApi = LogisticaApi;

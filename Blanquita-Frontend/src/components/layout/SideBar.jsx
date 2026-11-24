@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
-import { Icon, ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Icon, ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, CircleUserRound, Wallet, Truck, Factory, Fingerprint, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { RutasNavBar, RutasReportes, RutasSupervisor, RutasContador, RutasAdmin } from "@/constants/NavBarRoutes";
 import { PREFIJO_POR_ROL, Roles } from "@/constants/Values";
+import { usuarioTieneAccesoRuta, obtenerPermisosEfectivosUsuario, obtenerUsuarioConPermisosGuardados } from "@/constants/RolesPermisos";
 import { cerrarSesion } from "@/lib/logout-client";
 import { fetchConCache } from "@/lib/api-cache";
 
@@ -78,7 +79,21 @@ function IconoItem({ item, size = 20 }) {
 // Resolver URL de manera unificada
 function resolverRuta(basePath, prefijo, rutaItem, rutaSub = null) {
   let base = rutaItem;
-  const prefijosConocidos = ["admin", "supervisor", "contador", "encargado", "operador"];
+  const prefijosConocidos = [
+    "admin",
+    "administracion",
+    "supervisor",
+    "logistica",
+    "contador",
+    "contabilidad",
+    "rrhh",
+    "encargado",
+    "operador",
+    "gerencia",
+    "documentos",
+    "firma",
+    "seguridad",
+  ];
   const tienePrefijo = prefijosConocidos.some((p) => rutaItem.startsWith(p));
 
   if (!tienePrefijo) {
@@ -105,10 +120,36 @@ const MAPA_PRECARGA = {
   "/contador/caja": ["/api/tesoreria/categorias-caja"],
   "/contador/bancos": ["/api/tesoreria/bancos?solo_activas=true"],
   "/contador/cuentas-cobrar": ["/api/cxc/cartera-resumen"],
+  "/contador/aprobaciones": ["/api/cxc/abonos/pendientes"],
+  "/contador/inventario-precios": ["/api/logistica/inventario/sucursal/1"],
+  "/contador/aprobacion-qr": ["/api/cxc/abonos/pendientes"],
+  "/contador/cierre-ruta": ["/api/logistica/repartidores"],
+  "/contador/precios": ["/api/logistica/precios?id_sucursal=1"],
+  "/contador/inventario-camion": ["/api/logistica/repartidores"],
+  "/contador/inventario-comercial": ["/api/logistica/inventario/sucursal/1"],
   "/contador/cuentas-pagar": ["/api/cxp/kpis-resumen"],
   "/supervisor/inicio": ["/api/logistica/repartidores", "/api/logistica/zonas"],
+  "/supervisor/inventario-precios": ["/api/logistica/inventario/sucursal/1"],
   "/supervisor/rutas": ["/api/logistica/rutas", "/api/logistica/zonas"],
-  "/supervisor/clientes": ["/api/logistica/clientes/simple"]
+  "/supervisor/clientes": ["/api/logistica/clientes/simple"],
+  "/contabilidad/inicio": ["/api/tesoreria/dashboard-kpis"],
+  "/contabilidad/caja": ["/api/tesoreria/categorias-caja"],
+  "/contabilidad/bancos": ["/api/tesoreria/bancos?solo_activas=true"],
+  "/contabilidad/cuentas-cobrar": ["/api/cxc/cartera-resumen"],
+  "/contabilidad/aprobaciones": ["/api/cxc/abonos/pendientes"],
+  "/contabilidad/inventario-precios": ["/api/logistica/inventario/sucursal/1"],
+  "/contabilidad/cuentas-pagar": ["/api/cxp/kpis-resumen"],
+  "/logistica/inicio": ["/api/logistica/repartidores", "/api/logistica/zonas"],
+  "/logistica/despachos": ["/api/logistica/repartidores"],
+  "/logistica/inventario-precios": ["/api/logistica/inventario/sucursal/1"],
+  "/logistica/rutas": ["/api/logistica/rutas", "/api/logistica/zonas"],
+  "/logistica/clientes": ["/api/logistica/clientes/simple"],
+  "/rrhh/inicio": ["/api/rrhh/resumen", "/api/rrhh/empleados"],
+  "/rrhh/empleados": ["/api/rrhh/empleados"],
+  "/rrhh/planillas": ["/api/rrhh/periodos"],
+  "/rrhh/asistencia": ["/api/rrhh/empleados"],
+  "/rrhh/turnos": ["/api/rrhh/turnos"],
+  "/administracion/inicio": ["/api/tesoreria/dashboard-kpis", "/api/cxc/cartera-resumen"]
 };
 
 let _timerPrecarga = null;
@@ -286,6 +327,7 @@ const GrupoColapsable = React.memo(function GrupoColapsable({
 });
 
 export default function SideBar({
+  usuario: usuarioProp = null,
   idRol,
   seccion,
   esAdmin: esAdminProp,
@@ -315,6 +357,12 @@ export default function SideBar({
     }
   }, [esAdminProp]);
 
+  // Usuario con permisos activos (hidratados de localStorage si fueron editados en vivo)
+  const usuarioActivo = useMemo(() => {
+    const base = usuarioProp || { IdRol: idRol, IsAdmin: esAdmin };
+    return obtenerUsuarioConPermisosGuardados(base) || base;
+  }, [usuarioProp, idRol, esAdmin]);
+
   const prefijo = esAdmin ? "admin" : PREFIJO_POR_ROL[idRol] || "admin";
   const enReportes = seccion === "reportes";
   const basePath = esAdmin ? "admin" : enReportes ? `${prefijo}/reportes` : prefijo;
@@ -333,10 +381,96 @@ export default function SideBar({
       return RutasAdmin;
     }
     if (enReportes) return RutasReportes;
-    if (idRol === Roles.Supervisor) return RutasSupervisor;
-    if (idRol === Roles.Contador) return RutasContador;
-    return RutasNavBar.filter((item) => !item.isLider || idRol === Roles.Encargado);
-  }, [esAdmin, enReportes, idRol]);
+
+    // Construcción RBAC granular dinámica para usuarios regulares o híbridos
+    const permisosEfectivos = obtenerPermisosEfectivosUsuario(usuarioActivo);
+
+    // Módulos a los que el usuario tiene acceso efectivo
+    const tieneLogistica = Boolean(permisosEfectivos?.logistica?.accesoTotal || Object.values(permisosEfectivos?.logistica?.partes || {}).some(Boolean));
+    const tieneContabilidad = Boolean(permisosEfectivos?.contabilidad?.accesoTotal || Object.values(permisosEfectivos?.contabilidad?.partes || {}).some(Boolean));
+
+    // Si el usuario es Supervisor estándar o tiene rol Supervisor
+    if (idRol === Roles.Supervisor) {
+      // Filtrar rutas de supervisor según permisos efectivos
+      const rutasLog = RutasSupervisor.filter((item) => {
+        if (item.ruta === "inicio" || item.ruta === "perfil") return true;
+        return usuarioTieneAccesoRuta(usuarioActivo, "/supervisor/" + item.ruta);
+      });
+
+      // Si además tiene acceso a partes de Contabilidad (ejemplo exacto del requerimiento):
+      if (tieneContabilidad) {
+        const subrutasConta = RutasContador.filter((item) => {
+          if (item.ruta === "inicio" || item.ruta === "perfil") return false;
+          return usuarioTieneAccesoRuta(usuarioActivo, "/contador/" + item.ruta);
+        });
+
+        if (subrutasConta.length > 0) {
+          const sinPerfil = rutasLog.filter((r) => r.ruta !== "perfil");
+          return [
+            ...sinPerfil,
+            {
+              titulo: "Contabilidad",
+              icono: Wallet,
+              ruta: "contador",
+              subrutas: subrutasConta,
+            },
+            {
+              titulo: "Perfil",
+              icono: CircleUserRound,
+              ruta: "perfil",
+            },
+          ];
+        }
+      }
+
+      return rutasLog;
+    }
+
+    // Si el usuario es Contador estándar o tiene rol Contador
+    if (idRol === Roles.Contador) {
+      const rutasConta = RutasContador.filter((item) => {
+        if (item.ruta === "inicio" || item.ruta === "perfil") return true;
+        return usuarioTieneAccesoRuta(usuarioActivo, "/contador/" + item.ruta);
+      });
+
+      // Si además tiene acceso a partes de Logística:
+      if (tieneLogistica) {
+        const subrutasLog = RutasSupervisor.filter((item) => {
+          if (item.ruta === "inicio" || item.ruta === "perfil") return false;
+          return usuarioTieneAccesoRuta(usuarioActivo, "/supervisor/" + item.ruta);
+        });
+
+        if (subrutasLog.length > 0) {
+          const sinPerfil = rutasConta.filter((r) => r.ruta !== "perfil");
+          return [
+            ...sinPerfil,
+            {
+              titulo: "Logística",
+              icono: Truck,
+              ruta: "supervisor",
+              subrutas: subrutasLog,
+            },
+            {
+              titulo: "Perfil",
+              icono: CircleUserRound,
+              ruta: "perfil",
+            },
+          ];
+        }
+      }
+
+      return rutasConta;
+    }
+
+    // Si es Encargado u Operador de Planta
+    if (idRol === Roles.Encargado || idRol === Roles.Operador) {
+      return RutasNavBar.filter((item) => !item.isLider || idRol === Roles.Encargado);
+    }
+
+    if (tieneContabilidad && !tieneLogistica) return RutasContador;
+    if (tieneLogistica && !tieneContabilidad) return RutasSupervisor;
+    return RutasSupervisor;
+  }, [esAdmin, enReportes, idRol, usuarioActivo]);
 
   // Estado abierto/cerrado alimentado por prop de SSR o cookie/storage
   const [abierto, setAbierto] = useState(() => Boolean(abiertoInicial));

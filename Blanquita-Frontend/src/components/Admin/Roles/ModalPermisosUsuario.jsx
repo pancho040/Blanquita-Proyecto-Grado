@@ -12,6 +12,8 @@ import {
   ROLES_CONFIG,
   MODULOS_SISTEMA,
   ACCIONES_PERMISO,
+  obtenerPermisosEfectivosUsuario,
+  guardarPermisosUsuarioEnCliente,
 } from "@/constants/RolesPermisos";
 import {
   ShieldCheck,
@@ -21,6 +23,10 @@ import {
   AlertCircle,
   Save,
   RotateCcw,
+  ChevronDown,
+  ChevronRight,
+  Layers,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -31,10 +37,12 @@ export default function ModalPermisosUsuario({
   onGuardar,
 }) {
   if (!abierto || !usuario) return null;
+
   const [rolSeleccionado, setRolSeleccionado] = useState(3);
   const [sucursalSeleccionada, setSucursalSeleccionada] = useState(null);
   const [personalizado, setPersonalizado] = useState(false);
   const [permisos, setPermisos] = useState({});
+  const [modulosExpandidos, setModulosExpandidos] = useState({});
   const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
@@ -43,25 +51,30 @@ export default function ModalPermisosUsuario({
       setSucursalSeleccionada(usuario.idSucursal !== undefined ? usuario.idSucursal : null);
       setPersonalizado(Boolean(usuario.personalizado));
 
-      if (usuario.personalizado && usuario.permisosPersonalizados) {
-        setPermisos(JSON.parse(JSON.stringify(usuario.permisosPersonalizados)));
-      } else {
-        const rolCfg = ROLES_CONFIG.find((r) => r.id === (usuario.idRol || 3));
-        if (rolCfg) {
-          setPermisos(JSON.parse(JSON.stringify(rolCfg.permisosPorDefecto)));
-        }
-      }
+      // Cargar permisos efectivos iniciales
+      const efectivos = obtenerPermisosEfectivosUsuario(usuario);
+      setPermisos(JSON.parse(JSON.stringify(efectivos)));
+
+      // Expandir por defecto el módulo del rol
+      const modPorRol = {
+        4: "contabilidad",
+        5: "logistica",
+        2: "produccion",
+        1: "produccion",
+        3: "administracion",
+      };
+      const inicialExpandido = modPorRol[usuario.idRol] || "logistica";
+      setModulosExpandidos({ [inicialExpandido]: true });
     }
   }, [usuario, abierto]);
 
-  // Al cambiar de rol en el select
+  // Al cambiar de rol base en el select
   const handleCambiarRol = (nuevoRolId) => {
     setRolSeleccionado(nuevoRolId);
     if (!personalizado) {
-      const rolCfg = ROLES_CONFIG.find((r) => r.id === nuevoRolId);
-      if (rolCfg) {
-        setPermisos(JSON.parse(JSON.stringify(rolCfg.permisosPorDefecto)));
-      }
+      const simulado = { ...usuario, idRol: nuevoRolId, personalizado: false };
+      const nuevos = obtenerPermisosEfectivosUsuario(simulado);
+      setPermisos(nuevos);
     }
   };
 
@@ -69,35 +82,103 @@ export default function ModalPermisosUsuario({
     const val = e.target.checked;
     setPersonalizado(val);
     if (!val) {
-      // Revertir a los del rol
-      const rolCfg = ROLES_CONFIG.find((r) => r.id === rolSeleccionado);
-      if (rolCfg) {
-        setPermisos(JSON.parse(JSON.stringify(rolCfg.permisosPorDefecto)));
-      }
+      // Revertir a permisos estándar del rol
+      const simulado = { ...usuario, idRol: rolSeleccionado, personalizado: false };
+      const reset = obtenerPermisosEfectivosUsuario(simulado);
+      setPermisos(reset);
     }
   };
 
-  const handleToggleAccion = (moduloId, accionId) => {
+  const alternarExpansionModulo = (moduloId) => {
+    setModulosExpandidos((prev) => ({
+      ...prev,
+      [moduloId]: !prev[moduloId],
+    }));
+  };
+
+  // Toggle acceso total al módulo
+  const handleToggleModuloTotal = (moduloId, e) => {
+    e.stopPropagation();
     if (!personalizado) return;
+
     setPermisos((prev) => {
-      const actualModulo = prev[moduloId] || {};
+      const actual = prev[moduloId] || { partes: {} };
+      const nuevoTotal = !actual.accesoTotal;
+      const modDef = MODULOS_SISTEMA.find((m) => m.id === moduloId);
+
+      const nuevasPartes = { ...(actual.partes || {}) };
+      if (modDef?.partes) {
+        modDef.partes.forEach((p) => {
+          nuevasPartes[p.id] = nuevoTotal;
+        });
+      }
+
       return {
         ...prev,
         [moduloId]: {
-          ...actualModulo,
-          [accionId]: !actualModulo[accionId],
+          ...actual,
+          accesoTotal: nuevoTotal,
+          ver: nuevoTotal,
+          partes: nuevasPartes,
+        },
+      };
+    });
+  };
+
+  // Toggle parte/submódulo individual
+  const handleToggleParte = (moduloId, parteId) => {
+    if (!personalizado) return;
+
+    setPermisos((prev) => {
+      const actualMod = prev[moduloId] || { partes: {} };
+      const actualPartes = actualMod.partes || {};
+      const nuevoValor = !actualPartes[parteId];
+
+      const modDef = MODULOS_SISTEMA.find((m) => m.id === moduloId);
+      const partesActualizadas = {
+        ...actualPartes,
+        [parteId]: nuevoValor,
+      };
+
+      // Si todas las partes quedaron activas, marcar accesoTotal = true
+      const totalPartes = modDef?.partes?.length || 0;
+      const activas = Object.values(partesActualizadas).filter(Boolean).length;
+      const todasActivas = totalPartes > 0 && activas === totalPartes;
+      const algunaActiva = activas > 0;
+
+      return {
+        ...prev,
+        [moduloId]: {
+          ...actualMod,
+          accesoTotal: todasActivas,
+          ver: algunaActiva,
+          partes: partesActualizadas,
+        },
+      };
+    });
+  };
+
+  // Toggle acción CRUD
+  const handleToggleAccion = (moduloId, accionId) => {
+    if (!personalizado) return;
+    setPermisos((prev) => {
+      const actual = prev[moduloId] || {};
+      return {
+        ...prev,
+        [moduloId]: {
+          ...actual,
+          [accionId]: !actual[accionId],
         },
       };
     });
   };
 
   const handleRestablecerDefecto = () => {
-    const rolCfg = ROLES_CONFIG.find((r) => r.id === rolSeleccionado);
-    if (rolCfg) {
-      setPermisos(JSON.parse(JSON.stringify(rolCfg.permisosPorDefecto)));
-      setPersonalizado(false);
-      toast.info("Se han restaurado los permisos por defecto del rol.");
-    }
+    const simulado = { ...usuario, idRol: rolSeleccionado, personalizado: false };
+    const reset = obtenerPermisosEfectivosUsuario(simulado);
+    setPermisos(reset);
+    setPersonalizado(false);
+    toast.info("Se han restaurado los permisos por defecto del rol.");
   };
 
   const handleGuardar = async () => {
@@ -111,30 +192,29 @@ export default function ModalPermisosUsuario({
         permisosPersonalizados: personalizado ? permisos : null,
       };
 
-      // Si existe el usuario en la base de datos, sincronizar sucursal y permisos territoriales
+      // Sincronizar en localStorage y Cookie para SSR y vistas
+      guardarPermisosUsuarioEnCliente(usuario.id, permisos, personalizado);
+
+      // Si existe el usuario en la base de datos, sincronizar sucursal territorial
       if (usuario.id) {
         try {
           const esTodas = sucursalSeleccionada === null || sucursalSeleccionada === "todas";
           const params = new URLSearchParams();
           if (!esTodas && sucursalSeleccionada) {
-            params.append("id_sucursal", sucursalSeleccionada);
+            params.append("id_sucursal", String(sucursalSeleccionada));
             params.append("puede_ver_todas", "false");
           } else {
             params.append("puede_ver_todas", "true");
           }
-          const res = await fetch(`/api/Usuario/${usuario.id}/sucursal?${params.toString()}`, { method: "PUT" });
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            toast.error(err.detail || "No se pudo actualizar el alcance territorial en el servidor");
-          }
+          await fetch(`/api/Usuario/${usuario.id}/sucursal?${params.toString()}`, { method: "PUT" });
         } catch {
           /* Fallback local */
         }
       }
 
       await onGuardar(datosActualizados);
-      toast.success("Rol y sucursal de operación actualizados con éxito", {
-        description: `Usuario: ${usuario.nombre}`,
+      toast.success("Rol y permisos granulares actualizados exitosamente", {
+        description: `Usuario: ${usuario.nombre} (${personalizado ? "Personalizado" : "Estándar"})`,
       });
       onCerrar();
     } catch {
@@ -144,51 +224,51 @@ export default function ModalPermisosUsuario({
     }
   };
 
-  if (!usuario) return null;
-
   const rolActualCfg = ROLES_CONFIG.find((r) => r.id === rolSeleccionado);
 
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>
-      <DialogContent className="w-full sm:max-w-xl max-h-[85vh] overflow-y-auto p-5 rounded border border-slate-200">
+      <DialogContent className="w-full sm:max-w-4xl lg:max-w-5xl max-h-[92vh] overflow-y-auto p-6 rounded-xl border border-slate-200 shadow-xl">
         <DialogHeader className="border-b border-slate-100 pb-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between pr-10">
             <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded border border-sky-200 bg-sky-50 text-[#1C96C5] flex items-center justify-center font-bold">
-                <ShieldCheck size={18} />
+              <div className="h-9 w-9 rounded-lg border border-sky-200 bg-sky-50 text-[#1C96C5] flex items-center justify-center font-bold">
+                <ShieldCheck size={20} />
               </div>
               <div>
                 <DialogTitle className="text-base font-bold text-slate-900">
-                  Rol y Permisos
+                  Configuración Granular de Roles y Accesos
                 </DialogTitle>
                 <p className="text-xs text-slate-500">
                   <strong className="text-slate-800 font-semibold">{usuario.nombre}</strong> (@{usuario.usuario})
                 </p>
               </div>
             </div>
-            {personalizado ? (
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border border-amber-200 bg-amber-50 text-amber-800">
-                Personalizado
-              </span>
-            ) : (
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border border-emerald-200 bg-emerald-50 text-emerald-800">
-                Estándar
-              </span>
-            )}
+            <div className="flex items-center pr-2">
+              {personalizado ? (
+                <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border border-amber-300 bg-amber-50 text-amber-800 shadow-2xs">
+                  Permisos Dinámicos
+                </span>
+              ) : (
+                <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border border-emerald-300 bg-emerald-50 text-emerald-800 shadow-2xs">
+                  Heredado de Rol
+                </span>
+              )}
+            </div>
           </div>
         </DialogHeader>
 
         <div className="space-y-4 py-3">
           {/* SELECCIÓN DE ROL Y SUCURSAL */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3.5 rounded bg-slate-50 border border-slate-200">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1">
-                Rol Asignado al Usuario
+                Rol Base del Usuario
               </label>
               <select
                 value={rolSeleccionado}
                 onChange={(e) => handleCambiarRol(Number(e.target.value))}
-                className="w-full h-8 rounded border border-slate-300 bg-white px-2.5 text-xs text-slate-900 outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900"
+                className="w-full h-8 rounded border border-slate-300 bg-white px-2.5 text-xs text-slate-900 outline-none focus:ring-1 focus:ring-[#1C96C5] focus:border-[#1C96C5]"
               >
                 {ROLES_CONFIG.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -203,122 +283,203 @@ export default function ModalPermisosUsuario({
 
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1">
-                Sucursal de Operación Asignada
+                Sucursal Asignada
               </label>
               <select
                 value={sucursalSeleccionada === null || sucursalSeleccionada === "todas" ? "todas" : String(sucursalSeleccionada)}
                 onChange={(e) => setSucursalSeleccionada(e.target.value === "todas" ? null : Number(e.target.value))}
-                className="w-full h-8 rounded border border-slate-300 bg-white px-2.5 text-xs text-slate-900 outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900"
+                className="w-full h-8 rounded border border-slate-300 bg-white px-2.5 text-xs text-slate-900 outline-none focus:ring-1 focus:ring-[#1C96C5] focus:border-[#1C96C5]"
               >
-                <option value="todas">Multisede / General (Todas las Sedes)</option>
-                <option value="1">Sucursal Central Sucre</option>
-                <option value="2">Sucursal Potosí</option>
+                <option value="todas">Todas las Sedes (Multisede)</option>
+                <option value="1">Sucre (Central)</option>
+                <option value="2">Potosí (Sucursal)</option>
               </select>
               <p className="text-[11px] text-slate-500 mt-1">
                 {sucursalSeleccionada === null || sucursalSeleccionada === "todas"
-                  ? "Acceso global; conmutador en barra superior disponible."
-                  : `Operará exclusivamente con datos de ${sucursalSeleccionada === 2 ? "Potosí" : "Sucre"}.`}
+                  ? "Acceso territorial global."
+                  : `Operará exclusivamente en ${sucursalSeleccionada === 2 ? "Potosí" : "Sucre"}.`}
               </p>
             </div>
 
-            <div className="md:col-span-2 pt-2 border-t border-slate-200 flex flex-col justify-center">
-              <label className="text-xs font-semibold text-slate-700 block mb-1">
-                Modo de Permisos
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="chkPersonalizado"
-                  checked={personalizado}
-                  onChange={handleTogglePersonalizado}
-                  className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900 cursor-pointer"
-                />
-                <label
-                  htmlFor="chkPersonalizado"
-                  className="text-xs font-medium text-slate-700 cursor-pointer select-none"
-                >
-                  Personalizar excepciones para este usuario (anular rol por defecto)
-                </label>
+            {/* MODO PERSONALIZADO */}
+            <div className="md:col-span-2 pt-2.5 border-t border-slate-200">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="chkPersonalizado"
+                    checked={personalizado}
+                    onChange={handleTogglePersonalizado}
+                    className="h-4 w-4 rounded border-slate-300 text-[#1C96C5] focus:ring-[#1C96C5] cursor-pointer"
+                  />
+                  <label
+                    htmlFor="chkPersonalizado"
+                    className="text-xs font-semibold text-slate-800 cursor-pointer select-none"
+                  >
+                    Personalizar permisos por función individual
+                  </label>
+                </div>
+                {personalizado && (
+                  <button
+                    type="button"
+                    onClick={handleRestablecerDefecto}
+                    className="text-[11px] text-[#1C96C5] hover:text-[#157A9E] flex items-center gap-1 font-semibold cursor-pointer"
+                  >
+                    <RotateCcw size={12} />
+                    <span>Restablecer por defecto</span>
+                  </button>
+                )}
               </div>
-              {personalizado && (
-                <button
-                  type="button"
-                  onClick={handleRestablecerDefecto}
-                  className="mt-1.5 text-[11px] text-[#1C96C5] hover:text-[#157A9E] flex items-center gap-1 font-semibold cursor-pointer"
-                >
-                  <RotateCcw size={12} />
-                  <span>Restablecer a los permisos por defecto de {rolActualCfg?.nombre}</span>
-                </button>
-              )}
+              <p className="text-[11px] text-slate-500 mt-1 pl-6">
+                Permite autorizar al usuario a funciones específicas de otros módulos (por ejemplo: habilitar 2 funciones de Contabilidad y todas las de Logística).
+              </p>
             </div>
           </div>
 
-          {/* MATRIZ DE PERMISOS POR MÓDULO */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
+          {/* LISTA DE MÓDULOS Y SUBMÓDULOS / PARTES */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between px-1">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                 <Sliders size={13} className="text-[#1C96C5]" />
-                <span>Matriz de Accesos por Módulo</span>
+                <span>Módulos y Funciones del Sistema</span>
               </h4>
-              <span className="text-[11px] text-slate-500 font-mono">
-                {personalizado ? "Edición manual habilitada" : "Heredados del rol"}
+              <span className="text-[11px] text-slate-500 font-medium">
+                {personalizado ? "Modo Dinámico Activado" : "Solo Lectura (Heredado de Rol)"}
               </span>
             </div>
 
-            <div className="border border-slate-200 rounded overflow-hidden">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-50 text-slate-700 border-b border-slate-200 uppercase font-semibold">
-                  <tr>
-                    <th className="py-2 px-3">Módulo del Sistema</th>
-                    {ACCIONES_PERMISO.map((act) => (
-                      <th key={act.id} className="py-2 px-2 text-center">
-                        {act.label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 bg-white">
-                  {MODULOS_SISTEMA.map((mod) => (
-                    <tr key={mod.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="py-2 px-3">
-                        <div className="font-semibold text-slate-900">{mod.nombre}</div>
-                        <div className="text-[11px] text-slate-500">{mod.descripcion}</div>
-                      </td>
-                      {ACCIONES_PERMISO.map((act) => {
-                        const tienePermiso = Boolean(permisos[mod.id]?.[act.id]);
+            <div className="space-y-2.5">
+              {MODULOS_SISTEMA.map((mod) => {
+                const confMod = permisos[mod.id] || { partes: {} };
+                const estaExpandido = Boolean(modulosExpandidos[mod.id]);
+                const accesoTotal = Boolean(confMod.accesoTotal);
+                const partesTotal = mod.partes?.length || 0;
+                const partesHabilitadas = mod.partes
+                  ? mod.partes.filter((p) => confMod.partes?.[p.id] !== false && (confMod.partes?.[p.id] === true || accesoTotal)).length
+                  : 0;
 
-                        return (
-                          <td key={act.id} className="py-2 px-2 text-center">
-                            <button
-                              type="button"
-                              disabled={!personalizado}
-                              onClick={() => handleToggleAccion(mod.id, act.id)}
-                              className={`h-6 w-6 rounded inline-flex items-center justify-center transition-colors border ${
-                                tienePermiso
-                                  ? "bg-emerald-700 text-white border-emerald-800"
-                                  : "bg-slate-50 text-slate-400 border-slate-200 hover:bg-slate-100"
-                              } ${
-                                !personalizado
-                                  ? "cursor-default opacity-85"
-                                  : "cursor-pointer"
-                              }`}
-                              title={`${act.label} en ${mod.nombre}: ${
-                                tienePermiso ? "Habilitado" : "Denegado"
-                              }`}
-                            >
-                              {tienePermiso ? (
-                                <CheckCircle2 size={13} strokeWidth={2.5} />
-                              ) : (
-                                <span className="text-[10px] font-mono text-slate-400">—</span>
-                              )}
-                            </button>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                return (
+                  <div
+                    key={mod.id}
+                    className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs"
+                  >
+                    {/* Encabezado del Módulo */}
+                    <div
+                      onClick={() => alternarExpansionModulo(mod.id)}
+                      className="p-3.5 bg-slate-50/70 hover:bg-slate-100/60 cursor-pointer transition-colors flex items-center justify-between gap-3 border-b border-slate-100"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <button
+                          type="button"
+                          className="text-slate-400 hover:text-slate-700"
+                        >
+                          {estaExpandido ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                        </button>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-bold text-slate-900">{mod.nombre}</span>
+                            <span className="text-xs font-medium text-slate-500">
+                              ({partesHabilitadas} de {partesTotal} funciones activas)
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            {mod.descripcion}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3 shrink-0" onClick={(e) => e.stopPropagation()}>
+                        {/* Switch Acceso Total al Módulo */}
+                        <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            disabled={!personalizado}
+                            checked={accesoTotal}
+                            onChange={(e) => handleToggleModuloTotal(mod.id, e)}
+                            className="h-4 w-4 rounded border-slate-300 text-[#1C96C5] focus:ring-[#1C96C5] disabled:opacity-50 cursor-pointer"
+                          />
+                          <span className={`text-xs font-semibold ${accesoTotal ? "text-emerald-700" : "text-slate-600"}`}>
+                            Todo el Módulo
+                          </span>
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* Contenido Expandible: Submódulos y Acciones */}
+                    {estaExpandido && (
+                      <div className="p-4 space-y-3.5 bg-white">
+                        {/* ACCIONES CRUD DEL MÓDULO */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-150">
+                          <span className="text-xs font-semibold text-slate-700">
+                            Acciones autorizadas en este módulo:
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {ACCIONES_PERMISO.map((act) => {
+                              const activo = Boolean(confMod[act.id]);
+                              return (
+                                <button
+                                  key={act.id}
+                                  type="button"
+                                  disabled={!personalizado}
+                                  onClick={() => handleToggleAccion(mod.id, act.id)}
+                                  className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
+                                    activo
+                                      ? "bg-[#1C96C5] text-white border-[#1C96C5]"
+                                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                                  } ${!personalizado ? "opacity-75 cursor-default" : "cursor-pointer"}`}
+                                >
+                                  {act.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* LISTA INDIVIDUAL DE FUNCIONES */}
+                        <div>
+                          <div className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2.5">
+                            Funciones y Vistas Disponibles
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                            {mod.partes?.map((parte) => {
+                              const habilitada = confMod.partes?.[parte.id] !== undefined
+                                ? Boolean(confMod.partes[parte.id])
+                                : accesoTotal;
+
+                              return (
+                                <label
+                                  key={parte.id}
+                                  className={`flex items-start gap-3 p-3 rounded-lg border text-xs transition-colors select-none ${
+                                    habilitada
+                                      ? "border-[#BAE6FD] bg-[#F0F9FF]/70 text-slate-900"
+                                      : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+                                  } ${personalizado ? "cursor-pointer" : "cursor-default"}`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    disabled={!personalizado}
+                                    checked={habilitada}
+                                    onChange={() => handleToggleParte(mod.id, parte.id)}
+                                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#1C96C5] focus:ring-[#1C96C5] disabled:opacity-50 cursor-pointer"
+                                  />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="font-semibold text-slate-800 text-xs">
+                                      {parte.nombre}
+                                    </div>
+                                    <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                                      {parte.descripcion}
+                                    </p>
+                                  </div>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

@@ -56,21 +56,20 @@ def usuario_db_prueba(db_session_rollback):
     session = db_session_rollback
     row = session.execute(
         text("""
-            SELECT u."IdUsuario", u."AuthUserId"::text, COALESCE(a.email, 'usuario_test@blanquita.com')
+            SELECT u."IdUsuario", u."AuthUserId"::text
             FROM public."Usuario" u
-            LEFT JOIN auth.users a ON u."AuthUserId" = a.id
             WHERE u."AuthUserId" IS NOT NULL
             LIMIT 1;
         """)
     ).fetchone()
     if not row:
         row = session.execute(
-            text('SELECT "IdUsuario", NULL, \'usuario_test@blanquita.com\' FROM public."Usuario" LIMIT 1;')
+            text('SELECT "IdUsuario", NULL FROM public."Usuario" LIMIT 1;')
         ).fetchone()
 
     user_id = row[0]
     auth_uid = str(row[1]) if row[1] else "00000000-0000-0000-0000-000000000001"
-    email = str(row[2])
+    email = "usuario_test@blanquita.com"
     return {"id_usuario": user_id, "auth_user_id": auth_uid, "correo": email}
 
 
@@ -84,17 +83,31 @@ def id_reporte_prueba(db_session_rollback, usuario_db_prueba, sha256_prueba):
         text("""
             INSERT INTO public."ReporteFirmable" (
                 id, "TipoReporte", "ParametrosJson", "IdSucursal", "IdUsuarioCreador",
-                "Estado", "VersionActual", "Sha256Actual", "CodigoVerificacion"
+                "Estado", "VersionActual", "Sha256Actual", "CodigoVerificacion", "Sha256Contenido", "PlantillaVersion"
             ) VALUES (
-                :id, 'FLUJO_CAJA', '{}'::jsonb, 1, :id_usuario,
-                'PENDIENTE_FIRMA', 1, :sha256, :cod
+                :id, 'PLANILLA', '{}'::jsonb, 1, :id_usuario,
+                'PENDIENTE_FIRMA', 1, :sha256, :cod, :sha_contenido, '1.0.0'
             );
         """),
         {
             "id": rep_id,
             "id_usuario": usuario_db_prueba["id_usuario"],
             "sha256": sha256_prueba,
-            "cod": cod_verif
+            "cod": cod_verif,
+            "sha_contenido": sha256_prueba
+        }
+    )
+    session.execute(
+        text("""
+            INSERT INTO public."ReporteFirmableVersion" (
+                id, "IdReporteFirmable", "Version", "StoragePath", "Sha256", "FechaCreacion"
+            ) VALUES (
+                gen_random_uuid(), :id, 1, 'test.pdf', :sha256, timezone('utc', now())
+            );
+        """),
+        {
+            "id": rep_id,
+            "sha256": sha256_prueba
         }
     )
     session.flush()

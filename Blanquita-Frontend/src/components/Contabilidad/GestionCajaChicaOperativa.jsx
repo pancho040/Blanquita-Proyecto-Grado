@@ -20,7 +20,10 @@ import {
   Eye,
   FileCheck,
   ShieldCheck,
-  TrendingDown
+  TrendingDown,
+  Trash2,
+  ExternalLink,
+  Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,7 +37,8 @@ import {
   RendirGastoCajaChica,
   ResolverAprobacionGerencial,
   ImprimirValeCajaChica,
-  ListarPendientesGerencia
+  ListarPendientesGerencia,
+  SubirComprobanteCajaChica
 } from "@/services/Contabilidad/tesoreriaService";
 import { usePaginacion } from "@/hooks/usePaginacion";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
@@ -98,6 +102,8 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
     { Concepto: "", NroFactura: "", Proveedor: "", Monto: "" }
   ]);
   const [archivoComprobante, setArchivoComprobante] = useState(null);
+  const [subiendoComprobante, setSubiendoComprobante] = useState(false);
+  const [comprobanteSubido, setComprobanteSubido] = useState(null);
   const [respaldoDoc, setRespaldoDoc] = useState("");
 
   // Formulario Aprobación Don Osvaldo
@@ -145,7 +151,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
         justificacion: formNueva.justificacion,
         IdSucursal: parseInt(formNueva.IdSucursal)
       });
-      toast.success("¡Solicitud de Vale Caja Chica creada (PENDIENTE)!");
+      toast.success("¡Solicitud de Vale de Caja Chica creada exitosamente!");
       setModalNuevaOpen(false);
       setFormNueva({
         solicitante: usuario?.NombreCompleto || "Kevin Poveda",
@@ -175,7 +181,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
         monto_entregado: monto,
         entregado_por: formEntrega.entregado_por
       });
-      toast.success("¡Fondos entregados en efectivo exitosamente (ENTREGADO)!");
+      toast.success("¡Fondos entregados en efectivo exitosamente!");
       setModalEntregaOpen(false);
       await cargarDatos();
     } catch (err) {
@@ -191,6 +197,17 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
     ]);
   };
 
+  const eliminarItemRendicion = (index) => {
+    if (itemsRendicion.length > 1) {
+      setItemsRendicion(itemsRendicion.filter((_, i) => i !== index));
+    } else {
+      // Si solo queda una fila, se limpia para permitir reutilizarla
+      setItemsRendicion([
+        { Concepto: "", NroFactura: "", Proveedor: "", Monto: "" }
+      ]);
+    }
+  };
+
   const calcularTotalGastoReal = () => {
     return itemsRendicion.reduce((sum, item) => sum + (parseFloat(item.Monto) || 0), 0);
   };
@@ -204,27 +221,84 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
   const handleRendirGasto = async (e) => {
     e.preventDefault();
     if (!solicitudSeleccionada) return;
-    const totalGasto = calcularTotalGastoReal();
+
+    // Filtrar filas válidas ignorando filas completamente vacías
+    const filasValidas = itemsRendicion.filter(
+      (it) => (it.Concepto && it.Concepto.trim()) || (it.Monto !== "" && !isNaN(parseFloat(it.Monto)))
+    );
+
+    if (filasValidas.length === 0) {
+      toast.error("Debe ingresar al menos un ítem de gasto con concepto y monto válido");
+      return;
+    }
+
+    // Validar que las filas con datos tengan concepto y monto positivo
+    for (let i = 0; i < filasValidas.length; i++) {
+      const it = filasValidas[i];
+      if (!it.Concepto || !it.Concepto.trim()) {
+        toast.error(`La fila #${i + 1} requiere un concepto descriptivo`);
+        return;
+      }
+      const montoNum = parseFloat(it.Monto);
+      if (isNaN(montoNum) || montoNum <= 0) {
+        toast.error(`La fila #${i + 1} (${it.Concepto}) requiere un monto mayor a 0`);
+        return;
+      }
+    }
+
+    const totalGasto = filasValidas.reduce((sum, item) => sum + (parseFloat(item.Monto) || 0), 0);
     if (totalGasto <= 0) {
-      toast.error("Debe ingresar al menos un ítem de gasto con monto válido");
+      toast.error("El monto total gastado debe ser mayor a 0");
+      return;
+    }
+
+    const idSol = solicitudSeleccionada?.IdSolicitudCajaChica || solicitudSeleccionada?.id;
+
+    // Verificación y subida de comprobante
+    let idComprobanteFinal = comprobanteSubido?.IdComprobante;
+    let respaldoDocFinal = respaldoDoc;
+
+    if (!idComprobanteFinal && archivoComprobante) {
+      try {
+        setSubiendoComprobante(true);
+        toast.loading("Subiendo comprobante...", { id: "upload-comp" });
+        const resSubida = await SubirComprobanteCajaChica(archivoComprobante, idSol);
+        idComprobanteFinal = resSubida.IdComprobante;
+        setComprobanteSubido(resSubida);
+        respaldoDocFinal = archivoComprobante.name;
+        toast.success("¡Comprobante subido exitosamente!", { id: "upload-comp" });
+      } catch (errUpload) {
+        toast.error("Error al subir comprobante: " + (errUpload.message || errUpload), { id: "upload-comp" });
+        setSubiendoComprobante(false);
+        return;
+      } finally {
+        setSubiendoComprobante(false);
+      }
+    }
+
+    if (!idComprobanteFinal) {
+      toast.error("La fotografía o archivo del comprobante/factura de respaldo es obligatoria para rendir caja chica");
       return;
     }
 
     try {
-      const idSol = solicitudSeleccionada?.IdSolicitudCajaChica || solicitudSeleccionada?.id;
       const payload = {
-        Items: itemsRendicion.map((it) => ({
-          Concepto: it.Concepto || "Gasto operativo menor",
-          NroFactura: it.NroFactura || null,
-          Proveedor: it.Proveedor || null,
+        Items: filasValidas.map((it) => ({
+          Concepto: it.Concepto.trim(),
+          NroFactura: it.NroFactura?.trim() || null,
+          Proveedor: it.Proveedor?.trim() || null,
           Monto: parseFloat(it.Monto) || 0
         })),
-        IdComprobanteArchivo: 1, // ID comprobante digital subido
-        RespaldoDoc: respaldoDoc || "Comprobantes y recibos rendidos por solicitante"
+        IdComprobanteArchivo: idComprobanteFinal,
+        RespaldoDoc: respaldoDocFinal || archivoComprobante?.name || "Comprobantes y facturas rendidas por solicitante"
       };
       await RendirGastoCajaChica(idSol, payload);
-      toast.success("¡Rendición de cuentas asentada exitosamente (RENDIDO)!");
+      toast.success("¡Rendición de cuentas asentada exitosamente!");
       setModalRendirOpen(false);
+      setItemsRendicion([{ Concepto: "", NroFactura: "", Proveedor: "", Monto: "" }]);
+      setArchivoComprobante(null);
+      setComprobanteSubido(null);
+      setRespaldoDoc("");
       await cargarDatos();
     } catch (err) {
       toast.error(err.message || "Error al rendir caja chica");
@@ -277,11 +351,11 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
   };
 
   return (
-    <div className="p-4 max-w-7xl mx-auto space-y-4">
+    <div className="w-full space-y-4">
       {/* Encabezado */}
       <PageHeader
-        title="Administración de Caja Chica"
-        subtitle="Ciclo Operativo: Solicitud → Entrega Fondos → Rendición con Respaldos → Aprobación Gerencial → Egreso en Caja"
+        title="Caja Chica"
+        subtitle="Control y rendición de fondos menores."
         icon={Receipt}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -334,12 +408,12 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                 onChange={(e) => setFiltroEstado(e.target.value)}
                 className="text-xs px-2.5 h-8 rounded border border-slate-300 bg-white font-medium text-slate-700"
               >
-                <option value="TODOS">Todos los Estados</option>
-                <option value="PENDIENTE">1. PENDIENTE (Recién Creada)</option>
-                <option value="ENTREGADO">2. ENTREGADO (Fondos en Mano)</option>
-                <option value="RENDIDO">3. RENDIDO (Con Facturas/Recibos)</option>
-                <option value="APROBADO">4. APROBADO (Gerencia)</option>
-                <option value="RECHAZADO">5. RECHAZADO</option>
+                <option value="TODOS">Todos</option>
+                <option value="PENDIENTE">Pendiente</option>
+                <option value="ENTREGADO">Entregado</option>
+                <option value="RENDIDO">Rendido</option>
+                <option value="APROBADO">Aprobado</option>
+                <option value="RECHAZADO">Rechazado</option>
               </select>
             </div>
 
@@ -358,15 +432,15 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
               <table className="w-full text-left text-xs text-slate-700">
                 <thead className="sticky top-0 bg-slate-50 text-slate-600 font-semibold uppercase text-xs border-b border-slate-200">
                   <tr>
-                    <th className="py-2 px-3 text-center">Código / Fecha</th>
+                    <th className="py-2 px-3 text-center">Código</th>
                     <th className="py-2 px-3">Solicitante</th>
                     <th className="py-2 px-3">Justificación</th>
-                    <th className="py-2 px-3 text-right">Monto Pedido</th>
-                    <th className="py-2 px-3 text-right">Monto Entregado</th>
-                    <th className="py-2 px-3 text-right">Gasto Real</th>
+                    <th className="py-2 px-3 text-right">Solicitado</th>
+                    <th className="py-2 px-3 text-right">Entregado</th>
+                    <th className="py-2 px-3 text-right">Gasto</th>
                     <th className="py-2 px-3 text-right">Reintegro</th>
-                    <th className="py-2 px-3 text-center">Estado Flujo</th>
-                    <th className="py-2 px-3 text-center">Firma Gerencia</th>
+                    <th className="py-2 px-3 text-center">Estado</th>
+                    <th className="py-2 px-3 text-center">Gerencia</th>
                     <th className="py-2 px-3 text-center">Acciones</th>
                   </tr>
                 </thead>
@@ -400,8 +474,21 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                           <td className="py-2 px-3 font-semibold text-slate-800">
                             {sol.NombreSolicitante || sol.solicitante}
                           </td>
-                          <td className="py-2 px-3 text-slate-600 max-w-xs truncate" title={sol.DestinoJustificacion || sol.justificacion}>
-                            {sol.DestinoJustificacion || sol.justificacion}
+                          <td className="py-2 px-3 text-slate-600 max-w-xs">
+                            <span className="block truncate" title={sol.DestinoJustificacion || sol.justificacion}>
+                              {sol.DestinoJustificacion || sol.justificacion}
+                            </span>
+                            {sol.UrlComprobante && (
+                              <a
+                                href={sol.UrlComprobante}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 mt-0.5 text-[11px] text-[#0369A1] hover:underline font-semibold"
+                                title="Ver comprobante digital"
+                              >
+                                <FileText className="h-3 w-3" /> Ver Comprobante
+                              </a>
+                            )}
                           </td>
                           <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 font-medium">
                             Bs. {Number(sol.MontoSolicitado || 0).toFixed(2)}
@@ -475,6 +562,9 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                                     setItemsRendicion([
                                       { Concepto: "", NroFactura: "", Proveedor: "", Monto: "" }
                                     ]);
+                                    setArchivoComprobante(null);
+                                    setComprobanteSubido(null);
+                                    setRespaldoDoc("");
                                     setModalRendirOpen(true);
                                   }}
                                   className="h-7 px-2 text-[11px] font-medium bg-[#15803D] hover:bg-green-800 text-white rounded border-0"
@@ -573,10 +663,23 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                       <span className="font-semibold text-slate-800">Justificación inicial:</span>{" "}
                       {sol.DestinoJustificacion}
                     </p>
-                    <p className="text-slate-600">
-                      <span className="font-semibold text-slate-800">Respaldo documental:</span>{" "}
-                      {sol.RespaldoDoc || "Facturas y recibos adjuntos"}
-                    </p>
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span>
+                        <span className="font-semibold text-slate-800">Respaldo documental:</span>{" "}
+                        {sol.RespaldoDoc || "Facturas y recibos adjuntos"}
+                      </span>
+                      {sol.UrlComprobante && (
+                        <a
+                          href={sol.UrlComprobante}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-50 text-[#0369A1] hover:bg-blue-100 border border-blue-200 shrink-0"
+                          title="Abrir comprobante digital"
+                        >
+                          <Eye className="h-3 w-3" /> Ver Comprobante
+                        </a>
+                      )}
+                    </div>
                   </div>
 
                   {/* Cifras comparativas */}
@@ -713,7 +816,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                 Cancelar
               </Button>
               <Button type="submit" className="h-8 px-3 rounded bg-[#1C96C5] hover:bg-[#157A9E] text-white font-medium text-xs border-0">
-                Crear Solicitud (PENDIENTE)
+                Crear Solicitud
               </Button>
             </DialogFooter>
           </form>
@@ -763,7 +866,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                 Cancelar
               </Button>
               <Button type="submit" className="h-8 px-3 rounded bg-[#1C96C5] hover:bg-[#157A9E] text-white font-medium text-xs border-0">
-                Confirmar Entrega (ENTREGADO)
+                Confirmar Entrega
               </Button>
             </DialogFooter>
           </form>
@@ -807,73 +910,187 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                   size="sm"
                   variant="outline"
                   onClick={agregarItemRendicion}
-                  className="h-6 px-2 text-[10px] font-medium border-slate-300 rounded"
+                  className="h-6 px-2 text-[10px] font-medium border-slate-300 rounded gap-1"
                 >
+                  <PlusCircle className="h-3 w-3" />
                   + Agregar Fila
                 </Button>
               </div>
 
+              {/* Encabezados de columnas */}
+              <div className="grid grid-cols-12 gap-1.5 px-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                <span className="col-span-4">Concepto *</span>
+                <span className="col-span-2">N° Factura / Rec.</span>
+                <span className="col-span-3">Proveedor</span>
+                <span className="col-span-2 text-right">Monto Bs. *</span>
+                <span className="col-span-1 text-center">Quitar</span>
+              </div>
+
               {itemsRendicion.map((it, idx) => (
-                <div key={idx} className="grid grid-cols-4 gap-2 items-center bg-slate-50 border border-slate-200 p-2 rounded">
-                  <Input
-                    placeholder="Concepto"
-                    value={it.Concepto}
-                    onChange={(e) => {
-                      const nuevo = [...itemsRendicion];
-                      nuevo[idx].Concepto = e.target.value;
-                      setItemsRendicion(nuevo);
-                    }}
-                    required
-                    className="text-xs h-7 rounded border-slate-300"
-                  />
-                  <Input
-                    placeholder="N° Factura / Recibo"
-                    value={it.NroFactura}
-                    onChange={(e) => {
-                      const nuevo = [...itemsRendicion];
-                      nuevo[idx].NroFactura = e.target.value;
-                      setItemsRendicion(nuevo);
-                    }}
-                    className="text-xs h-7 rounded border-slate-300 font-mono"
-                  />
-                  <Input
-                    placeholder="Proveedor"
-                    value={it.Proveedor}
-                    onChange={(e) => {
-                      const nuevo = [...itemsRendicion];
-                      nuevo[idx].Proveedor = e.target.value;
-                      setItemsRendicion(nuevo);
-                    }}
-                    className="text-xs h-7 rounded border-slate-300"
-                  />
-                  <Input
-                    type="number"
-                    step="0.01"
-                    placeholder="Monto Bs."
-                    value={it.Monto}
-                    onChange={(e) => {
-                      const nuevo = [...itemsRendicion];
-                      nuevo[idx].Monto = e.target.value;
-                      setItemsRendicion(nuevo);
-                    }}
-                    required
-                    className="text-xs h-7 font-mono tabular-nums text-right font-bold rounded border-slate-300"
-                  />
+                <div key={idx} className="grid grid-cols-12 gap-1.5 items-center bg-slate-50 border border-slate-200 p-1.5 rounded">
+                  <div className="col-span-4">
+                    <Input
+                      placeholder="Concepto del gasto"
+                      value={it.Concepto}
+                      onChange={(e) => {
+                        const nuevo = [...itemsRendicion];
+                        nuevo[idx].Concepto = e.target.value;
+                        setItemsRendicion(nuevo);
+                      }}
+                      className="text-xs h-7 rounded border-slate-300"
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <Input
+                      placeholder="N° Factura"
+                      value={it.NroFactura}
+                      onChange={(e) => {
+                        const nuevo = [...itemsRendicion];
+                        nuevo[idx].NroFactura = e.target.value;
+                        setItemsRendicion(nuevo);
+                      }}
+                      className="text-xs h-7 rounded border-slate-300 font-mono"
+                    />
+                  </div>
+                  <div className="col-span-3">
+                    <Input
+                      placeholder="Proveedor"
+                      value={it.Proveedor}
+                      onChange={(e) => {
+                        const nuevo = [...itemsRendicion];
+                        nuevo[idx].Proveedor = e.target.value;
+                        setItemsRendicion(nuevo);
+                      }}
+                      className="text-xs h-7 rounded border-slate-300"
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder="0.00"
+                      value={it.Monto}
+                      onChange={(e) => {
+                        const nuevo = [...itemsRendicion];
+                        nuevo[idx].Monto = e.target.value;
+                        setItemsRendicion(nuevo);
+                      }}
+                      className="text-xs h-7 font-mono tabular-nums text-right font-bold rounded border-slate-300"
+                    />
+                  </div>
+                  <div className="col-span-1 flex justify-center">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => eliminarItemRendicion(idx)}
+                      title="Eliminar esta fila de gasto"
+                      className="h-7 w-7 p-0 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>
 
             {/* Subida Comprobante Digital */}
-            <div>
-              <label className="font-semibold text-slate-700 block mb-1">
-                Comprobante Digital / Foto de Respaldo:
-              </label>
-              <Input
-                type="file"
-                accept="image/*,.pdf"
-                onChange={(e) => setArchivoComprobante(e.target.files[0])}
-                className="text-xs cursor-pointer h-8 rounded border-slate-300"
-              />
+            <div className="space-y-1.5 pt-1 border-t border-slate-200">
+              <div className="flex justify-between items-center">
+                <label className="font-semibold text-slate-700 block text-xs">
+                  Comprobante Digital / Foto de Respaldo:
+                </label>
+                <span className="text-[10px] text-slate-500 font-mono">
+                  Máx. 5 MB (JPG, PNG, WEBP, PDF)
+                </span>
+              </div>
+
+              {!comprobanteSubido ? (
+                <div className="space-y-1">
+                  <Input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      // Límite estricto de 5 MB
+                      const MAX_SIZE = 5 * 1024 * 1024;
+                      if (file.size > MAX_SIZE) {
+                        toast.error(`El archivo supera el límite de 5 MB (${(file.size / (1024 * 1024)).toFixed(2)} MB). Por favor seleccione un archivo más liviano.`);
+                        e.target.value = "";
+                        setArchivoComprobante(null);
+                        return;
+                      }
+                      setArchivoComprobante(file);
+                      // Subida inmediata del comprobante
+                      try {
+                        setSubiendoComprobante(true);
+                        toast.loading("Subiendo comprobante...", { id: "upload-comp" });
+                        const idSol = solicitudSeleccionada?.IdSolicitudCajaChica || solicitudSeleccionada?.id;
+                        const resSubida = await SubirComprobanteCajaChica(file, idSol);
+                        setComprobanteSubido(resSubida);
+                        toast.success("¡Comprobante subido exitosamente!", { id: "upload-comp" });
+                      } catch (err) {
+                        toast.error("Error al subir comprobante: " + (err.message || err), { id: "upload-comp" });
+                      } finally {
+                        setSubiendoComprobante(false);
+                      }
+                    }}
+                    disabled={subiendoComprobante}
+                    className="text-xs cursor-pointer h-8 rounded border-slate-300"
+                  />
+                  {subiendoComprobante && (
+                    <div className="flex items-center gap-2 text-xs text-[#0369A1] font-medium py-1">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Subiendo comprobante...</span>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded flex justify-between items-center">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-semibold text-xs text-slate-800 truncate max-w-[240px]">
+                          {comprobanteSubido.NombreOriginal}
+                        </span>
+                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                          Digitalizado
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-slate-500 font-mono block">
+                        {(comprobanteSubido.TamanoBytes / 1024).toFixed(1)} KB • Respaldo verificado
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <a
+                      href={comprobanteSubido.UrlArchivo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50"
+                      title="Ver comprobante en pestaña nueva"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      Ver
+                    </a>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setComprobanteSubido(null);
+                        setArchivoComprobante(null);
+                      }}
+                      className="h-7 px-2 text-xs text-red-600 hover:bg-red-50 rounded"
+                      title="Cambiar comprobante"
+                    >
+                      Cambiar
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Cómputo Automático de Reintegro */}
@@ -899,8 +1116,19 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
               >
                 Cancelar
               </Button>
-              <Button type="submit" className="h-8 px-3 rounded bg-[#15803D] hover:bg-green-800 text-white font-medium text-xs border-0">
-                Enviar Rendición a Gerencia (RENDIDO)
+              <Button
+                type="submit"
+                disabled={subiendoComprobante}
+                className="h-8 px-3 rounded bg-[#15803D] hover:bg-green-800 text-white font-medium text-xs border-0 gap-1.5"
+              >
+                {subiendoComprobante ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Subiendo comprobante...
+                  </>
+                ) : (
+                  "Enviar Rendición a Gerencia"
+                )}
               </Button>
             </DialogFooter>
           </form>

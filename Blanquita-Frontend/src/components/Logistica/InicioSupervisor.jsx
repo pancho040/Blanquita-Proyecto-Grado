@@ -152,7 +152,7 @@ export default function InicioSupervisor({ usuario }) {
       {/* 1. ENCABEZADO INDUSTRIAL OPERATIVO */}
       <PageHeader
         title="Operaciones de Logística"
-        subtitle={`${fechaActual} · Despacho de vehículos, seguimiento de rutas de entrega y liquidaciones de campo.`}
+        subtitle={`${fechaActual} · Despachos, rutas y entregas.`}
         branchFilter={
           <BranchFilter
             sucursal={sucursal}

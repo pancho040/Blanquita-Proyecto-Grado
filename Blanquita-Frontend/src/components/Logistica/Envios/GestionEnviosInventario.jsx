@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import PageHeader from "@/components/common/PageHeader";
 import BranchFilter from "@/components/common/BranchFilter";
+import FiltroEstadoPills from "@/components/common/FiltroEstadoPills";
 import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
 import {
   Truck,
@@ -218,21 +219,17 @@ export default function GestionEnviosInventario({ usuario = null }) {
       </PageHeader>
 
       {/* Filtros de Estado */}
-      <div className="flex flex-wrap gap-1.5">
-        {["TODOS", "PENDIENTE", "EN_TRANSITO", "RECEPCIONADO", "ANULADO"].map((est) => (
-          <button
-            key={est}
-            onClick={() => setFiltroEstado(est)}
-            className={`px-3 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
-              filtroEstado === est
-                ? "bg-slate-900 text-white"
-                : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50"
-            }`}
-          >
-            {est === "TODOS" ? "Todos los Estados" : est.replace("_", " ")}
-          </button>
-        ))}
-      </div>
+      <FiltroEstadoPills
+        opciones={[
+          { id: "TODOS", label: "Todos los Estados", count: envios.length },
+          { id: "PENDIENTE", label: "Pendiente", count: envios.filter(e => e.estado === "PENDIENTE").length },
+          { id: "EN_TRANSITO", label: "En Tránsito", count: envios.filter(e => e.estado === "EN_TRANSITO").length },
+          { id: "RECEPCIONADO", label: "Recepcionado", count: envios.filter(e => e.estado === "RECEPCIONADO").length },
+          { id: "ANULADO", label: "Anulado", count: envios.filter(e => e.estado === "ANULADO").length },
+        ]}
+        valorSeleccionado={filtroEstado}
+        alSeleccionar={setFiltroEstado}
+      />
 
       {/* Tabla de Envíos */}
       <div className="bg-white border border-slate-200 rounded overflow-hidden">
@@ -368,7 +365,7 @@ export default function GestionEnviosInventario({ usuario = null }) {
                     }}
                     className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded bg-white"
                   >
-                    <option value="PLANTA_1">Planta Central Sucre (Fabricio)</option>
+                    <option value="PLANTA_1">Planta Sucre</option>
                     <option value="SUCURSAL_1">Sucursal Sucre</option>
                     <option value="SUCURSAL_2">Sucursal Potosí</option>
                   </select>

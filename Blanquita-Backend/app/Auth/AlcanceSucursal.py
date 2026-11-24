@@ -12,7 +12,7 @@ Reglas:
 
 from typing import Optional, List, Union, Any
 from dataclasses import dataclass
-from fastapi import Depends, HTTPException, Query, status
+from fastapi import Depends, HTTPException, Query, Header, status
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from app.Config.supabase import get_db
@@ -65,18 +65,20 @@ class AlcanceUsuario:
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail=f"{nombre_recurso.capitalize()} no encontrado"
                 )
+            msg = f"Acceso denegado: este {nombre_recurso} pertenece a una sucursal ({id_sucursal_recurso}) fuera de su alcance autorizado."
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Acceso denegado: este {nombre_recurso} pertenece a una sucursal ({id_sucursal_recurso}) fuera de su alcance autorizado."
+                detail={"codigo": "SUCURSAL_NO_PERMITIDA", "mensaje": msg, "detail": msg}
             )
 
     def validar_envio(self, id_origen: int, id_destino: int) -> None:
         if self.puede_ver_todas:
             return
         if id_origen not in self.sucursales_permitidas and id_destino not in self.sucursales_permitidas:
+            msg = "Acceso denegado: el envío no involucra a su sucursal autorizada como origen ni como destino."
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Acceso denegado: el envío no involucra a su sucursal autorizada como origen ni como destino."
+                detail={"codigo": "SUCURSAL_NO_PERMITIDA", "mensaje": msg, "detail": msg}
             )
 
     def validar_escritura(
@@ -109,18 +111,20 @@ class AlcanceUsuario:
                     detail=f"En modo consolidado/multisede debe especificar explícitamente la sucursal para realizar esta {nombre_recurso}."
                 )
             if not self.tiene_acceso_a_sucursal(sid_operacion):
+                msg = f"No tiene autorización para registrar {nombre_recurso} en la sucursal {sid_operacion}."
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
-                    detail=f"No tiene autorización para registrar {nombre_recurso} en la sucursal {sid_operacion}."
+                    detail={"codigo": "SUCURSAL_NO_PERMITIDA", "mensaje": msg, "detail": msg}
                 )
             return sid_operacion
         else:
             # Sede fija o filtro específico fijado
             sede_fija = self.sucursal_efectiva
             if sid_operacion is not None and sid_operacion != sede_fija:
+                msg = f"No puede registrar {nombre_recurso} en la sucursal {sid_operacion}. Su sede autorizada es la {sede_fija}."
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
-                    detail=f"No puede registrar {nombre_recurso} en la sucursal {sid_operacion}. Su sede autorizada es la {sede_fija}."
+                    detail={"codigo": "SUCURSAL_NO_PERMITIDA", "mensaje": msg, "detail": msg}
                 )
             return sede_fija
 
@@ -206,9 +210,10 @@ def resolver_alcance_usuario(
                 sucursal_solicitada="todas",
                 detalle="Intento no autorizado de consultar vista consolidada 'todas' desde sede fija."
             )
+            msg = "No tiene autorización para acceder a la vista consolidada de todas las sucursales."
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="No tiene autorización para acceder a la vista consolidada de todas las sucursales."
+                detail={"codigo": "SUCURSAL_NO_PERMITIDA", "mensaje": msg, "detail": msg}
             )
         sucursal_efectiva = None # Consolidado nacional explícito
     elif sid_limpio is not None:
@@ -223,9 +228,10 @@ def resolver_alcance_usuario(
                 sucursal_solicitada=sid_limpio,
                 detalle=f"Intento de acceso denegado a sucursal {sid_limpio} no asignada."
             )
+            msg = f"No tiene autorización para acceder a los datos de la sucursal {sid_limpio}."
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"No tiene autorización para acceder a los datos de la sucursal {sid_limpio}."
+                detail={"codigo": "SUCURSAL_NO_PERMITIDA", "mensaje": msg, "detail": msg}
             )
     else:
         # El usuario no especificó sucursal (sucursal_solicitada is None o "")
@@ -233,9 +239,10 @@ def resolver_alcance_usuario(
             sucursal_efectiva = None # Consolidado nacional autorizado por omisión
         else:
             if not sucursales_permitidas:
+                msg = "El usuario no tiene ninguna sucursal asignada o autorizada en el sistema."
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
-                    detail="El usuario no tiene ninguna sucursal asignada o autorizada en el sistema."
+                    detail={"codigo": "SUCURSAL_NO_PERMITIDA", "mensaje": msg, "detail": msg}
                 )
             # Para usuario de sede fija: forzar su sucursal permitida
             sucursal_efectiva = sucursal_defecto if sucursal_defecto in sucursales_permitidas else sucursales_permitidas[0]
@@ -253,15 +260,21 @@ def DependenciaAlcanceSucursal(
     id_sucursal: Optional[Union[int, str]] = Query(None, alias="id_sucursal"),
     filtro_sucursal_id: Optional[Union[int, str]] = Query(None, alias="sucursal_id"),
     sucursal: Optional[Union[int, str]] = Query(None, alias="sucursal"),
+    x_sucursal_id: Optional[Union[int, str]] = Header(None, alias="X-Sucursal-Id"),
     usuario: dict = Depends(get_current_user),
     db: Session = Depends(get_db)
 ) -> AlcanceUsuario:
     """
     Inyección de dependencia FastAPI para endpoints con alcance multi-sucursal.
-    Acepta ?id_sucursal=X, ?sucursal_id=X o ?sucursal=X para máxima compatibilidad.
+    Acepta ?id_sucursal=X, ?sucursal_id=X, ?sucursal=X o el encabezado HTTP X-Sucursal-Id.
     """
     id_usuario = int(usuario.get("IdUsuario") or usuario.get("id") or 0)
-    solicitada = id_sucursal if id_sucursal is not None else (filtro_sucursal_id if filtro_sucursal_id is not None else sucursal)
+    solicitada = (
+        id_sucursal if id_sucursal is not None
+        else (filtro_sucursal_id if filtro_sucursal_id is not None
+        else (sucursal if sucursal is not None
+        else x_sucursal_id))
+    )
     return resolver_alcance_usuario(
         id_usuario=id_usuario,
         db=db,

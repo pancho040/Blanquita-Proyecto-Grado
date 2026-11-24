@@ -33,30 +33,30 @@ import {
   CheckCircle2,
 } from 'lucide-react-native';
 
-// Catálogo cerrado de motivos de incidencia / no entrega
+// Catálogo de motivos de incidencia
 const MOTIVOS_INCIDENCIA = [
   {
     clave: 'CLIENTE_AUSENTE',
-    etiqueta: 'No estaba / Ausente',
-    detalle: 'Cliente no se encuentra en el domicilio o local y no responde llamadas.',
+    etiqueta: 'Cliente ausente',
+    detalle: 'Cliente no se encuentra en el local y no responde.',
     icono: UserX,
   },
   {
     clave: 'LOCAL_CERRADO',
     etiqueta: 'Local cerrado',
-    detalle: 'Cortina metálica abajo o local fuera del horario de atención comercial.',
+    detalle: 'Local cerrado fuera de horario comercial.',
     icono: Store,
   },
   {
     clave: 'ATRASADO_PASAR_MAS_TARDE',
-    etiqueta: 'Atrasado (pasar más tarde)',
-    detalle: 'Cliente solicita reprogramar y retornar más tarde en la misma jornada.',
+    etiqueta: 'Atrasado',
+    detalle: 'Cliente solicita pasar más tarde.',
     icono: Clock,
   },
   {
     clave: 'RECHAZO_SIN_EFECTIVO',
-    etiqueta: 'Rechazó pedido / Sin efectivo',
-    detalle: 'Cliente desistió de la compra o no cuenta con liquidez para pagar.',
+    etiqueta: 'Rechazado',
+    detalle: 'Cliente desistió o no cuenta con liquidez.',
     icono: Ban,
   },
 ];
@@ -245,15 +245,15 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
             </Text>
           </View>
 
-          {/* Botones Grandes de Acción de Ruta */}
+          {/* Botones de Acción de Ruta */}
           <View style={styles.accionesFila}>
             <TouchableOpacity
               style={styles.btnGps}
               onPress={handleAbrirNavegadorGPS}
               activeOpacity={0.85}
             >
-              <Navigation size={18} color="#FFFFFF" />
-              <Text style={styles.btnGpsTexto}>GPS MAPS</Text>
+              <Navigation size={16} color="#FFFFFF" />
+              <Text style={styles.btnGpsTexto}>GPS</Text>
             </TouchableOpacity>
 
             {(parada.cliente?.telefono || parada.Telefono) && (
@@ -262,7 +262,7 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
                 onPress={handleLlamar}
                 activeOpacity={0.85}
               >
-                <Phone size={18} color="#FFFFFF" />
+                <Phone size={16} color="#FFFFFF" />
                 <Text style={styles.btnLlamarTexto}>LLAMAR</Text>
               </TouchableOpacity>
             )}
@@ -306,18 +306,18 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
           })}
 
           <View style={styles.totalCaja}>
-            <Text style={styles.totalEtiqueta}>TOTAL PEDIDO:</Text>
+            <Text style={styles.totalEtiqueta}>TOTAL:</Text>
             <Text style={styles.totalImporte}>
               Bs. {totalMonto.toFixed(2)}
             </Text>
           </View>
         </View>
 
-        {/* Botones Grandes de Operación (Acciones Principales de Ruta) */}
+        {/* Botones de Operación */}
         <View style={styles.footerBotones}>
           {!yaEntregado ? (
             <Button
-              title="REGISTRAR ENTREGA / COBRO"
+              title="REGISTRAR ENTREGA"
               icon={PackageCheck}
               variant="primary"
               size="large"
@@ -333,25 +333,25 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
                   esNuevoClienteEnRuta: Boolean(parada?.EsNuevoEnCampo),
                 })
               }
-              style={{ marginBottom: 12, minHeight: 48 }}
+              style={{ marginBottom: 10, minHeight: 46 }}
             />
           ) : (
             <View style={styles.bannerEntregado}>
-              <FileCheck size={22} color={Colors.success} />
+              <FileCheck size={20} color={Colors.success} />
               <Text style={styles.bannerEntregadoTexto}>
-                Mercadería entregada con firma, GPS y comprobante.
+                Entrega registrada y confirmada.
               </Text>
             </View>
           )}
 
           {!yaEntregado && !esNoEntregado && (
             <Button
-              title="REPORTAR INCIDENCIA / NO ENTREGA"
+              title="REPORTAR INCIDENCIA"
               icon={AlertTriangle}
               variant="outline"
               size="large"
               onPress={handleAbrirModalIncidencia}
-              style={{ marginBottom: 12, minHeight: 48, borderColor: '#DC2626' }}
+              style={{ marginBottom: 10, minHeight: 46, borderColor: '#DC2626' }}
               textStyle={{ color: '#DC2626', fontWeight: '800' }}
             />
           )}

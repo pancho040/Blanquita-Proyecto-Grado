@@ -222,18 +222,20 @@ def _crear_override_alcance(id_usuario: int, sede_fija: int | None, puede_ver_to
 
         if pidio_todas:
             if not puede_ver_todas:
+                msg = "No tiene autorización para acceder a la vista consolidada de todas las sucursales."
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
-                    detail="No tiene autorización para acceder a la vista consolidada de todas las sucursales."
+                    detail={"codigo": "SUCURSAL_NO_PERMITIDA", "mensaje": msg, "detail": msg}
                 )
             efectiva = None
         elif sid_limpio is not None:
             if puede_ver_todas or (sid_limpio in permitidas):
                 efectiva = sid_limpio
             else:
+                msg = f"No tiene autorización para acceder a los datos de la sucursal {sid_limpio}."
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
-                    detail=f"No tiene autorización para acceder a los datos de la sucursal {sid_limpio}."
+                    detail={"codigo": "SUCURSAL_NO_PERMITIDA", "mensaje": msg, "detail": msg}
                 )
         else:
             efectiva = None if puede_ver_todas else (permitidas[0] if permitidas else None)

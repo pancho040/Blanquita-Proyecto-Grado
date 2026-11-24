@@ -54,12 +54,18 @@ class Reporte:
         filtros: dict[str, str] | None = None,
         generado_en: datetime | None = None,
         tamanio_hoja=letter,
+        layout_tipo: str = "HOJA_FIRMAS",
     ):
         self.titulo = titulo
         self.subtitulo = subtitulo
         self.filtros = filtros or {}
         self.generado_en = generado_en or datetime.now()
         self.tamanio_hoja = tamanio_hoja
+        self.layout_tipo = layout_tipo
+        if layout_tipo == "PIE_CORTO":
+            self.MARGEN = 1.2 * cm
+            self.ALTO_ENCABEZADO = 2.0 * cm
+            self.ALTO_LOGO = 1.2 * cm
 
         estilos = getSampleStyleSheet()
         self._estilo_seccion = ParagraphStyle(
@@ -170,17 +176,56 @@ class Reporte:
             verificador_url_base
             or os.getenv("VERIFICADOR_URL_BASE", "https://blanquita-proyecto-grado.vercel.app")
         ).rstrip("/")
-        url_verificacion = f"{url_base}/verificar-firma/{codigo_verificacion}"
+        url_verificacion = f"{url_base}/v/{codigo_verificacion}"
+
+        leyenda_sello_interno = (
+            "Sello electrónico interno de Papelera Blanquita S.R.L. Registro de trazabilidad interna. "
+            "Para efectos legales o tributarios, este documento debe imprimirse y firmarse manualmente."
+        )
+
+        if layout_tipo == "PIE_CORTO":
+            # Para PIE_CORTO el QR y datos de integridad van compactos en la misma página
+            # sin PageBreak, dejando libre la franja inferior para los slots de firma.
+            qr = segno.make_qr(url_verificacion)
+            qr_buffer = io.BytesIO()
+            qr.save(qr_buffer, kind="png", scale=3, border=1)
+            qr_buffer.seek(0)
+
+            qr_img = RLImage(qr_buffer, width=1.8 * cm, height=1.8 * cm)
+
+            info_verificacion = [
+                Paragraph("<b>SELLO ELECTRÓNICO INTERNO</b>", self._estilo_celda),
+                Paragraph(f"<b>Cód:</b> <font name='Helvetica-Bold' color='{self.COLOR_PRIMARIO.hexval()}'>{codigo_verificacion}</font> | <b>Validador:</b> {url_verificacion}", self._estilo_celda),
+                Paragraph(f"<b>Firmas Requeridas:</b> {len(slots)} en secuencia legal (Chofer, Cliente, Contabilidad)", self._estilo_celda),
+                Paragraph(f"<font size='6' color='#475569'><b>Aviso:</b> {leyenda_sello_interno}</font>", self._estilo_celda),
+            ]
+
+            tabla_qr = Table(
+                [[qr_img, info_verificacion]],
+                colWidths=[2.2 * cm, self.tamanio_hoja[0] - 2 * self.MARGEN - 2.4 * cm],
+                hAlign="LEFT"
+            )
+            tabla_qr.setStyle(TableStyle([
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("TOPPADDING", (0, 0), (-1, -1), 2),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+                ("LEFTPADDING", (0, 0), (-1, -1), 4),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+                ("BOX", (0, 0), (-1, -1), 0.5, self.COLOR_BORDE),
+                ("BACKGROUND", (0, 0), (-1, -1), self.COLOR_FILA_ALTERNA),
+            ]))
+            self._contenido.append(tabla_qr)
+            return self
 
         # 1. Salto de página a la hoja de firmas
         self._contenido.append(PageBreak())
 
         # 2. Encabezado de la hoja de firmas
-        self.titulo_seccion("HOJA DE FIRMAS Y REGISTRO DE INTEGRIDAD")
+        self.titulo_seccion("HOJA DE FIRMAS Y REGISTRO DE TRAZABILIDAD")
         self.parrafo(
-            "El presente documento corporativo ha sido emitido con firmas digitales y registro criptográfico de inmutabilidad "
-            "conforme a la Ley General de Telecomunicaciones, Tecnologías de Información y Comunicación (Ley N° 164 de Bolivia). "
-            "Para verificar la validez legal, la secuencia de firmantes y la integridad de este reporte, escanee el código QR adjunto "
+            "Sello electrónico interno de Papelera Blanquita S.R.L. Registro de trazabilidad interna. "
+            "Para efectos legales o tributarios, este documento debe imprimirse y firmarse manualmente. "
+            "Para verificar la secuencia de firmantes y la trazabilidad de este reporte, escanee el código QR adjunto "
             "o ingrese el código de verificación en el portal institucional."
         )
         self.salto(0.3 * cm)
@@ -195,11 +240,12 @@ class Reporte:
 
         # 4. Tabla de información de verificación (QR a la izquierda, detalles a la derecha)
         info_verificacion = [
-            Paragraph("<b>DOCUMENTO DIGITAL CORPORATIVO VERIFICABLE</b>", self._estilo_parrafo),
+            Paragraph("<b>SELLO ELECTRÓNICO INTERNO</b>", self._estilo_parrafo),
             Paragraph(f"<b>Código de Verificación:</b> <font name='Helvetica-Bold' color='{self.COLOR_PRIMARIO.hexval()}'>{codigo_verificacion}</font>", self._estilo_parrafo),
             Paragraph(f"<b>Portal de Validación:</b> {url_verificacion}", self._estilo_parrafo),
             Paragraph(f"<b>Fecha de Emisión:</b> {date_formatter(self.generado_en)}", self._estilo_parrafo),
             Paragraph(f"<b>Firmas Requeridas:</b> {len(slots)} firma(s) en secuencia", self._estilo_parrafo),
+            Paragraph(f"<font size='7' color='#475569'><b>Aviso:</b> {leyenda_sello_interno}</font>", self._estilo_parrafo),
         ]
 
         tabla_qr = Table(
@@ -223,13 +269,14 @@ class Reporte:
 
     def a_pdf(self) -> bytes:
         buffer = io.BytesIO()
+        margen_inferior = 3.6 * cm if getattr(self, "layout_tipo", "HOJA_FIRMAS") == "PIE_CORTO" else self.MARGEN
         doc = SimpleDocTemplate(
             buffer,
             pagesize=self.tamanio_hoja,
             leftMargin=self.MARGEN,
             rightMargin=self.MARGEN,
             topMargin=self.MARGEN + self.ALTO_ENCABEZADO,
-            bottomMargin=self.MARGEN,
+            bottomMargin=margen_inferior,
             title=self.titulo,
             author=self.EMPRESA,
         )

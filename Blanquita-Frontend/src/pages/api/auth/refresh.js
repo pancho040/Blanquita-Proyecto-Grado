@@ -1,10 +1,11 @@
 export const prerender = false;
 
 import { verificarAccessToken, guardarSesion, limpiarSesion } from "../../../lib/auth-server";
+import { extraerIpCliente } from "../../../lib/proxy-helper";
 import { refresh } from "../../../services/Usuario/Auth";
 import { SesionUsuario } from "../../../models/Usuario/Auth";
 
-export async function POST({ cookies }) {
+export async function POST({ request, cookies, clientAddress }) {
   const refreshTokenCrudo = cookies.get("refresh_token")?.value;
 
   if (!refreshTokenCrudo) {
@@ -15,9 +16,10 @@ export async function POST({ cookies }) {
     );
   }
 
+  const ip = extraerIpCliente(request, clientAddress);
   let resultado;
   try {
-    resultado = await refresh(refreshTokenCrudo);
+    resultado = await refresh(refreshTokenCrudo, ip);
   } catch (error) {
     limpiarSesion(cookies);
     return new Response(

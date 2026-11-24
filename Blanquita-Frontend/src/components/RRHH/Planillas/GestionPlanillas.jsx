@@ -572,7 +572,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
               }`}
             >
               <Landmark className="h-3.5 w-3.5" />
-              Resumen Bancario (RESUMEN)
+              Resumen Bancario
             </button>
           </div>
 

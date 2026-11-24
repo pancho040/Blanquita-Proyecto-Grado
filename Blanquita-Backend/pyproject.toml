@@ -23,6 +23,7 @@ dependencies = [
     "cloudinary>=1.47.0",
     "pyhanko[image-support,opentype]==0.38.2",
     "pyhanko-certvalidator==0.33.0",
+    "redis>=8.1.0",
 ]
 
 [dependency-groups]

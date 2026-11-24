@@ -67,7 +67,7 @@ export default function ModalSimuladorGPS({
         DireccionAproximada: direccion
       });
 
-      toast.success("Telemetría GPS emitida al servidor");
+      toast.success("Ubicación GPS actualizada");
       if (onPingEmitido) onPingEmitido();
     } catch (err) {
       toast.error(err.message || "Error al emitir telemetría");
@@ -114,10 +114,10 @@ export default function ModalSimuladorGPS({
                 onChange={(e) => setEstadoMovimiento(e.target.value)}
                 className="mt-1 w-full h-8 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 focus:border-[#1C96C5] focus:outline-none"
               >
-                <option value="En Ruta">En Ruta (Desplazamiento)</option>
-                <option value="En Entrega">En Entrega (En comercio)</option>
-                <option value="Detenido">Detenido (Tráfico / Semáforo)</option>
-                <option value="Retorno a Planta">Retorno a Planta</option>
+                <option value="En Ruta">En Ruta</option>
+                <option value="En Entrega">En Entrega</option>
+                <option value="Detenido">Detenido</option>
+                <option value="Retorno a Planta">Retorno</option>
               </select>
             </div>
           </div>
@@ -125,7 +125,7 @@ export default function ModalSimuladorGPS({
           {/* ACCESOS RÁPIDOS DE UBICACIÓN EN SUCRE */}
           <div>
             <Label className="text-xs font-semibold text-slate-800 block mb-1">
-              Ubicaciones Rápidas en la Ciudad de Sucre
+              Ubicaciones Rápidas en Sucre
             </Label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {PUNTOS_PREDEFINIDOS_SUCRE.map((pto, idx) => (

@@ -2,6 +2,12 @@
 import Layout from '@/layouts/Layout.astro';
 const { usuario } = Astro.locals;
 import TablaAsignaciones from '@/components/Logistica/Asignaciones/TablaAsignaciones';
+
+const esChofer = Number(usuario?.IdRol) === 6;
+if (!esChofer && !usuario?.IsAdmin && Number(usuario?.IdRol) === 5) {
+  // En supervisión de logística no se aprueban ni realizan cobros de entregas
+  return Astro.redirect('/supervisor/asignaciones');
+}
 ---
 
 <Layout title="Entregas en Ruta | Papelera Blanquita">

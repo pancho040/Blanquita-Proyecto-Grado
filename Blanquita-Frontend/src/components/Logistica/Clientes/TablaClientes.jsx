@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import ModalCliente from "./ModalCliente";
 import DetalleClienteModal from "./DetalleClienteModal";
-import KpiCard from "../Common/KpiCard";
+import KpiCard from "@/components/common/KpiCard";
 import { usePaginacion } from "@/hooks/usePaginacion";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
 import { SkeletonTable } from "@/components/common/LoadingStates";
@@ -230,9 +230,9 @@ export default function TablaClientes({ usuario = null }) {
                 onChange={(e) => setFiltroMora(e.target.value)}
                 className="w-full h-8 text-xs rounded border border-slate-300 bg-white px-2.5 text-slate-800 font-medium"
               >
-                <option value="TODOS">Todos los Estados</option>
-                <option value="AL_DIA">Solo Cartera al Día</option>
-                <option value="CON_MORA">Solo Bloqueados por Mora</option>
+                <option value="TODOS">Todos</option>
+                <option value="AL_DIA">Al día</option>
+                <option value="CON_MORA">Con mora</option>
               </select>
             </div>
 
@@ -243,9 +243,9 @@ export default function TablaClientes({ usuario = null }) {
                 onChange={(e) => setFiltroTipoCredito(e.target.value)}
                 className="w-full h-8 text-xs rounded border border-slate-300 bg-white px-2.5 text-slate-800 font-medium"
               >
-                <option value="TODOS">Todas las Políticas</option>
-                <option value="CON_CREDITO">Con Línea de Crédito</option>
-                <option value="CONTADO">Solo Pago al Contado</option>
+                <option value="TODOS">Todas</option>
+                <option value="CON_CREDITO">Con crédito</option>
+                <option value="CONTADO">Contado</option>
               </select>
             </div>
 
@@ -256,9 +256,9 @@ export default function TablaClientes({ usuario = null }) {
                 onChange={(e) => setOrden(e.target.value)}
                 className="w-full h-8 text-xs rounded border border-slate-300 bg-white px-2.5 text-slate-800 font-medium"
               >
-                <option value="NOMBRE_ASC">Nombre (A - Z)</option>
-                <option value="CREDITO_DESC">Mayor Límite Crédito</option>
-                <option value="TIENDAS_DESC">Mayor N° Sucursales</option>
+                <option value="NOMBRE_ASC">Nombre (A-Z)</option>
+                <option value="CREDITO_DESC">Mayor crédito</option>
+                <option value="TIENDAS_DESC">Más sucursales</option>
               </select>
 
               {(filtroMora !== "TODOS" || filtroTipoCredito !== "TODOS" || busqueda) && (

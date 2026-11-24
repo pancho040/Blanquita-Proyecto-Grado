@@ -55,7 +55,8 @@ def test_gatekeeper_carga_camion_bloquea_entrega():
     mock_row.IdPedido = 123
     mock_db.execute.return_value.fetchone.return_value = mock_row
 
-    with patch("app.Routes.Logistica.ChoferRouter._validar_pertenencia_pedido_chofer", return_value={"IdSucursal": 1}):
+    with patch("app.Routes.Movil.ChoferMovilRouter._validar_pertenencia_pedido_chofer", return_value={"IdSucursal": 1}), \
+         patch("app.Middleware.Idempotencia.IdempotenciaService.verificar_y_recuperar", return_value=("hash_mock", None)):
         response = client.post(
             "/api/movil/v1/chofer/entregar",
             headers={"X-Idempotency-Key": "a1b2c3d4-e5f6-4a5b-8c9d-0123456789ab"},
@@ -177,6 +178,8 @@ def test_solicitar_carga_movil():
     asig_row.IdSucursal = 1
     asig_row.estado_operativo = "PENDIENTE_CARGA"
     mock_db.execute.return_value.fetchone.side_effect = [asig_row, (501,)]
+    mock_db.execute.return_value.scalar.return_value = "Chofer Repartidor"
+    mock_db.execute.return_value.mappings.return_value.fetchone.return_value = None
 
     response = client.post(
         "/api/movil/v1/chofer/solicitar-carga",

@@ -17,6 +17,8 @@ import {
   Tag,
   Search,
   FileText,
+  Clock,
+  ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,10 +35,12 @@ import { toast } from "sonner";
 import ArqueoCajaModal from "./ArqueoCajaModal";
 import ResumenCajaModal from "./ResumenCajaModal";
 import ModalImportarExcel from "./ModalImportarExcel";
+import CierreTurnoChoferComponent from "@/components/Logistica/Reparto/CierreTurnoChofer";
 import { ImportarFlujoCaja } from "@/services/Contabilidad/importacionService";
 import { FileSpreadsheet } from "lucide-react";
 import { usePaginacion } from "@/hooks/usePaginacion";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
+import TabPills from "@/components/common/TabPills";
 import { SkeletonRow } from "@/components/common/LoadingStates";
 import { cache } from "@/lib/cacheService";
 import {
@@ -49,7 +53,7 @@ import {
   ObtenerCuentasBancarias,
 } from "@/services/Contabilidad/tesoreriaService";
 
-export default function GestionCaja({ usuario }) {
+export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
   const { sucursal, setSucursal, sucursalesPermitidas, esMultisede, cargando: cargandoAlcance } = usePaginaSucursal({
     usuario,
     permiteTodas: false,
@@ -87,10 +91,20 @@ export default function GestionCaja({ usuario }) {
   const [numeroComprobanteMov, setNumeroComprobanteMov] = useState("");
   const [guardandoMov, setGuardandoMov] = useState(false);
 
-  // Filtros Libro Diario
+  // Filtros Libro Diario / Rendición
   const [filtroTipo, setFiltroTipo] = useState("TODOS");
   const [filtroBusqueda, setFiltroBusqueda] = useState("");
-  const [vistaActiva, setVistaActiva] = useState("diario"); // "diario" o "historial"
+  const [vistaActiva, setVistaActiva] = useState(vistaInicial); // "diario", "historial" o "rendicion"
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get("tab");
+      if (tabParam && ["diario", "historial", "rendicion"].includes(tabParam)) {
+        setVistaActiva(tabParam);
+      }
+    }
+  }, []);
 
   const cargarMovimientos = useCallback(async (idCaja = null) => {
     try {
@@ -400,31 +414,20 @@ export default function GestionCaja({ usuario }) {
       </div>
 
       {/* Tabs / Switcher entre Libro Diario e Historial */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-        <button
-          onClick={() => setVistaActiva("diario")}
-          className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors flex items-center gap-1.5 ${
-            vistaActiva === "diario"
-              ? "bg-[#1C96C5] text-white"
-              : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-50"
-          }`}
-        >
-          <Wallet className="h-3.5 w-3.5" /> Libro Diario de Movimientos
-        </button>
-        <button
-          onClick={() => {
-            setVistaActiva("historial");
+      <TabPills
+        tabs={[
+          { id: "diario", label: "Libro Diario de Movimientos", icono: Wallet },
+          { id: "historial", label: "Historial de Turnos y Arqueos", icono: History },
+          { id: "rendicion", label: "Rendición y Liquidación de Choferes", icono: Clock },
+        ]}
+        tabActiva={vistaActiva}
+        alCambiarTab={(id) => {
+          setVistaActiva(id);
+          if (id === "historial") {
             cargarHistorialCajas();
-          }}
-          className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors flex items-center gap-1.5 ${
-            vistaActiva === "historial"
-              ? "bg-[#1C96C5] text-white"
-              : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-50"
-          }`}
-        >
-          <History className="h-3.5 w-3.5" /> Historial de Turnos y Arqueos
-        </button>
-      </div>
+          }
+        }}
+      />
 
       {/* VISTA 1: LIBRO DIARIO */}
       {vistaActiva === "diario" && (
@@ -653,6 +656,44 @@ export default function GestionCaja({ usuario }) {
 
           {/* Paginacion de movimientos de caja */}
           <PaginacionTabla {...paginacion} />
+        </div>
+      )}
+
+      {/* VISTA 3: RENDICIÓN Y LIQUIDACIÓN DE RUTAS */}
+      {vistaActiva === "rendicion" && (
+        <div className="bg-white rounded border border-slate-200 p-5 space-y-4 shadow-sm">
+          <div className="border-b border-slate-200 pb-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold border border-emerald-200">
+                <ShieldCheck className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-800">
+                  Rendición de Valores y Liquidación Diaria de Choferes
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Seleccione el chofer para conciliar el stock devuelto e ingresar el efectivo recaudado en la caja activa.
+                </p>
+              </div>
+            </div>
+            {cajaActual && cajaActual.Estado === "Abierta" ? (
+              <Badge className="bg-emerald-50 text-emerald-700 border-emerald-300 text-xs px-2.5 py-1">
+                Caja Abierta (ID #{cajaActual.IdAperturaCierre})
+              </Badge>
+            ) : (
+              <Badge className="bg-amber-50 text-amber-800 border-amber-300 text-xs px-2.5 py-1">
+                Atención: La caja debe estar abierta para recibir efectivo
+              </Badge>
+            )}
+          </div>
+
+          <CierreTurnoChoferComponent
+            usuario={usuario}
+            alCompletar={() => {
+              toast.success("Rendición procesada. Se actualizó el flujo de caja.");
+              cargarDatos();
+            }}
+          />
         </div>
       )}
 
@@ -902,7 +943,7 @@ export default function GestionCaja({ usuario }) {
         abierto={modalImportarOpen}
         onCerrar={() => setModalImportarOpen(false)}
         titulo="Importar Flujo de Caja"
-        descripcion="Sube tu archivo Excel o procesa el archivo oficial del servidor para cargar ingresos, egresos y arqueos de caja."
+        descripcion="Sube tu archivo Excel o procesa el archivo oficial predeterminado para cargar ingresos, egresos y arqueos de caja."
         archivoPredeterminadoNombre="Flujo de Caja y Caja Chica 2025 - 2026 OFI.xlsx"
         onImportar={ImportarFlujoCaja}
         onCompletado={async () => {

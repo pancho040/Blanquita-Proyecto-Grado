@@ -55,6 +55,7 @@ from app.Routes.Reportes.ReportesRouter import ReportesRouter
 from app.Routes.Gerencia.GerenciaRouter import router as GerenciaRouter
 from app.Routes.Movil.MovilRouter import MovilRouter
 from app.Routes.Movil.ChoferMovilRouter import ChoferMovilRouter
+from app.Routes.Movil.DocumentosMovilRouter import DocumentosMovilRouter
 from app.Routes.Firma.MfaRouter import MfaRouter
 from app.Routes.Firma.FirmaRouter import FirmaRouter
 from app.Routes.Reportes.DocumentosFirmablesRouter import DocumentosFirmablesRouter
@@ -112,6 +113,7 @@ app.add_middleware(
         "X-Client-IP",
         "X-Internal-Proxy-Secret",
         "X-Firma-Ticket",
+        "X-Sucursal-Id",
     ],
     expose_headers=[
         "X-Minimum-Client-Version",
@@ -203,6 +205,7 @@ async def ws_flota_root(
 # ROUTER MOVIL V1
 app.include_router(MovilRouter)
 app.include_router(ChoferMovilRouter, prefix="/api/movil/v1")
+app.include_router(DocumentosMovilRouter, prefix="/api/movil/v1")
 
 
 #ROUTERS USUARIO

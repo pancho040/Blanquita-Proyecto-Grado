@@ -247,7 +247,7 @@ export default function ModalEmpleado({
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Sucursal Territorial Asignada *</Label>
+                <Label className="text-xs font-semibold text-slate-700">Sucursal Asignada *</Label>
                 <select
                   name="IdSucursal"
                   value={formData.IdSucursal}
@@ -255,10 +255,10 @@ export default function ModalEmpleado({
                   required
                   className="mt-1 w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 text-slate-800 font-medium focus:outline-none focus:ring-1 focus:ring-slate-900"
                 >
-                  <option value="" disabled>-- Seleccione sucursal obligatoria --</option>
+                  <option value="" disabled>-- Seleccionar sucursal --</option>
                   {(sucursalesPermitidas && sucursalesPermitidas.length > 0 ? sucursalesPermitidas : [
-                    { id: 1, nombre: "Sucursal Central Sucre" },
-                    { id: 2, nombre: "Sucursal Potosí" }
+                    { id: 1, nombre: "Sucre" },
+                    { id: 2, nombre: "Potosí" }
                   ]).map((s) => (
                     <option key={s.id} value={s.id}>{s.nombre}</option>
                   ))}

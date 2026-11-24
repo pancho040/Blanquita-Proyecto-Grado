@@ -228,3 +228,53 @@ def test_tc_tes_02_bloqueo_impresion_si_gerencia_no_ha_aprobado(db_session: Sess
         service.ValidarImpresionVale(id_sol)
     assert exc_info.value.status_code == status.HTTP_403_FORBIDDEN
     assert "aprobación de Gerencia" in exc_info.value.detail
+
+
+def test_tc_tes_03_cloudinary_validacion_limite_mb():
+    """TC-TES-03: Validación estricta de límite de 5MB y formatos permitidos para Cloudinary."""
+    from app.Services.Common.CloudinaryService import CloudinaryService
+
+    # 1. Archivo mayor a 5 MB
+    contenido_grande = b"x" * (6 * 1024 * 1024)
+    with pytest.raises(HTTPException) as exc:
+        CloudinaryService.validar_archivo("factura_pesada.jpg", contenido_grande)
+    assert exc.value.status_code == status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
+    assert "supera el tamaño máximo permitido de 5 MB" in exc.value.detail
+
+    # 2. Formato no permitido (.exe, .zip)
+    contenido_valido = b"fake-image-bytes"
+    with pytest.raises(HTTPException) as exc2:
+        CloudinaryService.validar_archivo("archivo_malicioso.exe", contenido_valido)
+    assert exc2.value.status_code == status.HTTP_400_BAD_REQUEST
+    assert "Formato no permitido" in exc2.value.detail
+
+    # 3. Formato permitido (.jpg, .pdf, .png, .webp)
+    ext = CloudinaryService.validar_archivo("recibo_valido.png", contenido_valido)
+    assert ext == ".png"
+
+
+def test_tc_tes_04_cloudinary_guardar_comprobante(db_session: Session):
+    """TC-TES-04: Subida de comprobante registra en ComprobanteArchivo con cuota y datos íntegros."""
+    import io
+    from fastapi import UploadFile
+    from app.Services.Common.CloudinaryService import CloudinaryService
+
+    dummy_bytes = b"%PDF-1.4 test receipt file contents"
+    upload_file = UploadFile(
+        file=io.BytesIO(dummy_bytes),
+        filename="factura_combustible.pdf"
+    )
+
+    resultado = CloudinaryService.subir_comprobante(
+        session=db_session,
+        archivo=upload_file,
+        entidad_origen="CAJA_CHICA",
+        id_registro_origen=1
+    )
+
+    assert resultado["IdComprobante"] is not None
+    assert resultado["NombreOriginal"] == "factura_combustible.pdf"
+    assert resultado["Formato"] == ".pdf"
+    assert resultado["TamanoBytes"] == len(dummy_bytes)
+    assert resultado["StorageProvider"] in ("cloudinary", "local")
+

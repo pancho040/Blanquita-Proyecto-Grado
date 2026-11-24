@@ -1,5 +1,6 @@
 import { defineMiddleware } from "astro/middleware";
 import { resolverSesion, limpiarSesion } from "./lib/auth-server";
+import { usuarioTieneAccesoRuta, USUARIOS_INICIALES, CLAVE_COOKIE_PERMISOS } from "./constants/RolesPermisos";
 
 const PREFIJO_POR_ROL = {
   1: "/operador",
@@ -19,13 +20,36 @@ const RUTA_POR_ROL = {
   6: "/repartidor/inicio"
 };
 
-const RUTAS_PROTEGIDAS = ["/operador", "/encargado", "/gerente", "/contador", "/supervisor", "/repartidor", "/scan", "/admin"];
-const RUTAS_SIN_PREFIJO_ROL = ["/scan", "/admin"];
-const RUTAS_SOLO_ADMIN = ["/admin"];
+const RUTAS_PROTEGIDAS = [
+  "/operador",
+  "/encargado",
+  "/gerente",
+  "/contador",
+  "/supervisor",
+  "/repartidor",
+  "/scan",
+  "/admin",
+  "/contabilidad",
+  "/logistica",
+  "/rrhh",
+  "/administracion",
+  "/documentos",
+  "/firma",
+  "/seguridad",
+  "/verificar",
+];
+const RUTAS_SIN_PREFIJO_ROL = ["/scan", "/admin", "/documentos", "/firma", "/seguridad", "/verificar"];
+const RUTAS_SOLO_ADMIN = ["/admin", "/administracion"];
+const RUTAS_PUBLICAS_EXENTAS = [];
 const RUTAS_PUBLICAS_AUTH = ["/"];
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
+
+  // Exención explícita de autenticación UNICAMENTE para verificador público /v/{codigo} (A5)
+  if (pathname.startsWith("/v/")) {
+    return next();
+  }
 
   const esRutaProtegida = RUTAS_PROTEGIDAS.some((prefijo) =>
     pathname.startsWith(prefijo)
@@ -64,18 +88,47 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // Regla de Seguridad Territorial y RBAC:
   // La administración de roles y permisos territoriales (/admin/roles) es EXCLUSIVA para el Gerente General (IdRol = 3).
   // Ningún usuario con IsAdmin = true de otro rol (ej. Líder de Inventario) puede acceder a esta pantalla.
-  if (pathname.startsWith("/admin/roles") && sesion.IdRol !== 3) {
+  if ((pathname.startsWith("/admin/roles") || pathname.startsWith("/administracion/roles")) && sesion.IdRol !== 3) {
     return context.redirect(RUTA_POR_ROL[sesion.IdRol] || "/");
+  }
+
+  // Permisos de firma: exclusivo para Gerente (Rol 3) o Administrador
+  if (pathname.startsWith("/admin/permisos-firma") && sesion.IdRol !== 3 && !sesion.IsAdmin) {
+    return context.redirect(RUTA_POR_ROL[sesion.IdRol] || "/");
+  }
+
+  // Bandeja de documentos: accesible para roles que firman en web (2, 3, 4, 5) o Admin
+  if (pathname.startsWith("/documentos") && ![2, 3, 4, 5].includes(sesion.IdRol) && !sesion.IsAdmin) {
+    return context.redirect(RUTA_POR_ROL[sesion.IdRol] || "/");
+  }
+
+  // Hidratar permisos dinámicos del usuario desde Cookie o configuración inicial
+  const cookiePermisos = context.cookies.get(`${CLAVE_COOKIE_PERMISOS}_${sesion.IdUsuario}`)?.value;
+  if (cookiePermisos) {
+    try {
+      const parsed = JSON.parse(decodeURIComponent(cookiePermisos));
+      if (parsed?.personalizado && parsed?.permisos) {
+        sesion.personalizado = true;
+        sesion.permisosPersonalizados = parsed.permisos;
+      }
+    } catch {}
+  } else {
+    // Buscar si el usuario tiene configuración personalizada predefinida
+    const matchInicial = USUARIOS_INICIALES.find((u) => u.id === sesion.IdUsuario);
+    if (matchInicial?.personalizado && matchInicial?.permisosPersonalizados) {
+      sesion.personalizado = true;
+      sesion.permisosPersonalizados = matchInicial.permisosPersonalizados;
+    }
   }
 
   const omitePrefijoRol = RUTAS_SIN_PREFIJO_ROL.some((prefijo) =>
     pathname.startsWith(prefijo)
   );
 
+  // Verificación RBAC granular y dinámica
   if (!omitePrefijoRol && !sesion.IsAdmin) {
-    const prefijoPermitido = PREFIJO_POR_ROL[sesion.IdRol];
-    const esGerenteEnContador = sesion.IdRol === 3 && pathname.startsWith("/contador");
-    if (!esGerenteEnContador && (!prefijoPermitido || !pathname.startsWith(prefijoPermitido))) {
+    const tieneAcceso = usuarioTieneAccesoRuta(sesion, pathname);
+    if (!tieneAcceso) {
       return context.redirect(RUTA_POR_ROL[sesion.IdRol] || "/");
     }
   }

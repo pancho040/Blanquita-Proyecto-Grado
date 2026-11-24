@@ -115,6 +115,34 @@ class TotpAuthService:
                 detail="Servicio de autenticación no disponible"
             )
 
+    def consultar_factores(self, user_jwt: str) -> list[Dict[str, Any]]:
+        """Consulta los factores MFA asociados al usuario."""
+        try:
+            with httpx.Client(timeout=self.timeout) as client:
+                resp = client.get(
+                    f"{self.supabase_url}/auth/v1/factors",
+                    headers=self._headers_usuario(user_jwt)
+                )
+                if resp.status_code == 200:
+                    return resp.json()
+                return []
+        except Exception as e:
+            logger.error(f"Error consultando factores MFA: {e}")
+            return []
+
+    def eliminar_factor(self, user_jwt: str, factor_id: str) -> bool:
+        """Elimina o desactiva un factor MFA registrado en Supabase."""
+        try:
+            with httpx.Client(timeout=self.timeout) as client:
+                resp = client.delete(
+                    f"{self.supabase_url}/auth/v1/factors/{factor_id}",
+                    headers=self._headers_usuario(user_jwt)
+                )
+                return resp.status_code in (200, 204)
+        except Exception as e:
+            logger.error(f"Error eliminando factor MFA {factor_id}: {e}")
+            return False
+
     def reautenticar_y_verificar_mfa(
         self,
         correo: str,
@@ -205,3 +233,36 @@ class TotpAuthService:
                 "usuario_auth_id": user_data.get("id"),
                 "correo": correo
             }
+
+    def resetear_factores_usuario_admin(self, auth_user_id: str) -> int:
+        """Elimina todos los factores MFA del usuario usando la API administrativa de Supabase Auth."""
+        if not auth_user_id:
+            return 0
+
+        headers = {
+            "Authorization": f"Bearer {self.service_key}",
+            "apikey": self.service_key,
+            "Content-Type": "application/json"
+        }
+        url_user = f"{self.supabase_url}/auth/v1/admin/users/{auth_user_id}"
+
+        eliminados = 0
+        try:
+            with httpx.Client(timeout=self.timeout) as client:
+                resp = client.get(url_user, headers=headers)
+                if resp.status_code == 200:
+                    user_data = resp.json()
+                    factores = user_data.get("factors") or []
+                    for f in factores:
+                        fid = f.get("id")
+                        if fid:
+                            del_resp = client.delete(f"{url_user}/factors/{fid}", headers=headers)
+                            if del_resp.status_code in (200, 204):
+                                eliminados += 1
+                elif resp.status_code == 404:
+                    logger.warning(f"Usuario {auth_user_id} no encontrado en Supabase Auth")
+        except Exception as e:
+            logger.error(f"Error reseteando factores admin para {auth_user_id}: {e}")
+            raise HTTPException(status_code=503, detail="Fallo de conexión con servicio de autenticación")
+
+        return eliminados

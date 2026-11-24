@@ -156,3 +156,40 @@ El verificador CLI (`app/cli/verificar_cadena_firmas.py`) soporta de forma trans
 - Reutiliza la consulta SQL optimizada de `ReportesRouter.py`.
 - Genera balance de ingresos, egresos, saldo neto y tabla detallada de movimientos.
 - Integra hoja de firmas con layout determinista y guarda muestra de prueba en `dev_certs/muestra_flujo_caja.pdf`.
+
+---
+
+## 8. Frontend Web (Fase 6) y Directrices para Fase 7 (Móvil Expo) y Fase 8 (Producción)
+
+### Conclusiones y Decisiones de Fase 6 (Web Astro + React islas)
+1. **Proxy Seguro y Encabezados:**
+   - Todo tráfico hacia `/api/firma/*`, `/api/mfa/*` y `/api/documentos-firmables/*` se canaliza mediante Astro SSR (`[...path].js`).
+   - `proxy-helper.js` extrae la IP real (`x-vercel-forwarded-for` en Vercel, `clientAddress` en entorno local/Node) y reenvía `X-Client-IP` junto con `X-Internal-Secret` / `X-Internal-Proxy-Secret`.
+   - Las rutas `/v/[codigo]` y `/verificar` son 100% públicas y están exentas en `src/middleware.js`.
+2. **Consentimiento Dinámico:**
+   - El texto legal no se incrusta en código; se consume de `GET /api/firma/consentimiento?tipo=...` y el front envía la `version_consentimiento` correspondiente al estampar.
+3. **MFA y Generación Local de QR:**
+   - La librería `qrcode` genera el canvas/SVG localmente en el navegador, sin consultas a Google Charts ni servicios externos, preservando la privacidad del secreto TOTP RFC 6238.
+   - 8 códigos de recuperación de un solo uso son entregados tras confirmar el primer código.
+
+### Directrices Críticas para Fase 7 (App Móvil Expo / React Native)
+1. **Flujo de Entrega y Cierre de Ruta Móvil (`CIERRE_RUTA` y `VENTA_ENTREGA`):**
+   - El chofer firma utilizando su PIN numérico de 4 a 6 dígitos (`FirmaPinChofer`), que se re-autentica en backend mediante `POST /firma/step-up-movil`.
+   - Si 3 intentos consecutivos fallan, el chofer queda bloqueado por timeout de 15 minutos (`StepUpIntento`).
+   - El cliente externo firma en la pantalla táctil del móvil (captura SVG/PNG con `react-native-signature-canvas`). La app envía la imagen en Base64 junto con los metadatos requeridos: CI, Nombre, Latitud, Longitud e IdDispositivo al endpoint `POST /documentos-firmables/{id}/firmar-externo`.
+   - Si el cliente rehúsa firmar, el chofer registra la negativa formal (`POST /documentos-firmables/{id}/negativa-cliente`), la cual no genera firma en pyHanko pero avanza el slot registrando `IdUsuario=NULL` e `IdUsuarioOperador={chofer_id}`.
+2. **Offline-First y Sincronización:**
+   - La app debe almacenar temporalmente en SQLite/WatermelonDB los eventos de firma y reintentar la subida al recuperar cobertura de red.
+
+### Directrices Críticas para Fase 8 (Cierre y Despliegue en Producción)
+1. **Variables de Entorno en Render (FastAPI):**
+   - `INTERNAL_PROXY_SECRET`: Secreto criptográfico de 32+ caracteres compartido exclusivamente con Vercel.
+   - `CERTIFICADO_X509_P12_B64` y `CERTIFICADO_X509_PASSWORD`: Certificado digital oficial emitido por entidad acreditada (ADSIB / Digicert).
+   - `TSA_URL`: Servidor oficial de sellado de tiempo RFC 3161 con política estricta de falla cerrada (`fail-closed`).
+   - `CORS_ALLOWED_ORIGINS`: Lista blanca con los orígenes https de producción.
+2. **Variables de Entorno en Vercel (Astro Frontend):**
+   - `BACKEND_URL`: URL HTTPS de FastAPI en Render.
+   - `INTERNAL_PROXY_SECRET`: Mismo secreto compartido configurado en Render.
+3. **Storage Supabase en Producción:**
+   - Buckets privados `reportes-firmados` y `firmas-usuarios` con políticas RLS que restrinjan el acceso exclusivamente al rol `service_role`.
+

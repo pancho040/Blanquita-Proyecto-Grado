@@ -27,6 +27,7 @@ import { ClientesApi } from '../../api/clientesApi';
 import { LocalDB } from '../../database/localDb';
 import { SyncQueue } from '../../database/syncQueue';
 import SyncService from '../../services/syncService';
+import { obtenerODesarrollarIdDispositivo } from '../../services/secureStorage';
 import {
   calcularTotalEntrega,
   redondearDosDecimales,
@@ -245,9 +246,12 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
   const [firmaChofer, setFirmaChofer] = useState(() => {
     return payloadRechazado?.firma_chofer || null;
   });
+  const [pinChofer, setPinChofer] = useState('');
   const [firmaCliente, setFirmaCliente] = useState(() => {
     return payloadRechazado?.firma_cliente || null;
   });
+  const [clienteRechazaFirma, setClienteRechazaFirma] = useState(false);
+  const [motivoNegativaCliente, setMotivoNegativaCliente] = useState('');
   const [scrollEnabled, setScrollEnabled] = useState(true);
   const [loading, setLoading] = useState(false);
   const [gettingGps, setGettingGps] = useState(false);
@@ -719,12 +723,24 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
       return;
     }
 
-    if (!firmaCliente) {
-      Alert.alert('Firma del Cliente Requerida', 'El cliente o receptor debe estampar su firma digital táctil.');
+    if (!pinChofer || pinChofer.trim().length < 4) {
+      Alert.alert('PIN de Chofer Requerido', 'Debe ingresar su PIN de autorización de 4 a 6 dígitos en memoria.');
+      return;
+    }
+
+    if (!clienteRechazaFirma && !firmaCliente) {
+      Alert.alert('Firma del Cliente Requerida', 'El cliente o receptor debe estampar su firma digital táctil, o active la opción de cliente no firma.');
+      return;
+    }
+
+    if (clienteRechazaFirma && (!motivoNegativaCliente || motivoNegativaCliente.trim().length < 10)) {
+      Alert.alert('Motivo de Negativa Requerido', 'Debe especificar el motivo por el cual el cliente no firma (mínimo 10 caracteres).');
       return;
     }
 
     setLoading(true);
+
+    const idDispositivo = await obtenerODesarrollarIdDispositivo().catch(() => null);
 
     // Determinar si tipo_entrega es TOTAL o PARCIAL
     const cantidadesModificadas = items.some(
@@ -833,7 +849,11 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
       observaciones: obsCompuesta,
       observacion: obsCompuesta,
       firma_chofer: firmaChofer,
-      firma_cliente: firmaCliente,
+      firma_cliente: clienteRechazaFirma ? null : firmaCliente,
+      pin_chofer: pinChofer.trim(),
+      id_dispositivo: idDispositivo,
+      cliente_negativa: clienteRechazaFirma,
+      motivo_negativa: clienteRechazaFirma ? motivoNegativaCliente.trim() : null,
       items_entregados: items
         .filter((i) => i.cantidadAEntregar > 0)
         .map((i) => ({
@@ -881,7 +901,11 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
           ci_receptor: receptorCi.trim(),
           observacion: obsCompuesta,
           firma_chofer: firmaChofer,
-          firma_cliente: firmaCliente,
+          firma_cliente: clienteRechazaFirma ? null : firmaCliente,
+          pin_chofer: pinChofer.trim(),
+          id_dispositivo: idDispositivo,
+          cliente_negativa: clienteRechazaFirma,
+          motivo_negativa: clienteRechazaFirma ? motivoNegativaCliente.trim() : null,
           items_entregados: payloadEntregaCompuesta.items_entregados,
           cobro: bloqueCobro,
         },
@@ -1389,11 +1413,11 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
             {/* Métodos de Pago si hay pago hoy */}
             {condicionPago !== 'CREDITO' && (
               <View style={styles.metodosContainer}>
-                <Text style={styles.subseccionTitulo}>Método para el cobro de hoy:</Text>
+                <Text style={styles.subseccionTitulo}>Método de cobro:</Text>
                 <View style={styles.metodosGrid}>
                   {[
-                    { id: 'EFECTIVO', label: 'Efectivo contado' },
-                    { id: 'QR', label: 'QR Bancario' },
+                    { id: 'EFECTIVO', label: 'Efectivo' },
+                    { id: 'QR', label: 'QR' },
                     { id: 'TRANSFERENCIA', label: 'Transferencia' },
                     { id: 'MIXTO', label: 'Mixto' },
                   ].map((m) => (
@@ -1661,23 +1685,66 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                 <Text style={styles.firmaOkText}>Firma del chofer registrada</Text>
               </View>
             )}
+            <View style={{ marginTop: 12 }}>
+              <Text style={styles.inputLabelPin}>PIN de Autorización del Chofer *</Text>
+              <TextInput
+                style={styles.inputPin}
+                placeholder="PIN numérico (4-6 dígitos)"
+                placeholderTextColor={Colors.textMuted}
+                value={pinChofer}
+                onChangeText={setPinChofer}
+                keyboardType="numeric"
+                secureTextEntry
+                maxLength={6}
+              />
+              <Text style={styles.hintPin}>Step-up de seguridad procesado estrictamente en memoria volátil.</Text>
+            </View>
           </Card>
 
-          <Card title="2. Firma Digital Táctil del Cliente Receptor *" icon={FileCheck2} style={styles.cardSection}>
-            <Text style={styles.firmaDesc}>
-              Conformidad física de los bultos y condición de cobro por parte del cliente.
-            </Text>
-            <SignaturePad
-              onSign={(firmaSvg) => setFirmaCliente(firmaSvg)}
-              onDrawingChange={(drawing) => setScrollEnabled(!drawing)}
-              title="Firmar Recepción (Cliente)"
-              height={140}
-            />
-            {firmaCliente && (
-              <View style={styles.firmaOkRow}>
-                <CheckCircle2 size={16} color={Colors.success} style={{ marginRight: 6 }} />
-                <Text style={styles.firmaOkText}>Firma del cliente receptor registrada</Text>
+          <Card title="2. Conformidad del Cliente Receptor *" icon={FileCheck2} style={styles.cardSection}>
+            <View style={styles.toggleNegativaRow}>
+              <TouchableOpacity
+                style={[styles.checkboxNegativa, clienteRechazaFirma && styles.checkboxNegativaChecked]}
+                onPress={() => setClienteRechazaFirma(!clienteRechazaFirma)}
+              >
+                {clienteRechazaFirma && <Text style={styles.checkMark}>✓</Text>}
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setClienteRechazaFirma(!clienteRechazaFirma)} style={{ flex: 1 }}>
+                <Text style={styles.toggleNegativaText}>El cliente no puede / rechaza firmar</Text>
+              </TouchableOpacity>
+            </View>
+
+            {clienteRechazaFirma ? (
+              <View style={{ marginTop: 8 }}>
+                <Text style={styles.inputLabelMotivo}>Motivo de Negativa (mínimo 10 caracteres) *</Text>
+                <TextInput
+                  style={styles.inputMotivoNegativa}
+                  placeholder="Ej: Cliente sin tiempo / delegó recepción sin CI"
+                  placeholderTextColor={Colors.textMuted}
+                  value={motivoNegativaCliente}
+                  onChangeText={setMotivoNegativaCliente}
+                  multiline
+                  numberOfLines={3}
+                />
               </View>
+            ) : (
+              <>
+                <Text style={styles.firmaDesc}>
+                  Conformidad física de los bultos y condición de cobro por parte del cliente.
+                </Text>
+                <SignaturePad
+                  onSign={(firmaSvg) => setFirmaCliente(firmaSvg)}
+                  onDrawingChange={(drawing) => setScrollEnabled(!drawing)}
+                  title="Firmar Recepción (Cliente)"
+                  height={140}
+                />
+                {firmaCliente && (
+                  <View style={styles.firmaOkRow}>
+                    <CheckCircle2 size={16} color={Colors.success} style={{ marginRight: 6 }} />
+                    <Text style={styles.firmaOkText}>Firma del cliente receptor registrada</Text>
+                  </View>
+                )}
+              </>
             )}
           </Card>
         </ScrollView>
@@ -2638,6 +2705,80 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     fontSize: 12.5,
     color: '#0F172A',
+  },
+  inputLabelPin: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.text,
+    marginBottom: 6,
+  },
+  inputPin: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 16,
+    letterSpacing: 4,
+    color: Colors.text,
+  },
+  hintPin: {
+    fontSize: 11,
+    color: Colors.textMuted,
+    marginTop: 4,
+  },
+  toggleNegativaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+    padding: 10,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: 4,
+  },
+  checkboxNegativa: {
+    width: 22,
+    height: 22,
+    borderWidth: 1.5,
+    borderColor: '#DC2626',
+    borderRadius: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+    backgroundColor: '#FFFFFF',
+  },
+  checkboxNegativaChecked: {
+    backgroundColor: '#DC2626',
+  },
+  checkMark: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: 'bold',
+  },
+  toggleNegativaText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#991B1B',
+  },
+  inputLabelMotivo: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#991B1B',
+    marginBottom: 6,
+  },
+  inputMotivoNegativa: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
+    borderRadius: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 13,
+    color: Colors.text,
+    minHeight: 65,
+    textAlignVertical: 'top',
   },
 });
 

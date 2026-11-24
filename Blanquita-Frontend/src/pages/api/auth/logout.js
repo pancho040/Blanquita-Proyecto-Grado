@@ -1,6 +1,7 @@
 export const prerender = false;
 
 import { obtenerAccessTokenValido, limpiarSesion } from "../../../lib/auth-server";
+import { extraerIpCliente } from "../../../lib/proxy-helper";
 import { logoutTodos } from "../../../services/Usuario/Auth";
 
 const HEADERS = {
@@ -8,7 +9,7 @@ const HEADERS = {
   "Cache-Control": "no-store"
 };
 
-export async function POST({ cookies }) {
+export async function POST({ request, cookies, clientAddress }) {
   const accessToken = await obtenerAccessTokenValido(cookies);
 
   if (!accessToken) {
@@ -19,8 +20,9 @@ export async function POST({ cookies }) {
     );
   }
 
+  const ip = extraerIpCliente(request, clientAddress);
   try {
-    const resultado = await logoutTodos(accessToken);
+    const resultado = await logoutTodos(accessToken, ip);
     limpiarSesion(cookies);
     return new Response(
       JSON.stringify(resultado),

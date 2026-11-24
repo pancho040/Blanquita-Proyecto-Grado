@@ -216,9 +216,9 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
                 }}
                 className="mt-1 w-full h-8 px-2.5 rounded border border-slate-300 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-900"
               >
-                <option value="AUTO">Detección Automática (Entrada / Salida por horario)</option>
-                <option value="ENTRADA">Forzar todo como Entrada</option>
-                <option value="SALIDA">Forzar todo como Salida</option>
+                <option value="AUTO">Automática</option>
+                <option value="ENTRADA">Entrada</option>
+                <option value="SALIDA">Salida</option>
               </select>
             </div>
           </div>

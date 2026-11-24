@@ -5,29 +5,83 @@
 
 export const MODULOS_SISTEMA = [
   {
-    id: "administracion",
-    nombre: "Administración & Seguridad",
-    descripcion: "Gestión de roles, permisos, usuarios del sistema y auditoría",
-  },
-  {
-    id: "rrhh",
-    nombre: "Recursos Humanos & Planillas",
-    descripcion: "Personal, control biométrico, cronogramas de turno y planillas salariales",
-  },
-  {
     id: "contabilidad",
     nombre: "Contabilidad & Tesorería",
-    descripcion: "Flujo de caja, arqueos, vales de caja chica, bancos, cuentas por cobrar y pagar",
+    prefijo: "contador",
+    descripcion: "Flujo de caja, arqueos, rendición de rutas, bancos, cuentas por cobrar, pagos y auditoría de inventario",
+    partes: [
+      { id: "inicio", nombre: "Panel Contable", ruta: "inicio", descripcion: "Dashboard financiero y métricas de tesorería" },
+      { id: "caja", nombre: "Flujo de Caja & Rendición", ruta: "caja", descripcion: "Apertura, arqueo, movimientos diarios y liquidación de choferes" },
+      { id: "caja-chica", nombre: "Caja Chica", ruta: "caja-chica", descripcion: "Vales y solicitudes de caja chica" },
+      { id: "aprobaciones", nombre: "Centro de Aprobaciones", ruta: "aprobaciones", descripcion: "Auditoría y validación de cobros QR y vales de caja chica" },
+      { id: "bancos", nombre: "Gestión de Bancos", ruta: "bancos", descripcion: "Cuentas bancarias y conciliaciones" },
+      { id: "cuentas-cobrar", nombre: "Cuentas por Cobrar", ruta: "cuentas-cobrar", descripcion: "Cartera de clientes, mora y cobranzas" },
+      { id: "inventario-precios", nombre: "Inventario & Precios", ruta: "inventario-precios", descripcion: "Stock en galpón valorizado, auditoría en camiones y tarifario oficial" },
+      { id: "notas-venta", nombre: "Notas de Venta", ruta: "notas-venta", descripcion: "Registro y auditoría de notas de despacho" },
+      { id: "cuentas-pagar", nombre: "Cuentas por Pagar", ruta: "cuentas-pagar", descripcion: "Obligaciones con proveedores y compras" },
+      { id: "reportes", nombre: "Reportes Contables", ruta: "reportes", descripcion: "Centros de análisis y reportes formales" },
+    ],
   },
   {
     id: "logistica",
     nombre: "Logística & Rutas",
-    descripcion: "Clientes, zonas, rutas de reparto, asignaciones diarias y listas de precios",
+    prefijo: "supervisor",
+    descripcion: "Clientes, zonas, rutas de reparto, despachos diarios, stock y flota",
+    partes: [
+      { id: "inicio", nombre: "Panel Logística", ruta: "inicio", descripcion: "Dashboard de operaciones y flota" },
+      { id: "clientes", nombre: "Clientes y Puntos de Venta", ruta: "clientes", descripcion: "Cartera y georreferenciación de clientes" },
+      { id: "rutas", nombre: "Rutas de Reparto", ruta: "rutas", descripcion: "Trazado de rutas y ordenamiento de paradas" },
+      { id: "asignaciones", nombre: "Despachos y Asignaciones", ruta: "asignaciones", descripcion: "Programación de salidas y actas de carga de stock" },
+      { id: "inventario-precios", nombre: "Control de Stock y Precios", ruta: "inventario-precios", descripcion: "Stock en almacén, existencias en camiones y tarifario" },
+      { id: "envios", nombre: "Envíos entre Sedes / Planta", ruta: "envios", descripcion: "Traslados de inventario y mermas en tránsito" },
+      { id: "distribuidores", nombre: "Distribuidores", ruta: "distribuidores", descripcion: "Gestión de pedidos de distribuidores" },
+      { id: "reportes", nombre: "Reportes Logística", ruta: "reportes", descripcion: "Efectividad de reparto y despachos" },
+    ],
+  },
+  {
+    id: "rrhh",
+    nombre: "Recursos Humanos & Planillas",
+    prefijo: "admin/rrhh",
+    descripcion: "Personal, control biométrico, cronogramas de turno y planillas salariales",
+    partes: [
+      { id: "inicio", nombre: "Panel RRHH", ruta: "inicio", descripcion: "Métricas generales de personal" },
+      { id: "empleados", nombre: "Personal y Empleados", ruta: "empleados", descripcion: "Fichas laborales y contratos" },
+      { id: "turnos", nombre: "Cronograma de Turnos", ruta: "turnos", descripcion: "Planificación de turnos de planta y reparto" },
+      { id: "asistencia", nombre: "Control de Asistencia", ruta: "asistencia", descripcion: "Marcaciones biométricas y faltas" },
+      { id: "planillas", nombre: "Planillas Salariales", ruta: "planillas", descripcion: "Cálculo de sueldos y aportes de ley" },
+      { id: "configuracion", nombre: "Configuración Laboral", ruta: "configuracion", descripcion: "Parámetros y porcentajes de ley" },
+      { id: "reportes", nombre: "Reportes de Personal", ruta: "reportes", descripcion: "Historial de asistencia y finiquitos" },
+    ],
   },
   {
     id: "produccion",
     nombre: "Planta & Producción",
+    prefijo: "encargado",
     descripcion: "Inventarios de materia prima, bobinas papel, servilleta, rodelas y empaques",
+    partes: [
+      { id: "bobina-papel/inventario", nombre: "Inventario Bobina Papel", ruta: "bobina-papel/inventario", descripcion: "Stock de bobinas de papel crudo" },
+      { id: "bobina-papel/produccion", nombre: "Producción Bobina Papel", ruta: "bobina-papel/produccion", descripcion: "Órdenes de corte y rebobinado" },
+      { id: "bobina-servilleta/inventario", nombre: "Inventario Bobina Servilleta", ruta: "bobina-servilleta/inventario", descripcion: "Stock de sub-bobinas de servilleta" },
+      { id: "bobina-servilleta/produccion", nombre: "Producción Servilleta", ruta: "bobina-servilleta/produccion", descripcion: "Órdenes de doblado e impresión" },
+      { id: "rodela/inventario", nombre: "Inventario Rodela", ruta: "rodela/inventario", descripcion: "Stock de rodelas de corte" },
+      { id: "rodela/produccion", nombre: "Producción Rodela", ruta: "rodela/produccion", descripcion: "Control de rodelas" },
+      { id: "empaque/bobina-inventario", nombre: "Inventario Empaque", ruta: "empaque/bobina-inventario", descripcion: "Bolsas Java y empaques plásticos" },
+      { id: "producto/inventario", nombre: "Productos Finales", ruta: "producto/inventario", descripcion: "Inventario de producto terminado de fábrica" },
+      { id: "reportes/inicio", nombre: "Reportes Planta", ruta: "reportes/inicio", descripcion: "Eficiencia y mermas de planta" },
+    ],
+  },
+  {
+    id: "administracion",
+    nombre: "Administración & Seguridad",
+    prefijo: "admin",
+    descripcion: "Gestión de roles, permisos, usuarios del sistema y auditoría",
+    partes: [
+      { id: "inicio", nombre: "Panel General", ruta: "inicio", descripcion: "Visión integral de operaciones" },
+      { id: "roles", nombre: "Roles y Permisos", ruta: "roles", descripcion: "Gestión de accesos dinámicos" },
+      { id: "auditoria", nombre: "Auditoría del Sistema", ruta: "auditoria", descripcion: "Trazabilidad de acciones de usuarios" },
+      { id: "auditoria/reportes", nombre: "Reportes de Auditoría", ruta: "auditoria/reportes", descripcion: "Descarga de bitácoras de auditoría" },
+      { id: "gerencia/inicio", nombre: "Gerencia General", ruta: "gerencia/inicio", descripcion: "Métricas ejecutivas de la empresa" },
+    ],
   },
 ];
 
@@ -397,3 +451,256 @@ export const USUARIOS_INICIALES = [
     },
   },
 ];
+
+export const CLAVE_STORAGE_USERS = "blanquita_roles_usuarios";
+export const CLAVE_COOKIE_PERMISOS = "blanquita_permisos_usuario";
+
+/**
+ * Obtiene la lista completa de partes/submódulos de un módulo
+ */
+export function obtenerListaPartesModulo(moduloId) {
+  const mod = MODULOS_SISTEMA.find((m) => m.id === moduloId);
+  return mod?.partes || [];
+}
+
+/**
+ * Obtiene los permisos efectivos de un usuario combinando su rol base y sus permisos personalizados
+ */
+export function obtenerPermisosEfectivosUsuario(usuario) {
+  if (!usuario) return {};
+
+  const idRol = Number(usuario.IdRol || usuario.idRol || 0);
+  const esAdmin = Boolean(usuario.IsAdmin || usuario.esAdmin || idRol === 3);
+
+  // Normalizar estructura base para todos los módulos
+  const permisosEfectivos = {};
+  for (const mod of MODULOS_SISTEMA) {
+    // Si es Administrador General, tiene acceso total a todo
+    if (esAdmin) {
+      permisosEfectivos[mod.id] = {
+        accesoTotal: true,
+        ver: true,
+        crear: true,
+        editar: true,
+        eliminar: true,
+        aprobar: true,
+        partes: {},
+      };
+      if (mod.partes) {
+        mod.partes.forEach((p) => {
+          permisosEfectivos[mod.id].partes[p.id] = true;
+        });
+      }
+      continue;
+    }
+
+    const rolCfg = ROLES_CONFIG.find((r) => r.id === idRol);
+    const baseMod = rolCfg?.permisosPorDefecto?.[mod.id] || {};
+    const tieneAccesoBase = Boolean(baseMod.ver);
+
+    permisosEfectivos[mod.id] = {
+      accesoTotal: tieneAccesoBase,
+      ver: tieneAccesoBase,
+      crear: Boolean(baseMod.crear),
+      editar: Boolean(baseMod.editar),
+      eliminar: Boolean(baseMod.eliminar),
+      aprobar: Boolean(baseMod.aprobar),
+      partes: {},
+    };
+
+    if (mod.partes) {
+      mod.partes.forEach((p) => {
+        // Por defecto, hereda el acceso del módulo salvo excepciones de rol
+        let tieneParte = tieneAccesoBase;
+        // El supervisor no hace cierres ni cobros de entregas
+        if (idRol === 5 && mod.id === "logistica" && p.id === "cierre-turno") {
+          tieneParte = false;
+        }
+        permisosEfectivos[mod.id].partes[p.id] = tieneParte;
+      });
+    }
+  }
+
+  // Si el usuario tiene permisos personalizados, aplicarlos como override directo
+  const esPersonalizado = Boolean(usuario.personalizado);
+  const customPerms = usuario.permisosPersonalizados;
+
+  if (esPersonalizado && customPerms && typeof customPerms === "object") {
+    for (const [modId, conf] of Object.entries(customPerms)) {
+      if (!permisosEfectivos[modId]) {
+        permisosEfectivos[modId] = { accesoTotal: false, partes: {} };
+      }
+
+      if (conf.accesoTotal !== undefined) {
+        permisosEfectivos[modId].accesoTotal = Boolean(conf.accesoTotal);
+      } else if (conf.ver !== undefined) {
+        permisosEfectivos[modId].accesoTotal = Boolean(conf.ver);
+      }
+
+      // Si tiene partes específicas configuradas, sobrescribir una por una
+      if (conf.partes && typeof conf.partes === "object") {
+        for (const [parteId, val] of Object.entries(conf.partes)) {
+          permisosEfectivos[modId].partes[parteId] = Boolean(val);
+        }
+      }
+
+      // Acciones CRUD
+      ["ver", "crear", "editar", "eliminar", "aprobar"].forEach((acc) => {
+        if (conf[acc] !== undefined) {
+          permisosEfectivos[modId][acc] = Boolean(conf[acc]);
+        }
+      });
+    }
+  }
+
+  return permisosEfectivos;
+}
+
+/**
+ * Determina si un usuario tiene acceso a una ruta específica del sistema
+ * @param {object} usuario - Datos del usuario autenticado
+ * @param {string} ruta - Ruta solicitada (ej. "/contador/cuentas-cobrar")
+ * @returns {boolean}
+ */
+export function usuarioTieneAccesoRuta(usuario, ruta) {
+  if (!usuario) return false;
+  const idRol = Number(usuario.IdRol || usuario.idRol || 0);
+  const esAdmin = Boolean(usuario.IsAdmin || usuario.esAdmin || idRol === 3);
+
+  const rutaNorm = ("/" + (ruta || "")).replace(/\/+/g, "/").replace(/\/$/, "");
+
+  // Regla absoluta: /admin/roles y /administracion/roles son exclusivos del Gerente General (IdRol = 3)
+  if (rutaNorm.startsWith("/admin/roles") || rutaNorm.startsWith("/administracion/roles")) {
+    return idRol === 3;
+  }
+
+  // Gerente General o IsAdmin tiene acceso a todo
+  if (esAdmin) return true;
+
+  // Rutas públicas de sesión y perfil
+  if (rutaNorm === "/" || rutaNorm === "/inicio" || rutaNorm.endsWith("/perfil") || rutaNorm === "/sidebar-test") {
+    return true;
+  }
+
+  const permisos = obtenerPermisosEfectivosUsuario(usuario);
+
+  // Mapear la ruta al módulo correspondiente (admite prefijo heredado como /contador o por dominio como /contabilidad)
+  for (const mod of MODULOS_SISTEMA) {
+    const prefijos = ["/" + mod.prefijo, "/" + mod.id];
+    const matchPrefijo = prefijos.find((p) => rutaNorm.startsWith(p));
+    if (matchPrefijo) {
+      const restoRuta = rutaNorm.slice(matchPrefijo.length).replace(/^\/+/, "");
+      const modPermiso = permisos[mod.id];
+      if (!modPermiso) return false;
+
+      // Si no hay resto de ruta (ej. /contador o /supervisor), basta con tener acceso al módulo o alguna parte
+      if (!restoRuta || restoRuta === "inicio") {
+        if (modPermiso.accesoTotal || modPermiso.ver) return true;
+        return Object.values(modPermiso.partes || {}).some(Boolean);
+      }
+
+      // Mapeo de compatibilidad / alias para rutas consolidadas
+      const ALIAS_RUTAS = {
+        "cierre-ruta": "caja",
+        "inventario-camion": "inventario-precios",
+        "inventario-comercial": "inventario-precios",
+        "precios": "inventario-precios",
+        "aprobacion-qr": "aprobaciones",
+        "aprobacion-caja-chica": "aprobaciones",
+      };
+      const rutaTarget = ALIAS_RUTAS[restoRuta] || restoRuta;
+
+      // Si tiene acceso total al módulo
+      if (modPermiso.accesoTotal === true) {
+        // Verificar si la parte no fue apagada explícitamente
+        if (modPermiso.partes && (modPermiso.partes[rutaTarget] === false || modPermiso.partes[restoRuta] === false)) {
+          return false;
+        }
+        return true;
+      }
+
+      // Si no tiene acceso total, buscar coincidencia en las partes activadas
+      if (modPermiso.partes) {
+        // Coincidencia exacta o por prefijo (ej. "inventario-precios" o "caja")
+        for (const [parteId, activo] of Object.entries(modPermiso.partes)) {
+          if (
+            activo &&
+            (parteId === rutaTarget ||
+              rutaTarget.startsWith(parteId) ||
+              parteId === restoRuta ||
+              restoRuta.startsWith(parteId))
+          ) {
+            return true;
+          }
+        }
+      }
+
+      return false;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Recupera el usuario con sus permisos actualizados desde el almacenamiento local si existen
+ */
+export function obtenerUsuarioConPermisosGuardados(usuarioBase) {
+  if (!usuarioBase) return null;
+  if (typeof window === "undefined") return usuarioBase;
+
+  try {
+    const raw = window.localStorage.getItem(CLAVE_STORAGE_USERS);
+    if (!raw) return usuarioBase;
+    const lista = JSON.parse(raw);
+    const uid = Number(usuarioBase.IdUsuario || usuarioBase.id);
+    const match = lista.find((u) => Number(u.id) === uid);
+    if (match) {
+      return {
+        ...usuarioBase,
+        idRol: match.idRol ?? usuarioBase.IdRol,
+        IdRol: match.idRol ?? usuarioBase.IdRol,
+        idSucursal: match.idSucursal ?? usuarioBase.IdSucursal,
+        IdSucursal: match.idSucursal ?? usuarioBase.IdSucursal,
+        personalizado: Boolean(match.personalizado),
+        permisosPersonalizados: match.permisosPersonalizados,
+      };
+    }
+  } catch {}
+  return usuarioBase;
+}
+
+/**
+ * Guarda los permisos personalizados de un usuario y sincroniza la cookie para SSR
+ */
+export function guardarPermisosUsuarioEnCliente(usuarioId, permisosPersonalizados, personalizado = true) {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage.getItem(CLAVE_STORAGE_USERS);
+    let lista = raw ? JSON.parse(raw) : USUARIOS_INICIALES;
+    const uid = Number(usuarioId);
+
+    lista = lista.map((u) => {
+      if (Number(u.id) === uid) {
+        return {
+          ...u,
+          personalizado,
+          permisosPersonalizados: personalizado ? permisosPersonalizados : null,
+        };
+      }
+      return u;
+    });
+
+    window.localStorage.setItem(CLAVE_STORAGE_USERS, JSON.stringify(lista));
+
+    // Guardar en cookie para que middleware.js y SSR lo lean de inmediato
+    const cookiePayload = encodeURIComponent(
+      JSON.stringify({
+        usuarioId: uid,
+        personalizado,
+        permisos: permisosPersonalizados,
+      })
+    );
+    document.cookie = `${CLAVE_COOKIE_PERMISOS}_${uid}=${cookiePayload};path=/;max-age=2592000;SameSite=Lax`;
+  } catch {}
+}

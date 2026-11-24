@@ -20,7 +20,13 @@ import {
   Printer,
   FileText,
   AlertCircle,
-  Building
+  Building,
+  Trash2,
+  Plus,
+  Sparkles,
+  RefreshCw,
+  UserCheck,
+  UserPlus
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,13 +46,25 @@ import {
   CrearNotaVenta,
   ObtenerClientesCxC,
 } from "@/services/Contabilidad/cuentasCobrarService";
+import { ObtenerPrecios } from "@/services/Logistica/PrecioService";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
+import FiltroEstadoPills from "@/components/common/FiltroEstadoPills";
 import { SkeletonRow } from "@/components/common/LoadingStates";
 import ModalImportarExcel from "./ModalImportarExcel";
 import StatusBadge from "@/components/common/StatusBadge";
 import { ImportarNotasVenta } from "@/services/Contabilidad/importacionService";
 import { FileSpreadsheet } from "lucide-react";
 import { cache, invalidateContabilidad } from "@/lib/cacheService";
+
+const PRODUCTOS_BASE = [
+  { nombre: "MEGA 12R", precio: 120.0 },
+  { nombre: "Económico", precio: 70.0 },
+  { nombre: "MEGA 12R 30m", precio: 135.0 },
+  { nombre: "LUX 6R", precio: 55.0 },
+  { nombre: "LUX 12R", precio: 95.0 },
+  { nombre: "LUX 24R", precio: 180.0 },
+  { nombre: "SERV 500X6", precio: 45.0 },
+];
 
 export default function GestionNotasVenta({ usuario }) {
   const {
@@ -82,37 +100,154 @@ export default function GestionNotasVenta({ usuario }) {
   const [detalleNota, setDetalleNota] = useState(null);
 
   // Formulario Nueva Nota
-  const [formNota, setFormNota] = useState({
+  const valorInicialForm = useCallback(() => ({
     numero_nota: "",
     numero_entrega: "",
     destino: "Sucre",
+    tipo_cliente: "registrado", // "registrado" | "ocasional"
     id_cliente: "",
+    cliente_nombre_libre: "",
     id_sucursal: sucursal !== "todas" && sucursal ? Number(sucursal) : 1,
     numero_camion: "1",
     chofer: "",
     placa: "",
     flete_chofer: "0",
     condicion_venta: "Crédito",
+    metodo_pago: "Efectivo",
     dias_credito: "15",
     observaciones: "",
-    // Presentaciones según Excel 5_CONTROL NOTAS DE VENTA
-    paquetes_mega_12r: "0",
-    precio_mega_12r: "120.00",
-    paquetes_economico: "0",
-    precio_economico: "70.00",
-    paquetes_mega_30m: "0",
-    precio_mega_30m: "135.00",
-    paquetes_lux_6r: "0",
-    precio_lux_6r: "55.00",
-    paquetes_lux_12r: "0",
-    precio_lux_12r: "95.00",
-    paquetes_lux_24r: "0",
-    precio_lux_24r: "180.00",
-    paquetes_serv_500x6: "0",
-    precio_serv_500x6: "45.00",
-    bonificacion_paquetes: "0",
-  });
+    items: [
+      { id: 1, presentacion: "MEGA 12R", paquetes: "0", precio_unitario: "120.00", es_bonificacion: false }
+    ],
+  }), [sucursal]);
+
+  const [formNota, setFormNota] = useState(valorInicialForm);
+  const [catalogoPrecios, setCatalogoPrecios] = useState([]);
   const [guardandoNota, setGuardandoNota] = useState(false);
+
+  // Cargar catálogo de precios oficial de la sucursal seleccionada
+  useEffect(() => {
+    if (!modalNuevaOpen) return;
+    const sid = Number(formNota.id_sucursal) || (sucursal !== "todas" ? Number(sucursal) : 1);
+    ObtenerPrecios(sid)
+      .then((res) => {
+        const items = Array.isArray(res) ? res : res?.items || [];
+        setCatalogoPrecios(items);
+      })
+      .catch(() => setCatalogoPrecios([]));
+  }, [modalNuevaOpen, formNota.id_sucursal, sucursal]);
+
+  // Lista unificada de nombres de presentaciones
+  const listaPresentacionesDisponibles = useMemo(() => {
+    const nombres = new Set(PRODUCTOS_BASE.map((p) => p.nombre));
+    (catalogoPrecios || []).forEach((cp) => {
+      if (cp.CodigoPresentacion) nombres.add(cp.CodigoPresentacion);
+      else if (cp.NombreProducto) nombres.add(cp.NombreProducto);
+    });
+    return Array.from(nombres);
+  }, [catalogoPrecios]);
+
+  // Cálculo en tiempo real de subtotales y totales
+  const calculosNota = useMemo(() => {
+    const items = formNota.items || [];
+    let totalPaquetes = 0;
+    let totalBonificacion = 0;
+    let totalNeto = 0;
+
+    items.forEach((it) => {
+      const cant = parseInt(it.paquetes, 10) || 0;
+      const pu = parseFloat(it.precio_unitario) || 0;
+      if (it.es_bonificacion) {
+        totalBonificacion += cant;
+      } else {
+        totalPaquetes += cant;
+        totalNeto += cant * pu;
+      }
+    });
+
+    return {
+      totalPaquetes,
+      totalBonificacion,
+      totalNeto: Math.round(totalNeto * 100) / 100,
+    };
+  }, [formNota.items]);
+
+  // Manejadores de filas dinámicas
+  const agregarFilaItem = () => {
+    setFormNota((prev) => ({
+      ...prev,
+      items: [
+        ...prev.items,
+        {
+          id: Date.now(),
+          presentacion: "MEGA 12R",
+          paquetes: "0",
+          precio_unitario: "120.00",
+          es_bonificacion: false,
+        },
+      ],
+    }));
+  };
+
+  const eliminarFilaItem = (id) => {
+    setFormNota((prev) => {
+      if (prev.items.length <= 1) {
+        toast.info("Debe haber al menos una fila de producto en la nota.");
+        return prev;
+      }
+      return {
+        ...prev,
+        items: prev.items.filter((it) => it.id !== id),
+      };
+    });
+  };
+
+  const actualizarFilaItem = (id, campo, valor) => {
+    setFormNota((prev) => ({
+      ...prev,
+      items: prev.items.map((it) => {
+        if (it.id !== id) return it;
+        const actualizado = { ...it, [campo]: valor };
+        if (campo === "presentacion") {
+          const matchCat = catalogoPrecios.find(
+            (p) => (p.CodigoPresentacion || p.NombreProducto) === valor
+          );
+          if (matchCat && matchCat.PrecioUnitario != null) {
+            actualizado.precio_unitario = Number(matchCat.PrecioUnitario).toFixed(2);
+          } else {
+            const matchBase = PRODUCTOS_BASE.find((p) => p.nombre === valor);
+            if (matchBase) {
+              actualizado.precio_unitario = Number(matchBase.precio).toFixed(2);
+            }
+          }
+        }
+        return actualizado;
+      }),
+    }));
+  };
+
+  const cargarPresentacionesEstandar = () => {
+    setFormNota((prev) => ({
+      ...prev,
+      items: PRODUCTOS_BASE.map((pb, idx) => ({
+        id: Date.now() + idx,
+        presentacion: pb.nombre,
+        paquetes: "0",
+        precio_unitario: Number(pb.precio).toFixed(2),
+        es_bonificacion: false,
+      })),
+    }));
+    toast.info("Se cargaron las 7 presentaciones estándar de Papelera Blanquita.");
+  };
+
+  const generarNumeroNota = () => {
+    const d = new Date();
+    const yy = String(d.getFullYear()).slice(-2);
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const rnd = Math.floor(100 + Math.random() * 900);
+    setFormNota((prev) => ({ ...prev, numero_nota: `NV-${yy}${mm}${dd}-${rnd}` }));
+  };
 
   const cargarDatos = useCallback(async () => {
     try {
@@ -180,42 +315,54 @@ export default function GestionNotasVenta({ usuario }) {
 
   const handleCrearNota = async (e) => {
     e.preventDefault();
-    const idCli = parseInt(formNota.id_cliente, 10);
-    if (isNaN(idCli)) {
-      toast.error("Seleccione un cliente");
-      return;
-    }
     if (!formNota.numero_nota.trim()) {
       toast.error("Ingrese el número correlativo de nota de venta");
       return;
     }
 
-    // Armar detalles según productos reales de Excel
-    const itemsProductos = [
-      { nombre: "MEGA 12R", paquetes: parseInt(formNota.paquetes_mega_12r, 10) || 0, precio: parseFloat(formNota.precio_mega_12r) || 0 },
-      { nombre: "Económico", paquetes: parseInt(formNota.paquetes_economico, 10) || 0, precio: parseFloat(formNota.precio_economico) || 0 },
-      { nombre: "MEGA 12R 30m", paquetes: parseInt(formNota.paquetes_mega_30m, 10) || 0, precio: parseFloat(formNota.precio_mega_30m) || 0 },
-      { nombre: "LUX 6R", paquetes: parseInt(formNota.paquetes_lux_6r, 10) || 0, precio: parseFloat(formNota.precio_lux_6r) || 0 },
-      { nombre: "LUX 12R", paquetes: parseInt(formNota.paquetes_lux_12r, 10) || 0, precio: parseFloat(formNota.precio_lux_12r) || 0 },
-      { nombre: "LUX 24R", paquetes: parseInt(formNota.paquetes_lux_24r, 10) || 0, precio: parseFloat(formNota.precio_lux_24r) || 0 },
-      { nombre: "SERV 500X6", paquetes: parseInt(formNota.paquetes_serv_500x6, 10) || 0, precio: parseFloat(formNota.precio_serv_500x6) || 0 },
-    ];
+    let idCli = null;
+    let clienteLibre = null;
 
-    const detalles = itemsProductos
-      .filter((p) => p.paquetes > 0)
-      .map((p) => ({
-        presentacion: p.nombre,
-        paquetes_entregados: p.paquetes,
-        precio_unitario: p.precio,
-        subtotal: p.paquetes * p.precio,
-      }));
+    if (formNota.tipo_cliente === "registrado") {
+      idCli = parseInt(formNota.id_cliente, 10);
+      if (isNaN(idCli) || !idCli) {
+        toast.error("Seleccione un cliente registrado de la lista");
+        return;
+      }
+    } else {
+      clienteLibre = formNota.cliente_nombre_libre.trim();
+      if (!clienteLibre) {
+        toast.error("Ingrese el nombre o razón social del cliente ocasional");
+        return;
+      }
+    }
 
-    if (detalles.length === 0) {
-      toast.error("Debe ingresar al menos una presentación con paquetes despachados");
+    const sidEmision = Number(formNota.id_sucursal) || (sucursal !== "todas" ? Number(sucursal) : 1);
+    if (!sidEmision) {
+      toast.error("Seleccione una sucursal específica para emitir notas de venta");
       return;
     }
 
-    const subtotal = detalles.reduce((acc, d) => acc + d.subtotal, 0);
+    const detalles = (formNota.items || [])
+      .filter((it) => (parseInt(it.paquetes, 10) || 0) > 0)
+      .map((it) => {
+        const cant = parseInt(it.paquetes, 10) || 0;
+        const pu = it.es_bonificacion ? 0 : (parseFloat(it.precio_unitario) || 0);
+        return {
+          presentacion: it.presentacion.trim() || "Papel",
+          paquetes_entregados: cant,
+          precio_unitario: pu,
+          subtotal: it.es_bonificacion ? 0 : cant * pu,
+          es_bonificacion_bandeo: Boolean(it.es_bonificacion),
+        };
+      });
+
+    if (detalles.length === 0) {
+      toast.error("Debe ingresar al menos una presentación con paquetes despachados (> 0)");
+      return;
+    }
+
+    const subtotal = calculosNota.totalNeto;
 
     const obsArray = [];
     if (formNota.numero_entrega.trim()) obsArray.push(`N° Entrega: ${formNota.numero_entrega.trim()}`);
@@ -223,27 +370,28 @@ export default function GestionNotasVenta({ usuario }) {
     if (formNota.observaciones.trim()) obsArray.push(formNota.observaciones.trim());
     const obsCompleta = obsArray.join(" | ");
 
-    const sidEmision = Number(formNota.id_sucursal) || (sucursal !== "todas" ? Number(sucursal) : null);
-    if (!sidEmision) {
-      toast.error("Seleccione una sucursal específica para emitir notas de venta");
-      return;
-    }
-
     try {
       setGuardandoNota(true);
       await CrearNotaVenta({
         id_cliente: idCli,
+        cliente_nombre_libre: clienteLibre,
         id_sucursal: sidEmision,
         numero_nota: formNota.numero_nota.trim(),
+        numero_entrega: formNota.numero_entrega.trim() || null,
+        destino_departamento: formNota.destino.trim() || "Sucre",
         numero_camion: formNota.numero_camion.trim() || null,
         chofer: formNota.chofer.trim() || null,
         placa: formNota.placa.trim() || null,
         flete_chofer: parseFloat(formNota.flete_chofer) || 0,
-        bonificacion_paquetes: parseInt(formNota.bonificacion_paquetes, 10) || 0,
+        bonificacion_paquetes: calculosNota.totalBonificacion,
         condicion_venta: formNota.condicion_venta,
-        dias_credito: parseInt(formNota.dias_credito, 10) || 15,
+        metodo_pago: formNota.condicion_venta === "Contado" ? formNota.metodo_pago : "Credito",
+        dias_credito: formNota.condicion_venta === "Crédito" ? (parseInt(formNota.dias_credito, 10) || 15) : 0,
         subtotal,
         total_neto: subtotal,
+        monto_efectivo: formNota.condicion_venta === "Contado" && formNota.metodo_pago === "Efectivo" ? subtotal : 0,
+        monto_qr: formNota.condicion_venta === "Contado" && formNota.metodo_pago === "QR" ? subtotal : 0,
+        monto_credito: formNota.condicion_venta === "Crédito" ? subtotal : 0,
         observaciones: obsCompleta || null,
         detalles,
       });
@@ -251,35 +399,7 @@ export default function GestionNotasVenta({ usuario }) {
       toast.success("¡Nota de venta y despacho registrado exitosamente!");
       invalidateContabilidad();
       setModalNuevaOpen(false);
-      setFormNota({
-        numero_nota: "",
-        id_sucursal: sucursal !== "todas" && sucursal ? Number(sucursal) : 1,
-        numero_entrega: "",
-        destino: "Sucre",
-        id_cliente: "",
-        numero_camion: "1",
-        chofer: "",
-        placa: "",
-        flete_chofer: "0",
-        condicion_venta: "Crédito",
-        dias_credito: "15",
-        observaciones: "",
-        paquetes_mega_12r: "0",
-        precio_mega_12r: "120.00",
-        paquetes_economico: "0",
-        precio_economico: "70.00",
-        paquetes_mega_30m: "0",
-        precio_mega_30m: "135.00",
-        paquetes_lux_6r: "0",
-        precio_lux_6r: "55.00",
-        paquetes_lux_12r: "0",
-        precio_lux_12r: "95.00",
-        paquetes_lux_24r: "0",
-        precio_lux_24r: "180.00",
-        paquetes_serv_500x6: "0",
-        precio_serv_500x6: "45.00",
-        bonificacion_paquetes: "0",
-      });
+      setFormNota(valorInicialForm());
       await cargarDatos();
     } catch (err) {
       toast.error(err.message || "Error al crear nota de venta");
@@ -317,33 +437,44 @@ export default function GestionNotasVenta({ usuario }) {
           <span>Importar Excel</span>
         </Button>
         <Button
-          disabled={esModoTodas}
           onClick={() => {
-            if (esModoTodas) {
-              toast.info("Seleccione una sucursal para emitir notas de venta");
-              return;
-            }
+            setFormNota((prev) => ({
+              ...prev,
+              id_sucursal: sucursal !== "todas" && sucursal ? Number(sucursal) : (prev.id_sucursal || 1),
+            }));
             setModalNuevaOpen(true);
           }}
-          className={`h-8 rounded flex items-center gap-1.5 text-xs font-medium shadow-none transition-colors ${
-            esModoTodas
-              ? "bg-slate-200 text-slate-500 cursor-not-allowed hover:bg-slate-200"
-              : "bg-[#1C96C5] hover:bg-[#157A9E] text-white"
-          }`}
-          title={esModoTodas ? "Seleccione una sucursal para emitir notas de venta" : "Registrar nueva nota de venta"}
+          className="h-8 rounded flex items-center gap-1.5 text-xs font-medium shadow-none bg-[#1C96C5] hover:bg-[#157A9E] text-white transition-colors"
+          title="Registrar nueva nota de venta"
         >
           <PlusCircle className="h-3.5 w-3.5" />
           <span>Nueva Nota</span>
         </Button>
       </PageHeader>
 
-      {/* Alerta preventiva en modo Todas */}
+      {/* Alerta informativa en modo Todas */}
       {esModoTodas && (
-        <div className="bg-sky-50 border border-sky-200 text-sky-800 text-xs px-3.5 py-2.5 rounded flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 text-sky-600 shrink-0" />
-          <span>
-            Visualizando notas de venta consolidadas de todas las sedes. Para emitir una nueva nota, seleccione previamente una sede específica (Sucre o Potosí).
-          </span>
+        <div className="bg-sky-50 border border-sky-200 text-sky-800 text-xs px-3.5 py-2.5 rounded flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-sky-600 shrink-0" />
+            <span>
+              Visualizando notas de venta consolidadas de todas las sedes (Sucre y Potosí). Puedes emitir una nueva nota pulsando <strong>"Nueva Nota"</strong> y seleccionando la sucursal de emisión.
+            </span>
+          </div>
+          <Button
+            size="sm"
+            onClick={() => {
+              setFormNota((prev) => ({
+                ...prev,
+                id_sucursal: 1,
+              }));
+              setModalNuevaOpen(true);
+            }}
+            className="h-7 text-xs bg-[#1C96C5] hover:bg-[#157A9E] text-white shrink-0"
+          >
+            <PlusCircle className="h-3 w-3 mr-1" />
+            Nueva Nota
+          </Button>
         </div>
       )}
 
@@ -355,21 +486,21 @@ export default function GestionNotasVenta({ usuario }) {
           <span className="text-[11px] text-slate-500 mt-0.5 block">Registros consolidados</span>
         </div>
         <div className="bg-white p-3.5 rounded border border-slate-200 flex flex-col justify-between">
-          <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Ventas al Contado</span>
+          <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Contado</span>
           <div className="text-xl font-bold font-mono tabular-nums text-[#15803D] mt-2">
             {(notas || []).filter((n) => n.CondicionVenta === "Contado").length}
           </div>
           <span className="text-[11px] text-[#15803D] font-medium mt-0.5 block">Cobro inmediato</span>
         </div>
         <div className="bg-white p-3.5 rounded border border-slate-200 flex flex-col justify-between">
-          <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Ventas a Crédito</span>
+          <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Crédito</span>
           <div className="text-xl font-bold font-mono tabular-nums text-[#0369A1] mt-2">
             {(notas || []).filter((n) => n.CondicionVenta === "Crédito").length}
           </div>
           <span className="text-[11px] text-[#0369A1] font-medium mt-0.5 block">Plazo de 15 días</span>
         </div>
         <div className="bg-[#FFFBEB] p-3.5 rounded border border-[#FDE68A] flex flex-col justify-between">
-          <span className="text-[11px] font-semibold text-[#B45309] uppercase tracking-wider">Pendientes de Cobro</span>
+          <span className="text-[11px] font-semibold text-[#B45309] uppercase tracking-wider">Por Cobrar</span>
           <div className="text-xl font-bold font-mono tabular-nums text-[#B45309] mt-2">
             {(notas || []).filter((n) => n.EstadoPago === "Pendiente" || n.EstadoPago === "Parcial").length}
           </div>
@@ -393,21 +524,35 @@ export default function GestionNotasVenta({ usuario }) {
             />
           </div>
 
-          <div className="flex rounded border border-slate-200 bg-white p-0.5 text-xs font-medium text-slate-600">
-            {["TODOS", "Pagado", "Parcial", "Pendiente"].map((est) => (
-              <button
-                key={est}
-                onClick={() => {
-                  setFiltroEstadoPago(est);
-                  setPagina(1);
-                }}
-                className={`h-7 px-2.5 rounded text-xs transition-colors ${
-                  filtroEstadoPago === est ? "bg-[#1C96C5] text-white font-medium" : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                {est}
-              </button>
-            ))}
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+            <FiltroEstadoPills
+              opciones={[
+                { id: "TODOS", label: "Todos" },
+                { id: "Pagado", label: "Pagado" },
+                { id: "Parcial", label: "Parcial" },
+                { id: "Pendiente", label: "Pendiente" },
+              ]}
+              valorSeleccionado={filtroEstadoPago}
+              alSeleccionar={(val) => {
+                setFiltroEstadoPago(val);
+                setPagina(1);
+              }}
+            />
+
+            <Button
+              onClick={() => {
+                setFormNota((prev) => ({
+                  ...prev,
+                  id_sucursal: sucursal !== "todas" && sucursal ? Number(sucursal) : (prev.id_sucursal || 1),
+                }));
+                setModalNuevaOpen(true);
+              }}
+              className="h-8 rounded bg-[#1C96C5] hover:bg-[#157A9E] text-white flex items-center gap-1.5 text-xs font-semibold px-3 shrink-0"
+              title="Registrar nueva nota de venta"
+            >
+              <PlusCircle className="h-3.5 w-3.5" />
+              <span>+ Nueva Nota</span>
+            </Button>
           </div>
         </div>
 
@@ -433,13 +578,27 @@ export default function GestionNotasVenta({ usuario }) {
                 ))
               ) : notas.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="py-8 text-center text-slate-400">
-                    No se encontraron notas de venta con los filtros seleccionados.
+                  <td colSpan="9" className="py-10 text-center text-slate-500">
+                    <p className="text-sm font-medium text-slate-700">No se encontraron notas de venta con los filtros seleccionados.</p>
+                    <p className="text-xs text-slate-400 mt-1">Puedes registrar una nueva nota de venta manual o cambiar de sucursal.</p>
+                    <Button
+                      onClick={() => {
+                        setFormNota((prev) => ({
+                          ...prev,
+                          id_sucursal: sucursal !== "todas" && sucursal ? Number(sucursal) : (prev.id_sucursal || 1),
+                        }));
+                        setModalNuevaOpen(true);
+                      }}
+                      className="mt-3 h-8 bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs font-semibold px-4 rounded inline-flex items-center"
+                    >
+                      <PlusCircle className="h-3.5 w-3.5 mr-1.5" />
+                      Crear Nueva Nota de Venta
+                    </Button>
                   </td>
                 </tr>
               ) : (
-                notas.map((n) => (
-                  <tr key={n.IdNotaVenta} className="hover:bg-slate-50 transition-colors">
+                notas.map((n, idx) => (
+                  <tr key={n.IdNotaVenta || n.NumeroNota || `nota-${idx}`} className="hover:bg-slate-50 transition-colors">
                     <td className="py-2 px-3 font-mono font-medium text-[#1C96C5]">
                       {n.NumeroNota}
                     </td>
@@ -537,7 +696,7 @@ export default function GestionNotasVenta({ usuario }) {
           <DialogHeader className="border-b border-slate-200 pb-3">
             <DialogTitle className="flex items-center gap-2 text-slate-900 text-base font-semibold">
               <Truck className="h-4 w-4 text-[#1C96C5]" />
-              Registrar Nota de Venta y Despacho
+              Registrar Nota de Venta y Despacho Manual
             </DialogTitle>
           </DialogHeader>
 
@@ -573,23 +732,35 @@ export default function GestionNotasVenta({ usuario }) {
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            {/* Datos Generales de la Nota */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="text-xs font-medium text-slate-700 block mb-1">
-                  N° Nota de Venta *
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-medium text-slate-700">
+                    N° Nota de Venta *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={generarNumeroNota}
+                    className="text-[11px] text-[#1C96C5] hover:underline flex items-center gap-1 font-medium"
+                    title="Auto-generar sugerencia de número correlativo"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    <span>Auto-generar</span>
+                  </button>
+                </div>
                 <Input
                   required
                   value={formNota.numero_nota}
                   onChange={(e) => setFormNota({ ...formNota, numero_nota: e.target.value })}
-                  placeholder="Ej: NV-501"
-                  className="text-xs h-8 rounded border-slate-300 font-mono"
+                  placeholder="Ej: NV-2611-001"
+                  className="text-xs h-8 rounded border-slate-300 font-mono font-medium"
                 />
               </div>
 
               <div>
                 <label className="text-xs font-medium text-slate-700 block mb-1">
-                  N° Nota de Entrega
+                  N° Nota de Entrega (Opcional)
                 </label>
                 <Input
                   value={formNota.numero_entrega}
@@ -597,33 +768,6 @@ export default function GestionNotasVenta({ usuario }) {
                   placeholder="Ej: NE-308"
                   className="text-xs h-8 rounded border-slate-300 font-mono"
                 />
-              </div>
-
-              <div>
-                <label className="text-xs font-medium text-slate-700 block mb-1">
-                  Cliente *
-                </label>
-                <select
-                  required
-                  value={formNota.id_cliente}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    const cli = clientes.find((c) => c.IdCliente.toString() === id);
-                    setFormNota({
-                      ...formNota,
-                      id_cliente: id,
-                      destino: cli?.Ciudad || formNota.destino,
-                    });
-                  }}
-                  className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:border-[#1C96C5]"
-                >
-                  <option value="">Seleccione Cliente...</option>
-                  {(clientes || []).map((c) => (
-                    <option key={c.IdCliente} value={c.IdCliente}>
-                      {c.RazonSocial || c.NombreComercial} ({c.Ciudad})
-                    </option>
-                  ))}
-                </select>
               </div>
 
               <div>
@@ -636,24 +780,159 @@ export default function GestionNotasVenta({ usuario }) {
                   className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:border-[#1C96C5]"
                 >
                   <option value="Sucre">Sucre</option>
+                  <option value="Potosí">Potosí</option>
                   <option value="Cochabamba">Cochabamba</option>
-                  <option value="El Alto">El Alto</option>
                   <option value="Tarija">Tarija</option>
                   <option value="Oruro">Oruro</option>
-                  <option value="Potosí">Potosí</option>
-                  <option value="Uyuni">Uyuni</option>
                   <option value="La Paz">La Paz</option>
+                  <option value="El Alto">El Alto</option>
                   <option value="Santa Cruz">Santa Cruz</option>
+                  <option value="Uyuni">Uyuni</option>
                 </select>
               </div>
             </div>
 
-            {/* Datos del Camión y Transporte */}
+            {/* SECCIÓN CLIENTE: REGISTRADO VS OCASIONAL */}
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded space-y-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">
+                  Cliente de la Venta
+                </span>
+                <div className="flex rounded border border-slate-300 bg-white p-0.5 text-xs font-medium text-slate-600 self-start">
+                  <button
+                    type="button"
+                    onClick={() => setFormNota({ ...formNota, tipo_cliente: "registrado" })}
+                    className={`h-6 px-2.5 rounded text-[11px] flex items-center gap-1.5 transition-colors ${
+                      formNota.tipo_cliente === "registrado"
+                        ? "bg-[#1C96C5] text-white font-medium"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <UserCheck className="w-3 h-3" />
+                    <span>Cartera Registrada (CxC)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormNota({ ...formNota, tipo_cliente: "ocasional" })}
+                    className={`h-6 px-2.5 rounded text-[11px] flex items-center gap-1.5 transition-colors ${
+                      formNota.tipo_cliente === "ocasional"
+                        ? "bg-[#1C96C5] text-white font-medium"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <UserPlus className="w-3 h-3" />
+                    <span>Cliente Ocasional / Mostrador</span>
+                  </button>
+                </div>
+              </div>
+
+              {formNota.tipo_cliente === "registrado" ? (
+                <div>
+                  <label className="text-[11px] font-medium text-slate-700 block mb-1">
+                    Seleccione Cliente Registrado *
+                  </label>
+                  <select
+                    required
+                    value={formNota.id_cliente}
+                    onChange={(e) => {
+                      const id = e.target.value;
+                      const cli = clientes.find((c) => c.IdCliente.toString() === id);
+                      setFormNota({
+                        ...formNota,
+                        id_cliente: id,
+                        destino: cli?.Ciudad || formNota.destino,
+                      });
+                    }}
+                    className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:border-[#1C96C5]"
+                  >
+                    <option value="">Seleccione Cliente...</option>
+                    {(clientes || []).map((c) => (
+                      <option key={c.IdCliente} value={c.IdCliente}>
+                        {c.RazonSocial || c.NombreComercial} ({c.Ciudad})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div>
+                  <label className="text-[11px] font-medium text-slate-700 block mb-1">
+                    Nombre o Razón Social del Cliente Ocasional *
+                  </label>
+                  <Input
+                    required
+                    value={formNota.cliente_nombre_libre}
+                    onChange={(e) => setFormNota({ ...formNota, cliente_nombre_libre: e.target.value })}
+                    placeholder="Ej: Tienda Don Pepe / Venta de Mostrador"
+                    className="text-xs h-8 rounded border-slate-300 font-medium"
+                  />
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">
+                    No requiere registro previo en base de datos.
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* CONDICIONES DE VENTA Y PAGO */}
             <div className="p-3 bg-slate-50 border border-slate-200 rounded space-y-2.5">
               <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">
-                Transporte y Despacho
+                Condición Comercial & Pago
               </span>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="text-[11px] text-slate-500 block mb-1">Condición de Venta</label>
+                  <select
+                    value={formNota.condicion_venta}
+                    onChange={(e) => setFormNota({ ...formNota, condicion_venta: e.target.value })}
+                    className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:border-[#1C96C5]"
+                  >
+                    <option value="Contado">Contado (Cobro Inmediato)</option>
+                    <option value="Crédito">Crédito (A Plazo)</option>
+                  </select>
+                </div>
+
+                {formNota.condicion_venta === "Contado" ? (
+                  <div>
+                    <label className="text-[11px] text-slate-500 block mb-1">Método de Pago</label>
+                    <select
+                      value={formNota.metodo_pago}
+                      onChange={(e) => setFormNota({ ...formNota, metodo_pago: e.target.value })}
+                      className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:border-[#1C96C5]"
+                    >
+                      <option value="Efectivo">Efectivo</option>
+                      <option value="QR">Código QR</option>
+                      <option value="Transferencia">Transferencia Bancaria</option>
+                    </select>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="text-[11px] text-slate-500 block mb-1">Días de Crédito</label>
+                    <Input
+                      type="number"
+                      min="1"
+                      max="180"
+                      value={formNota.dias_credito}
+                      onChange={(e) => setFormNota({ ...formNota, dias_credito: e.target.value })}
+                      className="text-xs h-8 rounded border-slate-300 font-mono text-right"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="text-[11px] text-slate-500 block mb-1">Flete Chofer (Bs.)</label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={formNota.flete_chofer}
+                    onChange={(e) => setFormNota({ ...formNota, flete_chofer: e.target.value })}
+                    placeholder="0.00"
+                    className="text-xs h-8 rounded border-slate-300 font-mono text-right"
+                  />
+                </div>
+              </div>
+
+              {/* Transporte y Despacho */}
+              <div className="grid grid-cols-3 gap-3 pt-1 border-t border-slate-200">
                 <div>
                   <label className="text-[11px] text-slate-500 block mb-1">N° Camión</label>
                   <Input
@@ -673,7 +952,7 @@ export default function GestionNotasVenta({ usuario }) {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-slate-500 block mb-1">Placa</label>
+                  <label className="text-[11px] text-slate-500 block mb-1">Placa Camión</label>
                   <Input
                     value={formNota.placa}
                     onChange={(e) => setFormNota({ ...formNota, placa: e.target.value })}
@@ -682,128 +961,140 @@ export default function GestionNotasVenta({ usuario }) {
                   />
                 </div>
               </div>
-
-              <div className="grid grid-cols-3 gap-3 pt-1">
-                <div>
-                  <label className="text-[11px] text-slate-500 block mb-1">Flete Chofer (Bs.)</label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    value={formNota.flete_chofer}
-                    onChange={(e) => setFormNota({ ...formNota, flete_chofer: e.target.value })}
-                    placeholder="0.00"
-                    className="text-xs h-8 rounded border-slate-300 font-mono text-right"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] text-slate-500 block mb-1">Condición de Venta</label>
-                  <select
-                    value={formNota.condicion_venta}
-                    onChange={(e) => setFormNota({ ...formNota, condicion_venta: e.target.value })}
-                    className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:border-[#1C96C5]"
-                  >
-                    <option value="Crédito">Crédito</option>
-                    <option value="Contado">Contado</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[11px] text-slate-500 block mb-1">Días de Crédito</label>
-                  <Input
-                    type="number"
-                    value={formNota.dias_credito}
-                    onChange={(e) => setFormNota({ ...formNota, dias_credito: e.target.value })}
-                    className="text-xs h-8 rounded border-slate-300 font-mono text-right"
-                  />
-                </div>
-              </div>
             </div>
 
-            {/* Desglose de Paquetes según Excel 5_CONTROL NOTAS DE VENTA */}
+            {/* TABLA DINÁMICA DE PRODUCTOS */}
             <div className="border border-slate-200 rounded p-3 space-y-2.5">
-              <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">
-                Paquetes Despachados
-              </span>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <span className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider block">
+                    Ítems y Productos a Despachar
+                  </span>
+                  <span className="text-[10px] text-slate-500">
+                    Agrega, edita presentaciones, ajusta precios unitarios o marca bonificaciones sin cargo.
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={cargarPresentacionesEstandar}
+                    className="h-7 text-[11px] px-2.5 rounded border-slate-300 text-slate-600 hover:bg-slate-50 flex items-center gap-1"
+                  >
+                    <RefreshCw className="w-3 h-3 text-[#1C96C5]" />
+                    <span>Cargar Estándar (7)</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={agregarFilaItem}
+                    className="h-7 text-[11px] px-2.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>+ Agregar Fila</span>
+                  </Button>
+                </div>
+              </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div>
-                  <label className="text-xs font-medium text-slate-600 block">MEGA 12R</label>
-                  <Input
-                    type="number"
-                    value={formNota.paquetes_mega_12r}
-                    onChange={(e) => setFormNota({ ...formNota, paquetes_mega_12r: e.target.value })}
-                    placeholder="0"
-                    className="text-xs h-8 rounded border-slate-300 font-mono text-right mt-1"
-                  />
+              <div className="border border-slate-200 rounded overflow-hidden">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-[11px] uppercase font-semibold text-slate-600 border-b border-slate-200">
+                    <tr>
+                      <th className="py-2 px-3">Presentación / Producto</th>
+                      <th className="py-2 px-2 text-center w-28">Cant. Paq.</th>
+                      <th className="py-2 px-2 text-right w-28">P. Unit (Bs.)</th>
+                      <th className="py-2 px-2 text-center w-20">Bonif.</th>
+                      <th className="py-2 px-3 text-right w-28">Subtotal</th>
+                      <th className="py-2 px-2 text-center w-10"></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {formNota.items.map((it) => {
+                      const cant = parseInt(it.paquetes, 10) || 0;
+                      const pu = parseFloat(it.precio_unitario) || 0;
+                      const sub = it.es_bonificacion ? 0 : cant * pu;
+                      return (
+                        <tr key={it.id} className="hover:bg-slate-50/50">
+                          <td className="py-1.5 px-3">
+                            <select
+                              value={it.presentacion}
+                              onChange={(e) => actualizarFilaItem(it.id, "presentacion", e.target.value)}
+                              className="w-full text-xs h-7 rounded border border-slate-300 bg-white px-2 font-medium text-slate-800 focus:outline-none focus:border-[#1C96C5]"
+                            >
+                              {listaPresentacionesDisponibles.map((nom) => (
+                                <option key={nom} value={nom}>
+                                  {nom}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="py-1.5 px-2">
+                            <Input
+                              type="number"
+                              min="0"
+                              value={it.paquetes}
+                              onChange={(e) => actualizarFilaItem(it.id, "paquetes", e.target.value)}
+                              className="text-xs h-7 rounded border-slate-300 font-mono text-center"
+                            />
+                          </td>
+                          <td className="py-1.5 px-2">
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              disabled={it.es_bonificacion}
+                              value={it.es_bonificacion ? "0.00" : it.precio_unitario}
+                              onChange={(e) => actualizarFilaItem(it.id, "precio_unitario", e.target.value)}
+                              className="text-xs h-7 rounded border-slate-300 font-mono text-right"
+                            />
+                          </td>
+                          <td className="py-1.5 px-2 text-center">
+                            <label className="inline-flex items-center gap-1 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={it.es_bonificacion}
+                                onChange={(e) => actualizarFilaItem(it.id, "es_bonificacion", e.target.checked)}
+                                className="rounded text-[#1C96C5] focus:ring-[#1C96C5] w-3.5 h-3.5"
+                              />
+                              <span className="text-[10px] text-slate-500">Gratis</span>
+                            </label>
+                          </td>
+                          <td className="py-1.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900">
+                            Bs. {sub.toFixed(2)}
+                          </td>
+                          <td className="py-1.5 px-2 text-center">
+                            <button
+                              type="button"
+                              onClick={() => eliminarFilaItem(it.id)}
+                              className="text-slate-400 hover:text-red-600 p-1 rounded transition-colors"
+                              title="Eliminar fila"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Resumen de Totales en Tiempo Real */}
+              <div className="bg-slate-50 rounded border border-slate-200 p-2.5 flex flex-col sm:flex-row justify-between items-center text-xs gap-2">
+                <div className="flex items-center gap-4 text-slate-600">
+                  <span>
+                    Total Paquetes: <strong className="text-slate-900 font-mono">{calculosNota.totalPaquetes}</strong>
+                  </span>
+                  {calculosNota.totalBonificacion > 0 && (
+                    <span className="text-emerald-700">
+                      Bonificación: <strong className="font-mono">{calculosNota.totalBonificacion} paq.</strong>
+                    </span>
+                  )}
                 </div>
-                <div>
-                  <label className="text-xs font-medium text-slate-600 block">Económico</label>
-                  <Input
-                    type="number"
-                    value={formNota.paquetes_economico}
-                    onChange={(e) => setFormNota({ ...formNota, paquetes_economico: e.target.value })}
-                    placeholder="0"
-                    className="text-xs h-8 rounded border-slate-300 font-mono text-right mt-1"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-slate-600 block">MEGA 12R 30m</label>
-                  <Input
-                    type="number"
-                    value={formNota.paquetes_mega_30m}
-                    onChange={(e) => setFormNota({ ...formNota, paquetes_mega_30m: e.target.value })}
-                    placeholder="0"
-                    className="text-xs h-8 rounded border-slate-300 font-mono text-right mt-1"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-slate-600 block">LUX 6R</label>
-                  <Input
-                    type="number"
-                    value={formNota.paquetes_lux_6r}
-                    onChange={(e) => setFormNota({ ...formNota, paquetes_lux_6r: e.target.value })}
-                    placeholder="0"
-                    className="text-xs h-8 rounded border-slate-300 font-mono text-right mt-1"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-slate-600 block">LUX 12R</label>
-                  <Input
-                    type="number"
-                    value={formNota.paquetes_lux_12r}
-                    onChange={(e) => setFormNota({ ...formNota, paquetes_lux_12r: e.target.value })}
-                    placeholder="0"
-                    className="text-xs h-8 rounded border-slate-300 font-mono text-right mt-1"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-slate-600 block">LUX 24R</label>
-                  <Input
-                    type="number"
-                    value={formNota.paquetes_lux_24r}
-                    onChange={(e) => setFormNota({ ...formNota, paquetes_lux_24r: e.target.value })}
-                    placeholder="0"
-                    className="text-xs h-8 rounded border-slate-300 font-mono text-right mt-1"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-slate-600 block">SERV 500X6</label>
-                  <Input
-                    type="number"
-                    value={formNota.paquetes_serv_500x6}
-                    onChange={(e) => setFormNota({ ...formNota, paquetes_serv_500x6: e.target.value })}
-                    placeholder="0"
-                    className="text-xs h-8 rounded border-slate-300 font-mono text-right mt-1"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-slate-600 block">Bonificación (Sin cargo)</label>
-                  <Input
-                    type="number"
-                    value={formNota.bonificacion_paquetes}
-                    onChange={(e) => setFormNota({ ...formNota, bonificacion_paquetes: e.target.value })}
-                    placeholder="0"
-                    className="text-xs h-8 rounded border-slate-300 font-mono text-right mt-1"
-                  />
+                <div className="flex items-center gap-2">
+                  <span className="text-slate-600 font-medium">Total Neto Operación:</span>
+                  <span className="font-mono tabular-nums font-bold text-base text-[#1C96C5]">
+                    Bs. {calculosNota.totalNeto.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
                 </div>
               </div>
             </div>
@@ -826,7 +1117,7 @@ export default function GestionNotasVenta({ usuario }) {
                 Cancelar
               </Button>
               <Button type="submit" disabled={guardandoNota} className="h-8 rounded bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs font-medium">
-                {guardandoNota ? "Guardando..." : "Confirmar Despacho"}
+                {guardandoNota ? "Guardando..." : "Confirmar y Emitir Nota de Venta"}
               </Button>
             </DialogFooter>
           </form>
@@ -839,7 +1130,7 @@ export default function GestionNotasVenta({ usuario }) {
         abierto={modalImportarOpen}
         onCerrar={() => setModalImportarOpen(false)}
         titulo="Importar Notas de Venta (Camiones y Despachos)"
-        descripcion="Sube tu archivo Excel o procesa el control oficial del servidor para registrar despachos en camión, fletes y paquetes entregados."
+        descripcion="Sube tu archivo Excel o procesa el control oficial predeterminado para registrar despachos en camión, fletes y paquetes entregados."
         archivoPredeterminadoNombre="5_CONTROL NOTAS DE VENTA AGOSTO_2026.XLSX"
         onImportar={ImportarNotasVenta}
         onCompletado={async () => {
@@ -942,16 +1233,35 @@ export default function GestionNotasVenta({ usuario }) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {detalleNota.Detalles?.map((d) => (
-                        <tr key={d.IdDetalleNota} className="hover:bg-slate-50">
-                          <td className="py-2 px-3 font-semibold text-slate-900">{d.Presentacion}</td>
-                          <td className="py-2 px-3 text-center font-mono tabular-nums font-bold">{d.PaquetesEntregados}</td>
-                          <td className="py-2 px-3 text-right font-mono tabular-nums">Bs. {Number(d.PrecioUnitario || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                          <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-slate-900">
-                            Bs. {Number(d.Subtotal || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {(!detalleNota.Detalles || detalleNota.Detalles.length === 0) ? (
+                        <tr>
+                          <td colSpan={4} className="py-4 text-center text-slate-400">
+                            No se encontraron ítems detallados para esta nota de venta.
                           </td>
                         </tr>
-                      ))}
+                      ) : (
+                        detalleNota.Detalles.map((d, idx) => (
+                          <tr key={d.IdDetalleNotaVenta || d.IdDetalleNota || d.id || `det-${idx}`} className="hover:bg-slate-50">
+                            <td className="py-2 px-3 font-semibold text-slate-900">
+                              {d.Presentacion || d.NombreProducto || d.presentacion || d.nombre_producto || "Producto"}
+                              {d.EsBonificacionBandeo && (
+                                <span className="ml-2 inline-flex px-1.5 py-0.5 rounded text-[10px] bg-emerald-50 text-emerald-800 border border-emerald-300 font-semibold">
+                                  Bandeo Promocional
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-2 px-3 text-center font-mono tabular-nums font-bold">
+                              {d.PaquetesEntregados ?? d.Cantidad ?? d.paquetes_entregados ?? d.cantidad ?? 1}
+                            </td>
+                            <td className="py-2 px-3 text-right font-mono tabular-nums">
+                              Bs. {Number(d.PrecioUnitario || d.precio_unitario || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </td>
+                            <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-slate-900">
+                              Bs. {Number(d.Subtotal || d.subtotal || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </td>
+                          </tr>
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>

@@ -1,0 +1,667 @@
+import React, { useState, useEffect, useRef } from "react";
+import { toast } from "sonner";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter
+} from "@/components/ui/dialog";
+import {
+  FileText,
+  ShieldCheck,
+  CheckCircle2,
+  Clock,
+  XCircle,
+  Copy,
+  Check,
+  Download,
+  Archive,
+  Lock,
+  AlertTriangle,
+  PenTool,
+  Info
+} from "lucide-react";
+import {
+  obtenerDocumentoDetalle,
+  obtenerConsentimiento,
+  emitirTicketFirma,
+  firmarDocumento,
+  rechazarDocumento
+} from "@/services/Firma/firmaService";
+
+export default function FirmarDocumento({ idDocumento, usuario }) {
+  const [doc, setDoc] = useState(null);
+  const [cargando, setCargando] = useState(true);
+  const [consentimientoTexto, setConsentimientoTexto] = useState("");
+  const [consentimientoVersion, setConsentimientoVersion] = useState("1.0");
+  const [aceptoConsentimiento, setAceptoConsentimiento] = useState(false);
+  const [copiadoHash, setCopiadoHash] = useState(false);
+
+  // Flujo de Firma y Step-Up
+  const [modalFirma, setModalFirma] = useState(false);
+  const [ticketData, setTicketData] = useState(null);
+  const [tiempoRestante, setTiempoRestante] = useState(0);
+  const [contrasena, setContrasena] = useState("");
+  const [totpDigits, setTotpDigits] = useState(["", "", "", "", "", ""]);
+  const [firmando, setFirmando] = useState(false);
+
+  // Flujo de Rechazo
+  const [modalRechazo, setModalRechazo] = useState(false);
+  const [motivoRechazo, setMotivoRechazo] = useState("");
+  const [rechazando, setRechazando] = useState(false);
+
+  const totpInputsRef = useRef([]);
+
+  useEffect(() => {
+    cargarDetalle();
+    cargarTextoConsentimiento();
+  }, [idDocumento]);
+
+  useEffect(() => {
+    let interval = null;
+    if (tiempoRestante > 0) {
+      interval = setInterval(() => {
+        setTiempoRestante((prev) => {
+          if (prev <= 1) {
+            clearInterval(interval);
+            toast.warning("El ticket de firma ha expirado. Por favor solicita uno nuevo.");
+            setModalFirma(false);
+            setTicketData(null);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [tiempoRestante]);
+
+  async function cargarDetalle() {
+    try {
+      setCargando(true);
+      const data = await obtenerDocumentoDetalle(idDocumento);
+      setDoc(data);
+    } catch (err) {
+      toast.error(err.message || "Error al cargar documento");
+    } finally {
+      setCargando(false);
+    }
+  }
+
+  async function cargarTextoConsentimiento() {
+    try {
+      const data = await obtenerConsentimiento("USUARIO");
+      setConsentimientoTexto(data.texto || "");
+      setConsentimientoVersion(data.version || "1.0");
+    } catch (e) {
+      console.warn("Fallo cargando consentimiento:", e);
+    }
+  }
+
+  function copiarHash(hash) {
+    if (!hash) return;
+    navigator.clipboard.writeText(hash);
+    setCopiadoHash(true);
+    toast.success("Hash SHA-256 copiado al portapapeles");
+    setTimeout(() => setCopiadoHash(false), 2000);
+  }
+
+  // --- Handlers TOTP 6 Casillas ---
+  function handleTotpChange(index, value) {
+    const char = value.replace(/\D/g, "").slice(-1);
+    const nuevos = [...totpDigits];
+    nuevos[index] = char;
+    setTotpDigits(nuevos);
+
+    if (char && index < 5) {
+      totpInputsRef.current[index + 1]?.focus();
+    }
+  }
+
+  function handleTotpKeyDown(index, e) {
+    if (e.key === "Backspace" && !totpDigits[index] && index > 0) {
+      totpInputsRef.current[index - 1]?.focus();
+    }
+  }
+
+  function handleTotpPaste(e) {
+    e.preventDefault();
+    const pasteData = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (pasteData) {
+      const nuevos = [...totpDigits];
+      for (let i = 0; i < 6; i++) {
+        nuevos[i] = pasteData[i] || "";
+      }
+      setTotpDigits(nuevos);
+      const focusIndex = Math.min(pasteData.length, 5);
+      totpInputsRef.current[focusIndex]?.focus();
+    }
+  }
+
+  // --- Solicitar Ticket y Abrir Modal ---
+  async function handleIniciarFirma() {
+    if (!aceptoConsentimiento) {
+      toast.error("Debes aceptar el consentimiento de firma para continuar.");
+      return;
+    }
+
+    const miSlot = doc?.slots?.find((s) => s.puede_firmar_usuario && s.estado !== "FIRMADO");
+    if (!miSlot) {
+      toast.error("No tienes un slot pendiente para firmar en este documento.");
+      return;
+    }
+
+    try {
+      setFirmando(true);
+      const tData = await emitirTicketFirma(doc.id, miSlot.clave_slot);
+      setTicketData(tData);
+
+      // Calcular segundos hasta expiración
+      if (tData.expira_en) {
+        const diffMs = new Date(tData.expira_en).getTime() - Date.now();
+        const segundos = Math.max(0, Math.floor(diffMs / 1000));
+        setTiempoRestante(segundos);
+      } else {
+        setTiempoRestante(180); // default 3 min
+      }
+
+      setContrasena("");
+      setTotpDigits(["", "", "", "", "", ""]);
+      setModalFirma(true);
+    } catch (err) {
+      toast.error(err.message || "No se pudo emitir el ticket de firma");
+    } finally {
+      setFirmando(false);
+    }
+  }
+
+  async function handleConfirmarFirma(e) {
+    e.preventDefault();
+    if (!contrasena) {
+      toast.error("Ingresa tu contraseña para confirmar.");
+      return;
+    }
+
+    const miSlot = doc?.slots?.find((s) => s.puede_firmar_usuario && s.estado !== "FIRMADO");
+    const totpCode = totpDigits.join("");
+    const requiereTotp = miSlot?.requiere_mfa || [3, 4].includes(usuario?.IdRol);
+
+    if (requiereTotp && totpCode.length !== 6) {
+      toast.error("Ingresa el código TOTP completo de 6 dígitos.");
+      return;
+    }
+
+    try {
+      setFirmando(true);
+      const payload = {
+        ticket: ticketData.ticket,
+        clave_slot: miSlot.clave_slot,
+        hash_contenido_visto: doc.sha256_contenido,
+        version_consentimiento: consentimientoVersion,
+        stepup_contrasena: contrasena,
+        stepup_totp: totpCode || undefined
+      };
+
+      const res = await firmarDocumento(doc.id, payload);
+      toast.success(res.mensaje || "Documento firmado exitosamente");
+      setModalFirma(false);
+      setAceptoConsentimiento(false);
+      await cargarDetalle();
+    } catch (err) {
+      const msg = err.message || "";
+      if (err.status === 429 || msg.includes("BLOQUEADO") || msg.includes("bloqueado")) {
+        toast.error("Operación bloqueada temporalmente por exceso de intentos.");
+      } else if (err.status === 401 || msg.includes("TICKET_EXPIRADO") || msg.includes("expirado")) {
+        toast.error("Ticket de firma expirado. Solicita un nuevo ticket.");
+      } else if (msg.includes("DOCUMENTO_MODIFICADO") || msg.includes("VERSION_CAMBIADA") || msg.includes("modificado")) {
+        toast.error("El documento ha cambiado o fue modificado.");
+      } else if (msg.includes("MFA_NO_CONFIGURADO")) {
+        toast.error("MFA no configurado. Debes configurar tu segundo factor.");
+      } else if (err.status === 403 || msg.includes("SIN_PERMISO") || msg.includes("permiso")) {
+        toast.error("No tienes permiso para firmar este documento.");
+      } else if (err.status === 409) {
+        toast.error("Conflicto al procesar la firma del documento.");
+      } else {
+        toast.error(msg || "Error al estampar la firma electrónica");
+      }
+    } finally {
+      // Limpieza estricta de credenciales en memoria ante éxito o falla
+      setContrasena("");
+      setTotpDigits(["", "", "", "", "", ""]);
+      setFirmando(false);
+    }
+  }
+
+  async function handleConfirmarRechazo(e) {
+    e.preventDefault();
+    if (motivoRechazo.trim().length < 10) {
+      toast.error("El motivo de rechazo debe contener al menos 10 caracteres explicativos.");
+      return;
+    }
+
+    const miSlot = doc?.slots?.find((s) => s.puede_firmar_usuario);
+    if (!miSlot) {
+      toast.error("No tienes permisos para rechazar este documento.");
+      return;
+    }
+
+    try {
+      setRechazando(true);
+      await rechazarDocumento(doc.id, {
+        clave_slot: miSlot.clave_slot,
+        motivo: motivoRechazo.trim()
+      });
+      toast.success("Documento rechazado formalmente.");
+      setModalRechazo(false);
+      setMotivoRechazo("");
+      await cargarDetalle();
+    } catch (err) {
+      toast.error(err.message || "Error al rechazar el documento");
+    } finally {
+      setRechazando(false);
+    }
+  }
+
+  if (cargando) {
+    return (
+      <div className="flex justify-center items-center py-24">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
+
+  if (!doc) {
+    return (
+      <div className="text-center py-20 text-slate-500">
+        Documento no encontrado o no autorizado.
+      </div>
+    );
+  }
+
+  const miSlot = doc?.slots?.find((s) => s.puede_firmar_usuario && s.estado !== "FIRMADO");
+  const puedeRechazar = Boolean(miSlot) && doc.estado !== "FIRMADO" && doc.estado !== "RECHAZADO";
+  const esAdminOGerente = usuario?.IsAdmin || [3, 4].includes(usuario?.IdRol);
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Columna Izquierda: Visor PDF */}
+      <div className="lg:col-span-8 space-y-4">
+        <Card className="border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col h-[750px]">
+          <CardHeader className="py-3 px-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-row items-center justify-between">
+            <div className="flex items-center gap-2">
+              <FileText className="w-5 h-5 text-indigo-600" />
+              <span className="font-semibold text-sm text-slate-800 dark:text-slate-200">
+                Visor Oficial de Reporte ({doc.tipo_reporte} v{doc.version_actual || 1})
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <a
+                href={`/api/documentos-firmables/${doc.id}/descargar`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                <Download className="w-3.5 h-3.5 mr-1" />
+                Descargar PDF
+              </a>
+              {esAdminOGerente && (
+                <a
+                  href={`/api/documentos-firmables/${doc.id}/evidencia?formato=zip`}
+                  className="inline-flex items-center justify-center rounded border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/30 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/40"
+                >
+                  <Archive className="w-3.5 h-3.5 mr-1" />
+                  Paquete Evidencia (ZIP)
+                </a>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent className="p-0 flex-1 bg-slate-100 dark:bg-slate-950">
+            <iframe
+              src={`/api/documentos-firmables/${doc.id}/descargar#toolbar=1&navpanes=0`}
+              title="Documento PDF"
+              className="w-full h-full border-0"
+            />
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Columna Derecha: Panel de Metadatos y Firma */}
+      <div className="lg:col-span-4 space-y-5">
+        {/* Metadatos Generales */}
+        <Card className="border border-slate-200 dark:border-slate-800 shadow-sm">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base text-slate-900 dark:text-slate-100 font-semibold">
+                Expediente Digital
+              </CardTitle>
+              <Badge
+                className={
+                  doc.estado === "FIRMADO"
+                    ? "bg-emerald-600 text-white"
+                    : doc.estado === "RECHAZADO"
+                    ? "bg-red-600 text-white"
+                    : "bg-blue-600 text-white"
+                }
+              >
+                {doc.estado}
+              </Badge>
+            </div>
+            <CardDescription className="font-mono text-xs text-slate-500">
+              Cód: {doc.codigo_verificacion || `#${doc.id}`}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-xs">
+            <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-1.5">
+              <span className="text-slate-500">Tipo de Documento:</span>
+              <span className="font-medium text-slate-800 dark:text-slate-200">{doc.tipo_reporte}</span>
+            </div>
+            <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-1.5">
+              <span className="text-slate-500">Fecha de Creación:</span>
+              <span className="font-medium text-slate-800 dark:text-slate-200">
+                {doc.fecha_creacion ? new Date(doc.fecha_creacion).toLocaleString("es-BO") : "—"}
+              </span>
+            </div>
+            <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-1.5">
+              <span className="text-slate-500">Sucursal Territorial:</span>
+              <span className="font-medium text-slate-800 dark:text-slate-200">
+                {doc.id_sucursal === 1 ? "Planta Sucre" : "Comercial Potosí"}
+              </span>
+            </div>
+
+            {/* Hash SHA-256 Canónico */}
+            <div className="pt-1 space-y-1">
+              <div className="flex items-center justify-between text-slate-500">
+                <span className="flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  Hash SHA-256 Canónico (v1):
+                </span>
+                <button
+                  type="button"
+                  onClick={() => copiarHash(doc.sha256_contenido)}
+                  className="text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
+                  title="Copiar Hash"
+                >
+                  {copiadoHash ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+              <p
+                className="font-mono text-[11px] p-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded break-all select-all text-slate-700 dark:text-slate-300 cursor-pointer"
+                onClick={() => copiarHash(doc.sha256_contenido)}
+                title="Haz clic para copiar"
+              >
+                {doc.sha256_contenido || "Calculando..."}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Cadena de Slots y Firmantes */}
+        <Card className="border border-slate-200 dark:border-slate-800 shadow-sm">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Clock className="w-4 h-4 text-indigo-600" />
+              Secuencia de Firmas Obligatorias
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {doc.slots?.map((slot, idx) => {
+              const firmado = slot.estado === "FIRMADO";
+              const rechazado = slot.estado === "RECHAZADO";
+
+              return (
+                <div
+                  key={idx}
+                  className={`p-3 rounded-lg border text-xs flex items-start gap-3 ${
+                    firmado
+                      ? "bg-emerald-50/50 border-emerald-200 dark:bg-emerald-950/20 dark:border-emerald-800"
+                      : rechazado
+                      ? "bg-red-50/50 border-red-200 dark:bg-red-950/20 dark:border-red-800"
+                      : "bg-slate-50 border-slate-200 dark:bg-slate-900 dark:border-slate-800"
+                  }`}
+                >
+                  <div className="mt-0.5">
+                    {firmado ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    ) : rechazado ? (
+                      <XCircle className="w-4 h-4 text-red-600" />
+                    ) : (
+                      <Clock className="w-4 h-4 text-slate-400" />
+                    )}
+                  </div>
+                  <div className="flex-1 space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-slate-900 dark:text-slate-100">
+                        {idx + 1}. {slot.clave_slot}
+                      </span>
+                      <span className="text-[10px] font-medium text-slate-500">
+                        {slot.estado || "PENDIENTE"}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500">
+                      Rol: {slot.nombre_rol || "Autorizado"}
+                    </p>
+                    {slot.firmado_en && (
+                      <p className="text-[10px] text-slate-400">
+                        Firmado el {new Date(slot.firmado_en).toLocaleString("es-BO")}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+
+        {/* Panel de Acción de Firma (Si le toca al usuario actual) */}
+        {miSlot && (
+          <Card className="border-2 border-indigo-500/30 bg-indigo-50/30 dark:bg-indigo-950/20 shadow-md">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-bold text-indigo-900 dark:text-indigo-300 flex items-center gap-2">
+                <PenTool className="w-4 h-4 text-indigo-600" />
+                Tu Turno de Firmar ({miSlot.clave_slot})
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* Checkbox de Consentimiento Obligatorio */}
+              <div className="p-3 bg-white dark:bg-slate-950 rounded-lg border border-indigo-200 dark:border-indigo-900 space-y-2">
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={aceptoConsentimiento}
+                    onChange={(e) => setAceptoConsentimiento(e.target.checked)}
+                    className="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                  />
+                  <span className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed select-none">
+                    {consentimientoTexto ||
+                      `He leído y estoy de acuerdo con el contenido íntegro de este documento (Hash: ${doc.sha256_contenido}) y acepto firmarlo electrónicamente con plena validez jurídica.`}
+                  </span>
+                </label>
+                <div className="text-[10px] text-slate-400 pl-6">
+                  Versión del consentimiento: v{consentimientoVersion}
+                </div>
+              </div>
+
+              {/* Botón de Firma y Rechazo */}
+              <div className="space-y-2">
+                <Button
+                  onClick={handleIniciarFirma}
+                  disabled={!aceptoConsentimiento || firmando}
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium"
+                >
+                  <PenTool className="w-4 h-4 mr-1.5" />
+                  {firmando ? "Preparando..." : "Firmar Documento"}
+                </Button>
+
+                {puedeRechazar && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setModalRechazo(true)}
+                    className="w-full text-red-600 border-red-200 hover:bg-red-50 text-xs h-8"
+                  >
+                    Rechazar Documento
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* Modal Re-autenticación Step-Up AAL2 al Firmar */}
+      <Dialog open={modalFirma} onOpenChange={setModalFirma}>
+        <DialogContent className="sm:max-w-md">
+          <form onSubmit={handleConfirmarFirma}>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Lock className="w-5 h-5 text-indigo-600" />
+                Confirmación de Identidad de Firma
+              </DialogTitle>
+              <DialogDescription>
+                Se estampará tu firma criptográfica PAdES en el slot <b>{miSlot?.clave_slot}</b>.
+              </DialogDescription>
+            </DialogHeader>
+
+            {/* Cuenta Regresiva de Ticket */}
+            {tiempoRestante > 0 && (
+              <div className="my-2 p-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md flex items-center justify-between text-xs">
+                <span className="text-slate-500 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-indigo-600" />
+                  Tiempo restante del ticket:
+                </span>
+                <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                  {Math.floor(tiempoRestante / 60)}:{(tiempoRestante % 60).toString().padStart(2, "0")}
+                </span>
+              </div>
+            )}
+
+            <div className="space-y-4 py-2">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Contraseña de Usuario
+                </label>
+                <Input
+                  type="password"
+                  required
+                  placeholder="Tu contraseña actual"
+                  value={contrasena}
+                  onChange={(e) => setContrasena(e.target.value)}
+                  autoComplete="off"
+                />
+              </div>
+
+              {/* Input TOTP 6 Casillas con Auto-focus y Pegado Automático */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Código de Autenticación TOTP (6 dígitos)
+                </label>
+                <div className="flex gap-2 justify-center" onPaste={handleTotpPaste}>
+                  {totpDigits.map((digito, idx) => (
+                    <input
+                      key={idx}
+                      ref={(el) => (totpInputsRef.current[idx] = el)}
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={1}
+                      autoComplete="off"
+                      value={digito}
+                      onChange={(e) => handleTotpChange(idx, e.target.value)}
+                      onKeyDown={(e) => handleTotpKeyDown(idx, e)}
+                      className="w-11 h-12 text-center text-xl font-bold font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none"
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <DialogFooter className="flex gap-2 justify-end pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setModalFirma(false)}
+                disabled={firmando}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={firmando || !contrasena}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white"
+              >
+                {firmando ? "Estampando Criptográficamente..." : "Confirmar y Firmar"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de Rechazo Formal */}
+      <Dialog open={modalRechazo} onOpenChange={setModalRechazo}>
+        <DialogContent className="sm:max-w-md">
+          <form onSubmit={handleConfirmarRechazo}>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-red-600">
+                <XCircle className="w-5 h-5" />
+                Rechazar Documento Oficial
+              </DialogTitle>
+              <DialogDescription>
+                Esta acción detendrá el flujo de firmas e invalidará el expediente con fines de auditoría.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-2 py-3">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Motivo del Rechazo (Mínimo 10 caracteres)
+              </label>
+              <Textarea
+                required
+                rows={4}
+                placeholder="Explica la discrepancia numérica o causa formal del rechazo..."
+                value={motivoRechazo}
+                onChange={(e) => setMotivoRechazo(e.target.value)}
+              />
+              <span className="text-[10px] text-slate-400 block text-right">
+                {motivoRechazo.trim().length} / 10 caracteres mínimos
+              </span>
+            </div>
+
+            <DialogFooter className="flex gap-2 justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setModalRechazo(false)}
+                disabled={rechazando}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                variant="destructive"
+                disabled={rechazando || motivoRechazo.trim().length < 10}
+              >
+                {rechazando ? "Procesando..." : "Confirmar Rechazo"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

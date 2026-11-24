@@ -872,7 +872,11 @@ export default function GestorRutas({ usuario = null }) {
               ) : (
                 paginacionRutas.itemsPaginados.map((r) => {
                   const seleccionada = rutaSeleccionada?.IdRutaDistribucion === r.IdRutaDistribucion;
-                  const asigMatch = asignaciones.find((a) => a.IdRutaDistribucion === r.IdRutaDistribucion);
+                  const asigsDeRuta = asignaciones.filter((a) => a.IdRutaDistribucion === r.IdRutaDistribucion);
+                  const asigActiva = asigsDeRuta.find(
+                    (a) => !["cancelada", "finalizada", "incompleta", "abandonada"].includes(String(a.Estado || "").toLowerCase())
+                  );
+                  const asigMatch = asigActiva || asigsDeRuta[0];
                   const choferAutoId = plantillasAuto[r.IdRutaDistribucion];
                   const choferAutoObj = repartidores.find((rep) => Number(rep.IdUsuario) === Number(choferAutoId));
 
@@ -905,9 +909,17 @@ export default function GestorRutas({ usuario = null }) {
                           <div className="flex items-center justify-between gap-1">
                             <span className="text-slate-700 font-medium truncate flex items-center gap-1">
                               <Truck className="h-3 w-3 text-[#1C96C5]" />
-                              <span className="truncate">{asigMatch.NombreRepartidor}</span>
+                              {!asigActiva && (["incompleta", "abandonada"].includes(String(asigMatch.Estado || "").toLowerCase()) || asigMatch.Estado === "Finalizada") ? (
+                                <span className="truncate">
+                                  <span className="text-slate-500 font-normal">Último chofer asignado: </span>
+                                  <strong className="text-slate-800 font-semibold">{asigMatch.NombreRepartidor}</strong>
+                                </span>
+                              ) : (
+                                <span className="truncate font-semibold">{asigMatch.NombreRepartidor}</span>
+                              )}
                             </span>
                             <Badge variant="outline" className={`text-[10px] px-1 py-0 ${
+                              ["incompleta", "abandonada"].includes(String(asigMatch.Estado || "").toLowerCase()) ? "bg-amber-50 text-amber-800 border-amber-300 font-semibold" :
                               asigMatch.Estado === "Finalizada" ? "bg-emerald-50 text-emerald-700 border-emerald-300" :
                               asigMatch.Estado === "En Ruta" ? "bg-sky-50 text-sky-700 border-sky-300" :
                               "bg-amber-50 text-amber-800 border-amber-300"
@@ -1025,11 +1037,14 @@ export default function GestorRutas({ usuario = null }) {
                     <span>Editar Paradas</span>
                   </Button>
                   {(() => {
-                    const asigActiva = asignaciones.find(
-                      (a) =>
-                        a.IdRutaDistribucion === rutaSeleccionada.IdRutaDistribucion &&
-                        !["cancelada", "finalizada"].includes(String(a.Estado || "").toLowerCase())
+                    const asigsDeRuta = asignaciones.filter(
+                      (a) => a.IdRutaDistribucion === rutaSeleccionada.IdRutaDistribucion
                     );
+                    const asigActiva = asigsDeRuta.find(
+                      (a) => !["cancelada", "finalizada", "incompleta", "abandonada"].includes(String(a.Estado || "").toLowerCase())
+                    );
+                    const asigPrevia = asigsDeRuta[0];
+
                     if (asigActiva) {
                       return (
                         <div className="flex items-center gap-1.5 px-3 h-8 text-xs font-medium rounded bg-slate-100 border border-slate-300 text-slate-700">
@@ -1039,19 +1054,26 @@ export default function GestorRutas({ usuario = null }) {
                       );
                     }
                     return (
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => {
-                          setRutaParaAsignar(rutaSeleccionada);
-                          setModalAsignarRuta(true);
-                        }}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 h-8 text-xs rounded gap-1.5 shadow-none"
-                        title="Asignar o programar esta ruta a un chofer"
-                      >
-                        <Truck className="h-3.5 w-3.5" />
-                        <span>Asignar Ruta a Chofer</span>
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        {asigPrevia && (["incompleta", "abandonada"].includes(String(asigPrevia.Estado || "").toLowerCase()) || asigPrevia.Estado === "Finalizada") && (
+                          <span className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 px-2 py-1 rounded font-medium">
+                            Último chofer: <strong className="font-semibold">{asigPrevia.NombreRepartidor}</strong> ({asigPrevia.Estado})
+                          </span>
+                        )}
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => {
+                            setRutaParaAsignar(rutaSeleccionada);
+                            setModalAsignarRuta(true);
+                          }}
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 h-8 text-xs rounded gap-1.5 shadow-none cursor-pointer"
+                          title="Asignar o programar esta ruta a un chofer"
+                        >
+                          <Truck className="h-3.5 w-3.5" />
+                          <span>{asigPrevia ? "Reasignar / Continuar Ruta" : "Asignar Ruta a Chofer"}</span>
+                        </Button>
+                      </div>
                     );
                   })()}
                   <Button
@@ -1654,11 +1676,19 @@ export default function GestorRutas({ usuario = null }) {
                   required
                 >
                   <option value="">Seleccione un chofer...</option>
-                  {repartidoresFiltrados.map((rep) => (
-                    <option key={rep.IdUsuario} value={rep.IdUsuario}>
-                      {rep.NombreCompleto} {rep.EnRuta ? "(En ruta)" : "(Disponible)"}
-                    </option>
-                  ))}
+                  {repartidoresFiltrados.map((rep) => {
+                    const asigActivaChofer = asignaciones.find(
+                      (a) =>
+                        Number(a.IdUsuarioRepartidor) === Number(rep.IdUsuario) &&
+                        !["cancelada", "finalizada", "incompleta", "abandonada"].includes(String(a.Estado || "").toLowerCase())
+                    );
+                    const estaEnRuta = Boolean(asigActivaChofer);
+                    return (
+                      <option key={rep.IdUsuario} value={rep.IdUsuario}>
+                        {rep.NombreCompleto} {estaEnRuta ? `(En ruta - ${asigActivaChofer.NombreRuta || "Asignado"})` : "(Disponible)"}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 

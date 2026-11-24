@@ -1,0 +1,12 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import BandejaDocumentos from '@/components/Firma/BandejaDocumentos';
+
+const { usuario } = Astro.locals;
+---
+
+<Layout title="Bandeja de Documentos | Papelera Blanquita">
+  <div className="py-6 px-4 sm:px-6 lg:px-8">
+    <BandejaDocumentos client:only="react" usuario={usuario} />
+  </div>
+</Layout>

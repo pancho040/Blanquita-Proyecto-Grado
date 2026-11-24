@@ -10,6 +10,15 @@ import { Platform } from "react-native";
 
 const KEY_ACCESS_TOKEN = "blanquita_secure_access_token";
 const KEY_REFRESH_TOKEN = "blanquita_secure_refresh_token";
+const KEY_DEVICE_ID = "blanquita_secure_device_id";
+
+function generarUUIDv4() {
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
 
 const isDev = typeof __DEV__ !== "undefined" ? __DEV__ : false;
 const isSecureStoreAvailable = Platform.OS === "android" || Platform.OS === "ios";
@@ -126,6 +135,47 @@ export const SecureStorage = {
       console.warn("[SecureStorage DEV] Fallo al limpiar tokens:", e.message);
     }
   },
+
+  /**
+   * Obtiene o genera el UUID persistente del dispositivo emisor (RFC 4122).
+   * Persistido en expo-secure-store. Prohibido persistir en AsyncStorage en producción.
+   * Evidencia forense de contexto del dispositivo, no prueba criptográfica de hardware.
+   */
+  async obtenerODesarrollarIdDispositivo() {
+    assertSecureStoreAvailability("obtenerODesarrollarIdDispositivo");
+    try {
+      if (isSecureStoreAvailable) {
+        let id = await SecureStore.getItemAsync(KEY_DEVICE_ID);
+        if (!id) {
+          id = generarUUIDv4();
+          await SecureStore.setItemAsync(KEY_DEVICE_ID, id);
+        }
+        return id;
+      }
+      if (isDev) {
+        let id = await AsyncStorage.getItem(KEY_DEVICE_ID);
+        if (!id) {
+          id = generarUUIDv4();
+          await AsyncStorage.setItem(KEY_DEVICE_ID, id);
+        }
+        return id;
+      }
+      return null;
+    } catch (e) {
+      if (!isDev) {
+        throw new Error(`[SecureStorage] Fallo crítico al obtener/generar IdDispositivo en producción: ${e.message}`);
+      }
+      console.warn("[SecureStorage DEV] Fallo SecureStore para IdDispositivo, fallback AsyncStorage:", e.message);
+      let id = await AsyncStorage.getItem(KEY_DEVICE_ID);
+      if (!id) {
+        id = generarUUIDv4();
+        await AsyncStorage.setItem(KEY_DEVICE_ID, id);
+      }
+      return id;
+    }
+  },
 };
+
+export const obtenerODesarrollarIdDispositivo = SecureStorage.obtenerODesarrollarIdDispositivo;
 
 export default SecureStorage;

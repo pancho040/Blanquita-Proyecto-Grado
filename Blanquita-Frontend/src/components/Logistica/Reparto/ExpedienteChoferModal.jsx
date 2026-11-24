@@ -598,6 +598,7 @@ export default function ExpedienteChoferModal({
       setRutaFinalizadaExitosa(true);
 
       if (alActualizar) alActualizar();
+      if (onOpenChange) onOpenChange(false);
     } catch (err) {
       toast.error(err.message || "Error al finalizar la ruta");
     } finally {

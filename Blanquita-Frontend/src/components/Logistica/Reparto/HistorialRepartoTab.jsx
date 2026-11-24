@@ -629,7 +629,7 @@ export default function HistorialRepartoTab({
                 )}
               </button>
 
-              <span className="text-[11px] text-slate-500 font-mono hidden sm:inline" title="Última sincronización con el servidor">
+              <span className="text-[11px] text-slate-500 font-mono hidden sm:inline" title="Última sincronización">
                 ({textoRelativo})
               </span>
             </div>
@@ -685,25 +685,25 @@ export default function HistorialRepartoTab({
               onChange={(e) => setFiltroTipoOperacion(e.target.value)}
               className="h-8 px-2 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:border-slate-900 focus:outline-none"
             >
-              <option value="TODOS">Todos (Entregas y Cobros)</option>
-              <option value="ENTREGA">Solo Entregas</option>
-              <option value="COBRO">Solo Cobros</option>
+              <option value="TODOS">Todos</option>
+              <option value="ENTREGA">Entregas</option>
+              <option value="COBRO">Cobros</option>
             </select>
           </div>
 
           {/* Filtro Estado Revisión */}
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-semibold text-slate-600">Estado Revisión Admin:</label>
+            <label className="text-[11px] font-semibold text-slate-600">Revisión Admin:</label>
             <select
               value={filtroEstadoRevision}
               onChange={(e) => setFiltroEstadoRevision(e.target.value)}
               className="h-8 px-2 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:border-slate-900 focus:outline-none"
             >
-              <option value="TODOS">Todos los estados</option>
-              <option value="PENDIENTE">PENDIENTE</option>
-              <option value="APROBADO">APROBADO</option>
-              <option value="OBSERVADO">OBSERVADO</option>
-              <option value="RECHAZADO">RECHAZADO</option>
+              <option value="TODOS">Todos</option>
+              <option value="PENDIENTE">Pendiente</option>
+              <option value="APROBADO">Aprobado</option>
+              <option value="OBSERVADO">Observado</option>
+              <option value="RECHAZADO">Rechazado</option>
             </select>
           </div>
 
@@ -715,9 +715,9 @@ export default function HistorialRepartoTab({
               onChange={(e) => setFiltroEstadoCobro(e.target.value)}
               className="h-8 px-2 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:border-slate-900 focus:outline-none"
             >
-              <option value="TODOS">Todos los estados</option>
-              <option value="Aprobado">Pagado / Aprobado</option>
-              <option value="Pendiente">Pendiente QR / Con Saldo</option>
+              <option value="TODOS">Todos</option>
+              <option value="Aprobado">Pagado</option>
+              <option value="Pendiente">Pendiente</option>
             </select>
           </div>
 
@@ -1647,22 +1647,22 @@ export default function HistorialRepartoTab({
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Estado Final de Cierre de Ruta:
+                  Estado Final de Cierre:
                 </label>
                 <select
                   value={estadoFinalRuta}
                   onChange={(e) => setEstadoFinalRuta(e.target.value)}
                   className="w-full h-8 px-2.5 border border-slate-300 rounded text-xs text-slate-800 bg-white font-semibold"
                 >
-                  <option value="APROBADA">APROBADA (100% Conforme sin incidentes)</option>
-                  <option value="CON OBSERVACIÓN">CON OBSERVACIÓN (Cierre con inconsistencias justificadas)</option>
-                  <option value="INCOMPLETA / ABANDONADA">INCOMPLETA / ABANDONADA (Ruta interrumpida o no completada)</option>
+                  <option value="APROBADA">Aprobada</option>
+                  <option value="CON OBSERVACIÓN">Con observación</option>
+                  <option value="INCOMPLETA / ABANDONADA">Incompleta / Abandonada</option>
                 </select>
               </div>
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Observación General de Cierre de Jornada (Opcional):
+                  Observaciones (Opcional):
                 </label>
                 <textarea
                   value={observacionFinalizar}

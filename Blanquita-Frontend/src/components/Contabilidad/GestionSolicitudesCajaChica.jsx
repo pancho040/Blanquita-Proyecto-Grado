@@ -36,6 +36,7 @@ import {
   DescargarSolicitudCajaChica,
 } from "@/services/Contabilidad/tesoreriaService";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
+import FiltroEstadoPills from "@/components/common/FiltroEstadoPills";
 import { invalidateContabilidad } from "@/lib/cacheService";
 
 export default function GestionSolicitudesCajaChica({ usuario }) {
@@ -294,22 +295,20 @@ export default function GestionSolicitudesCajaChica({ usuario }) {
             />
           </div>
 
-          <div className="flex rounded border border-slate-200 bg-white p-0.5 text-xs font-medium text-slate-600">
-            {["TODOS", "Pendiente", "Aprobada", "Rendida", "Rechazada"].map((est) => (
-              <button
-                key={est}
-                onClick={() => {
-                  setFiltroEstado(est);
-                  setPagina(1);
-                }}
-                className={`px-2.5 py-1 rounded text-xs transition-colors ${
-                  filtroEstado === est ? "bg-[#1C96C5] text-white" : "hover:text-slate-900"
-                }`}
-              >
-                {est}
-              </button>
-            ))}
-          </div>
+          <FiltroEstadoPills
+            opciones={[
+              { id: "TODOS", label: "Todos" },
+              { id: "Pendiente", label: "Pendiente" },
+              { id: "Aprobada", label: "Aprobada" },
+              { id: "Rendida", label: "Rendida" },
+              { id: "Rechazada", label: "Rechazada" },
+            ]}
+            valorSeleccionado={filtroEstado}
+            alSeleccionar={(val) => {
+              setFiltroEstado(val);
+              setPagina(1);
+            }}
+          />
         </div>
 
         <div className="overflow-x-auto">

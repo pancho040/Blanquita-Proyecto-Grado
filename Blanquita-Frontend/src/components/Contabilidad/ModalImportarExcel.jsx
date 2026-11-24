@@ -181,7 +181,7 @@ export default function ModalImportarExcel({
             </div>
             <div className="relative flex justify-center text-[11px] uppercase">
               <span className="bg-white px-2.5 text-slate-500 font-medium">
-                o sincronizar archivo del servidor
+                o sincronizar archivo predeterminado
               </span>
             </div>
           </div>
@@ -194,7 +194,7 @@ export default function ModalImportarExcel({
                   {archivoPredeterminadoNombre}
                 </p>
                 <p className="text-[11px] text-slate-500">
-                  Archivo oficial en carpeta del servidor
+                  Archivo oficial precargado
                 </p>
               </div>
             </div>

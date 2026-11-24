@@ -15,6 +15,7 @@ export default function PageHeader({
   subtitulo = null,
   subtitle = null,
   icono: Icono = null,
+  icon: IconoAlias = null,
   badge = null,
   mostrarFiltro = true,
   permiteTodas = true,
@@ -23,10 +24,14 @@ export default function PageHeader({
   onCambioSucursal = null,
   branchFilter = null,
   acciones = null,
+  actions = null,
+  children = null,
   className = ""
 }) {
+  const IconoFinal = Icono || IconoAlias;
   const tituloFinal = titulo || title;
   const subtituloFinal = subtitulo || subtitle;
+  const accionesFinales = children || acciones || actions;
 
   return (
     <header
@@ -34,9 +39,9 @@ export default function PageHeader({
     >
       {/* Lado Izquierdo: Icono + Título + Subtítulo */}
       <div className="flex items-center gap-3 min-w-0">
-        {Icono && (
+        {IconoFinal && (
           <div className="flex items-center justify-center h-9 w-9 rounded bg-[#1C96C5]/10 border border-[#1C96C5]/20 text-[#1C96C5] shrink-0">
-            <Icono size={18} aria-hidden="true" />
+            <IconoFinal size={18} aria-hidden="true" />
           </div>
         )}
         <div className="min-w-0">
@@ -68,7 +73,7 @@ export default function PageHeader({
             />
           )
         )}
-        {acciones && <div className="flex items-center gap-2 shrink-0">{acciones}</div>}
+        {accionesFinales && <div className="flex items-center gap-2 shrink-0">{accionesFinales}</div>}
       </div>
     </header>
   );

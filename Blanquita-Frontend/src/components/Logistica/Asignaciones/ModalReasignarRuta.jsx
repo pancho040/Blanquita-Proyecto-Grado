@@ -118,7 +118,7 @@ export default function ModalReasignarRuta({
               className="w-full h-8 text-xs rounded border border-slate-300 bg-white px-2 text-slate-800"
               required
             >
-              <option value="">-- Seleccionar nuevo chofer --</option>
+              <option value="">-- Seleccionar chofer --</option>
               {choferesDisponibles.map((rep) => (
                 <option key={rep.IdUsuario} value={rep.IdUsuario}>
                   {rep.NombreCompleto || `${rep.PrimerNombre || ""} ${rep.ApellidoPaterno || ""}`.trim()}

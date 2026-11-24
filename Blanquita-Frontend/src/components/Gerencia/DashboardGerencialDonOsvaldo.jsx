@@ -200,13 +200,13 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
   };
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-4">
+    <div className="w-full space-y-4">
       {/* ========================================================================= */}
       {/* CABECERA & CONTROL EJECUTIVO (MODO OPERATE - DON OSVALDO) */}
       {/* ========================================================================= */}
       <PageHeader
         titulo="Panel de Gerencia General"
-        subtitulo="Consolidación en Tiempo Real: Ventas, Cuentas por Cobrar, Vales de Caja Chica y Saldos Bancarios"
+        subtitulo="Consolidado ejecutivo y balance general."
         icono={ShieldCheck}
         badge={
           <Badge variant="secondary" className="rounded text-xs font-semibold">
@@ -227,16 +227,16 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
         }
       />
 
-      <div className="bg-white p-5 rounded border border-slate-200 space-y-4">
-        {/* BUSCADOR NUMÉRICO PROMINENTE DE 4 DÍGITOS */}
+      <div className="bg-white p-4 rounded border border-slate-200 space-y-3">
+        {/* BUSCADOR POR CÓDIGO */}
         <div className="p-3 bg-slate-50 border border-slate-200 rounded space-y-1.5">
           <div className="flex items-center justify-between">
             <label htmlFor="buscador-codigo" className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
               <Search className="h-3.5 w-3.5 text-slate-500" />
-              Buscador Ejecutivo por Código o Número (4 dígitos):
+              Buscar documento (código o N°):
             </label>
             <span className="text-xs text-slate-500 font-mono hidden sm:inline">
-              Vales de caja chica, notas de venta y recibos
+              Vales, notas y recibos
             </span>
           </div>
 
@@ -245,7 +245,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
               <input
                 id="buscador-codigo"
                 type="text"
-                placeholder="Ingrese número o código (ej. 2208, 501, VALE-10)..."
+                placeholder="N° de vale, nota o recibo (ej. 2208, 501)..."
                 value={codigoBusqueda}
                 onChange={(e) => setCodigoBusqueda(e.target.value)}
                 className="w-full h-9 px-3 rounded border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-sm font-mono tabular-nums font-medium focus:border-slate-900 focus:ring-1 focus:ring-slate-900 focus:outline-none"
@@ -257,15 +257,12 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
               className="h-9 px-4 bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs rounded border border-transparent shrink-0"
             >
               <Search className="h-3.5 w-3.5 mr-1.5" />
-              {buscando ? "Buscando..." : "Localizar Documento"}
+              {buscando ? "Buscando..." : "Buscar"}
             </Button>
           </form>
-          <p className="text-xs text-slate-500">
-            Localización directa e inmediata para autorizaciones y auditoría ejecutiva sin navegación intermedia.
-          </p>
         </div>
 
-        {/* NAVEGACIÓN DE PESTAÑAS INDUSTRIAL */}
+        {/* NAVEGACIÓN DE PESTAÑAS */}
         <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-200">
           <button
             type="button"
@@ -276,7 +273,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                 : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
             }`}
           >
-            Resumen General
+            Resumen
           </button>
           <button
             type="button"
@@ -287,7 +284,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                 : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
             }`}
           >
-            Cuentas Bancarias
+            Bancos
           </button>
           <button
             type="button"
@@ -301,7 +298,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                 : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
             }`}
           >
-            Inventario en Planta
+            Planta
           </button>
           <button
             type="button"
@@ -315,7 +312,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                 : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
             }`}
           >
-            Firmas y Autorizaciones
+            Firmas
           </button>
         </div>
       </div>
@@ -430,10 +427,10 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
               <div>
                 <h3 className="font-bold text-sm text-slate-900 uppercase tracking-wide">
-                  Saldos Conciliados en los 3 Bancos de la Empresa
+                  Cuentas Bancarias
                 </h3>
                 <p className="text-xs text-slate-600">
-                  Control referencial clasificado por origen de recaudación
+                  Saldos conciliados por cuenta
                 </p>
               </div>
               <Button

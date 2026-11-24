@@ -27,11 +27,6 @@ from sqlalchemy import text
 
 logger = logging.getLogger(__name__)
 
-ENTORNO_PRUEBAS_HABILITADO = (
-    os.getenv("ENTORNO_PRUEBAS", "true").lower() in ("true", "1", "test")
-    and os.getenv("PRODUCCION", "false").lower() != "true"
-)
-
 from app.Config.supabase import get_db
 from app.Auth.Dependencies import require_role
 from app.Auth.AlcanceSucursal import AlcanceUsuario, DependenciaAlcanceSucursal
@@ -144,8 +139,6 @@ def _validar_gatekeeper_carga_camion(db: Session, id_pedido: Optional[int], uid:
 
     if row:
         estado_op = str(row.estado_operativo or "").strip().upper()
-        if ENTORNO_PRUEBAS_HABILITADO and estado_op == "PENDIENTE_CARGA":
-            return
         if estado_op in ("PENDIENTE_CARGA", "CARGA_SOLICITADA", "CARGA_OBSERVADA", "CARGA_RECHAZADA", "OBSERVADA", "RECHAZADA"):
             logger.warning(f"[GATEKEEPER BLOQUEO 403] Chofer {uid} intentó operar pero asignación está en {estado_op}")
             if estado_op in ("CARGA_OBSERVADA", "OBSERVADA"):
@@ -1229,6 +1222,9 @@ async def registrar_entrega_movil(
     if respuesta_cacheada:
         return respuesta_cacheada
 
+    # 0. Gatekeeper de Carga de Camión (bloqueo preventivo obligatorio)
+    _validar_gatekeeper_carga_camion(db, getattr(dto, "id_pedido", None), uid)
+
     # Obtener identificadores desde el DTO o desde el payload json crudo
     id_ped_req = getattr(dto, "id_pedido", None)
     id_pv_req = getattr(dto, "id_punto_venta", None)
@@ -1408,9 +1404,6 @@ async def registrar_entrega_movil(
             )
 
     dto.id_pedido = id_pedido_efectivo
-
-    # 0. Gatekeeper de Carga de Camión (bloqueo preventivo antes de procesar)
-    _validar_gatekeeper_carga_camion(db, dto.id_pedido, uid)
 
     # 1. Validar pertenencia del pedido a la ruta del chofer y sucursal
     try:

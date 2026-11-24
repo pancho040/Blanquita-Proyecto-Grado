@@ -22,6 +22,8 @@ import { ResolverSolicitudCarga, ObtenerTrackingAsignacion } from "@/services/Lo
 import { ObtenerInventarioChofer } from "@/services/Logistica/InventarioComercialService";
 import { ObtenerPrecios } from "@/services/Logistica/PrecioService";
 import { useBranch } from "@/stores/branchStore";
+import ModalActaDespachoCarga from "./ModalActaDespachoCarga";
+import { Printer } from "lucide-react";
 
 function fusionarItemsPorPresentacion(items) {
   const mapa = new Map();
@@ -98,6 +100,7 @@ export default function BandejaSolicitudCargaModal({
   const [presentacionSeleccionada, setPresentacionSeleccionada] = useState("");
   const [cantidadNueva, setCantidadNueva] = useState("10");
   const [datosAsignacionAuto, setDatosAsignacionAuto] = useState(null);
+  const [modalActaAbierto, setModalActaAbierto] = useState(false);
 
   let branchCtx = null;
   try {
@@ -501,7 +504,19 @@ export default function BandejaSolicitudCargaModal({
             </div>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setModalActaAbierto(true)}
+              className="h-7 text-xs font-medium gap-1.5 border-slate-300 text-slate-700 hover:bg-slate-50"
+              title="Visualizar e imprimir Acta Oficial de Despacho y Entrega de Mercadería"
+            >
+              <Printer className="h-3.5 w-3.5 text-[#1C96C5]" />
+              <span>Acta de Despacho</span>
+            </Button>
+
             <Badge variant="outline" className="border-amber-300 text-amber-800 bg-amber-50 text-xs px-2.5 py-1 font-medium">
               <Clock className="h-3 w-3 mr-1.5 shrink-0 inline" />
               Pendiente
@@ -918,6 +933,16 @@ export default function BandejaSolicitudCargaModal({
           </Button>
         </div>
       </DialogContent>
+
+      {modalActaAbierto && (
+        <ModalActaDespachoCarga
+          abierto={modalActaAbierto}
+          onCerrar={() => setModalActaAbierto(false)}
+          asignacion={asignacion}
+          solicitud={solicitud}
+          itemsManuales={itemsEditables}
+        />
+      )}
     </Dialog>
   );
 }

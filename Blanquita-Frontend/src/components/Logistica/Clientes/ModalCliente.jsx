@@ -249,15 +249,15 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                     className="mt-1 w-full h-8 text-xs rounded border border-slate-300 bg-white px-2.5 text-slate-800 font-medium"
                     required
                   >
-                    <option value="">-- Seleccione Sucursal Obligatoria --</option>
+                    <option value="">-- Seleccionar sucursal --</option>
                     {sucursalesPermitidas && sucursalesPermitidas.length > 0 ? (
                       sucursalesPermitidas.map((s) => (
                         <option key={s.id} value={s.id}>{s.nombre}</option>
                       ))
                     ) : (
                       <>
-                        <option value="1">Sucursal Central Sucre</option>
-                        <option value="2">Sucursal Potosí</option>
+                        <option value="1">Sucre</option>
+                        <option value="2">Potosí</option>
                       </>
                     )}
                   </select>

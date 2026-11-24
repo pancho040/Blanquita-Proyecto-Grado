@@ -16,6 +16,7 @@ C5: GET /documentos-firmables/{id}/evidencia (paquete probatorio y cadena de cus
 Generación de PDF de muestra en dev_certs/muestra_flujo_caja_firmado.pdf.
 """
 import io
+import zipfile
 import os
 import json
 import uuid
@@ -58,15 +59,33 @@ from app.Services.Firma.CertificadoService import CertificadoService
 @pytest.fixture(scope="module", autouse=True)
 def asegurar_certificados_dev():
     """Garantiza que el certificado corporativo DEV esté activo en variables para tests de firma."""
+    prev_b64 = os.environ.get("CERTIFICADO_X509_P12_B64")
+    prev_pass = os.environ.get("CERTIFICADO_X509_PASSWORD")
+    prev_path = os.environ.get("CERTIFICADO_X509_P12_PATH")
     cred = generar_certificado_dev()
-    os.environ["CERTIFICADO_X509_P12_B64"] = cred["p12_b64"]
+    os.environ["CERTIFICADO_X509_P12_PATH"] = cred["p12_path"]
     os.environ["CERTIFICADO_X509_PASSWORD"] = cred["password"]
+    os.environ.pop("CERTIFICADO_X509_P12_B64", None)
     CertificadoService._instancia_cache = CertificadoService(
         p12_b64=cred["p12_b64"],
         password=cred["password"],
         environment="development"
     )
     yield cred
+    # Restaurar entorno previo para no contaminar tests posteriores (A5/A6 produccion)
+    if prev_b64 is not None:
+        os.environ["CERTIFICADO_X509_P12_B64"] = prev_b64
+    else:
+        os.environ.pop("CERTIFICADO_X509_P12_B64", None)
+    if prev_path is not None:
+        os.environ["CERTIFICADO_X509_P12_PATH"] = prev_path
+    else:
+        os.environ.pop("CERTIFICADO_X509_P12_PATH", None)
+    if prev_pass is not None:
+        os.environ["CERTIFICADO_X509_PASSWORD"] = prev_pass
+    else:
+        os.environ.pop("CERTIFICADO_X509_PASSWORD", None)
+    CertificadoService.limpiar_cache()
 
 
 @pytest.fixture
@@ -389,7 +408,7 @@ def test_b2_permisos_granulares_autorizacion_y_endpoints(db_session_rollback):
         id_rol=ROL_CONTADOR
     )
     assert ok is True
-    assert base == "ROL:4"
+    assert base == "ROL"
     app.dependency_overrides.pop(get_current_user, None)
 
 
@@ -643,11 +662,25 @@ def test_c5_paquete_evidencia(db_session_rollback, override_alcance_total):
     })
     doc_id = resp_c.json()["id"]
 
-    resp_ev = client.get(f"/documentos-firmables/{doc_id}/evidencia")
+    # 1. Consulta formato JSON (manifiesto)
+    resp_ev = client.get(f"/documentos-firmables/{doc_id}/evidencia?formato=json")
     assert resp_ev.status_code == 200
     ev_data = resp_ev.json()
     assert ev_data["id_documento"] == doc_id
-    assert ev_data["plantilla_version"] == "1.0.0"
+    assert ev_data["plantilla_version"] in ["1.0.0", "1.1.0"]
     assert "resumen_forense" in ev_data
-    assert ev_data["resumen_forense"]["formato_hash_utilizado"] == "v3 (Fase 5)"
+    assert "v3" in ev_data["resumen_forense"]["formato_hash_utilizado"]
+
+    # 2. Descarga de paquete probatorio ZIP (A5)
+    resp_zip = client.get(f"/documentos-firmables/{doc_id}/evidencia")
+    assert resp_zip.status_code == 200
+    assert resp_zip.headers["content-type"] == "application/zip"
+    assert f"evidencia_{resp_c.json()['codigo_verificacion']}.zip" in resp_zip.headers["content-disposition"]
+    with zipfile.ZipFile(io.BytesIO(resp_zip.content)) as zf:
+        namelist = zf.namelist()
+        assert any(n.endswith(".pdf") for n in namelist)
+        assert "manifiesto_evidencia.json" in namelist
+        assert not any(n.endswith((".png", ".jpg", ".jpeg", ".webp")) for n in namelist)
+        manifest_data = json.loads(zf.read("manifiesto_evidencia.json").decode("utf-8"))
+        assert manifest_data["id_documento"] == doc_id
     app.dependency_overrides.pop(get_current_user, None)

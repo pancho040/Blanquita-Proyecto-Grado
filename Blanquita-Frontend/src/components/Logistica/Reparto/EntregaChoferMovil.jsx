@@ -333,7 +333,7 @@ export default function EntregaChoferMovil({
         alCompletar(numeroNota);
       }
     } catch (err) {
-      toast.error("Error al emitir Nota de Venta: " + (err.message || "Error de servidor"));
+      toast.error("Error al emitir Nota de Venta: " + (err.message || "Ocurrió un error"));
     } finally {
       setProcesando(false);
     }
@@ -466,7 +466,7 @@ export default function EntregaChoferMovil({
             className="w-full h-8 text-xs rounded border border-slate-300 bg-white px-2 text-slate-900 focus:border-slate-900 focus:outline-none"
             required
           >
-            <option value="">-- Seleccionar cliente o punto de venta --</option>
+            <option value="">-- Seleccionar cliente --</option>
             {clientes.map((c) => (
               <option key={c.IdCliente} value={c.IdCliente}>
                 {c.RazonSocial || c.NombreCompleto} {c.Ciudad ? `• ${c.Ciudad}` : ""} {c.NitCi ? `(NIT/CI: ${c.NitCi})` : ""}

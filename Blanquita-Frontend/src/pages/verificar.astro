@@ -1,0 +1,10 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import VerificadorPdfPublico from '@/components/Firma/VerificadorPdfPublico';
+---
+
+<Layout title="Verificar Firma PDF | Papelera Blanquita" sinMenu={true}>
+  <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-12 px-4 sm:px-6 lg:px-8">
+    <VerificadorPdfPublico client:only="react" />
+  </div>
+</Layout>

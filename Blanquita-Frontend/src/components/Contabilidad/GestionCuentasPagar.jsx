@@ -39,6 +39,7 @@ import {
 } from "@/services/Contabilidad/cuentasPagarService";
 import { ObtenerCuentasBancarias } from "@/services/Contabilidad/tesoreriaService";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
+import FiltroEstadoPills from "@/components/common/FiltroEstadoPills";
 import ModalImportarExcel from "./ModalImportarExcel";
 import StatusBadge from "@/components/common/StatusBadge";
 import { ImportarProveedores } from "@/services/Contabilidad/importacionService";
@@ -446,22 +447,19 @@ export default function GestionCuentasPagar({ usuario }) {
             />
           </div>
 
-          <div className="flex rounded border border-slate-200 bg-white p-0.5 text-xs font-medium text-slate-600">
-            {["TODOS", "Pendiente", "Parcial", "Pagada"].map((est) => (
-              <button
-                key={est}
-                onClick={() => {
-                  setFiltroEstado(est);
-                  setPagina(1);
-                }}
-                className={`h-7 px-2.5 rounded text-xs transition-colors ${
-                  filtroEstado === est ? "bg-[#1C96C5] text-white font-medium" : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                {est}
-              </button>
-            ))}
-          </div>
+          <FiltroEstadoPills
+            opciones={[
+              { id: "TODOS", label: "Todos" },
+              { id: "Pendiente", label: "Pendiente" },
+              { id: "Parcial", label: "Parcial" },
+              { id: "Pagada", label: "Pagada" },
+            ]}
+            valorSeleccionado={filtroEstado}
+            alSeleccionar={(val) => {
+              setFiltroEstado(val);
+              setPagina(1);
+            }}
+          />
         </div>
 
         <div className="overflow-x-auto">
@@ -934,7 +932,7 @@ export default function GestionCuentasPagar({ usuario }) {
         abierto={modalImportarOpen}
         onCerrar={() => setModalImportarOpen(false)}
         titulo="Importar Cuentas por Pagar (Proveedores)"
-        descripcion="Sube tu archivo Excel o procesa el archivo oficial del servidor para registrar compras a proveedores, pesos y pagos."
+        descripcion="Sube tu archivo Excel o procesa el archivo oficial predeterminado para registrar compras a proveedores, pesos y pagos."
         archivoPredeterminadoNombre="CUENTAS PROVEEDOR 2025-2026.xlsx"
         onImportar={ImportarProveedores}
         onCompletado={async () => {

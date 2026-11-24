@@ -172,7 +172,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-4">
+    <div className="w-full space-y-4">
       {/* CABECERA INDUSTRIAL MODO OPERATE */}
       <div className="bg-white border border-slate-200 rounded p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div>

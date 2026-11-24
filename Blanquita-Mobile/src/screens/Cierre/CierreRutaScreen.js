@@ -155,28 +155,28 @@ export const CierreRutaScreen = ({ navigation }) => {
           </View>
         )}
 
-        {/* 1. Arqueo Financiero Desglosado */}
-        <Card title="1. Arqueo Financiero Desglosado" icon={Banknote} style={styles.cardSection}>
+        {/* 1. Arqueo Financiero */}
+        <Card title="Arqueo Financiero" icon={Banknote} style={styles.cardSection}>
           <Input
-            label="Efectivo Físico Entregado en Tesorería (Bs.) *"
+            label="Efectivo en caja (Bs.) *"
             value={efectivoEntregado}
             onChangeText={setEfectivoEntregado}
             keyboardType="numeric"
           />
           <Input
-            label="Cobros QR Reportados (Bs.) *"
+            label="Cobros QR (Bs.) *"
             value={qrReportado}
             onChangeText={setQrReportado}
             keyboardType="numeric"
           />
           <Input
-            label="Transferencias Bancarias Reportadas (Bs.)"
+            label="Transferencias (Bs.)"
             value={transfReportada}
             onChangeText={setTransfReportada}
             keyboardType="numeric"
           />
           <Input
-            label="Ventas a Crédito Reportadas (Bs.)"
+            label="Créditos (Bs.)"
             value={creditoReportado}
             onChangeText={setCreditoReportado}
             keyboardType="numeric"
@@ -193,7 +193,7 @@ export const CierreRutaScreen = ({ navigation }) => {
               <View style={styles.badgeCuadreOk}>
                 <CheckCircle2 size={16} color="#16A34A" />
                 <Text style={styles.badgeCuadreOkText}>
-                  Arqueo Cuadrado con Ventas (Bs. {totalEsperado.toFixed(2)})
+                  Cuadrado (Esperado: Bs. {totalEsperado.toFixed(2)})
                 </Text>
               </View>
             ) : descuadre < -0.05 ? (
@@ -214,8 +214,8 @@ export const CierreRutaScreen = ({ navigation }) => {
           </View>
         </Card>
 
-        {/* 2. Cuadre Físico de Inventario */}
-        <Card title="2. Cuadre Físico de Camión" icon={Package} style={styles.cardSection}>
+        {/* 2. Cuadre Físico de Camión */}
+        <Card title="Cuadre de Camión" icon={Package} style={styles.cardSection}>
           {/* Toggle Interactivo: Sobrante queda en camión */}
           <TouchableOpacity
             style={[styles.toggleSobranteBox, sobranteEnCamion && styles.toggleSobranteBoxActivo]}
@@ -223,15 +223,15 @@ export const CierreRutaScreen = ({ navigation }) => {
             activeOpacity={0.8}
           >
             <View style={styles.toggleRow}>
-              <Truck size={20} color={sobranteEnCamion ? '#0284C7' : '#64748B'} />
+              <Truck size={18} color={sobranteEnCamion ? '#0284C7' : '#64748B'} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.toggleTitulo}>
-                  Sobrante permanece en el camión para mañana
+                  Sobrante permanece en camión
                 </Text>
                 <Text style={styles.toggleSub}>
                   {sobranteEnCamion
-                    ? `Activo (Recomendado): El remanente pasa a la jornada siguiente valorizado a precio vigente (Bs. ${valorSobranteReval.toFixed(2)}) sin descarga forzosa al almacén.`
-                    : 'Desactivado: Deberás devolver físicamente la mercadería al almacén central.'}
+                    ? `Pasa a la jornada siguiente (Bs. ${valorSobranteReval.toFixed(2)})`
+                    : 'Se descarga físicamente al almacén'}
                 </Text>
               </View>
               <View style={[styles.switchTrack, sobranteEnCamion && styles.switchTrackOn]}>
@@ -240,23 +240,17 @@ export const CierreRutaScreen = ({ navigation }) => {
             </View>
           </TouchableOpacity>
 
-          <Text style={[styles.desc, { marginTop: 10 }]}>
-            {sobranteEnCamion
-              ? 'El sobrante queda en el camión. Si hubo roturas o mermas en el camino, declárelas a continuación:'
-              : 'Declare los bultos devueltos al almacén y las mermas o roturas justificadas:'}
-          </Text>
-
           {inventarioCamion.map((it) => (
             <View key={it.presentacion_id} style={styles.itemCuadreBox}>
               <View style={styles.itemCuadreHeader}>
                 <Text style={styles.itemCuadreNombre}>{it.nombre_producto}</Text>
-                <Text style={styles.itemCuadreRem}>Remanente: {it.cantidad_remanente} bultos</Text>
+                <Text style={styles.itemCuadreRem}>Remanente: {it.cantidad_remanente}</Text>
               </View>
 
               <View style={styles.inputsRow}>
                 <View style={{ flex: 1 }}>
                   <Input
-                    label="Devueltos a Almacén"
+                    label="Devueltos"
                     value={devoluciones[it.presentacion_id] || '0'}
                     onChangeText={(val) =>
                       setDevoluciones((prev) => ({ ...prev, [it.presentacion_id]: val }))
@@ -266,7 +260,7 @@ export const CierreRutaScreen = ({ navigation }) => {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Input
-                    label="Mermas Declaradas"
+                    label="Mermas"
                     value={mermas[it.presentacion_id] || '0'}
                     onChangeText={(val) =>
                       setMermas((prev) => ({ ...prev, [it.presentacion_id]: val }))
@@ -278,7 +272,7 @@ export const CierreRutaScreen = ({ navigation }) => {
 
               {parseFloat(mermas[it.presentacion_id]) > 0 && (
                 <Input
-                  label="Motivo Justificado de Merma *"
+                  label="Motivo de merma *"
                   value={motivosMerma[it.presentacion_id] || ''}
                   onChangeText={(val) =>
                     setMotivosMerma((prev) => ({ ...prev, [it.presentacion_id]: val }))
@@ -290,10 +284,10 @@ export const CierreRutaScreen = ({ navigation }) => {
           ))}
         </Card>
 
-        {/* 3. Firma Digital Táctil de Conformidad */}
-        <Card title="3. Firma de Conformidad (Chofer) *" icon={FileCheck2} style={styles.cardSection}>
+        {/* 3. Firma de Conformidad */}
+        <Card title="Firma de Conformidad *" icon={FileCheck2} style={styles.cardSection}>
           <Text style={styles.desc}>
-            Certifico bajo juramento que el arqueo de valores y el conteo físico de bultos son correctos.
+            Certifico que el arqueo y conteo de bultos son conformes.
           </Text>
           <SignaturePad
             onSign={(firmaSvg) => setFirmaChofer(firmaSvg)}

@@ -212,6 +212,14 @@ export const SolicitarCargaModal = ({
       }
 
       if (res.success || res.codigo === 'EXITO') {
+        // Generar o actualizar documento firmable SALIDA_CARGA (Fase 9.0)
+        try {
+          await LogisticaApi.emitirDocumentoSalidaCarga({
+            id_asignacion: payload.id_asignacion,
+            observacion: payload.observacion
+          });
+        } catch (_docErr) {}
+
         onClose();
         if (onSolicitudExitosa) onSolicitudExitosa(res.data || payload);
         Alert.alert(

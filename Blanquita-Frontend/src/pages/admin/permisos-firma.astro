@@ -1,0 +1,12 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import GestionPermisosFirma from '@/components/Admin/GestionPermisosFirma';
+
+const { usuario } = Astro.locals;
+---
+
+<Layout title="Permisos de Firma | Papelera Blanquita">
+  <div className="py-6 px-4 sm:px-6 lg:px-8">
+    <GestionPermisosFirma client:only="react" usuario={usuario} />
+  </div>
+</Layout>

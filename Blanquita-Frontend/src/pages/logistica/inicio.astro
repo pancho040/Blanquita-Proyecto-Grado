@@ -1,0 +1,9 @@
+---
+import Layout from '@/layouts/Layout.astro';
+const { usuario } = Astro.locals;
+import InicioSupervisor from '@/components/Logistica/InicioSupervisor';
+---
+
+<Layout title="Logística & Rutas | Papelera Blanquita">
+  <InicioSupervisor client:idle usuario={usuario} />
+</Layout>

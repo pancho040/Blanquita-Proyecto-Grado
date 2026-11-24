@@ -531,7 +531,8 @@ class SyncService {
 
       console.log(`[SyncService] Procesando ${cola.length} operaciones para usuario ${usuarioIdActivo || "general"}...`);
 
-      for (const item of cola) {
+      for (let i = 0; i < cola.length; i++) {
+        const item = cola[i];
         // Si el ítem tiene error 4xx permanente de validación de negocio, se omite en sincronización automática
         // para NO bloquear a los demás ítems de la cola FIFO (Subagente C)
         if (item.esErrorPermanente && !forzar) {

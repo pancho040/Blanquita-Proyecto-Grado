@@ -13,13 +13,15 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
 from app.Config.supabase import DATABASE_URL, Base, engine as db_engine
+from sqlalchemy import create_engine
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
 
-if DATABASE_URL:
-    config.set_main_option("sqlalchemy.url", DATABASE_URL)
+ALEMBIC_DB_URL = os.getenv("DATABASE_URL_ADMIN") or DATABASE_URL
+if ALEMBIC_DB_URL:
+    config.set_main_option("sqlalchemy.url", ALEMBIC_DB_URL)
 
 # Interpret the config file for Python logging.
 if config.config_file_name is not None:
@@ -59,7 +61,13 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode."""
-    with db_engine.connect() as connection:
+    admin_url = os.getenv("DATABASE_URL_ADMIN")
+    if admin_url:
+        connectable = create_engine(admin_url, poolclass=pool.NullPool)
+    else:
+        connectable = db_engine
+
+    with connectable.connect() as connection:
         context.configure(
             connection=connection, target_metadata=target_metadata
         )

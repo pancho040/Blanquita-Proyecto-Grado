@@ -12,7 +12,7 @@ import uuid
 import hashlib
 import logging
 from typing import Optional, List, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, status, Request, UploadFile, File, Form, Header, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Request, Response, UploadFile, File, Form, Header, Query
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 from app.Config.supabase import get_db
 from app.Auth.Dependencies import get_current_user
-from app.Auth.Limiter import limiter
+from app.Auth.Limiter import limiter, clave_usuario_sin_ip
 from app.utils.ClientIp import obtener_ip_cliente
 from app.Constants.Roles import ROL_GERENTE_GENERAL
 from app.Services.Firma.TotpAuthService import (
@@ -115,7 +115,7 @@ def registrar_intento_stepup(
 # =============================================================================
 
 @FirmaRouter.post("/step-up")
-@limiter.limit("5/minute")
+@limiter.limit("5/minute", key_func=clave_usuario_sin_ip)
 def step_up_aal2(
     request: Request,
     datos: StepUpAal2Request,
@@ -127,7 +127,7 @@ def step_up_aal2(
     """
     ip_cliente = obtener_ip_cliente(request)
 
-    # 1. Resolver IdUsuario preliminar para auditoría si existe en auth.users o Usuario
+    # 1. Resolver IdUsuario preliminar para auditoría si se envió AuthUserId
     correo_limpio = datos.correo.strip().lower()
     id_usr_potencial = None
     try:
@@ -135,8 +135,7 @@ def step_up_aal2(
             text("""
                 SELECT u."IdUsuario"
                 FROM public."Usuario" u
-                LEFT JOIN auth.users a ON u."AuthUserId" = a.id
-                WHERE LOWER(COALESCE(a.email, '')) = :ident OR u."AuthUserId"::text = :ident
+                WHERE u."AuthUserId"::text = :ident
                 LIMIT 1;
             """),
             {"ident": correo_limpio}
@@ -144,7 +143,7 @@ def step_up_aal2(
         if row_pre:
             id_usr_potencial = row_pre[0]
     except Exception:
-        pass
+        db.rollback()
 
     totp_service = TotpAuthService()
 
@@ -208,7 +207,7 @@ def step_up_aal2(
         sha256_esperado=datos.sha256_esperado,
         id_usuario=id_usuario,
         clave_slot=datos.clave_slot,
-        tipo_ticket="STEP_UP",
+        tipo_ticket="USUARIO",
         duracion_minutos=10
     )
 
@@ -222,7 +221,7 @@ def step_up_aal2(
 
 
 @FirmaRouter.post("/pin/configurar")
-@limiter.limit("5/minute")
+@limiter.limit("5/minute", key_func=clave_usuario_sin_ip)
 def configurar_pin_firma(
     request: Request,
     datos: ConfigurarPinRequest,
@@ -249,8 +248,31 @@ def configurar_pin_firma(
     return {"mensaje": "PIN de firma configurado exitosamente"}
 
 
+@FirmaRouter.post("/pin/verificar")
+@limiter.limit("5/minute", key_func=clave_usuario_sin_ip)
+def verificar_pin_chofer(
+    request: Request,
+    datos: ConfigurarPinRequest,
+    usuario_actual: dict = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Verifica el PIN del chofer con rate limit estricto de 5/min por usuario sin IP."""
+    id_usuario = usuario_actual["IdUsuario"]
+    ip_cliente = obtener_ip_cliente(request)
+    try:
+        PinFirmaService.verificar_pin(db, id_usuario, datos.pin)
+        registrar_intento_stepup(db, id_usuario, True, ip_cliente, "PIN")
+        return {"valido": True, "mensaje": "PIN verificado correctamente"}
+    except PinBloqueadoException as e:
+        registrar_intento_stepup(db, id_usuario, False, ip_cliente, "PIN")
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(e))
+    except (PinInvalidoException, PinNoConfiguradoException) as e:
+        registrar_intento_stepup(db, id_usuario, False, ip_cliente, "PIN")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
+
+
 @FirmaRouter.post("/step-up-movil")
-@limiter.limit("10/minute")
+@limiter.limit("5/minute", key_func=clave_usuario_sin_ip)
 def step_up_movil(
     request: Request,
     datos: StepUpMovilRequest,
@@ -301,7 +323,7 @@ def step_up_movil(
         sha256_esperado=datos.sha256_esperado,
         id_usuario=id_usuario,
         clave_slot=datos.clave_slot,
-        tipo_ticket="STEP_UP",
+        tipo_ticket="USUARIO",
         id_dispositivo=datos.id_dispositivo,
         duracion_minutos=10
     )
@@ -316,7 +338,7 @@ def step_up_movil(
 
 
 @FirmaRouter.post("/ticket-cliente")
-@limiter.limit("20/minute")
+@limiter.limit("20/minute", key_func=clave_usuario_sin_ip)
 def generar_ticket_cliente(
     request: Request,
     datos: TicketClienteRequest,
@@ -530,11 +552,107 @@ async def registrar_firma_personal(
     }
 
 
+@FirmaRouter.get("/mi-firma", summary="Consulta el estado de la firma personal y certificado del usuario (B3.a)")
+def obtener_mi_firma(
+    usuario_actual: dict = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Consulta la firma manuscrita activa y estado del certificado del usuario en sesión (B3.a)."""
+    id_usuario = int(usuario_actual["IdUsuario"])
+    id_rol = int(usuario_actual.get("IdRol", 0))
+
+    sql = text("""
+        SELECT id, "StoragePath", "Sha256", "Ancho", "Alto", "FechaCreacion"
+        FROM public."FirmaUsuario"
+        WHERE "IdUsuario" = :uid AND "Activa" = TRUE
+        ORDER BY "FechaCreacion" DESC
+        LIMIT 1;
+    """)
+    fila = db.execute(sql, {"uid": id_usuario}).mappings().first()
+
+    nombre_completo = f"{usuario_actual.get('PrimerNombre', '')} {usuario_actual.get('ApellidoPaterno', '')}".strip()
+    ci = str(usuario_actual.get("Ci", ""))
+    estado_cert = "vigente"
+    valido_hasta = None
+
+    try:
+        cert_info = CertificadoFirmaService.obtener_o_generar_certificado(
+            id_usuario=id_usuario,
+            nombre_completo=nombre_completo,
+            ci=ci
+        )
+        if cert_info.certificado.not_valid_after_utc <= datetime.now(timezone.utc):
+            estado_cert = "vencido"
+        valido_hasta = cert_info.certificado.not_valid_after_utc.isoformat()
+    except Exception as e:
+        logger.warning(f"No se pudo consultar certificado para usuario {id_usuario}: {e}")
+
+    if not fila:
+        return {
+            "tiene_firma": False,
+            "id": None,
+            "sha256": None,
+            "fecha_creacion": None,
+            "url_firma": None,
+            "estado_certificado": estado_cert,
+            "certificado_valido_hasta": valido_hasta,
+            "requiere_mfa": id_rol in (3, 4)
+        }
+
+    return {
+        "tiene_firma": True,
+        "id": str(fila["id"]),
+        "sha256": fila["Sha256"],
+        "fecha_creacion": fila["FechaCreacion"].isoformat() if hasattr(fila["FechaCreacion"], "isoformat") else str(fila["FechaCreacion"]),
+        "url_firma": "/api/firma/mi-firma/imagen",
+        "ancho": fila["Ancho"],
+        "alto": fila["Alto"],
+        "estado_certificado": estado_cert,
+        "certificado_valido_hasta": valido_hasta,
+        "requiere_mfa": id_rol in (3, 4)
+    }
+
+
+@FirmaRouter.get("/mi-firma/imagen", summary="Descarga la imagen de firma del usuario autenticado (B3.a)")
+def obtener_imagen_mi_firma(
+    usuario_actual: dict = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Descarga de forma segura y autenticada la imagen de la firma personal activa."""
+    id_usuario = int(usuario_actual["IdUsuario"])
+    sql = text("""
+        SELECT "StoragePath"
+        FROM public."FirmaUsuario"
+        WHERE "IdUsuario" = :uid AND "Activa" = TRUE
+        ORDER BY "FechaCreacion" DESC
+        LIMIT 1;
+    """)
+    fila = db.execute(sql, {"uid": id_usuario}).mappings().first()
+    if not fila:
+        raise HTTPException(status_code=404, detail="El usuario no tiene una firma activa registrada")
+
+    img_bytes = StorageReportesService.descargar_archivo(STORAGE_BUCKET_FIRMAS, fila["StoragePath"])
+    if not img_bytes:
+        raise HTTPException(status_code=404, detail="No se encontró la imagen de la firma en el almacenamiento")
+
+    from fastapi.responses import Response
+    return Response(
+        content=img_bytes,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "private, no-cache, no-store, must-revalidate",
+            "Content-Disposition": 'inline; filename="mi_firma.png"'
+        }
+    )
+
+
 # =============================================================================
 # ENDPOINTS DE ADMINISTRACIÓN DE PERMISOS GRANULARES DE FIRMA (B2)
 # =============================================================================
 
 @FirmaRouter.get("/permisos", summary="Lista los permisos granulares de firma (solo Gerencia)")
+@FirmaRouter.get("/admin/permisos", summary="Alias administrativo para listar permisos de firma")
+@FirmaRouter.get("/admin/permisos-firma", summary="Alias panel para listar permisos de firma")
 def listar_permisos_firma(
     id_usuario: Optional[int] = Query(None, description="Filtrar por ID de usuario"),
     incluir_revocados: bool = Query(False, description="Incluir permisos revocados"),
@@ -555,6 +673,8 @@ def listar_permisos_firma(
 
 
 @FirmaRouter.post("/permisos", summary="Otorga o deniega un permiso granular de firma (solo Gerencia AAL2)")
+@FirmaRouter.post("/admin/permisos", summary="Alias administrativo para otorgar permisos de firma")
+@FirmaRouter.post("/admin/permisos-firma", summary="Alias panel para otorgar permisos de firma")
 def otorgar_permiso_firma(
     request: Request,
     datos: OtorgarPermisoRequest,
@@ -630,6 +750,8 @@ def otorgar_permiso_firma(
 
 
 @FirmaRouter.delete("/permisos/{id}", summary="Revoca un permiso granular de firma (solo Gerencia AAL2)")
+@FirmaRouter.delete("/admin/permisos/{id}", summary="Alias administrativo para revocar permisos de firma")
+@FirmaRouter.delete("/admin/permisos-firma/{id}", summary="Alias panel para revocar permisos de firma")
 def revocar_permiso_firma(
     id: int,
     motivo: Optional[str] = Query(None, description="Motivo de la revocación"),
@@ -677,3 +799,108 @@ def revocar_permiso_firma(
         "mensaje": f"Permiso de firma #{id} revocado exitosamente",
         "id_permiso": id
     }
+
+
+# =============================================================================
+# CONSENTIMIENTO OFICIAL DE FIRMA (B2)
+# =============================================================================
+
+@FirmaRouter.get(
+    "/consentimiento",
+    summary="Obtiene el texto oficial y versión del consentimiento para firma (B2)"
+)
+def obtener_texto_consentimiento(
+    tipo: str = Query("USUARIO", regex="^(USUARIO|EXTERNO)$", description="Tipo de firmante: USUARIO o EXTERNO")
+):
+    """Devuelve el texto exacto e inmutable del consentimiento informado que debe mostrar la UI."""
+    if tipo == "EXTERNO":
+        return {
+            "tipo": "EXTERNO",
+            "version": "1.0",
+            "texto": "Doy conformidad formal en calidad de cliente/receptor externo y autorizo la captura y estampado de mi rúbrica manuscrita en este documento del sistema ERP Papelera Blanquita."
+        }
+    return {
+        "tipo": "USUARIO",
+        "version": "1.0",
+        "texto": "Doy conformidad formal y firmo digitalmente este documento en el sistema ERP Blanquita, asumiendo la autoría y responsabilidad del contenido registrado en mi rol oficial."
+    }
+
+
+# =============================================================================
+# ESTADO DEL SERVICIO DE FIRMA (A7) - Monitoreo público mínimo sin secretos
+# =============================================================================
+
+@FirmaRouter.get(
+    "/estado-servicio",
+    summary="Estado de salud mínimo del servicio de firma para monitoreo",
+    status_code=status.HTTP_200_OK
+)
+def obtener_estado_servicio_firma(response: Response):
+    """Devuelve estado de salud mínimo ({'estado': 'OK' | 'ERROR'}) sin huella ni subject sensible.
+    
+    Apto para sondas externas de disponibilidad (health checks / uptime).
+    Si el certificado no está disponible o falla, responde HTTP 503 con {'estado': 'ERROR'}.
+    """
+    from datetime import datetime, timezone
+    from app.Services.Firma.CertificadoService import CertificadoService, CertificadoException
+    try:
+        cert_srv = CertificadoService.get_instance()
+        ahora = datetime.now(timezone.utc)
+        if cert_srv.not_valid_before <= ahora <= cert_srv.not_valid_after:
+            return {"estado": "OK"}
+        else:
+            response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+            return {"estado": "ERROR"}
+    except Exception:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        return {"estado": "ERROR"}
+
+
+# =============================================================================
+# ESTADO DEL CERTIFICADO CORPORATIVO (A4/A7) - Solo rol 3 (Gerencia General)
+# =============================================================================
+
+@FirmaRouter.get(
+    "/admin/estado-certificado",
+    summary="Estado de validez del certificado corporativo interno (solo rol 3)"
+)
+def obtener_estado_certificado_admin(
+    usuario: dict = Depends(get_current_user)
+):
+    """Devuelve metadatos públicos de validez del certificado corporativo sin ningún secreto."""
+    if int(usuario.get("IdRol", 0)) != 3:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acceso restringido: únicamente el Gerente General (rol 3) puede consultar el estado del certificado corporativo."
+        )
+
+    from datetime import datetime, timezone
+    from app.Services.Firma.CertificadoService import CertificadoService, CertificadoException
+    try:
+        cert_srv = CertificadoService.get_instance()
+        ahora = datetime.now(timezone.utc)
+        vencimiento = cert_srv.not_valid_after
+        dias_restantes = max(0, (vencimiento - ahora).days)
+        vigente = cert_srv.not_valid_before <= ahora <= vencimiento
+
+        # Serializar subject legible
+        subject_str = cert_srv.certificate.subject.rfc4514_string()
+
+        return {
+            "cargado": True,
+            "subject": subject_str,
+            "huella_sha256": cert_srv.huella_sha256,
+            "vencimiento": vencimiento.isoformat(),
+            "dias_restantes": dias_restantes,
+            "vigente": vigente,
+        }
+    except CertificadoException as ce:
+        return {
+            "cargado": False,
+            "subject": None,
+            "huella_sha256": None,
+            "vencimiento": None,
+            "dias_restantes": 0,
+            "vigente": False,
+            "mensaje": f"Certificado corporativo no disponible: {str(ce)}"
+        }

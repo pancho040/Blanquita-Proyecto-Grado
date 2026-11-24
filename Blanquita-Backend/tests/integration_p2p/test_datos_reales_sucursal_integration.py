@@ -124,13 +124,15 @@ class TestDatosRealesAislamientoSucursal:
         client = actor_sucursal("sucre")
         r1 = client.get("/cxc/notas-venta?id_sucursal=todas")
         assert r1.status_code == 403
-        assert "No tiene autorización" in r1.json()["detail"]
+        assert r1.json().get("codigo") == "SUCURSAL_NO_PERMITIDA"
+        assert "No tiene autorización" in str(r1.json().get("detail", ""))
 
         # Potosí pide 'todas' -> 403 Forbidden
         client = actor_sucursal("potosi")
         r2 = client.get("/logistica/clientes?id_sucursal=todas")
         assert r2.status_code == 403
-        assert "No tiene autorización" in r2.json()["detail"]
+        assert r2.json().get("codigo") == "SUCURSAL_NO_PERMITIDA"
+        assert "No tiene autorización" in str(r2.json().get("detail", ""))
 
         # Multisede pide 'todas' -> 200 OK
         client = actor_sucursal("multisede")
@@ -170,7 +172,7 @@ class TestDatosRealesAislamientoSucursal:
             "TotalVentaBruto": 100.0
         })
         assert r1.status_code == 403
-        assert "No puede registrar operaciones en la sucursal 2" in r1.json()["detail"]
+        assert r1.json().get("codigo") == "SUCURSAL_NO_PERMITIDA"
 
         # Sucre intentando registrar cliente en Potosí (sucursal 2)
         r2 = client.post("/logistica/clientes", json={
@@ -179,7 +181,7 @@ class TestDatosRealesAislamientoSucursal:
             "IdSucursal": 2
         })
         assert r2.status_code == 403
-        assert "No puede registrar operaciones en la sucursal 2" in r2.json()["detail"]
+        assert r2.json().get("codigo") == "SUCURSAL_NO_PERMITIDA"
 
         client = actor_sucursal("potosi")
         # Potosí intentando registrar cliente en Sucre (sucursal 1)
@@ -189,7 +191,7 @@ class TestDatosRealesAislamientoSucursal:
             "IdSucursal": 1
         })
         assert r3.status_code == 403
-        assert "No puede registrar operaciones en la sucursal 1" in r3.json()["detail"]
+        assert r3.json().get("codigo") == "SUCURSAL_NO_PERMITIDA"
 
     def test_06_proteccion_idor_recurso_ajeno_devuelve_404(
         self, db_session_rollback, actor_sucursal

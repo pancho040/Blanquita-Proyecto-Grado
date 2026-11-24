@@ -1,10 +1,13 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
-import { QrCode, CheckCircle2, XCircle, Eye, Clock, Image as ImageIcon, ZoomIn, RefreshCw } from "lucide-react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { QrCode, CheckCircle2, XCircle, Eye, Clock, Image as ImageIcon, ZoomIn, RefreshCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import StatusBadge from "@/components/common/StatusBadge";
 import PageHeader from "@/components/common/PageHeader";
 import BranchFilter from "@/components/common/BranchFilter";
 import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
+import { usePaginacion } from "@/hooks/usePaginacion";
+import PaginacionTabla from "@/components/common/PaginacionTabla";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { ObtenerAbonosPendientes, ResolverAbonoKevin } from "@/services/Contabilidad/cuentasCobrarService";
@@ -22,6 +25,7 @@ export default function AprobacionCobrosQR({ usuario }) {
   });
 
   const [abonos, setAbonos] = useState([]);
+  const [busqueda, setBusqueda] = useState("");
   const [cargando, setCargando] = useState(true);
   const [fotoModal, setFotoModal] = useState(null);
   const [procesandoId, setProcesandoId] = useState(null);
@@ -30,6 +34,22 @@ export default function AprobacionCobrosQR({ usuario }) {
   const cargandoRef = useRef(false);
   const [ultimaActualizacion, setUltimaActualizacion] = useState(new Date());
   const [textoRelativo, setTextoRelativo] = useState("hace un instante");
+
+  // Filtrado y Paginación
+  const abonosFiltrados = useMemo(() => {
+    if (!busqueda.trim()) return abonos;
+    const q = busqueda.toLowerCase().trim();
+    return (abonos || []).filter((a) => {
+      return (
+        (a.ClienteNombre && a.ClienteNombre.toLowerCase().includes(q)) ||
+        (a.ChoferNombre && a.ChoferNombre.toLowerCase().includes(q)) ||
+        (a.NumeroNotaVenta && a.NumeroNotaVenta.toLowerCase().includes(q)) ||
+        (a.NumeroReferencia && a.NumeroReferencia.toLowerCase().includes(q))
+      );
+    });
+  }, [abonos, busqueda]);
+
+  const paginacion = usePaginacion(abonosFiltrados, 10);
 
   // Actualizar etiqueta de tiempo relativo
   useEffect(() => {
@@ -105,7 +125,7 @@ export default function AprobacionCobrosQR({ usuario }) {
   };
 
   return (
-    <div className="max-w-5xl mx-auto p-4 space-y-4">
+    <div className="w-full space-y-4">
       {/* Encabezado Operativo */}
       <PageHeader
         title="Bandeja de Aprobación de Cobros QR y Transferencias"
@@ -146,85 +166,112 @@ export default function AprobacionCobrosQR({ usuario }) {
         }
       />
 
+      {/* Barra de Filtro y Búsqueda */}
+      <div className="bg-white p-3 rounded border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="relative flex-1 w-full sm:max-w-xs">
+          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+          <Input
+            placeholder="Buscar por cliente, chofer, N° nota o ref..."
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            className="pl-8 h-8 rounded border-slate-300 bg-white text-xs w-full"
+          />
+        </div>
+        <div className="flex items-center gap-2 text-xs text-slate-500 w-full sm:w-auto justify-between sm:justify-end">
+          <span>Mostrando <strong>{paginacion.itemsPaginados.length}</strong> de <strong>{abonosFiltrados.length}</strong> cobros</span>
+        </div>
+      </div>
+
       {cargando ? (
         <div className="bg-white border border-slate-200 rounded p-8 text-center text-xs text-slate-500 font-mono">
           Cargando cobranzas pendientes...
         </div>
-      ) : abonos.length === 0 ? (
+      ) : abonosFiltrados.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded p-10 text-center">
           <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
-          <p className="text-sm font-semibold text-slate-800">No hay cobros QR pendientes de validación</p>
-          <p className="text-xs text-slate-500 mt-1">Todos los abonos en calle se encuentran conciliados.</p>
+          <p className="text-sm font-semibold text-slate-800">
+            {busqueda.trim() ? "No se encontraron cobros que coincidan con la búsqueda" : "No hay cobros QR pendientes de validación"}
+          </p>
+          <p className="text-xs text-slate-500 mt-1">
+            {busqueda.trim() ? "Intente con otro término o limpie el buscador." : "Todos los abonos en calle se encuentran conciliados."}
+          </p>
         </div>
       ) : (
-        <div className="space-y-3 overflow-x-auto">
-          {abonos.map((abono) => (
-            <div
-              key={abono.IdAbonoCuentaCobrar}
-              className="bg-white p-4 rounded border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:border-slate-300 transition-colors"
-            >
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-bold text-slate-900 text-sm">{abono.ClienteNombre}</span>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium border bg-[#F0F9FF] border-[#BAE6FD] text-[#0369A1]">
-                    {abono.NumeroNotaVenta || `Cuenta #${abono.IdCuentaCobrar}`}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-600">
-                  Chofer: <span className="font-medium text-slate-800">{abono.ChoferNombre || "Repartidor Asignado"}</span>
-                  <span className="mx-1.5 text-slate-300">|</span>
-                  Ref: <span className="font-mono text-slate-700">{abono.NumeroReferencia || "S/Ref"}</span>
-                </p>
-                <p className="text-xs text-slate-500">
-                  Saldo deudor actual: <span className="font-mono tabular-nums font-medium text-slate-700">Bs. {Number(abono.SaldoPendiente || 0).toFixed(2)}</span>
-                </p>
-              </div>
-
-              <div className="flex items-center gap-5 w-full md:w-auto justify-between md:justify-end">
-                <div className="text-right">
-                  <span className="text-[11px] text-slate-500 uppercase font-medium tracking-wide block">Monto Cobrado</span>
-                  <p className="text-base font-bold text-[#15803D] font-mono tabular-nums">
-                    Bs. {Number(abono.MontoAbonado).toFixed(2)}
+        <div className="space-y-3">
+          <div className="space-y-3 overflow-x-auto">
+            {paginacion.itemsPaginados.map((abono) => (
+              <div
+                key={abono.IdAbonoCuentaCobrar}
+                className="bg-white p-4 rounded border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:border-slate-300 transition-colors"
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-slate-900 text-sm">{abono.ClienteNombre}</span>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium border bg-[#F0F9FF] border-[#BAE6FD] text-[#0369A1]">
+                      {abono.NumeroNotaVenta || `Cuenta #${abono.IdCuentaCobrar}`}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600">
+                    Chofer: <span className="font-medium text-slate-800">{abono.ChoferNombre || "Repartidor Asignado"}</span>
+                    <span className="mx-1.5 text-slate-300">|</span>
+                    Ref: <span className="font-mono text-slate-700">{abono.NumeroReferencia || "S/Ref"}</span>
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Saldo deudor actual: <span className="font-mono tabular-nums font-medium text-slate-700">Bs. {Number(abono.SaldoPendiente || 0).toFixed(2)}</span>
                   </p>
                 </div>
 
-                {abono.UrlComprobante ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setFotoModal(abono.UrlComprobante)}
-                    className="h-8 gap-1.5 text-xs text-slate-700 border-slate-300 rounded hover:bg-slate-50"
-                  >
-                    <ZoomIn className="w-3.5 h-3.5 text-[#1C96C5]" /> Ver Foto
-                  </Button>
-                ) : (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-100 border-slate-200 text-slate-500">
-                    Sin Foto
-                  </span>
-                )}
+                <div className="flex items-center gap-5 w-full md:w-auto justify-between md:justify-end">
+                  <div className="text-right">
+                    <span className="text-[11px] text-slate-500 uppercase font-medium tracking-wide block">Monto Cobrado</span>
+                    <p className="text-base font-bold text-[#15803D] font-mono tabular-nums">
+                      Bs. {Number(abono.MontoAbonado).toFixed(2)}
+                    </p>
+                  </div>
 
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    disabled={procesandoId === abono.IdAbonoCuentaCobrar}
-                    onClick={() => handleResolver(abono.IdAbonoCuentaCobrar, true)}
-                    className="h-8 bg-[#15803D] hover:bg-green-800 text-white text-xs gap-1 rounded font-medium border-0"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Aprobar
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    disabled={procesandoId === abono.IdAbonoCuentaCobrar}
-                    onClick={() => handleResolver(abono.IdAbonoCuentaCobrar, false)}
-                    className="h-8 bg-[#B91C1C] hover:bg-red-800 text-white text-xs gap-1 rounded font-medium border-0"
-                  >
-                    <XCircle className="w-3.5 h-3.5" /> Rechazar
-                  </Button>
+                  {abono.UrlComprobante ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setFotoModal(abono.UrlComprobante)}
+                      className="h-8 gap-1.5 text-xs text-slate-700 border-slate-300 rounded hover:bg-slate-50"
+                    >
+                      <ZoomIn className="w-3.5 h-3.5 text-[#1C96C5]" /> Ver Foto
+                    </Button>
+                  ) : (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-100 border-slate-200 text-slate-500">
+                      Sin Foto
+                    </span>
+                  )}
+
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      disabled={procesandoId === abono.IdAbonoCuentaCobrar}
+                      onClick={() => handleResolver(abono.IdAbonoCuentaCobrar, true)}
+                      className="h-8 bg-[#15803D] hover:bg-green-800 text-white text-xs gap-1 rounded font-medium border-0"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Aprobar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      disabled={procesandoId === abono.IdAbonoCuentaCobrar}
+                      onClick={() => handleResolver(abono.IdAbonoCuentaCobrar, false)}
+                      className="h-8 bg-[#B91C1C] hover:bg-red-800 text-white text-xs gap-1 rounded font-medium border-0"
+                    >
+                      <XCircle className="w-3.5 h-3.5" /> Rechazar
+                    </Button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
+
+          {/* Componente de Paginación */}
+          <div className="bg-white rounded border border-slate-200 overflow-hidden">
+            <PaginacionTabla {...paginacion} opcionesPageSize={[5, 10, 15, 25]} />
+          </div>
         </div>
       )}
 

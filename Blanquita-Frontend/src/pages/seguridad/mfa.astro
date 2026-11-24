@@ -1,0 +1,12 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import ActivarMfa from '@/components/Seguridad/ActivarMfa';
+
+const { usuario } = Astro.locals;
+---
+
+<Layout title="Autenticación de Dos Factores (MFA) | Papelera Blanquita">
+  <div className="py-6 px-4 sm:px-6 lg:px-8">
+    <ActivarMfa client:only="react" usuario={usuario} />
+  </div>
+</Layout>

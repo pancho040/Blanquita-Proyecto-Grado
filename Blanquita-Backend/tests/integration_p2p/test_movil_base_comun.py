@@ -148,14 +148,16 @@ def test_registro_dispositivo_y_sanitizacion_push(db_session_rollback):
 
 def test_notificaciones_movil_crud(db_session_rollback):
     """Verifica listar y marcar como leída una notificación dentro de la sesión transaccional."""
+    from app.Config.supabase import get_db
     app.dependency_overrides[get_current_user] = lambda: MOCK_CHOFER_USER
+    app.dependency_overrides[get_db] = lambda: db_session_rollback
     try:
         # 1. Sembrar notificación directamente en la sesión transaccional
         id_notif = NotificationService.crear_notificacion(
             session=db_session_rollback,
             titulo="Prueba Móvil Base",
             mensaje="Verificación de bandeja móvil",
-            tipo="INFO",
+            tipo="RUTA_ASIGNADA",
             id_usuario_destinatario=9
         )
         db_session_rollback.flush()
@@ -174,6 +176,7 @@ def test_notificaciones_movil_crud(db_session_rollback):
         assert resp_leida.json()["datos"]["leido"] is True
     finally:
         app.dependency_overrides.pop(get_current_user, None)
+        app.dependency_overrides.pop(get_db, None)
 
 
 def test_auth_login_credenciales_invalidas(db_session_rollback):

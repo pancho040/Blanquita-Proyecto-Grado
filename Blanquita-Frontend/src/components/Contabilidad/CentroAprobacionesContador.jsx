@@ -1,0 +1,679 @@
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import {
+  QrCode,
+  Receipt,
+  CheckCircle2,
+  XCircle,
+  Eye,
+  Clock,
+  Image as ImageIcon,
+  ZoomIn,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  FileText,
+  AlertCircle,
+  Building,
+  Loader2,
+  DollarSign
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import StatusBadge from "@/components/common/StatusBadge";
+import PageHeader from "@/components/common/PageHeader";
+import BranchFilter from "@/components/common/BranchFilter";
+import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
+import { usePaginacion } from "@/hooks/usePaginacion";
+import PaginacionTabla from "@/components/common/PaginacionTabla";
+import TabPills from "@/components/common/TabPills";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { toast } from "sonner";
+import { ObtenerAbonosPendientes, ResolverAbonoKevin } from "@/services/Contabilidad/cuentasCobrarService";
+import { ListarPendientesGerencia, ResolverAprobacionGerencial } from "@/services/Contabilidad/tesoreriaService";
+
+export default function CentroAprobacionesContador({ usuario, tabInicial = "qr" }) {
+  const {
+    sucursal,
+    setSucursal,
+    sucursales,
+    cargando: cargandoSucursal,
+    esMultisede,
+  } = usePaginaSucursal({
+    usuario,
+    permiteTodas: true,
+  });
+
+  // Pestaña activa: "qr" | "cajachica"
+  const [tabActiva, setTabActiva] = useState(tabInicial);
+
+  // Estados de datos
+  const [abonosQR, setAbonosQR] = useState([]);
+  const [valesCaja, setValesCaja] = useState([]);
+  const [cargandoQR, setCargandoQR] = useState(true);
+  const [cargandoCaja, setCargandoCaja] = useState(true);
+
+  // Filtros de búsqueda
+  const [busquedaQR, setBusquedaQR] = useState("");
+  const [busquedaCaja, setBusquedaCaja] = useState("");
+
+  // Modales
+  const [fotoModal, setFotoModal] = useState(null);
+  const [procesandoQRId, setProcesandoQRId] = useState(null);
+
+  const [modalGerenciaOpen, setModalGerenciaOpen] = useState(false);
+  const [solicitudSeleccionada, setSolicitudSeleccionada] = useState(null);
+  const [observacionGerencia, setObservacionGerencia] = useState("");
+  const [resolviendoCaja, setResolviendoCaja] = useState(false);
+
+  // Timestamp de auto-refresco
+  const [ultimaActualizacion, setUltimaActualizacion] = useState(new Date());
+  const [textoRelativo, setTextoRelativo] = useState("hace un instante");
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const seg = Math.max(0, Math.floor((new Date() - ultimaActualizacion) / 1000));
+      if (seg < 15) {
+        setTextoRelativo("hace un instante");
+      } else if (seg < 60) {
+        setTextoRelativo(`hace ${seg} seg`);
+      } else {
+        const min = Math.floor(seg / 60);
+        setTextoRelativo(`hace ${min} min`);
+      }
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [ultimaActualizacion]);
+
+  // Carga de Cobros QR
+  const cargarAbonosQR = useCallback(async (manual = false) => {
+    try {
+      if (manual) setCargandoQR(true);
+      const res = await ObtenerAbonosPendientes(sucursal);
+      setAbonosQR(Array.isArray(res) ? res : res?.items || []);
+      setUltimaActualizacion(new Date());
+    } catch (err) {
+      if (manual) toast.error("Error al cargar cobros QR: " + err.message);
+    } finally {
+      setCargandoQR(false);
+    }
+  }, [sucursal]);
+
+  // Carga de Vales de Caja Chica
+  const cargarValesCaja = useCallback(async (manual = false) => {
+    try {
+      if (manual) setCargandoCaja(true);
+      const res = await ListarPendientesGerencia(sucursal);
+      setValesCaja(Array.isArray(res) ? res : res?.items || []);
+      setUltimaActualizacion(new Date());
+    } catch (err) {
+      if (manual) toast.error("Error al cargar vales de caja chica: " + err.message);
+    } finally {
+      setCargandoCaja(false);
+    }
+  }, [sucursal]);
+
+  const cargarTodo = useCallback(async (manual = false) => {
+    await Promise.all([cargarAbonosQR(manual), cargarValesCaja(manual)]);
+  }, [cargarAbonosQR, cargarValesCaja]);
+
+  useEffect(() => {
+    cargarTodo(true);
+  }, [cargarTodo]);
+
+  // Polling automático cada 45s pausado si pestaña oculta
+  useEffect(() => {
+    const INTERVALO_MS = 45000;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "hidden") return;
+      cargarTodo(false);
+    }, INTERVALO_MS);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        cargarTodo(false);
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [cargarTodo]);
+
+  // Filtrado y paginación para Cobros QR
+  const abonosFiltrados = useMemo(() => {
+    if (!busquedaQR.trim()) return abonosQR;
+    const q = busquedaQR.toLowerCase().trim();
+    return (abonosQR || []).filter((a) => {
+      return (
+        (a.ClienteNombre && a.ClienteNombre.toLowerCase().includes(q)) ||
+        (a.ChoferNombre && a.ChoferNombre.toLowerCase().includes(q)) ||
+        (a.NumeroNotaVenta && a.NumeroNotaVenta.toLowerCase().includes(q)) ||
+        (a.NumeroReferencia && a.NumeroReferencia.toLowerCase().includes(q))
+      );
+    });
+  }, [abonosQR, busquedaQR]);
+
+  const paginacionQR = usePaginacion(abonosFiltrados, 10);
+
+  // Filtrado y paginación para Caja Chica
+  const valesFiltrados = useMemo(() => {
+    if (!busquedaCaja.trim()) return valesCaja;
+    const q = busquedaCaja.toLowerCase().trim();
+    return (valesCaja || []).filter((v) => {
+      return (
+        (v.CodigoSolicitud && v.CodigoSolicitud.toLowerCase().includes(q)) ||
+        (v.NombreSolicitante && v.NombreSolicitante.toLowerCase().includes(q)) ||
+        (v.DestinoJustificacion && v.DestinoJustificacion.toLowerCase().includes(q)) ||
+        (v.DepartamentoSolicitante && v.DepartamentoSolicitante.toLowerCase().includes(q))
+      );
+    });
+  }, [valesCaja, busquedaCaja]);
+
+  const paginacionCaja = usePaginacion(valesFiltrados, 8);
+
+  // Métricas Totales
+  const totalMontoQR = useMemo(() => {
+    return (abonosQR || []).reduce((acc, a) => acc + (parseFloat(a.MontoAbonado) || 0), 0);
+  }, [abonosQR]);
+
+  const totalMontoCaja = useMemo(() => {
+    return (valesCaja || []).reduce((acc, v) => acc + (parseFloat(v.MontoGastoReal || v.MontoSolicitado) || 0), 0);
+  }, [valesCaja]);
+
+  // Resolución de Abono QR
+  const handleResolverQR = async (idAbono, aprobado) => {
+    try {
+      setProcesandoQRId(idAbono);
+      await ResolverAbonoKevin(idAbono, {
+        aprobado,
+        observacion: aprobado ? "Verificado y conciliado por Contabilidad" : "Comprobante rechazado por Contabilidad"
+      });
+      toast.success(aprobado ? "¡Abono QR aprobado y saldo actualizado!" : "Abono QR rechazado");
+      await cargarAbonosQR();
+    } catch (err) {
+      toast.error("Error al procesar cobro QR: " + err.message);
+    } finally {
+      setProcesandoQRId(null);
+    }
+  };
+
+  // Resolución de Caja Chica
+  const handleResolverCaja = async (aprobado) => {
+    if (!solicitudSeleccionada) return;
+    try {
+      setResolviendoCaja(true);
+      const idSol = solicitudSeleccionada.IdSolicitudCajaChica || solicitudSeleccionada.id;
+      await ResolverAprobacionGerencial(idSol, {
+        Aprobado: aprobado,
+        Observaciones: observacionGerencia || (aprobado ? "Aprobado por Contabilidad / Gerencia" : "Rechazado")
+      });
+      toast.success(
+        aprobado
+          ? "¡Vale de Caja Chica APROBADO! Egreso contable generado en caja."
+          : "Vale de Caja Chica RECHAZADO."
+      );
+      setModalGerenciaOpen(false);
+      setObservacionGerencia("");
+      setSolicitudSeleccionada(null);
+      await cargarValesCaja();
+    } catch (err) {
+      toast.error(err.message || "Error al resolver rendición de caja chica");
+    } finally {
+      setResolviendoCaja(false);
+    }
+  };
+
+  return (
+    <div className="w-full space-y-4">
+      {/* Encabezado Principal */}
+      <PageHeader
+        title="Centro de Aprobaciones Contables"
+        subtitle="Verificación y autorización centralizada de cobros QR, transferencias bancarias y rendiciones de Caja Chica."
+        icon={ShieldCheck}
+        branchFilter={
+          <BranchFilter
+            sucursal={sucursal}
+            onChange={setSucursal}
+            sucursales={sucursales}
+            cargando={cargandoSucursal}
+            permiteTodas={true}
+          />
+        }
+      >
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => cargarTodo(true)}
+            disabled={cargandoQR || cargandoCaja}
+            className="h-8 gap-1.5 text-xs text-slate-700 border-slate-300 rounded hover:bg-slate-50"
+            title="Actualizar listados de aprobaciones"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-slate-600 ${cargandoQR || cargandoCaja ? "animate-spin" : ""}`} />
+            <span>Actualizar</span>
+          </Button>
+          <span className="text-[11px] text-slate-400 font-mono hidden sm:inline" title="Última verificación">
+            ({textoRelativo})
+          </span>
+        </div>
+      </PageHeader>
+
+      {/* Tarjetas de Métricas Generales */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div
+          onClick={() => setTabActiva("qr")}
+          className={`p-3.5 rounded border transition-all cursor-pointer ${
+            tabActiva === "qr"
+              ? "bg-[#F0F9FF] border-[#BAE6FD] shadow-xs"
+              : "bg-white border-slate-200 hover:border-slate-300"
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+              <QrCode className="w-3.5 h-3.5 text-[#0369A1]" />
+              Cobros QR Pendientes
+            </span>
+            <span className={`px-2 py-0.5 rounded text-xs font-bold font-mono ${
+              abonosQR.length > 0 ? "bg-[#0369A1] text-white" : "bg-slate-100 text-slate-500"
+            }`}>
+              {abonosQR.length}
+            </span>
+          </div>
+          <div className="text-xl font-bold font-mono tabular-nums text-slate-900 mt-2">
+            Bs. {totalMontoQR.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          <span className="text-[11px] text-slate-500 mt-0.5 block">Por conciliar con extracto bancario</span>
+        </div>
+
+        <div
+          onClick={() => setTabActiva("cajachica")}
+          className={`p-3.5 rounded border transition-all cursor-pointer ${
+            tabActiva === "cajachica"
+              ? "bg-[#FEFCE8] border-[#FEF08A] shadow-xs"
+              : "bg-white border-slate-200 hover:border-slate-300"
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+              <Receipt className="w-3.5 h-3.5 text-[#B45309]" />
+              Vales Caja Chica Pendientes
+            </span>
+            <span className={`px-2 py-0.5 rounded text-xs font-bold font-mono ${
+              valesCaja.length > 0 ? "bg-[#B45309] text-white" : "bg-slate-100 text-slate-500"
+            }`}>
+              {valesCaja.length}
+            </span>
+          </div>
+          <div className="text-xl font-bold font-mono tabular-nums text-slate-900 mt-2">
+            Bs. {totalMontoCaja.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          <span className="text-[11px] text-slate-500 mt-0.5 block">Rendiciones listas para firma contable</span>
+        </div>
+
+        <div className="bg-white p-3.5 rounded border border-slate-200 flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+              Total Solicitudes en Cola
+            </span>
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+              <Clock className="w-3 h-3 text-[#1C96C5]" /> Flujo Activo
+            </span>
+          </div>
+          <div className="text-xl font-bold font-mono tabular-nums text-[#1C96C5] mt-2">
+            {abonosQR.length + valesCaja.length} Operaciones
+          </div>
+          <span className="text-[11px] text-slate-500 mt-0.5 block">Requieren revisión del Contador</span>
+        </div>
+      </div>
+
+      {/* Barra de Pestañas Unificadas */}
+      <TabPills
+        tabs={[
+          {
+            id: "qr",
+            label: "Cobros QR & Transferencias",
+            icono: QrCode,
+            count: abonosQR.length,
+          },
+          {
+            id: "cajachica",
+            label: "Rendición de Vales de Caja Chica",
+            icono: Receipt,
+            count: valesCaja.length,
+          },
+        ]}
+        tabActiva={tabActiva}
+        alCambiarTab={setTabActiva}
+      />
+
+      {/* ========================================================================= */}
+      {/* SECCIÓN 1: BANDEJA DE COBROS QR */}
+      {/* ========================================================================= */}
+      {tabActiva === "qr" && (
+        <div className="space-y-3">
+          {/* Barra de Filtro y Búsqueda */}
+          <div className="bg-white p-3 rounded border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="relative flex-1 w-full sm:max-w-xs">
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              <Input
+                placeholder="Buscar por cliente, chofer o N° nota..."
+                value={busquedaQR}
+                onChange={(e) => setBusquedaQR(e.target.value)}
+                className="pl-8 h-8 rounded border-slate-300 bg-white text-xs w-full"
+              />
+            </div>
+            <div className="flex items-center gap-2 text-xs text-slate-500 w-full sm:w-auto justify-between sm:justify-end">
+              <span>
+                Mostrando <strong>{paginacionQR.itemsPaginados.length}</strong> de <strong>{abonosFiltrados.length}</strong> cobros
+              </span>
+            </div>
+          </div>
+
+          {cargandoQR ? (
+            <div className="bg-white border border-slate-200 rounded p-8 text-center text-xs text-slate-500 font-mono">
+              Cargando cobranzas pendientes...
+            </div>
+          ) : abonosFiltrados.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded p-10 text-center">
+              <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
+              <p className="text-sm font-semibold text-slate-800">
+                {busquedaQR.trim() ? "No se encontraron cobros que coincidan con la búsqueda" : "No hay cobros QR pendientes de validación"}
+              </p>
+              <p className="text-xs text-slate-500 mt-1">
+                {busquedaQR.trim() ? "Intente con otro término o limpie el buscador." : "Todos los abonos en calle se encuentran conciliados."}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="space-y-2.5">
+                {paginacionQR.itemsPaginados.map((abono) => (
+                  <div
+                    key={abono.IdAbonoCuentaCobrar}
+                    className="bg-white p-3.5 rounded border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 hover:border-slate-300 transition-colors"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-slate-900 text-xs sm:text-sm">{abono.ClienteNombre}</span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium border bg-[#F0F9FF] border-[#BAE6FD] text-[#0369A1]">
+                          {abono.NumeroNotaVenta || `Cuenta #${abono.IdCuentaCobrar}`}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600">
+                        Chofer: <span className="font-medium text-slate-800">{abono.ChoferNombre || "Repartidor Asignado"}</span>
+                        <span className="mx-1.5 text-slate-300">|</span>
+                        Ref: <span className="font-mono text-slate-700">{abono.NumeroReferencia || "S/Ref"}</span>
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        Saldo deudor actual: <span className="font-mono tabular-nums font-medium text-slate-700">Bs. {Number(abono.SaldoPendiente || 0).toFixed(2)}</span>
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
+                      <div className="text-right">
+                        <span className="text-[10px] text-slate-500 uppercase font-medium tracking-wide block">Monto Cobrado</span>
+                        <p className="text-base font-bold text-[#15803D] font-mono tabular-nums">
+                          Bs. {Number(abono.MontoAbonado).toFixed(2)}
+                        </p>
+                      </div>
+
+                      {abono.UrlComprobante ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setFotoModal(abono.UrlComprobante)}
+                          className="h-8 gap-1.5 text-xs text-slate-700 border-slate-300 rounded hover:bg-slate-50"
+                        >
+                          <ZoomIn className="w-3.5 h-3.5 text-[#1C96C5]" /> Ver Comprobante
+                        </Button>
+                      ) : (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-100 border-slate-200 text-slate-500">
+                          Sin Foto
+                        </span>
+                      )}
+
+                      <div className="flex gap-1.5">
+                        <Button
+                          size="sm"
+                          disabled={procesandoQRId === abono.IdAbonoCuentaCobrar}
+                          onClick={() => handleResolverQR(abono.IdAbonoCuentaCobrar, true)}
+                          className="h-8 bg-[#15803D] hover:bg-green-800 text-white text-xs gap-1 rounded font-medium border-0"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Aprobar
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          disabled={procesandoQRId === abono.IdAbonoCuentaCobrar}
+                          onClick={() => handleResolverQR(abono.IdAbonoCuentaCobrar, false)}
+                          className="h-8 bg-[#B91C1C] hover:bg-red-800 text-white text-xs gap-1 rounded font-medium border-0"
+                        >
+                          <XCircle className="w-3.5 h-3.5" /> Rechazar
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Paginación QR */}
+              <div className="bg-white rounded border border-slate-200 overflow-hidden">
+                <PaginacionTabla {...paginacionQR} opcionesPageSize={[5, 10, 15, 25]} />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* SECCIÓN 2: BANDEJA DE CAJA CHICA */}
+      {/* ========================================================================= */}
+      {tabActiva === "cajachica" && (
+        <div className="space-y-3">
+          {/* Barra de Filtro y Búsqueda */}
+          <div className="bg-white p-3 rounded border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="relative flex-1 w-full sm:max-w-xs">
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              <Input
+                placeholder="Buscar por vale, solicitante o justificación..."
+                value={busquedaCaja}
+                onChange={(e) => setBusquedaCaja(e.target.value)}
+                className="pl-8 h-8 rounded border-slate-300 bg-white text-xs w-full"
+              />
+            </div>
+            <div className="flex items-center gap-2 text-xs text-slate-500 w-full sm:w-auto justify-between sm:justify-end">
+              <span>
+                Mostrando <strong>{paginacionCaja.itemsPaginados.length}</strong> de <strong>{valesFiltrados.length}</strong> vales
+              </span>
+            </div>
+          </div>
+
+          {cargandoCaja ? (
+            <div className="bg-white border border-slate-200 rounded p-8 text-center text-xs text-slate-500 font-mono">
+              Cargando vales de caja chica pendientes...
+            </div>
+          ) : valesFiltrados.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded p-10 text-center">
+              <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
+              <p className="text-sm font-semibold text-slate-800">
+                {busquedaCaja.trim() ? "No se encontraron vales que coincidan con la búsqueda" : "No hay vales de caja chica pendientes de aprobación"}
+              </p>
+              <p className="text-xs text-slate-500 mt-1">
+                {busquedaCaja.trim() ? "Intente con otro término o limpie el buscador." : "Todas las rendiciones de fondos han sido autorizadas."}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {paginacionCaja.itemsPaginados.map((sol, idx) => (
+                  <div
+                    key={`caja-${sol.IdSolicitudCajaChica || idx}`}
+                    className="bg-white p-4 rounded border border-slate-200 space-y-3 hover:border-slate-300 transition-colors flex flex-col justify-between"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-start gap-2">
+                        <div>
+                          <span className="font-mono font-bold text-xs text-slate-900 block">
+                            {sol.CodigoSolicitud || `VALE-${sol.IdSolicitudCajaChica}`}
+                          </span>
+                          <span className="text-[11px] text-slate-500 font-medium">
+                            {sol.NombreSolicitante} • {sol.DepartamentoSolicitante || "Contabilidad"}
+                          </span>
+                        </div>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]">
+                          Rendido / Pendiente
+                        </span>
+                      </div>
+
+                      <div className="p-2.5 bg-slate-50 border border-slate-200 rounded text-xs">
+                        <strong className="text-slate-600 block text-[10px] uppercase">Justificación:</strong>
+                        <p className="text-slate-800 line-clamp-2 mt-0.5">{sol.DestinoJustificacion}</p>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 text-center text-xs pt-1">
+                        <div className="p-1.5 bg-slate-50 rounded border border-slate-200">
+                          <span className="text-[10px] text-slate-500 block uppercase">Entregado</span>
+                          <span className="font-mono font-semibold text-slate-800">
+                            Bs. {Number(sol.MontoEntregado || 0).toFixed(2)}
+                          </span>
+                        </div>
+                        <div className="p-1.5 bg-sky-50 rounded border border-sky-100">
+                          <span className="text-[10px] text-sky-700 block uppercase">Gasto Real</span>
+                          <span className="font-mono font-bold text-[#0369A1]">
+                            Bs. {Number(sol.MontoGastoReal || 0).toFixed(2)}
+                          </span>
+                        </div>
+                        <div className="p-1.5 bg-emerald-50 rounded border border-emerald-100">
+                          <span className="text-[10px] text-emerald-700 block uppercase">Reintegro</span>
+                          <span className="font-mono font-bold text-[#15803D]">
+                            Bs. {Number(sol.MontoReintegro || 0).toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {sol.UrlComprobante && (
+                        <div className="pt-1">
+                          <a
+                            href={sol.UrlComprobante}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 text-xs text-[#0369A1] hover:underline font-semibold bg-sky-50/60 p-1.5 rounded border border-sky-200 w-full justify-center"
+                          >
+                            <FileText className="h-3.5 w-3.5" />
+                            <span>Ver Comprobante Digital</span>
+                          </a>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-200 flex justify-end gap-2">
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          setSolicitudSeleccionada(sol);
+                          setObservacionGerencia("Aprobado y verificado conforme por Contabilidad");
+                          setModalGerenciaOpen(true);
+                        }}
+                        className="w-full bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs font-medium h-8 rounded border-0 flex items-center justify-center gap-1.5"
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        <span>Revisar y Autorizar</span>
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Paginación Caja Chica */}
+              <div className="bg-white rounded border border-slate-200 overflow-hidden">
+                <PaginacionTabla {...paginacionCaja} opcionesPageSize={[6, 8, 12, 20]} />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Modal Visor de Comprobante QR */}
+      <Dialog open={!!fotoModal} onOpenChange={() => setFotoModal(null)}>
+        <DialogContent className="max-w-xl rounded border border-slate-300 bg-white p-4">
+          <DialogHeader className="pb-2 border-b border-slate-200">
+            <DialogTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <ImageIcon className="w-4 h-4 text-[#1C96C5]" /> Comprobante de Transferencia / QR
+            </DialogTitle>
+          </DialogHeader>
+          <div className="mt-3 p-2 flex justify-center bg-slate-50 border border-slate-200 rounded max-h-[70vh] overflow-auto">
+            {fotoModal && (
+              <img
+                src={fotoModal}
+                alt="Comprobante QR"
+                className="max-w-full rounded border border-slate-200 object-contain"
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal Autorización de Caja Chica */}
+      <Dialog open={modalGerenciaOpen} onOpenChange={setModalGerenciaOpen}>
+        <DialogContent className="w-full sm:max-w-md p-5 bg-white rounded border border-slate-300">
+          <DialogHeader className="pb-2 border-b border-slate-200">
+            <DialogTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-[#1C96C5]" />
+              Autorización de Vale de Caja Chica
+            </DialogTitle>
+          </DialogHeader>
+
+          {solicitudSeleccionada && (
+            <div className="space-y-3 text-xs pt-2">
+              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded space-y-1">
+                <div className="flex justify-between font-bold text-slate-900">
+                  <span>{solicitudSeleccionada.CodigoSolicitud}</span>
+                  <span className="text-[#0369A1]">
+                    Gasto: Bs. {Number(solicitudSeleccionada.MontoGastoReal || 0).toFixed(2)}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-600">
+                  Solicitante: <strong>{solicitudSeleccionada.NombreSolicitante}</strong>
+                </p>
+                <p className="text-[11px] text-slate-600">
+                  Reintegro a Caja: <strong>Bs. {Number(solicitudSeleccionada.MontoReintegro || 0).toFixed(2)}</strong>
+                </p>
+              </div>
+
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">
+                  Observaciones de Autorización:
+                </label>
+                <Input
+                  placeholder="Aprobado y verificado conforme por Contabilidad"
+                  value={observacionGerencia}
+                  onChange={(e) => setObservacionGerencia(e.target.value)}
+                  className="text-xs h-8 rounded border-slate-300"
+                />
+              </div>
+
+              <div className="flex gap-2 pt-2 border-t border-slate-200">
+                <Button
+                  onClick={() => handleResolverCaja(true)}
+                  disabled={resolviendoCaja}
+                  className="flex-1 bg-[#15803D] hover:bg-green-800 text-white font-medium text-xs h-8 rounded border-0"
+                >
+                  {resolviendoCaja ? "Registrando Asiento..." : "Firmar y Aprobar Egreso"}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => handleResolverCaja(false)}
+                  disabled={resolviendoCaja}
+                  className="text-xs font-medium text-[#B91C1C] border-[#FCA5A5] hover:bg-[#FEF2F2] h-8 px-3 rounded"
+                >
+                  Rechazar
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

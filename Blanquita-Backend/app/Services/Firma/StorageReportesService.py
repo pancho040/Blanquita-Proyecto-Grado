@@ -127,6 +127,49 @@ class StorageReportesService:
             logger.warning(f"Excepción al eliminar compensatoriamente de Supabase Storage: {e}")
             return False
 
+    @classmethod
+    def listar_archivos(cls, bucket: str, prefijo: str = "") -> list[str]:
+        """Lista las rutas relativas de objetos existentes en el bucket indicado."""
+        rutas = []
+        # Objetos en memoria
+        prefix_key = f"{bucket}/{prefijo}".lstrip("/")
+        for k in _STORAGE_MEMORIA_FALLBACK:
+            if k.startswith(f"{bucket}/"):
+                rel = k[len(f"{bucket}/"):]
+                if rel.startswith(prefijo):
+                    rutas.append(rel)
+
+        if not SUPABASE_URL or not SUPABASE_SECRET_KEY:
+            return sorted(list(set(rutas)))
+
+        url_lista = f"{SUPABASE_URL}/storage/v1/object/list/{bucket}"
+        headers = {
+            "apikey": SUPABASE_SECRET_KEY,
+            "Authorization": f"Bearer {SUPABASE_SECRET_KEY}",
+            "Content-Type": "application/json"
+        }
+        body = {
+            "prefix": prefijo,
+            "limit": 1000,
+            "offset": 0,
+            "sortBy": {"column": "name", "order": "asc"}
+        }
+
+        try:
+            with httpx.Client(timeout=15.0) as client:
+                resp = client.post(url_lista, json=body, headers=headers)
+                if resp.status_code == 200:
+                    items = resp.json()
+                    for item in items:
+                        nombre = item.get("name")
+                        if nombre and nombre != ".emptyFolderPlaceholder":
+                            full = f"{prefijo}/{nombre}".lstrip("/") if prefijo else nombre
+                            rutas.append(full)
+        except Exception as e:
+            logger.warning(f"Excepción al listar objetos en Storage [{bucket}]: {e}")
+
+        return sorted(list(set(rutas)))
+
     # Métodos de compatibilidad para reportes PDF
     @classmethod
     def subir_pdf(cls, ruta_destino: str, contenido_bytes: bytes) -> bool:

@@ -1,9 +1,9 @@
 ---
 import Layout from '@/layouts/Layout.astro';
 const { usuario } = Astro.locals;
-import TablaPrecios from '@/components/Logistica/Precios/TablaPrecios';
+import GestionInventarioPreciosLogistica from '@/components/Logistica/InventarioComercial/GestionInventarioPreciosLogistica';
 ---
 
-<Layout title="Precios | Papelera Blanquita">
-  <TablaPrecios client:only="react" usuario={usuario} />
+<Layout title="Control de Stock & Precios | Papelera Blanquita">
+  <GestionInventarioPreciosLogistica client:only="react" usuario={usuario} vistaInicial="precios" />
 </Layout>

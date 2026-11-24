@@ -124,7 +124,7 @@ export default function InicioContador({ usuario }) {
       {/* 1. ENCABEZADO INDUSTRIAL CONTABLE */}
       <PageHeader
         title="Posición Financiera"
-        subtitle={`${fechaActual} · Control de liquidez bancaria, arqueos de caja, cartera y compromisos por pagar.`}
+        subtitle={`${fechaActual} · Liquidez, caja, cartera y compromisos.`}
         branchFilter={
           <BranchFilter
             sucursal={sucursal}

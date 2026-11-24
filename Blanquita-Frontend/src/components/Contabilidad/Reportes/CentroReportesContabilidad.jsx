@@ -24,6 +24,7 @@ import ReporteKpisGrid, { formatCurrency, formatNumber } from "@/components/comm
 import ReporteHeaderFormal from "@/components/common/Reportes/ReporteHeaderFormal";
 import { usePaginacion } from "@/hooks/usePaginacion";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
+import TabPills from "@/components/common/TabPills";
 import { exportarAExcelCSV } from "@/components/common/Reportes/exportarCsv";
 import PageHeader from "@/components/common/PageHeader";
 import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
@@ -259,7 +260,7 @@ export default function CentroReportesContabilidad({ usuario }) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-4">
       {/* Membrete formal para impresión */}
       <ReporteHeaderFormal
         titulo={getTituloReporte()}
@@ -318,28 +319,13 @@ export default function CentroReportesContabilidad({ usuario }) {
         />
       </div>
 
-      <div className="no-print bg-white rounded border border-slate-200 p-4">
+      <div className="no-print">
         {/* Pestañas de Navegación */}
-        <div className="flex border-b border-slate-200 mt-4 gap-1 overflow-x-auto">
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const activa = tabActiva === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setTabActiva(tab.id)}
-                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition-colors whitespace-nowrap ${
-                  activa
-                    ? "border-[#1C96C5] text-[#1C96C5] bg-[#F0F9FF] rounded-t-sm"
-                    : "border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300"
-                }`}
-              >
-                <Icon className={`w-3.5 h-3.5 ${activa ? "text-[#1C96C5]" : "text-slate-400"}`} />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+        <TabPills
+          tabs={TABS}
+          tabActiva={tabActiva}
+          alCambiarTab={setTabActiva}
+        />
       </div>
 
       {/* Cards de Métricas Superiores */}
@@ -420,9 +406,9 @@ export default function CentroReportesContabilidad({ usuario }) {
                 onChange={(e) => setFiltroEstado(e.target.value)}
                 className="w-full h-8 rounded border border-slate-300 bg-white px-2.5 text-xs text-slate-700 focus:outline-none focus:border-[#1C96C5]"
               >
-                <option value="TODOS">Todos los estados</option>
-                <option value="VIGENTE">Vigente (Al día)</option>
-                <option value="VENCIDO_15">Mora &gt; 15 Días</option>
+                <option value="TODOS">Todos</option>
+                <option value="VIGENTE">Vigente</option>
+                <option value="VENCIDO_15">Mora &gt; 15 días</option>
                 <option value="CANCELADO">Cancelados</option>
               </select>
             </div>
@@ -438,9 +424,9 @@ export default function CentroReportesContabilidad({ usuario }) {
                 onChange={(e) => setFiltroUrgencia(e.target.value)}
                 className="w-full h-8 rounded border border-slate-300 bg-white px-2.5 text-xs text-slate-700 focus:outline-none focus:border-[#1C96C5]"
               >
-                <option value="TODOS">Todas las urgencias</option>
+                <option value="TODOS">Todas</option>
                 <option value="VENCIDO">Vencido</option>
-                <option value="CRÍTICO">Crítico (&lt; 7 días)</option>
+                <option value="CRÍTICO">Crítico</option>
                 <option value="NORMAL">Normal</option>
               </select>
             </div>
@@ -456,9 +442,9 @@ export default function CentroReportesContabilidad({ usuario }) {
                 onChange={(e) => setFiltroCondicion(e.target.value)}
                 className="w-full h-8 rounded border border-slate-300 bg-white px-2.5 text-xs text-slate-700 focus:outline-none focus:border-[#1C96C5]"
               >
-                <option value="TODOS">Todas las condiciones</option>
-                <option value="CONTADO">Al Contado</option>
-                <option value="CREDITO">A Crédito</option>
+                <option value="TODOS">Todas</option>
+                <option value="CONTADO">Contado</option>
+                <option value="CREDITO">Crédito</option>
               </select>
             </div>
           )}

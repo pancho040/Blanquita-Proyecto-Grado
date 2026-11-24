@@ -1,0 +1,12 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import RegistrarFirma from '@/components/Firma/RegistrarFirma';
+
+const { usuario } = Astro.locals;
+---
+
+<Layout title="Mi Firma Digital | Papelera Blanquita">
+  <div className="py-6 px-4 sm:px-6 lg:px-8">
+    <RegistrarFirma client:only="react" usuario={usuario} />
+  </div>
+</Layout>

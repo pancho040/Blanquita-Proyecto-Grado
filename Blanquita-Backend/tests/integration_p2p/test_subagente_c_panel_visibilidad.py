@@ -19,7 +19,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.main import app
+from app.Config.supabase import get_db
+from app.Auth.Dependencies import get_current_user
 from app.Services.Contabilidad.CuentasCobrarService import CuentasCobrarService
+from app.Auth.AlcanceSucursal import AlcanceUsuario, DependenciaAlcanceSucursal
 
 client = TestClient(app)
 
@@ -45,7 +48,8 @@ def chofer_operativo(db_session_rollback):
 def _auth_headers(chofer, idemp_key=None):
     h = {
         "Authorization": f"Bearer token_panel_{chofer['IdUsuario']}",
-        "X-Request-ID": str(uuid.uuid4())
+        "X-Request-ID": str(uuid.uuid4()),
+        "X-Sucursal-Id": str(chofer.get("IdSucursal", 2))
     }
     if idemp_key:
         h["X-Idempotency-Key"] = idemp_key
@@ -53,6 +57,7 @@ def _auth_headers(chofer, idemp_key=None):
 
 
 def _mock_payload(usuario):
+    sid = usuario.get("IdSucursal", 2)
     return {
         "sub": usuario["AuthUserId"],
         "email": f"user_{usuario['IdUsuario']}@papelerablanquita.com",
@@ -62,7 +67,9 @@ def _mock_payload(usuario):
             "IdUsuario": usuario["IdUsuario"],
             "IdRol": usuario["IdRol"],
             "IdEstadoUsuario": 1,
-            "IsAdmin": False
+            "IsAdmin": False,
+            "IdSucursal": sid,
+            "id_sucursal": sid
         }
     }
 
@@ -80,8 +87,8 @@ def test_entrega_movil_aparece_en_consulta_panel_web(db_session_rollback, chofer
     # 1. Preparar asignación de ruta y cliente
     ruta_id = db.execute(text('SELECT "IdRutaDistribucion" FROM public."RutaDistribucion" WHERE "IdSucursal" = :sid LIMIT 1;'), {"sid": sid}).scalar()
     asig_id = db.execute(text("""
-        INSERT INTO public."AsignacionRuta" ("IdRutaDistribucion", "IdUsuarioRepartidor", "FechaAsignacion", "Estado", "IdUsuarioAsigna")
-        VALUES (:rid, :uid, CURRENT_DATE, 'En Ruta', :uid)
+        INSERT INTO public."AsignacionRuta" ("IdRutaDistribucion", "IdUsuarioRepartidor", "FechaAsignacion", "Estado", "IdUsuarioAsigna", "estado_operativo")
+        VALUES (:rid, :uid, CURRENT_DATE, 'En Ruta', :uid, 'APROBADA_EN_RUTA')
         RETURNING "IdAsignacionRuta";
     """), {"rid": ruta_id, "uid": uid}).scalar()
 
@@ -151,30 +158,44 @@ def test_entrega_movil_aparece_en_consulta_panel_web(db_session_rollback, chofer
         }
     }
 
-    with patch("app.Auth.Dependencies.verificar_token", return_value=_mock_payload(chofer_operativo)):
-        r_movil = client.post(
-            "/api/movil/v1/chofer/entregar",
-            json=payload_entrega,
-            headers=_auth_headers(chofer_operativo, str(uuid.uuid4()))
-        )
-    assert r_movil.status_code == 200, f"Error entrega móvil: {r_movil.text}"
-
-    # 4. Consultar las notas de venta tal como lo hace el panel web de Reparto
-    cxc_service = CuentasCobrarService(db)
-    notas_panel = cxc_service.ListarNotasVenta(
-        fecha_inicio=date.today(),
-        fecha_fin=date.today(),
-        id_sucursal=sid
+    app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[get_current_user] = lambda: chofer_operativo
+    app.dependency_overrides[DependenciaAlcanceSucursal] = lambda: AlcanceUsuario(
+        id_usuario=uid,
+        puede_ver_todas=False,
+        sucursales_permitidas=[sid],
+        sucursal_efectiva=sid,
+        sucursal_asignada_defecto=sid
     )
+    try:
+        with patch("app.Auth.Dependencies.verificar_token", return_value=_mock_payload(chofer_operativo)):
+            r_movil = client.post(
+                "/api/movil/v1/chofer/entregar",
+                json=payload_entrega,
+                headers=_auth_headers(chofer_operativo, str(uuid.uuid4()))
+            )
+        assert r_movil.status_code == 200, f"Error entrega móvil: {r_movil.text}"
 
-    nota_encontrada = next((n for n in notas_panel if n.get("NumeroNotaEntrega") == nro_ped), None)
-    assert nota_encontrada is not None, f"La nota de venta para el pedido {nro_ped} DEBE aparecer en el panel web"
+        # 4. Consultar las notas de venta tal como lo hace el panel web de Reparto
+        cxc_service = CuentasCobrarService(db)
+        notas_panel = cxc_service.ListarNotasVenta(
+            fecha_inicio=date.today() - timedelta(days=1),
+            fecha_fin=date.today() + timedelta(days=1),
+            id_sucursal=sid
+        )
 
-    assert float(nota_encontrada["TotalVentaBruto"]) == 300.0
-    assert float(nota_encontrada["MontoEfectivo"]) == 100.0
-    assert float(nota_encontrada["MontoQR"]) == 100.0
-    assert float(nota_encontrada["SaldoPendiente"]) == 100.0
-    assert nota_encontrada["EstadoCobranza"] == "Pendiente Aprobación"  # Porque tiene QR pendiente
+        nota_encontrada = next((n for n in notas_panel if n.get("NumeroNotaEntrega") == nro_ped), None)
+        assert nota_encontrada is not None, f"La nota de venta para el pedido {nro_ped} DEBE aparecer en el panel web"
+
+        assert float(nota_encontrada["TotalVentaBruto"]) == 300.0
+        assert float(nota_encontrada["MontoEfectivo"]) == 100.0
+        assert float(nota_encontrada["MontoQR"]) == 100.0
+        assert float(nota_encontrada["SaldoPendiente"]) == 100.0
+        assert nota_encontrada["EstadoCobranza"] == "Pendiente Aprobación"  # Porque tiene QR pendiente
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        app.dependency_overrides.pop(get_current_user, None)
+        app.dependency_overrides.pop(DependenciaAlcanceSucursal, None)
     assert nota_encontrada["IdChofer"] == uid
     assert nota_encontrada["FirmaDigitalUrl"] is not None
     assert nota_encontrada["FirmaClienteUrl"] is not None

@@ -154,10 +154,81 @@ class CuentasCobrarService:
         self.db.commit()
         return self.ObtenerNotaVentaDetalle(id_nota)
 
+    def ValidarNotaVentaNoBloqueadaPorFirma(self, id_nota: int) -> None:
+        """Valida que la Nota de Venta no esté vinculada a un documento firmable activo.
+
+        Cualquier estado de documento digital distinto de 'ANULADO' ('PENDIENTE_FIRMA',
+        'PARCIAL', 'FIRMADO') bloquea modificaciones y anulaciones directas de la nota de venta.
+        """
+        doc_activo = self.db.execute(text("""
+            SELECT id, "Estado", "CodigoVerificacion"
+            FROM public."ReporteFirmable"
+            WHERE "TipoEntidadOrigen" = 'NOTA_VENTA'
+              AND "IdEntidadOrigen" = :id_nota
+              AND "Estado" <> 'ANULADO'
+            LIMIT 1;
+        """), {"id_nota": id_nota}).mappings().first()
+
+        if doc_activo:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"La Nota de Venta #{id_nota} cuenta con un documento digital en estado '{doc_activo['Estado']}' (Cód: {doc_activo['CodigoVerificacion']}). No se puede editar ni anular directamente; debe anular primero el documento firmable asociado."
+            )
+
+    def AnularNotaVenta(self, id_nota: int, motivo: str, id_usuario: int) -> dict:
+        """Anula lógicamente una Nota de Venta si no tiene documento digital activo."""
+        nota = self.repo.ObtenerNotaVentaPorId(id_nota)
+        if not nota:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nota de venta no encontrada")
+
+        self.ValidarNotaVentaNoBloqueadaPorFirma(id_nota)
+
+        self.db.execute(text("""
+            UPDATE public."NotaVenta"
+            SET "EstadoCobranza" = 'Anulado',
+                "ObservacionAjuste" = COALESCE("ObservacionAjuste" || ' | ', '') || 'ANULADA: ' || :motivo
+            WHERE "IdNotaVenta" = :id_nota;
+        """), {"id_nota": id_nota, "motivo": motivo})
+
+        self.audit_service.RegistrarAccion(
+            id_usuario=id_usuario,
+            accion="ANULAR_NOTA_VENTA",
+            tabla="NotaVenta",
+            id_registro=str(id_nota),
+            detalles={"motivo": motivo}
+        )
+        self.db.commit()
+        return {"id_nota": id_nota, "estado": "Anulado", "mensaje": "Nota de venta anulada exitosamente."}
+
+    def AnularNotasVentaMasivo(self, ids_notas: list[int], motivo: str, id_usuario: int) -> dict:
+        """Anula en lote múltiples Notas de Venta verificando que ninguna esté bloqueada por firma."""
+        for id_n in ids_notas:
+            self.ValidarNotaVentaNoBloqueadaPorFirma(id_n)
+
+        for id_n in ids_notas:
+            self.db.execute(text("""
+                UPDATE public."NotaVenta"
+                SET "EstadoCobranza" = 'Anulado',
+                    "ObservacionAjuste" = COALESCE("ObservacionAjuste" || ' | ', '') || 'ANULADA_MASIVO: ' || :motivo
+                WHERE "IdNotaVenta" = :id_nota;
+            """), {"id_nota": id_n, "motivo": motivo})
+            self.audit_service.RegistrarAccion(
+                id_usuario=id_usuario,
+                accion="ANULAR_NOTA_VENTA_MASIVO",
+                tabla="NotaVenta",
+                id_registro=str(id_n),
+                detalles={"motivo": motivo}
+            )
+
+        self.db.commit()
+        return {"anuladas": ids_notas, "total": len(ids_notas)}
+
     def AjustarNotaVentaKevin(self, id_nota: int, dto: NotaVentaAjustarKevin, id_kevin: int) -> dict:
         nota = self.repo.ObtenerNotaVentaPorId(id_nota)
         if not nota:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nota de venta no encontrada")
+
+        self.ValidarNotaVentaNoBloqueadaPorFirma(id_nota)
 
         nota_ajustada = self.repo.AjustarNotaVentaKevin(
             id_nota=id_nota,

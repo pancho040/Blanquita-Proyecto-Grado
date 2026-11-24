@@ -6,9 +6,15 @@ import { obtenerHeadersProxy } from "../../lib/proxy-helper";
 const BACKEND_URL = import.meta.env.BACKEND_URL;
 
 export const ALL = async ({ request, params, cookies, clientAddress }) => {
+  const path = params.path || "";
+  const esRutaPublica =
+    path.startsWith("documentos-firmables/verificar-pdf") ||
+    path.startsWith("firma/consentimiento") ||
+    path.startsWith("v/");
+
   const accessToken = await obtenerAccessTokenValido(cookies);
 
-  if (!accessToken) {
+  if (!accessToken && !esRutaPublica) {
     limpiarSesion(cookies);
     return new Response(
       JSON.stringify({ detail: "No autenticado" }),
@@ -19,9 +25,12 @@ export const ALL = async ({ request, params, cookies, clientAddress }) => {
   const url = new URL(request.url);
   const targetUrl = `${BACKEND_URL}/${params.path}${url.search}`;
 
-  const headers = obtenerHeadersProxy(request, clientAddress, {
-    Authorization: `Bearer ${accessToken}`
-  });
+  const baseHeaders = {};
+  if (accessToken) {
+    baseHeaders["Authorization"] = `Bearer ${accessToken}`;
+  }
+
+  const headers = obtenerHeadersProxy(request, clientAddress, baseHeaders);
 
   const contentType = request.headers.get("content-type");
   if (contentType) headers["Content-Type"] = contentType;
@@ -43,6 +52,8 @@ export const ALL = async ({ request, params, cookies, clientAddress }) => {
 
   const cacheControl = backendResponse.headers.get("cache-control");
   if (cacheControl) responseHeaders["Cache-Control"] = cacheControl;
+  const contentDisp = backendResponse.headers.get("content-disposition");
+  if (contentDisp) responseHeaders["Content-Disposition"] = contentDisp;
 
   return new Response(backendResponse.body, {
     status: backendResponse.status,

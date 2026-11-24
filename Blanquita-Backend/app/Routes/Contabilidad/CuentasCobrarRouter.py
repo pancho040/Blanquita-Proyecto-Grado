@@ -1,4 +1,5 @@
-from typing import Optional
+from typing import Optional, List
+from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, Query, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -191,6 +192,15 @@ def crear_nota_venta(
 
     return CuentasCobrarService(db).CrearNotaVenta(nv, usuario["IdUsuario"])
 
+class AnularNotaVentaRequest(BaseModel):
+    motivo: str = Field(..., min_length=3, description="Motivo de la anulación")
+
+
+class AnularNotasVentaMasivoRequest(BaseModel):
+    ids_notas: List[int] = Field(..., min_items=1, description="Lista de IDs de notas a anular")
+    motivo: str = Field(..., min_length=3, description="Motivo de la anulación en lote")
+
+
 @CuentasCobrarRouter.put("/notas-venta/{id_nota}/ajuste-kevin")
 def ajustar_nota_venta_kevin(
     id_nota: int,
@@ -205,6 +215,37 @@ def ajustar_nota_venta_kevin(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nota de venta no encontrada")
     alcance.validar_recurso(n.get("IdSucursal"), nombre_recurso="nota de venta", responder_404=True)
     return CuentasCobrarService(db).AjustarNotaVentaKevin(id_nota, dto, usuario["IdUsuario"])
+
+
+@CuentasCobrarRouter.post("/notas-venta/{id_nota}/anular")
+def anular_nota_venta(
+    id_nota: int,
+    payload: AnularNotaVentaRequest,
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_CXC)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
+):
+    """Anula una Nota de Venta individual si no está bloqueada por documento firmable activo."""
+    n = CuentasCobrarService(db).ObtenerNotaVentaDetalle(id_nota)
+    if not n:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nota de venta no encontrada")
+    alcance.validar_recurso(n.get("IdSucursal"), nombre_recurso="nota de venta", responder_404=True)
+    return CuentasCobrarService(db).AnularNotaVenta(id_nota, payload.motivo, usuario["IdUsuario"])
+
+
+@CuentasCobrarRouter.post("/notas-venta/anular-masivo")
+def anular_notas_venta_masivo(
+    payload: AnularNotasVentaMasivoRequest,
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_CXC)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
+):
+    """Anula en lote múltiples Notas de Venta verificando que ninguna esté bloqueada por firma."""
+    for id_n in payload.ids_notas:
+        n = CuentasCobrarService(db).ObtenerNotaVentaDetalle(id_n)
+        if n:
+            alcance.validar_recurso(n.get("IdSucursal"), nombre_recurso="nota de venta", responder_404=True)
+    return CuentasCobrarService(db).AnularNotasVentaMasivo(payload.ids_notas, payload.motivo, usuario["IdUsuario"])
 
 @CuentasCobrarRouter.post("/chofer/cierre-turno")
 def cierre_turno_chofer(

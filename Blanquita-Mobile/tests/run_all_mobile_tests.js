@@ -29,6 +29,7 @@ const testFiles = [
   "test_ws_url_dinamica.test.js",
   "test_calculo_entrega_contrato.test.js",
   "test_sse_service_mobile.test.js",
+  "test_fase8_flujo_firma_movil.test.js",
 ];
 
 console.log("==================================================================");

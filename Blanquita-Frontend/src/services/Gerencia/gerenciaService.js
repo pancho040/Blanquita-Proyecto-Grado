@@ -24,8 +24,8 @@ export async function ObtenerKPIsEjecutivos(idSucursal = null) {
   return await res.json();
 }
 
-export async function FirmarDocumentoGerencial(datos, idGerente = 1) {
-  const res = await fetch(`/api/gerencia/firmar-documento?id_gerente=${idGerente}`, {
+export async function FirmarDocumentoGerencial(datos) {
+  const res = await fetch("/api/gerencia/firmar-documento", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(datos),
@@ -48,8 +48,8 @@ export async function ListarBancosReferenciales() {
   return await res.json();
 }
 
-export async function ConciliarBancoReferencial(idCuenta, datos, idUsuario = 1) {
-  const res = await fetch(`/api/gerencia/bancos-referenciales/${idCuenta}/conciliar?id_usuario=${idUsuario}`, {
+export async function ConciliarBancoReferencial(idCuenta, datos) {
+  const res = await fetch(`/api/gerencia/bancos-referenciales/${idCuenta}/conciliar`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(datos),

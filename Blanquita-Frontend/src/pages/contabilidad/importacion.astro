@@ -1,0 +1,9 @@
+---
+import Layout from '@/layouts/Layout.astro';
+const { usuario } = Astro.locals;
+import GestionImportacion from '@/components/Contabilidad/GestionImportacion';
+---
+
+<Layout title="Importación Contable | Papelera Blanquita">
+  <GestionImportacion client:only="react" usuario={usuario} />
+</Layout>

@@ -200,7 +200,7 @@ export default function GestionBancos({ usuario }) {
     .reduce((acc, b) => acc + (parseFloat(b.SaldoActual) || 0), 0);
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-4">
       {/* Encabezado */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white p-4 rounded border border-slate-200">
         <div>
@@ -477,8 +477,8 @@ export default function GestionBancos({ usuario }) {
                   onChange={(e) => setFormBanco({ ...formBanco, tipo_moneda: e.target.value })}
                   className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700"
                 >
-                  <option value="BOB">Bolivianos (BOB)</option>
-                  <option value="USD">Dólares (USD)</option>
+                  <option value="BOB">Bolivianos (Bs)</option>
+                  <option value="USD">Dólares ($)</option>
                 </select>
               </div>
             </div>
@@ -493,9 +493,9 @@ export default function GestionBancos({ usuario }) {
                   onChange={(e) => setFormBanco({ ...formBanco, tipo_cuenta: e.target.value })}
                   className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700"
                 >
-                  <option value="Corriente">Cuenta Corriente</option>
-                  <option value="Ahorro">Caja de Ahorro</option>
-                  <option value="Efectivo">Caja Efectivo</option>
+                  <option value="Corriente">Corriente</option>
+                  <option value="Ahorro">Ahorro</option>
+                  <option value="Efectivo">Efectivo</option>
                 </select>
               </div>
 

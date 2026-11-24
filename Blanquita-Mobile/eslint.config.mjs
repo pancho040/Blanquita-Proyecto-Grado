@@ -37,6 +37,8 @@ export default [
         __DEV__: "readonly",
         WebSocket: "readonly",
         fetch: "readonly",
+        URL: "readonly",
+        XMLHttpRequest: "readonly",
       },
     },
     rules: {

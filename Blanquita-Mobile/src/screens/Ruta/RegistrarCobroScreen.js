@@ -17,6 +17,7 @@ import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { PaymentSelector } from '../../components/common/PaymentSelector';
 import { PhotoCapture } from '../../components/common/PhotoCapture';
+import { LogisticaApi } from '../../api/logisticaApi';
 import {
   DollarSign,
   Receipt,
@@ -185,6 +186,19 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
     setLoading(false);
 
     if (resultado.success || resultado.exito) {
+      // Intentar emitir documento firmable de COBRO de forma no bloqueante (Fase 9.0)
+      try {
+        await LogisticaApi.emitirDocumentoCobro({
+          id_pedido: pedido?.id || pedido?.IdPedido || parada?.IdPedido,
+          monto: payload.monto_total,
+          metodo_pago: !esMixto ? metodoSimple : 'MIXTO',
+          cliente: cliente?.razon_social || parada?.NombreCliente || 'Cliente',
+          observacion: observaciones.trim() || null
+        });
+      } catch (_docErr) {
+        // En modo offline o degradación se sincronizará luego
+      }
+
       const tieneDigital = !esMixto
         ? metodoSimple === 'QR' || metodoSimple === 'TRANSFERENCIA'
         : (parseFloat(montoQr) || 0) > 0 || (parseFloat(montoTransferencia) || 0) > 0;

@@ -219,7 +219,8 @@ def test_gatekeeper_bloquea_entrega_en_estados_no_aprobados(estado_operativo_blo
     mock_row.IdPedido = 123
     mock_db.execute.return_value.fetchone.return_value = mock_row
 
-    with patch("app.Routes.Movil.ChoferMovilRouter._validar_pertenencia_pedido_chofer", return_value={"IdSucursal": 1}):
+    with patch("app.Routes.Movil.ChoferMovilRouter._validar_pertenencia_pedido_chofer", return_value={"IdSucursal": 1}), \
+         patch("app.Middleware.Idempotencia.IdempotenciaService.verificar_y_recuperar", return_value=("hash_mock", None)):
         response = client.post(
             "/api/movil/v1/chofer/entregar",
             headers={"X-Idempotency-Key": "11111111-2222-3333-4444-555555555555"},
@@ -254,7 +255,8 @@ def test_gatekeeper_bloquea_cobro_en_estados_no_aprobados(estado_operativo_bloqu
     mock_row.IdPedido = 123
     mock_db.execute.return_value.fetchone.return_value = mock_row
 
-    with patch("app.Routes.Movil.ChoferMovilRouter._validar_pertenencia_pedido_chofer", return_value={"IdSucursal": 1}):
+    with patch("app.Routes.Movil.ChoferMovilRouter._validar_pertenencia_pedido_chofer", return_value={"IdSucursal": 1}), \
+         patch("app.Middleware.Idempotencia.IdempotenciaService.verificar_y_recuperar", return_value=("hash_mock", None)):
         response = client.post(
             "/api/movil/v1/chofer/cobrar",
             headers={"X-Idempotency-Key": "22222222-3333-4444-5555-666666666666"},

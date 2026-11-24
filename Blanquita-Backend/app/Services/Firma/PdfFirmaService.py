@@ -15,10 +15,14 @@ import io
 import os
 import hashlib
 import logging
+import threading
 import concurrent.futures
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from typing import List, Dict, Any, Tuple, Optional
+from contextlib import contextmanager
+
+from fastapi import HTTPException, status
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
@@ -31,14 +35,62 @@ from pyhanko_certvalidator import ValidationContext
 
 from app.Reportes.LayoutFirmas import SlotFirma
 from app.Services.Firma.CertificadoService import CertificadoService, CertificadoException
+from functools import lru_cache
 
 logger = logging.getLogger(__name__)
+
+# Semáforo de concurrencia de firma digital por proceso (1 firma simultánea en CPU 1-vCPU con cola de 20s)
+SEMAFORO_FIRMA = threading.Semaphore(int(os.getenv("PDF_SIGN_SEMAPHORE", "1")))
+TIMEOUT_COLA_FIRMA_SEGUNDOS = 20.0
+
+
+@contextmanager
+def adquirir_semaforo_firma():
+    """Adquiere el semáforo de firma con un timeout máximo de cola de 20 segundos.
+    
+    Si se agota el tiempo de espera en cola, lanza HTTP 503 con Retry-After y código claro.
+    """
+    adquirido = SEMAFORO_FIRMA.acquire(blocking=True, timeout=TIMEOUT_COLA_FIRMA_SEGUNDOS)
+    if not adquirido:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "codigo": "FIRMA_EN_COLA_AGOTADA",
+                "mensaje": "El servidor se encuentra procesando otra firma digital. Por favor reintente en unos segundos."
+            },
+            headers={"Retry-After": "5"}
+        )
+    try:
+        yield
+    finally:
+        SEMAFORO_FIRMA.release()
 
 # Ruta a la fuente TTF embebida en el proyecto
 RUTA_FUENTE_EMBEBIDA = Path(__file__).resolve().parent.parent.parent / "assets" / "fonts" / "DejaVuSans.ttf"
 
 # Zona horaria oficial de Bolivia: UTC-4
 TZ_BOLIVIA = timezone(timedelta(hours=-4), name="America/La_Paz")
+
+
+@lru_cache(maxsize=64)
+def obtener_fuente_cacheada(tamano: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    """Carga y cachea en memoria la fuente TTF por proceso para evitar lecturas de disco repetitivas."""
+    if RUTA_FUENTE_EMBEBIDA.exists():
+        try:
+            return ImageFont.truetype(str(RUTA_FUENTE_EMBEBIDA), size=tamano)
+        except Exception:
+            pass
+    return ImageFont.load_default()
+
+
+def precalentar_fuentes():
+    """Precalienta la caché LRU de fuentes para todos los tamaños típicos (4 a 32)."""
+    for tam in range(4, 33):
+        obtener_fuente_cacheada(tam)
+
+
+# Precalentamiento al importar el módulo
+precalentar_fuentes()
 
 
 class PdfFirmaException(Exception):
@@ -130,14 +182,8 @@ class PdfFirmaService:
         canvas_img = Image.new("RGBA", (w_px, h_px), (255, 255, 255, 255))
         draw = ImageDraw.Draw(canvas_img)
 
-        # Cargar fuente TTF
-        def obtener_fuente(tamano: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-            if RUTA_FUENTE_EMBEBIDA.exists():
-                try:
-                    return ImageFont.truetype(str(RUTA_FUENTE_EMBEBIDA), size=tamano)
-                except Exception:
-                    pass
-            return ImageFont.load_default()
+        # Usar fuente TTF cacheada
+        obtener_fuente = obtener_fuente_cacheada
 
         # Extraer metadatos
         tipo_firmante = str(datos_firmante.get("tipo_firmante", "")).upper()
@@ -409,20 +455,21 @@ class PdfFirmaService:
             return buf_salida.getvalue()
 
         nuevo_pdf_bytes: bytes
-        if timestamper:
-            try:
-                nuevo_pdf_bytes = _ejecutar_firma(con_tsa=True)
-                tsa_usado = True
-            except Exception as e:
-                logger.error(
-                    f"Fallo al estampar tiempo RFC 3161 con TSA ({tsa_url}): {e}. "
-                    "Política fail-closed: NO se firma el documento."
-                )
-                raise TsaError(f"Error al estampar tiempo con TSA ({tsa_url}): {e}") from e
-        else:
-            # Cero llamadas de red si TSA_URL no está configurada
-            nuevo_pdf_bytes = _ejecutar_firma(con_tsa=False)
-            tsa_usado = False
+        with adquirir_semaforo_firma():
+            if timestamper:
+                try:
+                    nuevo_pdf_bytes = _ejecutar_firma(con_tsa=True)
+                    tsa_usado = True
+                except Exception as e:
+                    logger.error(
+                        f"Fallo al estampar tiempo RFC 3161 con TSA ({tsa_url}): {e}. "
+                        "Política fail-closed: NO se firma el documento."
+                    )
+                    raise TsaError(f"Error al estampar tiempo con TSA ({tsa_url}): {e}") from e
+            else:
+                # Cero llamadas de red si TSA_URL no está configurada
+                nuevo_pdf_bytes = _ejecutar_firma(con_tsa=False)
+                tsa_usado = False
 
         # 7. Calcular huella SHA-256 del nuevo PDF firmado
         sha256_post = hashlib.sha256(nuevo_pdf_bytes).hexdigest().lower()

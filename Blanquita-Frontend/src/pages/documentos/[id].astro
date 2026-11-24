@@ -1,0 +1,13 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import FirmarDocumento from '@/components/Firma/FirmarDocumento';
+
+const { id } = Astro.params;
+const { usuario } = Astro.locals;
+---
+
+<Layout title={`Documento #${id} | Papelera Blanquita`}>
+  <div className="py-6 px-4 sm:px-6 lg:px-8">
+    <FirmarDocumento client:only="react" idDocumento={id} usuario={usuario} />
+  </div>
+</Layout>

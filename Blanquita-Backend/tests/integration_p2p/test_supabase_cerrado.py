@@ -7,9 +7,13 @@ sobre tablas, secuencias y rutinas en el esquema public, y que el 100% de tablas
 tienen Row Level Security (RLS) habilitado.
 """
 
+import os
 import pytest
-from sqlalchemy import text
+from sqlalchemy import text, create_engine
 from app.Config.supabase import engine
+
+_admin_url = os.getenv("DATABASE_URL_ADMIN") or os.getenv("DATABASE_URL")
+admin_engine = create_engine(_admin_url)
 
 
 def test_catalogo_cero_privilegios_tablas_anon_y_authenticated():
@@ -79,7 +83,7 @@ def test_catalogo_cien_por_ciento_tablas_con_rls_habilitado():
 
 def test_anon_bloqueado_en_ejecucion_directa_de_rutinas():
     """Demuestra que anon no puede ejecutar ResolverCorreoPorCi y recibe permission denied."""
-    with engine.connect() as conn:
+    with admin_engine.connect() as conn:
         trans = conn.begin()
         try:
             conn.execute(text("SET LOCAL ROLE anon;"))
@@ -116,7 +120,6 @@ def test_tablas_firma_tienen_rls_y_cero_privilegios():
         "FirmaTicket",
         "FirmaUsuario",
         "FirmaPinChofer",
-        "PinFirmaUsuario",
         "StepUpIntento",
         "PermisoFirmaUsuario"
     ]

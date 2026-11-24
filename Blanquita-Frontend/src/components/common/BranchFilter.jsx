@@ -69,7 +69,7 @@ export default function BranchFilter({
         className={`${alturaClase} px-2.5 bg-slate-50 border border-slate-200 rounded font-medium text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#1C96C5] focus:bg-white cursor-pointer transition-colors`}
       >
         {store.puedeVerTodas && permiteTodas && (
-          <option value="todas">Todas las Sedes (Consolidado)</option>
+          <option value="todas">Todas las Sedes</option>
         )}
         {(store.sucursalesPermitidas || []).map((s) => (
           <option key={`branch-opt-${s.id}`} value={String(s.id)}>
