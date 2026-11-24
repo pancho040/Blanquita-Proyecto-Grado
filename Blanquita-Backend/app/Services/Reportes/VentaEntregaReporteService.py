@@ -92,6 +92,14 @@ class VentaEntregaReporteService:
         if not row:
             raise DatosFaltantesError(f"Nota de Venta #{id_nota_venta} no encontrada en la base de datos.")
 
+        cliente_nombre = str(row["ClienteNombre"] or "").strip()
+        if not cliente_nombre or not row["IdCliente"]:
+            raise DatosFaltantesError(f"La nota de venta #{id_nota_venta} no tiene un cliente válido registrado con ID en la base de datos.")
+
+        chofer_nombre = str(row["ChoferNombre"] or "").strip()
+        if not chofer_nombre or not row["IdChofer"]:
+            raise DatosFaltantesError(f"La nota de venta #{id_nota_venta} no tiene chofer repartidor asignado registrado en la base de datos.")
+
         sql_detalles = text("""
             SELECT 
                 "IdDetalleNotaVenta",
@@ -106,18 +114,33 @@ class VentaEntregaReporteService:
             ORDER BY "IdDetalleNotaVenta" ASC;
         """)
         detalles_rows = db.execute(sql_detalles, {"id_nota": id_nota_venta}).mappings().fetchall()
+        if not detalles_rows:
+            raise DatosFaltantesError(f"La nota de venta #{id_nota_venta} no tiene ítems registrados en la base de datos.")
 
         items = []
         for d in detalles_rows:
+            pu = float(d["PrecioUnitario"] or 0.0)
+            sub = float(d["Subtotal"] or 0.0)
+            es_bonif = bool(d["EsBonificacionBandeo"])
+            if pu <= 0.0 and not es_bonif:
+                raise DatosFaltantesError(f"La nota de venta #{id_nota_venta} tiene ítems con precio unitario cero o no registrado en la base de datos.")
             items.append({
                 "id_detalle": int(d["IdDetalleNotaVenta"]),
                 "id_presentacion": d["IdPresentacion"],
                 "producto": str(d["NombreProducto"]),
                 "cantidad": float(d["Cantidad"]),
-                "precio_unitario": float(d["PrecioUnitario"]),
-                "subtotal": float(d["Subtotal"]),
-                "es_bonificacion": bool(d["EsBonificacionBandeo"])
+                "precio_unitario": pu,
+                "subtotal": sub,
+                "es_bonificacion": es_bonif
             })
+
+        neto = float(row["ImporteNeto"] or 0.0)
+        efectivo = float(row["MontoEfectivo"] or 0.0)
+        qr = float(row["MontoQR"] or 0.0)
+        credito = float(row["MontoCredito"] or 0.0)
+        total_pagos = efectivo + qr + credito
+        if abs(total_pagos - neto) > 0.05:
+            raise DatosFaltantesError(f"Los pagos registrados (Bs. {total_pagos:.2f}) no coinciden con el importe neto (Bs. {neto:.2f}) de la nota de venta #{id_nota_venta}.")
 
         obs_limpia = (row["Observacion"] or "").replace("[PIDIO_MENOS]", "Ajuste por menor cantidad solicitada").strip()
 

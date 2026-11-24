@@ -21,12 +21,18 @@ TZ_BOLIVIA = ZoneInfo("America/La_Paz")
 
 def formatear_fecha_bolivia(dt_val: Any) -> str:
     """Formatea una fecha o timestamp en America/La_Paz (dd/mm/aaaa HH:MM o dd/mm/aaaa).
-    Elimina microsegundos y offsets.
+    Para dates puros (sin hora), formatea directo como dd/mm/aaaa sin hora ni desplazamiento UTC.
     """
     if not dt_val:
         return ""
     if isinstance(dt_val, str):
         val_str = dt_val.strip()
+        if len(val_str) == 10 and val_str.count("-") == 2:
+            try:
+                d = date.fromisoformat(val_str)
+                return d.strftime("%d/%m/%Y")
+            except Exception:
+                pass
         try:
             dt_val = datetime.fromisoformat(val_str)
         except Exception:
@@ -164,15 +170,16 @@ def snapshot_cobro(db: Session, parametros: Dict[str, Any]) -> Dict[str, Any]:
         cliente_nombre = row["RazonSocial"]
         if not cliente_nombre:
             raise DatosFaltantesError(f"El abono #{id_abono} no tiene cliente asociado en la base de datos.")
-        cobrador = str(row["CobradorNombre"]).strip()
-        if not cobrador:
-            raise DatosFaltantesError(f"El abono #{id_abono} no tiene usuario cobrador registrado en la base de datos.")
+        cobrador_raw = row["CobradorNombre"]
+        cobrador = str(cobrador_raw).strip() if cobrador_raw is not None else ""
+        if cobrador == "None":
+            cobrador = ""
         id_abono_res = row["IdAbonoCuentaCobrar"]
         cxc_res = str(row["IdCuentaCobrar"] or "Directa")
         fecha_abono_str = formatear_fecha_bolivia(row["FechaAbono"])
 
         filas_tabla.append({"concepto": "Pago aplicado a cuenta corriente", "importe": f"{monto:.2f}"})
-        if row["SaldoCuenta"] is not None:
+        if row["SaldoCuenta"] is not None and float(row["SaldoCuenta"]) > 0:
             filas_tabla.append({"concepto": "Saldo Pendiente en Cuenta", "importe": f"{float(row['SaldoCuenta']):.2f}"})
     else:
         sql_nv = text("""
@@ -193,9 +200,10 @@ def snapshot_cobro(db: Session, parametros: Dict[str, Any]) -> Dict[str, Any]:
         cliente_nombre = row["RazonSocial"]
         if not cliente_nombre:
             raise DatosFaltantesError(f"La nota de venta #{id_pedido} no tiene cliente asociado en la base de datos.")
-        cobrador = str(row["ChoferNombre"]).strip()
-        if not cobrador:
-            raise DatosFaltantesError(f"La nota de venta #{id_pedido} no tiene chofer/vendedor registrado.")
+        cobrador_raw = row["ChoferNombre"]
+        cobrador = str(cobrador_raw).strip() if cobrador_raw is not None else ""
+        if cobrador == "None":
+            cobrador = ""
         id_abono_res = f"NV-{row['IdNotaVenta']}"
         cxc_res = "Contado"
         fecha_abono_str = formatear_fecha_bolivia(row["FechaVenta"])
@@ -210,9 +218,10 @@ def snapshot_cobro(db: Session, parametros: Dict[str, Any]) -> Dict[str, Any]:
         "Cuenta por Cobrar": cxc_res,
         "Monto Recaudado": f"Bs. {monto:.2f}",
         "Método de Pago": metodo,
-        "Cobrador / Receptor": cobrador,
         "Razón Social Cliente": cliente_nombre,
     }
+    if cobrador:
+        resumen["Cobrador / Receptor"] = cobrador
 
     return {
         "titulo": "Recibo Oficial de Cobranza en Ruta",
@@ -482,21 +491,32 @@ def snapshot_caja_chica(db: Session, parametros: Dict[str, Any]) -> Dict[str, An
 
 
 def snapshot_pago_tesoreria(db: Session, parametros: Dict[str, Any]) -> Dict[str, Any]:
-    """Snapshot para PAGO_TESORERIA (Comprobante de Egreso y Pago de Tesorería)."""
+    """Snapshot para PAGO_TESORERIA (Comprobante de Egreso y Pago de Tesorería).
+    Rechaza si el movimiento es un ingreso. Cuenta contable leída de CategoriaMovimientoCaja.
+    """
     id_pago = parametros.get("id_pago") or parametros.get("id_movimiento")
     if not id_pago:
         raise DatosFaltantesError("Parámetro 'id_pago' requerido para PAGO_TESORERIA.")
 
     sql = text("""
         SELECT m."IdMovimientoCaja", m."Monto", m."FechaMovimiento", m."Descripcion",
-               m."Solicitante", cb."NombreBanco", cb."NumeroCuenta"
+               m."Solicitante", cb."NombreBanco", cb."NumeroCuenta",
+               c."TipoMovimiento", c."NombreCategoria"
         FROM public."MovimientoCaja" m
+        LEFT JOIN public."CategoriaMovimientoCaja" c ON m."IdCategoriaMovimientoCaja" = c."IdCategoriaMovimientoCaja"
         LEFT JOIN public."CuentaBancariaEmpresa" cb ON m."IdCuentaBancaria" = cb."IdCuentaBancaria"
         WHERE m."IdMovimientoCaja" = :id AND m."Anulado" = false;
     """)
     row = db.execute(sql, {"id": id_pago}).mappings().first()
     if not row:
         raise DatosFaltantesError(f"No se encontró el movimiento de pago de tesorería #{id_pago} en la base de datos.")
+
+    tipo_mov = str(row["TipoMovimiento"] or "").strip().upper()
+    if tipo_mov != "EGRESO":
+        raise DatosFaltantesError(
+            f"El movimiento #{id_pago} es de tipo '{row['TipoMovimiento'] or 'Desconocido'}'. "
+            f"PAGO_TESORERIA solo permite emitir comprobantes sobre egresos reales."
+        )
 
     beneficiario = str(row["Solicitante"] or "").strip()
     if not beneficiario:
@@ -506,6 +526,8 @@ def snapshot_pago_tesoreria(db: Session, parametros: Dict[str, Any]) -> Dict[str
     concepto = str(row["Descripcion"] or "").strip()
     if not concepto:
         raise DatosFaltantesError(f"El movimiento #{id_pago} no cuenta con descripción o concepto registrado.")
+
+    categoria_cuenta = str(row["NombreCategoria"] or "Egreso Operativo").strip()
 
     return {
         "titulo": "Comprobante Oficial de Egreso de Tesorería",
@@ -519,9 +541,9 @@ def snapshot_pago_tesoreria(db: Session, parametros: Dict[str, Any]) -> Dict[str
         },
         "tablas": [{
             "nombre": "Distribución Contable del Egreso",
-            "columnas": [("Cuenta Contable", "cuenta"), ("Detalle Glosa", "glosa"), ("Importe (Bs)", "importe")],
+            "columnas": [("Cuenta Contable / Clasificador", "cuenta"), ("Detalle Glosa", "glosa"), ("Importe (Bs)", "importe")],
             "filas": [
-                {"cuenta": "2.1.01 Cuentas por Pagar", "glosa": concepto, "importe": f"{float(row['Monto']):.2f}"}
+                {"cuenta": categoria_cuenta, "glosa": concepto, "importe": f"{float(row['Monto']):.2f}"}
             ]
         }]
     }
@@ -608,6 +630,7 @@ def snapshot_arqueo_caja(db: Session, parametros: Dict[str, Any]) -> Dict[str, A
 def snapshot_conciliacion_bancaria(db: Session, parametros: Dict[str, Any]) -> Dict[str, Any]:
     """Snapshot para CONCILIACION_BANCARIA (Conciliación Bancaria Mensual).
     Rechazo si la cuenta no cuenta con historial de conciliación real.
+    Si diferencia == 0, omite tabla de discrepancias. Si != 0, incluye observación de BD.
     """
     id_banco = parametros.get("id_banco") or parametros.get("id_cuenta_bancaria")
     if not id_banco:
@@ -634,52 +657,63 @@ def snapshot_conciliacion_bancaria(db: Session, parametros: Dict[str, Any]) -> D
     diferencia = float(row["Diferencia"] or 0.0)
     fecha_concil = formatear_fecha_bolivia(row["FechaConciliacion"] or date.today().isoformat())
 
+    tablas = []
+    if abs(diferencia) > 0.001:
+        obs_real = str(row["Observacion"] or "").strip()
+        obs_desc = obs_real if obs_real else "Diferencia identificada en conciliación contra extracto bancario"
+        tablas.append({
+            "nombre": "Partidas Conciliatorias de Ajuste",
+            "columnas": [("Tipo de Partida", "tipo"), ("Observación / Referencia BD", "ref"), ("Monto (Bs)", "monto")],
+            "filas": [
+                {"tipo": "Diferencia Neta de Conciliación", "ref": obs_desc, "monto": f"{diferencia:.2f}"}
+            ]
+        })
+
     return {
         "titulo": "Acta de Conciliación Bancaria Mensual",
         "resumen": {
             "Entidad Bancaria": row["NombreBanco"],
             "N° Cuenta": row["NumeroCuenta"],
             "Fecha Conciliación": fecha_concil,
-            "Saldo según Extracto Bancario": f"Bs. {saldo_banco:.2f}",
-            "Saldo según Libro Mayor": f"Bs. {saldo_libros:.2f}",
+            "Saldo Anterior en Libros": f"Bs. {saldo_libros:.2f}",
+            "Saldo Nuevo Conciliado (Extracto)": f"Bs. {saldo_banco:.2f}",
             "Diferencia Neta Conciliada": f"Bs. {diferencia:.2f}",
         },
-        "tablas": [{
-            "nombre": "Partidas Conciliatorias de Ajuste",
-            "columnas": [("Tipo de Partida", "tipo"), ("Referencia", "ref"), ("Monto (Bs)", "monto")],
-            "filas": [
-                {"tipo": "Saldo Conciliado Banco", "ref": row["NumeroCuenta"], "monto": f"{saldo_banco:.2f}"},
-                {"tipo": "Saldo Conciliado Libros", "ref": "Mayor General", "monto": f"{saldo_libros:.2f}"}
-            ]
-        }]
+        "tablas": tablas
     }
 
 
 def snapshot_cxc(db: Session, parametros: Dict[str, Any]) -> Dict[str, Any]:
     """Snapshot para CxC (Estado Consolidado de Cuentas por Cobrar y Cartera).
-    Cuenta clientes únicos con saldos vigentes o vencidos, no notas.
+    Lee unificadamente de CuentasCobrarService.ObtenerResumenCartera (misma fuente que /cxc/cartera-resumen).
     """
     id_sucursal = parametros.get("id_sucursal")
+    from app.Services.Contabilidad.CuentasCobrarService import CuentasCobrarService
 
-    sql = text("""
-        SELECT 
-            COALESCE(SUM(CASE WHEN nv."SaldoPendiente" > 0 AND (CURRENT_DATE - DATE(nv."FechaVenta")) <= 30 THEN nv."SaldoPendiente" ELSE 0 END), 0) as "Vigente",
-            COALESCE(SUM(CASE WHEN nv."SaldoPendiente" > 0 AND (CURRENT_DATE - DATE(nv."FechaVenta")) > 30 THEN nv."SaldoPendiente" ELSE 0 END), 0) as "Vencido",
-            COUNT(DISTINCT nv."IdCliente") as "TotalClientes",
-            COUNT(DISTINCT CASE WHEN nv."SaldoPendiente" > 0 AND (CURRENT_DATE - DATE(nv."FechaVenta")) <= 30 THEN nv."IdCliente" END) as "ClientesVigentes",
-            COUNT(DISTINCT CASE WHEN nv."SaldoPendiente" > 0 AND (CURRENT_DATE - DATE(nv."FechaVenta")) > 30 THEN nv."IdCliente" END) as "ClientesVencidos"
-        FROM public."NotaVenta" nv
-        WHERE nv."EstadoCobranza" != 'Anulada'
-          AND (:sid IS NULL OR nv."IdSucursal" = :sid);
-    """)
-    row = db.execute(sql, {"sid": id_sucursal}).mappings().first()
-    if not row or (row["TotalClientes"] == 0 and float(row["Vigente"]) == 0 and float(row["Vencido"]) == 0):
-        raise DatosFaltantesError("No se encontraron registros de cartera ni clientes con notas de venta en la base de datos.")
+    cxc_service = CuentasCobrarService(db)
+    cartera_filas = cxc_service.ObtenerResumenCartera(id_sucursal)
+    if not cartera_filas:
+        raise DatosFaltantesError("No se encontraron registros de cartera ni cuentas por cobrar en la base de datos.")
 
-    total_vigente = float(row["Vigente"])
-    total_vencido = float(row["Vencido"])
-    total_clientes_vig = int(row["ClientesVigentes"] or 0)
-    total_clientes_venc = int(row["ClientesVencidos"] or 0)
+    total_saldo = sum(float(r.get("SaldoPorCobrar") or 0.0) for r in cartera_filas)
+    if total_saldo <= 0.0:
+        raise DatosFaltantesError("La cartera actual no presenta saldos pendientes por cobrar mayores a cero.")
+
+    total_vigente = sum(float(r.get("SaldoPorCobrar") or 0.0) for r in cartera_filas if float(r.get("DiasMoraPromedio") or 0) <= 0)
+    total_vencido = sum(float(r.get("SaldoPorCobrar") or 0.0) for r in cartera_filas if float(r.get("DiasMoraPromedio") or 0) > 0)
+    clientes_con_saldo = [r for r in cartera_filas if float(r.get("SaldoPorCobrar") or 0.0) > 0]
+    total_clientes_vig = sum(1 for r in clientes_con_saldo if float(r.get("DiasMoraPromedio") or 0) <= 0)
+    total_clientes_venc = sum(1 for r in clientes_con_saldo if float(r.get("DiasMoraPromedio") or 0) > 0)
+
+    filas_tabla = []
+    for r in clientes_con_saldo[:10]:
+        filas_tabla.append({
+            "cliente": str(r.get("Distribuidor") or "Cliente"),
+            "ciudad": str(r.get("Departamento") or "Sucre"),
+            "saldo": f"{float(r.get('SaldoPorCobrar') or 0.0):.2f}",
+            "mora": f"{int(r.get('DiasMoraPromedio') or 0)} días"
+        })
+
     sucursal_desc = f"Sede #{id_sucursal}" if id_sucursal else "Consolidado Nacional"
     fecha_corte = formatear_fecha_bolivia(date.today().isoformat())
 
@@ -688,16 +722,15 @@ def snapshot_cxc(db: Session, parametros: Dict[str, Any]) -> Dict[str, Any]:
         "resumen": {
             "Sucursal": sucursal_desc,
             "Fecha Corte": fecha_corte,
+            "Total Cartera por Cobrar": f"Bs. {total_saldo:.2f}",
             "Total Cartera Vigente": f"Bs. {total_vigente:.2f}",
-            "Total Cartera Vencida (>30 días)": f"Bs. {total_vencido:.2f}",
+            "Total Cartera Vencida (>0 días mora)": f"Bs. {total_vencido:.2f}",
+            "Clientes con Deuda Activa": str(len(clientes_con_saldo)),
         },
         "tablas": [{
-            "nombre": "Estratificación de Saldos por Antigüedad",
-            "columnas": [("Rango de Vencimiento", "rango"), ("N° Clientes", "clientes"), ("Saldo Total (Bs)", "saldo")],
-            "filas": [
-                {"rango": "Corriente (0 - 30 días)", "clientes": str(total_clientes_vig), "saldo": f"{total_vigente:.2f}"},
-                {"rango": "Vencido (> 30 días)", "clientes": str(total_clientes_venc), "saldo": f"{total_vencido:.2f}"}
-            ]
+            "nombre": "Principales Clientes y Deudores de Cartera",
+            "columnas": [("Distribuidor / Cliente", "cliente"), ("Sede / Destino", "ciudad"), ("Saldo Pendiente (Bs)", "saldo"), ("Mora", "mora")],
+            "filas": filas_tabla
         }]
     }
 
@@ -881,11 +914,13 @@ def snapshot_reporte_rrhh(db: Session, parametros: Dict[str, Any]) -> Dict[str, 
     total_puntuales = int(row["total_puntuales"] or 0)
     horas_extra = float(row["total_horas_extra"] or 0.0)
 
-    # Regla: puntualidad = días puntuales / días laborables registrados, nunca > 100%
-    if total_asistencias > 0:
-        porcentaje_puntualidad = min(100.0, (total_puntuales / total_asistencias) * 100.0)
-    else:
-        porcentaje_puntualidad = 100.0
+    # Regla: puntualidad = días puntuales / días laborables registrados. Si no hay asistencias, rechazar.
+    if total_asistencias == 0:
+        raise DatosFaltantesError(
+            f"No se encontraron registros de asistencia de personal en la base de datos para el periodo {fecha_ini} al {fecha_fin}."
+        )
+
+    porcentaje_puntualidad = min(100.0, (total_puntuales / total_asistencias) * 100.0)
 
     sucursal_desc = f"Sede #{id_suc}" if id_suc else "Consolidado Nacional"
     periodo_str = f"{formatear_fecha_bolivia(fecha_ini)} al {formatear_fecha_bolivia(fecha_fin)}"
