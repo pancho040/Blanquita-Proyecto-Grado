@@ -33,6 +33,8 @@ import {
   redondearDosDecimales,
   validarCoherenciaCobro,
 } from '../../utils/calculoEntrega';
+import { resolverCantidadEsperada } from '../../utils/calculoCantidadEsperada';
+export { resolverCantidadEsperada };
 import {
   PackageCheck,
   UserCheck,
@@ -163,18 +165,23 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
 
     const baseItems = pedido?.items || parada?.PedidosPendientes || [];
     return baseItems.map((i, idx) => {
-      const pedida = Number(i.cantidad ?? i.Cantidad ?? 1);
+      const resEsperada = resolverCantidadEsperada(i, parada, pedido);
+      const pedida = resEsperada.cantidadEsperada > 0 ? resEsperada.cantidadEsperada : Number(i.cantidad ?? i.Cantidad ?? 0);
       const yaEntregada = Number(i.cantidad_entregada_previa ?? i.ya_entregada ?? 0);
       const pendiente = Math.max(0, pedida - yaEntregada);
+      const precio = Number(i.precio_unitario || i.PrecioUnitarioAplicado || i.precio || 0);
       return {
         id: i.id || idx,
         presentacion_id: i.presentacion_id || i.IdPresentacion || i.id || idx + 1,
         producto_nombre: i.producto_nombre || i.NombreProducto || i.nombre || `Producto #${idx + 1}`,
         cantidadPedida: pedida,
+        cantidadEsperada: pedida,
+        fuenteEsperada: resEsperada.fuente,
+        etiquetaEsperada: pedida > 0 ? `${pedida} paq.` : resEsperada.etiqueta,
         cantidadYaEntregada: yaEntregada,
         cantidadPendiente: pendiente,
-        cantidadAEntregar: pendiente, // Precargado con lo pendiente
-        precio_unitario: Number(i.precio_unitario || i.PrecioUnitarioAplicado || i.precio || 0),
+        cantidadAEntregar: pendiente, // Precargado con la cantidad esperada pendiente
+        precio_unitario: precio,
         es_bandeo: Boolean(i.es_bandeo || i.EsBandeo || i.es_cortesia_bandeo),
         valor_bandeo: Number(i.valor_bandeo || i.ValorBandeo || 0),
         es_agregado_camion: false,
@@ -315,20 +322,27 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
       if (!activo) return;
 
       if (itemsCargados && itemsCargados.length > 0) {
-        // Si es un cliente nuevo en ruta, precargar productos del stock en camión con cantidad a entregar en 0
+        // Precargar productos del inventario del camión respetando regla a/b/c de cantidad esperada
         setItems((prevItems) => {
           if (esNuevoClienteEnRuta || prevItems.length === 0) {
             return itemsCargados.map((c, idx) => {
               const saldo = Number(c.saldo_camion ?? c.cantidad_remanente ?? c.cantidad_disponible ?? c.cantidad ?? 0);
-              const precio = Number(c.precio_unitario || c.precio || 25);
+              const precio = Number(c.precio_unitario || c.precio || 0);
+              const { cantidadEsperada, fuente, etiqueta } = resolverCantidadEsperada(c, parada, pedido);
+              // "A entregar ahora" debe precargar cantidad esperada y el stock del camión solo es tope:
+              const precarga = Math.min(cantidadEsperada, saldo);
+
               return {
                 id: idx,
                 presentacion_id: c.presentacion_id || c.IdPresentacion || c.id || idx + 1,
                 producto_nombre: c.producto_nombre || c.nombre_producto || c.nombre || `Producto #${idx + 1}`,
-                cantidadPedida: saldo,
+                cantidadPedida: cantidadEsperada,
+                cantidadEsperada,
+                fuenteEsperada: fuente,
+                etiquetaEsperada: etiqueta,
                 cantidadYaEntregada: 0,
-                cantidadPendiente: saldo,
-                cantidadAEntregar: 0,
+                cantidadPendiente: cantidadEsperada,
+                cantidadAEntregar: precarga, // Precarga cantidad esperada topeada por stock
                 precio_unitario: precio,
                 es_bandeo: false,
                 valor_bandeo: 0,
@@ -356,10 +370,10 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
   const autoSugerirSituacion = (listaItems) => {
     if (situacionForzadaManual) return;
     const hayPidioMas = listaItems.some(
-      (it) => it.es_agregado_camion || it.cantidadAEntregar > it.cantidadPedida
+      (it) => it.es_agregado_camion || ((it.cantidadEsperada ?? it.cantidadPedida ?? 0) > 0 && it.cantidadAEntregar > (it.cantidadEsperada ?? it.cantidadPedida))
     );
     const hayPidioMenos = listaItems.some(
-      (it) => !it.es_agregado_camion && it.cantidadAEntregar < it.cantidadPedida
+      (it) => !it.es_agregado_camion && (it.cantidadEsperada ?? it.cantidadPedida ?? 0) > 0 && it.cantidadAEntregar < (it.cantidadEsperada ?? it.cantidadPedida)
     );
 
     if (hayPidioMas) {
@@ -662,9 +676,25 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
       return;
     }
 
-    // Validar stock disponible en camión
+    // Validar stock disponible en camión y ausencia de datos requeridos en BD
     for (const item of items) {
       if (item.cantidadAEntregar <= 0) continue;
+      const nom = String(item.producto_nombre || '').trim();
+      if (!nom || nom.startsWith('Producto #')) {
+        Alert.alert(
+          'Dato Faltante en Catálogo',
+          `El producto seleccionado no cuenta con un nombre descriptivo en la base de datos.`
+        );
+        return;
+      }
+      const precioNum = Number(item.precio_unitario || 0);
+      if (precioNum <= 0 && !item.es_bandeo) {
+        Alert.alert(
+          'Dato Faltante en Catálogo',
+          `El producto "${nom}" tiene precio Bs. 0.00 en la base de datos. No se permite confirmar una entrega con importe en cero silencioso.`
+        );
+        return;
+      }
       const itemCamion = inventarioCamion.find(
         (c) => (c.presentacion_id || c.IdPresentacion || c.id) === item.presentacion_id
       );
@@ -1127,15 +1157,20 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
               );
               const subtotalItem = item.es_bandeo ? 0 : item.cantidadAEntregar * item.precio_unitario;
 
-              // Etiquetas automáticas por producto
+              // Etiquetas automáticas por producto respetando cantidad esperada
+              const cantEsperada = item.cantidadEsperada ?? item.cantidadPedida ?? 0;
               const esCompleta =
                 !item.es_agregado_camion &&
-                item.cantidadAEntregar === item.cantidadPedida &&
-                item.cantidadAEntregar > 0;
+                cantEsperada > 0 &&
+                item.cantidadAEntregar === cantEsperada;
               const esPidioMas =
-                !item.es_agregado_camion && item.cantidadAEntregar > item.cantidadPedida;
+                !item.es_agregado_camion &&
+                cantEsperada > 0 &&
+                item.cantidadAEntregar > cantEsperada;
               const esPidioMenos =
-                !item.es_agregado_camion && item.cantidadAEntregar < item.cantidadPedida;
+                !item.es_agregado_camion &&
+                cantEsperada > 0 &&
+                item.cantidadAEntregar < cantEsperada;
 
               return (
                 <View key={item.id} style={styles.itemBox}>
@@ -1180,12 +1215,14 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                     {!item.es_agregado_camion && (
                       <View style={styles.infoPill}>
                         <Text style={styles.infoPillLabel}>Pedido:</Text>
-                        <Text style={styles.infoPillValor}>{item.cantidadPedida} paq.</Text>
+                        <Text style={styles.infoPillValor}>
+                          {cantEsperada > 0 ? `${cantEsperada} paq.` : (item.etiquetaEsperada || 'Sin pedido previo')}
+                        </Text>
                       </View>
                     )}
                     <View style={styles.infoPillStock}>
                       <Truck size={13} color="#0F172A" style={{ marginRight: 4 }} />
-                      <Text style={styles.infoPillLabelStock}>Stock camión:</Text>
+                      <Text style={styles.infoPillLabelStock}>Stock camión (tope):</Text>
                       <Text style={styles.infoPillValorStock}>{saldoCamion} disp.</Text>
                     </View>
                   </View>

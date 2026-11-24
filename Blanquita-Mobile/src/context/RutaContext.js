@@ -878,9 +878,12 @@ export function RutaProvider({ children }) {
     const numeroNota = `NE-${Date.now().toString().slice(-6)}`;
 
     const items = detalleEntrega.items_entregados || detalleEntrega.productos || [];
-    const totalFardos =
+    const totalPaquetes =
+      detalleEntrega.totalPaquetes ||
+      detalleEntrega.totalUnidades ||
       detalleEntrega.fardosTotales ||
       items.reduce((s, it) => s + Number(it.cantidad || it.Cantidad || 0), 0);
+    const totalFardos = totalPaquetes;
     const montoTotal =
       Number(detalleEntrega.monto_total || detalleEntrega.montoTotal || 0) ||
       items.reduce((s, it) => s + Number(it.subtotal || (it.cantidad || 0) * (it.precio_unitario || 0)), 0);
@@ -958,6 +961,8 @@ export function RutaProvider({ children }) {
         subtotal: Number(it.subtotal || (it.cantidad || 0) * (it.precio_unitario || 0)),
       })),
       productos: items,
+      totalPaquetes,
+      totalUnidades: totalPaquetes,
       fardosTotales: totalFardos,
       montoTotal,
       monto_total: montoTotal,
@@ -1029,6 +1034,8 @@ export function RutaProvider({ children }) {
       cliente: clienteNombre,
       puntoVenta: puntoNombre,
       productos: items,
+      totalPaquetes,
+      totalUnidades: totalPaquetes,
       fardosTotales: totalFardos,
       montoTotal,
       gps,

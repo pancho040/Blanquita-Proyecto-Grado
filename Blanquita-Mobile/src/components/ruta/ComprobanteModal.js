@@ -15,20 +15,63 @@ import Button from "../common/Button";
 export const ComprobanteModal = ({ visible, onClose, comprobante }) => {
   if (!comprobante) return null;
 
+  const resolverPrecio = (p) => {
+    return Number(p.precio_unitario ?? p.PrecioUnitario ?? p.precioUnitario ?? p.precio ?? 0);
+  };
+  const resolverNombre = (p) => {
+    return p.producto_nombre ?? p.NombreProducto ?? p.Nombre ?? p.nombre ?? "Producto";
+  };
+  const resolverCantidad = (p) => {
+    return Number(p.cantidad ?? p.Cantidad ?? p.cantidad_entregada ?? 0);
+  };
+  const resolverUnidad = (p) => {
+    return p.unidad || p.unidad_medida || "paq.";
+  };
+
+  const calcularTotalImporte = () => {
+    if (comprobante.montoTotal !== undefined && comprobante.montoTotal !== null && Number(comprobante.montoTotal) > 0) {
+      return Number(comprobante.montoTotal);
+    }
+    return (comprobante.productos || []).reduce((sum, p) => {
+      const cant = resolverCantidad(p);
+      const precio = resolverPrecio(p);
+      return sum + cant * precio;
+    }, 0);
+  };
+
+  const resolverTotalPaquetes = () => {
+    return (
+      comprobante.totalPaquetes ??
+      comprobante.totalUnidades ??
+      comprobante.fardosTotales ??
+      (comprobante.productos || []).reduce((sum, p) => sum + resolverCantidad(p), 0)
+    );
+  };
+
   const compartirNota = async () => {
     try {
       const productosTexto = (comprobante.productos || [])
-        .map((p) => `• ${p.Nombre || p.nombre}: ${p.Cantidad || p.cantidad} fardos x Bs. ${Number(p.PrecioUnitario || p.precioUnitario || 0).toFixed(2)} = Bs. ${(Number(p.Cantidad || p.cantidad) * Number(p.PrecioUnitario || p.precioUnitario || 0)).toFixed(2)}`)
+        .map((p) => {
+          const nom = resolverNombre(p);
+          const cant = resolverCantidad(p);
+          const precio = resolverPrecio(p);
+          const subtotal = cant * precio;
+          const unidad = resolverUnidad(p);
+          return `• ${nom}: ${cant} ${unidad} x Bs. ${precio.toFixed(2)} = Bs. ${subtotal.toFixed(2)}`;
+        })
         .join("\n");
+
+      const totalPaquetes = resolverTotalPaquetes();
+      const totalImporte = calcularTotalImporte();
 
       const mensaje = `*PAPELERA BLANQUITA - NOTA DE ENTREGA*\n` +
         `Comprobante: *${comprobante.numeroNota}*\n` +
-        `Fecha: ${new Date(comprobante.fechaHoraEntrega).toLocaleString()}\n` +
+        `Fecha: ${new Date(comprobante.fechaHoraEntrega || Date.now()).toLocaleString()}\n` +
         `Cliente: ${comprobante.cliente || "Cliente"}\n` +
         `Punto: ${comprobante.puntoVenta || "Punto de Venta"}\n\n` +
         `*Detalle de Entrega:*\n${productosTexto}\n\n` +
-        `*Total Fardos:* ${comprobante.fardosTotales}\n` +
-        `*Total Importe:* Bs. ${Number(comprobante.montoTotal || 0).toFixed(2)}\n\n` +
+        `*Total Paquetes:* ${totalPaquetes}\n` +
+        `*Total Importe:* Bs. ${totalImporte.toFixed(2)}\n\n` +
         `GPS Certificado: ${comprobante.gps?.latitud}, ${comprobante.gps?.longitud}\n` +
         `_Emitido desde Blanquita Choferes App_`;
 
@@ -36,14 +79,6 @@ export const ComprobanteModal = ({ visible, onClose, comprobante }) => {
     } catch (e) {
       console.error("Error compartiendo nota:", e);
     }
-  };
-
-  const calcularTotalImporte = () => {
-    return (comprobante.productos || []).reduce((sum, p) => {
-      const cant = Number(p.Cantidad || p.cantidad || 0);
-      const precio = Number(p.PrecioUnitario || p.precioUnitario || 0);
-      return sum + cant * precio;
-    }, 0);
   };
 
   return (
@@ -94,13 +129,17 @@ export const ComprobanteModal = ({ visible, onClose, comprobante }) => {
             <View style={styles.seccionProductos}>
               <Text style={styles.seccionTitulo}>PRODUCTOS ENTREGADOS</Text>
               {(comprobante.productos || []).map((item, idx) => {
-                const subtotal = Number(item.Cantidad || item.cantidad || 0) * Number(item.PrecioUnitario || item.precioUnitario || 0);
+                const nom = resolverNombre(item);
+                const cant = resolverCantidad(item);
+                const precio = resolverPrecio(item);
+                const subtotal = cant * precio;
+                const unidad = resolverUnidad(item);
                 return (
                   <View key={idx} style={styles.productoFila}>
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.prodNombre}>{item.Nombre || item.nombre}</Text>
+                      <Text style={styles.prodNombre}>{nom}</Text>
                       <Text style={styles.prodDetalle}>
-                        {item.Cantidad || item.cantidad} fardos × Bs. {Number(item.PrecioUnitario || item.precioUnitario || 0).toFixed(2)}
+                        {cant} {unidad} × Bs. {precio.toFixed(2)}
                       </Text>
                     </View>
                     <Text style={styles.prodSubtotal}>Bs. {subtotal.toFixed(2)}</Text>
@@ -112,8 +151,8 @@ export const ComprobanteModal = ({ visible, onClose, comprobante }) => {
             {/* Totales */}
             <View style={styles.totalBox}>
               <View style={styles.totalRow}>
-                <Text style={styles.totalLabel}>Total Fardos:</Text>
-                <Text style={styles.totalValor}>{comprobante.fardosTotales} fardos</Text>
+                <Text style={styles.totalLabel}>Total Paquetes:</Text>
+                <Text style={styles.totalValor}>{resolverTotalPaquetes()} paq.</Text>
               </View>
               <View style={[styles.totalRow, { marginTop: 4 }]}>
                 <Text style={styles.totalImporteLabel}>Importe Total:</Text>

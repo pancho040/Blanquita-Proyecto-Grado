@@ -335,12 +335,13 @@ export const MapaRutaSvg = ({
     });
   };
 
-  const calcularFardosTotales = (parada) => {
+  const calcularPaquetesTotales = (parada) => {
     const items = parada?.pedido?.items || parada?.PedidosPendientes || [];
     return (
       items.reduce((sum, it) => sum + Number(it.cantidad || it.Cantidad || 0), 0) || 15
     );
   };
+  const calcularFardosTotales = calcularPaquetesTotales;
 
   if (!paradas || paradas.length === 0) {
     return null;
@@ -601,7 +602,7 @@ export const MapaRutaSvg = ({
             <View style={styles.resumenItem}>
               <Package size={14} color="#64748B" />
               <Text style={styles.resumenTexto}>
-                {calcularFardosTotales(paradaActiva)} fardos
+                {calcularPaquetesTotales(paradaActiva)} paq.
               </Text>
             </View>
             <Text style={styles.resumenTotal}>

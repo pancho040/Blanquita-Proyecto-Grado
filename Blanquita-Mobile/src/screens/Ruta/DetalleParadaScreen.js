@@ -142,10 +142,11 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
       0
     );
 
-  const totalFardos = items.reduce(
+  const totalPaquetes = items.reduce(
     (sum, it) => sum + Number(it.cantidad || it.Cantidad || 0),
     0
   );
+  const totalFardos = totalPaquetes;
 
   const handleAbrirModalIncidencia = () => {
     setMotivoSeleccionado(null);
@@ -274,7 +275,7 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
           <View style={styles.productosHeader}>
             <Package size={18} color={Colors.primary} style={{ marginRight: 8 }} />
             <Text style={styles.productosTitulo}>
-              Productos ({totalFardos} fardos)
+              Productos ({totalPaquetes} paquetes)
             </Text>
           </View>
 
@@ -285,7 +286,7 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
               item.producto_nombre ||
               item.Nombre ||
               item.producto?.nombre ||
-              'Fardo de Papel';
+              'Producto de Papel';
 
             return (
               <View key={index} style={styles.productoItem}>
@@ -295,7 +296,7 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
                 <View style={styles.itemDetalle}>
                   <Text style={styles.itemNombre}>{nom}</Text>
                   <Text style={styles.itemCant}>
-                    {cant} fardos × Bs. {precio.toFixed(2)}
+                    {cant} paq. × Bs. {precio.toFixed(2)}
                   </Text>
                 </View>
                 <Text style={styles.itemTotal}>

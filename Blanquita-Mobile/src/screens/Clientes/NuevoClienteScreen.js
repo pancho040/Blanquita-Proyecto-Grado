@@ -84,8 +84,8 @@ function calcularFechaOffset(diasOffset = 1) {
 }
 
 const CATALOGO_DEFAULT = [
-  { id: 1, presentacion_id: 1, nombre: "Papel Higiénico Clásico (Fardo)", precio: 24.5 },
-  { id: 2, presentacion_id: 2, nombre: "Papel Higiénico Familiar 12r (Fardo)", precio: 45.0 },
+  { id: 1, presentacion_id: 1, nombre: "Papel Higiénico Clásico (Paq. x 40)", precio: 24.5 },
+  { id: 2, presentacion_id: 2, nombre: "Papel Higiénico Familiar 12r (Paq. x 24)", precio: 45.0 },
   { id: 3, presentacion_id: 3, nombre: "Servilletas Blanquita Mesa 200u", precio: 12.0 },
   { id: 4, presentacion_id: 4, nombre: "Toalla Interdoblada 150u", precio: 18.5 },
   { id: 5, presentacion_id: 5, nombre: "Bobina Industrial 500m", precio: 120.0 },

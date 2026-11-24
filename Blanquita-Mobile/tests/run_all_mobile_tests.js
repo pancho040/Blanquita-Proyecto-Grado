@@ -31,6 +31,7 @@ const testFiles = [
   "test_sse_service_mobile.test.js",
   "test_fase8_flujo_firma_movil.test.js",
   "test_detail_objeto.test.js",
+  "test_bloque5_precios_pedido_fardos.test.js",
 ];
 
 console.log("==================================================================");

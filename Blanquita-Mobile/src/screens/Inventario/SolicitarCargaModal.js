@@ -122,8 +122,8 @@ export const SolicitarCargaModal = ({
     }
     // Catálogo estándar de productos Blanquita Sucre/Potosí por defecto
     return [
-      { presentacion_id: 1, nombre: 'Higiénico Blanquita Clásico 40m (Fardo x 40)', remanente: 0, codigo: 'HIG-CLA-40' },
-      { presentacion_id: 2, nombre: 'Higiénico Blanquita Plus Doble Hoja (Fardo x 24)', remanente: 0, codigo: 'HIG-DHO-24' },
+      { presentacion_id: 1, nombre: 'Higiénico Blanquita Clásico 40m (Paq. x 40)', remanente: 0, codigo: 'HIG-CLA-40' },
+      { presentacion_id: 2, nombre: 'Higiénico Blanquita Plus Doble Hoja (Paq. x 24)', remanente: 0, codigo: 'HIG-DHO-24' },
       { presentacion_id: 3, nombre: 'Servilleta Blanquita Mesa 100u (Caja x 20)', remanente: 0, codigo: 'SRV-MES-100' },
     ];
   }, [remanenteCargado]);
