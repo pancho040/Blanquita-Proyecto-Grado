@@ -69,6 +69,12 @@ class ConfigurarPinRequest(BaseModel):
     pin: str = Field(..., min_length=4, max_length=6, description="PIN numérico de 4 a 6 dígitos")
 
 
+class RestablecerPinAdminRequest(BaseModel):
+    id_usuario: int = Field(..., description="ID del usuario repartidor/chofer")
+    pin: str = Field(..., min_length=4, max_length=6, description="Nuevo PIN numérico de 4 a 6 dígitos")
+    motivo: Optional[str] = Field("Configuración / Restablecimiento administrativo de PIN móvil", description="Motivo del cambio para auditoría")
+
+
 class StepUpMovilRequest(BaseModel):
     pin: str = Field(..., min_length=4, max_length=6, description="PIN de 4 a 6 dígitos del chofer")
     id_reporte: str = Field(..., description="UUID del reporte a firmar")
@@ -293,6 +299,65 @@ def configurar_pin_firma(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
     return {"mensaje": "PIN de firma configurado exitosamente"}
+
+
+@FirmaRouter.post("/pin/restablecer")
+@limiter.limit("5/minute", key_func=clave_usuario_sin_ip)
+def restablecer_pin_repartidor(
+    request: Request,
+    datos: RestablecerPinAdminRequest,
+    usuario_actual: dict = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Permite a roles autorizados (Admin, Gerente Rol 3, Supervisor Rol 5) configurar o restablecer el PIN de un repartidor."""
+    id_operador = usuario_actual["IdUsuario"]
+    id_rol_operador = usuario_actual.get("IdRol")
+    is_admin = usuario_actual.get("IsAdmin", False)
+
+    if not is_admin and id_rol_operador not in (3, 5):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo administradores, gerencia y supervisores pueden restablecer el PIN de un repartidor."
+        )
+
+    fila_target = db.execute(
+        text('SELECT "IdUsuario", "PrimerNombre", "ApellidoPaterno", "IdRol" FROM public."Usuario" WHERE "IdUsuario" = :uid LIMIT 1;'),
+        {"uid": datos.id_usuario}
+    ).fetchone()
+
+    if not fila_target:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Usuario {datos.id_usuario} no encontrado.")
+
+    if fila_target[3] != 6 and not is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La configuración de PIN móvil solo aplica a usuarios con rol Agente de Reparto."
+        )
+
+    try:
+        PinFirmaService.configurar_pin(db, datos.id_usuario, datos.pin)
+    except PinFormatoInvalidoException as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+    ip_cliente = obtener_ip_cliente(request)
+    registrar_intento_stepup(db, datos.id_usuario, True, ip_cliente, "PIN")
+
+    try:
+        AuditService.registrar_evento(
+            db=db,
+            id_usuario=id_operador,
+            accion="RESTABLECER_PIN_MOVIL",
+            modulo="SEGURIDAD_ROLES",
+            detalle=f"PIN restablecido para {fila_target[1]} {fila_target[2]} (ID {datos.id_usuario}). Motivo: {datos.motivo}"
+        )
+    except Exception:
+        pass
+
+    return {
+        "codigo": "EXITO",
+        "mensaje": f"PIN configurado correctamente para {fila_target[1]} {fila_target[2]}",
+        "id_usuario": datos.id_usuario
+    }
 
 
 @FirmaRouter.post("/pin/verificar")

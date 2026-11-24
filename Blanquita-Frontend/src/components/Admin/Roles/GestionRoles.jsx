@@ -79,6 +79,45 @@ export default function GestionRoles({ usuario: usuarioActual }) {
 
   const [usuarioEditar, setUsuarioEditar] = useState(null);
   const [modalAbierto, setModalAbierto] = useState(false);
+  const [modalPinAbierto, setModalPinAbierto] = useState(false);
+  const [usuarioPin, setUsuarioPin] = useState(null);
+  const [pinValor, setPinValor] = useState("");
+  const [pinConfirmar, setPinConfirmar] = useState("");
+  const [guardandoPin, setGuardandoPin] = useState(false);
+
+  useEffect(() => {
+    async function sincronizarUsuarios() {
+      try {
+        const res = await fetch("/api/Usuario/listar");
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            setUsuarios((prev) => {
+              const mapa = new Map(prev.map((u) => [Number(u.id || u.IdUsuario), u]));
+              data.forEach((u) => {
+                const uid = Number(u.IdUsuario || u.id);
+                mapa.set(uid, {
+                  id: uid,
+                  nombre: u.NombreCompleto || `${u.PrimerNombre} ${u.ApellidoPaterno}`,
+                  usuario: u.Ci ? `chofer_${u.Ci}` : `user_${uid}`,
+                  correo: u.CorreoElectronico || `${u.Ci || uid}@papelblanquita.invalid`,
+                  ci: u.Ci,
+                  celular: u.Celular || "",
+                  idRol: Number(u.IdRol),
+                  idSucursal: u.IdSucursal,
+                  activo: Boolean(u.Activo),
+                  personalizado: false,
+                  permisosPersonalizados: null,
+                });
+              });
+              return Array.from(mapa.values());
+            });
+          }
+        }
+      } catch {}
+    }
+    sincronizarUsuarios();
+  }, []);
 
   // Guardar en storage cuando cambian
   useEffect(() => {
@@ -192,6 +231,52 @@ export default function GestionRoles({ usuario: usuarioActual }) {
   const handleAbrirEditar = (u) => {
     setUsuarioEditar(u);
     setModalAbierto(true);
+  };
+
+  const handleAbrirModalPin = (u) => {
+    setUsuarioPin(u);
+    setPinValor("");
+    setPinConfirmar("");
+    setModalPinAbierto(true);
+  };
+
+  const handleGuardarPin = async (e) => {
+    e.preventDefault();
+    if (!usuarioPin) return;
+    const pinLimpio = pinValor.trim();
+    if (!/^\d{4,6}$/.test(pinLimpio)) {
+      toast.error("El PIN debe tener entre 4 y 6 dígitos numéricos.");
+      return;
+    }
+    if (pinLimpio !== pinConfirmar.trim()) {
+      toast.error("La confirmación del PIN no coincide.");
+      return;
+    }
+
+    try {
+      setGuardandoPin(true);
+      const res = await fetch("/api/firma/pin/restablecer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id_usuario: Number(usuarioPin.id),
+          pin: pinLimpio,
+          motivo: `Restablecimiento de PIN para repartidor ${usuarioPin.nombre} (CI ${usuarioPin.ci})`
+        })
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail || "Error al actualizar PIN en el servidor");
+      }
+
+      toast.success(`PIN de firma móvil actualizado para ${usuarioPin.nombre}`);
+      setModalPinAbierto(false);
+    } catch (err) {
+      toast.error("No se pudo configurar el PIN: " + err.message);
+    } finally {
+      setGuardandoPin(false);
+    }
   };
 
   const handleGuardarUsuario = (usuarioActualizado) => {
@@ -413,15 +498,29 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                         </td>
 
                         <td className="py-2.5 px-3 text-right">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleAbrirEditar(u)}
-                            className="gap-1.5 h-7 text-xs font-medium rounded hover:bg-slate-50 cursor-pointer"
-                          >
-                            <Sliders size={12} />
-                            <span>Permisos</span>
-                          </Button>
+                          <div className="flex items-center justify-end gap-1.5">
+                            {Number(u.idRol) === 6 && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleAbrirModalPin(u)}
+                                className="gap-1 h-7 text-xs font-medium rounded text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 border-emerald-300 cursor-pointer"
+                                title="Configurar o Restablecer PIN de firma móvil"
+                              >
+                                <Lock size={12} />
+                                <span>PIN Móvil</span>
+                              </Button>
+                            )}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleAbrirEditar(u)}
+                              className="gap-1.5 h-7 text-xs font-medium rounded hover:bg-slate-50 cursor-pointer"
+                            >
+                              <Sliders size={12} />
+                              <span>Permisos</span>
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -737,6 +836,84 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                   <>
                     <Plus size={13} />
                     <span>Guardar Colaborador</span>
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* MODAL CONFIGURAR / RESTABLECER PIN MÓVIL */}
+      <Dialog open={modalPinAbierto} onOpenChange={setModalPinAbierto}>
+        <DialogContent className="sm:max-w-md p-4">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <Lock size={16} className="text-emerald-600" />
+              Configurar PIN Móvil - {usuarioPin?.nombre}
+            </DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleGuardarPin} className="space-y-3.5 mt-2">
+            <div className="bg-slate-50 border border-slate-200 rounded p-2.5 text-xs text-slate-700 space-y-1">
+              <p><strong>Repartidor:</strong> {usuarioPin?.nombre} ({usuarioPin?.usuario})</p>
+              <p><strong>Cédula de Identidad:</strong> {usuarioPin?.ci || "S/CI"}</p>
+              <p className="text-[11px] text-slate-500">
+                El PIN debe constar exactamente de <strong>4 a 6 dígitos numéricos</strong> y se almacena con hash Argon2id para autenticación y firma en ruta.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-700">Nuevo PIN (4 a 6 dígitos)</label>
+              <Input
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="Ej. 1234 o 789100"
+                value={pinValor}
+                onChange={(e) => setPinValor(e.target.value.replace(/\D/g, ""))}
+                className="h-8 text-xs font-mono tracking-widest text-center"
+                autoFocus
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-700">Confirmar PIN</label>
+              <Input
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="Repetir PIN"
+                value={pinConfirmar}
+                onChange={(e) => setPinConfirmar(e.target.value.replace(/\D/g, ""))}
+                className="h-8 text-xs font-mono tracking-widest text-center"
+                required
+              />
+            </div>
+
+            <DialogFooter className="gap-2 pt-2 border-t border-slate-100">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setModalPinAbierto(false)}
+                className="text-xs h-8 rounded"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={guardandoPin}
+                size="sm"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8 font-semibold rounded gap-1.5 cursor-pointer"
+              >
+                {guardandoPin ? (
+                  <span>Guardando PIN...</span>
+                ) : (
+                  <>
+                    <Lock size={13} />
+                    <span>Establecer PIN</span>
                   </>
                 )}
               </Button>

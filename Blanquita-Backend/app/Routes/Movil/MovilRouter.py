@@ -18,6 +18,7 @@ import uuid
 import threading
 from collections import defaultdict
 from typing import Optional, List, Dict, Any
+from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, Request, HTTPException, Header, Query, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
@@ -27,6 +28,13 @@ from app.Config.supabase import get_db
 from app.Auth.Dependencies import get_current_user
 from app.Auth.Limiter import limiter
 from app.Auth.AlcanceSucursal import resolver_alcance_usuario, DependenciaAlcanceSucursal, AlcanceUsuario
+from app.Auth.Jwt import crear_access_token_movil
+from app.Services.Firma.PinFirmaService import (
+    PinFirmaService,
+    PinBloqueadoException,
+    PinInvalidoException,
+    PinNoConfiguradoException
+)
 from app.Services.Usuario.Auth import AuthService
 from app.Services.Common.NotificationService import NotificationService
 from app.Services.Movil.PushNotificationService import PushNotificationService
@@ -180,6 +188,116 @@ def login_movil(
     return MovilResponse[LoginMovilResponse](
         codigo="EXITO",
         mensaje="Sesión iniciada correctamente",
+        request_id=req_id,
+        datos=resp_data
+    )
+
+
+class LoginMovilPinRequest(BaseModel):
+    ci: str
+    pin: str
+
+
+@MovilRouter.post("/auth/login-pin", response_model=MovilResponse[LoginMovilResponse])
+@limiter.limit("5/minute")
+def login_movil_con_pin(
+    datos: LoginMovilPinRequest,
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    """Inicia sesión en la app móvil mediante CI y PIN Argon2id."""
+    req_id = _obtener_request_id(request)
+    from app.Auth.Limiter import obtener_ip_real
+    ip = obtener_ip_real(request)
+
+    sql_user = text('''
+        SELECT 
+            u."IdUsuario",
+            u."PrimerNombre",
+            u."SegundoNombre",
+            u."ApellidoPaterno",
+            u."ApellidoMaterno",
+            u."Ci",
+            u."IdRol",
+            COALESCE(r."NombreRol", 'Agente de Reparto') as "NombreRol",
+            u."IdSucursal",
+            u."IdEstadoUsuario",
+            u."IsAdmin"
+        FROM public."Usuario" u
+        LEFT JOIN public."Rol" r ON r."IdRol" = u."IdRol"
+        WHERE u."Ci" = :ci
+        LIMIT 1;
+    ''')
+    fila_user = db.execute(sql_user, {"ci": datos.ci.strip()}).fetchone()
+    if not fila_user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Credenciales inválidas"
+        )
+
+    if fila_user[9] != 1:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Usuario inactivo, no puede iniciar sesión móvil"
+        )
+
+    uid = fila_user[0]
+    id_rol = fila_user[6]
+    is_admin = bool(fila_user[10])
+
+    try:
+        PinFirmaService.verificar_pin(db, uid, datos.pin)
+    except PinBloqueadoException as e:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(e))
+    except (PinInvalidoException, PinNoConfiguradoException) as e:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
+
+    nombres = f"{fila_user[1]} {fila_user[2] or ''}".strip()
+    apellidos = f"{fila_user[3]} {fila_user[4] or ''}".strip()
+
+    alcance = resolver_alcance_usuario(id_usuario=uid, db=db)
+
+    usuario_dto = UsuarioMovilDTO(
+        id_usuario=uid,
+        nombre=nombres,
+        apellido=apellidos,
+        ci=fila_user[5],
+        id_rol=id_rol,
+        nombre_rol=fila_user[7],
+        sucursales_permitidas=alcance.sucursales_permitidas,
+        puede_ver_todas=alcance.puede_ver_todas,
+        sucursal_defecto=alcance.sucursal_asignada_defecto or fila_user[8]
+    )
+
+    access_token = crear_access_token_movil(
+        usuario_id=uid,
+        rol_id=id_rol,
+        auth_user_id=None,
+        correo=f"chofer_{uid}@papelerablanquita.com",
+        is_admin=is_admin,
+        expira_segundos=86400
+    )
+
+    dispositivo_hdr = request.headers.get("x-device-id") or request.headers.get("user-agent")
+    token_movil, expira_movil, familia_movil = RefreshTokenService.crear_refresh_token(
+        session=db,
+        usuario_id=uid,
+        supabase_refresh_token=None,
+        dispositivo_id=dispositivo_hdr
+    )
+    db.commit()
+
+    resp_data = LoginMovilResponse(
+        access_token=access_token,
+        refresh_token=token_movil,
+        token_type="bearer",
+        expires_in=86400,
+        usuario=usuario_dto
+    )
+
+    return MovilResponse[LoginMovilResponse](
+        codigo="EXITO",
+        mensaje="Sesión móvil iniciada correctamente mediante PIN",
         request_id=req_id,
         datos=resp_data
     )
