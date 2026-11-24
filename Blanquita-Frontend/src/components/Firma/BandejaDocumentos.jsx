@@ -89,7 +89,7 @@ export default function BandejaDocumentos({ usuario }) {
 
   useEffect(() => {
     if (esAdminOGerente) {
-      fetch("/api/movil/v1/documentos/control-entregas")
+      fetch("/api/documentos-firmables/control-entregas")
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => setControlEntregas(d))
         .catch(() => {});

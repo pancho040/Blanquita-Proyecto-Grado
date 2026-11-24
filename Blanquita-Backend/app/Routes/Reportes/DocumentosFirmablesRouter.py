@@ -481,8 +481,12 @@ def listar_documentos_firmables(
             rf."IdUsuarioCreador",
             rf."FechaCreacion",
             rf."CodigoVerificacion",
-            rf."TotalFirmas",
-            rf."FirmasCompletadas",
+            COALESCE(jsonb_array_length(rf."SlotsSnapshot"), 0) AS "TotalFirmas",
+            (
+                SELECT COUNT(*)
+                FROM public."FirmaReporteAuditoria" fa
+                WHERE fa."IdReporteFirmable" = rf.id AND fa."TipoEvento" IN ('FIRMA', 'NEGATIVA')
+            ) AS "FirmasCompletadas",
             rf."SlotsSnapshot"
         FROM public."ReporteFirmable" rf
         {where_clause}
@@ -525,6 +529,24 @@ def listar_documentos_firmables(
         })
 
     return resultado
+
+
+@DocumentosFirmablesRouter.get(
+    "/control-entregas",
+    summary="Bandeja de control de entregas para Contabilidad (resumen y listas)"
+)
+def control_entregas_firmables(
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(get_current_user),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal),
+    id_sucursal: Optional[int] = Query(None, description="Filtrar por sucursal específica")
+):
+    from app.Routes.Movil.DocumentosMovilRouter import control_entregas_contabilidad
+    res = control_entregas_contabilidad(db=db, usuario=usuario, alcance=alcance, id_sucursal=id_sucursal)
+    res["total_sin_documento"] = len(res.get("entregas_sin_documento") or [])
+    res["total_con_negativa"] = len(res.get("entregas_con_negativa") or [])
+    res["total_g2_pendientes"] = len(res.get("entregas_pendientes_g2") or [])
+    return res
 
 
 # =============================================================================

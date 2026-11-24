@@ -205,7 +205,9 @@ async def ws_flota_root(
 # ROUTER MOVIL V1
 app.include_router(MovilRouter)
 app.include_router(ChoferMovilRouter, prefix="/api/movil/v1")
+app.include_router(ChoferMovilRouter, prefix="/movil/v1")
 app.include_router(DocumentosMovilRouter, prefix="/api/movil/v1")
+app.include_router(DocumentosMovilRouter, prefix="/movil/v1")
 
 
 #ROUTERS USUARIO
