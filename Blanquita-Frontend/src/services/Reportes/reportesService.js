@@ -15,7 +15,10 @@ export const buildQueryString = (params = {}) => {
 const handleResponse = async (res) => {
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.detail || errorData.message || `Error ${res.status}: ${res.statusText}`);
+    const detalleError = typeof errorData.detail === "object" && errorData.detail
+      ? (errorData.detail.mensaje || errorData.detail.detail || errorData.detail.msg || errorData.detail.message || errorData.detail.codigo)
+      : (errorData.detail || errorData.message || `Error ${res.status}: ${res.statusText}`);
+    throw new Error(detalleError);
   }
   return await res.json();
 };

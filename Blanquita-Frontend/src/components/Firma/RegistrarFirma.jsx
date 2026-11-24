@@ -213,7 +213,10 @@ export default function RegistrarFirma({ usuario }) {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || "Fallo en la re-autenticación");
+        const msgError = typeof err.detail === "object" && err.detail
+          ? (err.detail.mensaje || err.detail.detail || err.detail.msg || err.detail.message || err.detail.codigo)
+          : (err.detail || "Fallo en la re-autenticación");
+        throw new Error(msgError);
       }
       const data = await res.json();
       const ticket = data.ticket;

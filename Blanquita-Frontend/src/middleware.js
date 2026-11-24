@@ -102,6 +102,16 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return context.redirect(RUTA_POR_ROL[sesion.IdRol] || "/");
   }
 
+  // Regla de Servidor para /contador/* (Exclusivo Contador IdRol=4 o Administrador)
+  if (pathname.startsWith("/contador") && sesion.IdRol !== 4 && !sesion.IsAdmin) {
+    return context.redirect(RUTA_POR_ROL[sesion.IdRol] || "/");
+  }
+
+  // Regla de Servidor para /supervisor/* (Exclusivo Supervisor IdRol=5 o Administrador)
+  if (pathname.startsWith("/supervisor") && sesion.IdRol !== 5 && !sesion.IsAdmin) {
+    return context.redirect(RUTA_POR_ROL[sesion.IdRol] || "/");
+  }
+
   // Hidratar permisos dinámicos del usuario desde Cookie o configuración inicial
   const cookiePermisos = context.cookies.get(`${CLAVE_COOKIE_PERMISOS}_${sesion.IdUsuario}`)?.value;
   if (cookiePermisos) {

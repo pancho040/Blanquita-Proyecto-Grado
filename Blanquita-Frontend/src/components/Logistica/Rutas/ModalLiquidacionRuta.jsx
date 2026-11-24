@@ -87,7 +87,9 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
       if (onLiquidacionExitosa) onLiquidacionExitosa();
       onCerrar();
     } catch (err) {
-      const detalleError = err.detail || err.message || "Error al registrar liquidación";
+      const detalleError = typeof err.detail === "object" && err.detail
+        ? (err.detail.mensaje || err.detail.detail || err.detail.msg || err.detail.message || err.detail.codigo)
+        : (err.detail || err.message || "Error al registrar liquidación");
       setErrorBackend(detalleError);
       toast.error(detalleError);
     } finally {

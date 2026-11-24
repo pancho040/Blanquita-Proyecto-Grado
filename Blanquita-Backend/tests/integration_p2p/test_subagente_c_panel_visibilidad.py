@@ -159,14 +159,9 @@ def test_entrega_movil_aparece_en_consulta_panel_web(db_session_rollback, chofer
     }
 
     app.dependency_overrides[get_db] = lambda: db
-    app.dependency_overrides[get_current_user] = lambda: chofer_operativo
-    app.dependency_overrides[DependenciaAlcanceSucursal] = lambda: AlcanceUsuario(
-        id_usuario=uid,
-        puede_ver_todas=False,
-        sucursales_permitidas=[sid],
-        sucursal_efectiva=sid,
-        sucursal_asignada_defecto=sid
-    )
+    # Limpieza preventiva por si otro test previo contaminó los overrides globales
+    app.dependency_overrides.pop(get_current_user, None)
+    app.dependency_overrides.pop(DependenciaAlcanceSucursal, None)
     try:
         with patch("app.Auth.Dependencies.verificar_token", return_value=_mock_payload(chofer_operativo)):
             r_movil = client.post(

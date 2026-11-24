@@ -19,10 +19,11 @@ export function extraerMensajeError(data, fallback = "Ocurrió un error inespera
   }
 
   if (detail && typeof detail === "object") {
-    return detail.msg || detail.message || fallback;
+    return detail.mensaje || detail.detail || detail.msg || detail.message || detail.codigo || JSON.stringify(detail);
   }
 
   if (typeof data?.message === "string") return data.message;
+  if (typeof data?.mensaje === "string") return data.mensaje;
 
   return fallback;
 }

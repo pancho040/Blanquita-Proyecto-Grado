@@ -199,9 +199,11 @@ export const LogisticaApi = {
       }
       return { success: false, error: "Respuesta no exitosa al subir archivo" };
     } catch (err) {
+      const rawDet = err.response?.data?.detail;
+      const detStr = typeof rawDet === "object" && rawDet ? (rawDet.mensaje || rawDet.detail || rawDet.msg || rawDet.message || rawDet.codigo) : rawDet;
       return {
         success: false,
-        error: err.response?.data?.detail || err.friendlyMessage || err.message,
+        error: detStr || err.friendlyMessage || err.message,
         status: err.response?.status,
       };
     }

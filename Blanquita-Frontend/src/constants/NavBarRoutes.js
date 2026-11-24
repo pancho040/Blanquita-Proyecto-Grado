@@ -186,17 +186,17 @@ export const RutasContador = [
   {
     titulo: "Documentos",
     icono: FileText,
-    ruta: "/documentos",
+    ruta: "/contador/documentos",
   },
   {
     titulo: "Mi Firma",
     icono: PenTool,
-    ruta: "/firma/mi-firma",
+    ruta: "/contador/firma/mi-firma",
   },
   {
     titulo: "Seguridad MFA",
     icono: Smartphone,
-    ruta: "/seguridad/mfa",
+    ruta: "/contador/seguridad/mfa",
   },
   {
     titulo: "Perfil",

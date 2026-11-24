@@ -198,6 +198,14 @@ def crear_documento_firmable(
             codigo_verificacion=codigo_verificacion,
             slots=slots_geometria
         )
+    except HTTPException:
+        raise
+    except ValueError as e:
+        logger.warning(f"Rechazo de creación de documento {tipo_norm} por datos faltantes en BD: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
     except Exception as e:
         logger.error(f"Error generando PDF para {tipo_norm}: {e}")
         raise HTTPException(

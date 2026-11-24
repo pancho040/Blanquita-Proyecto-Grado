@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo, useCallback, useRef } from "react"
 import { Icon, ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, CircleUserRound, Wallet, Truck, Factory, Fingerprint, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { RutasNavBar, RutasReportes, RutasSupervisor, RutasContador, RutasAdmin } from "@/constants/NavBarRoutes";
+import { esUsuarioGeneral } from "@/lib/sucursalContext";
 import { PREFIJO_POR_ROL, Roles } from "@/constants/Values";
 import { usuarioTieneAccesoRuta, obtenerPermisosEfectivosUsuario, obtenerUsuarioConPermisosGuardados } from "@/constants/RolesPermisos";
 import { cerrarSesion } from "@/lib/logout-client";
@@ -78,7 +79,14 @@ function IconoItem({ item, size = 20 }) {
 
 // Resolver URL de manera unificada
 function resolverRuta(basePath, prefijo, rutaItem, rutaSub = null) {
-  let base = rutaItem;
+  if (rutaSub && rutaSub.startsWith("/")) {
+    return rutaSub.replace(/\/+/g, "/").replace(/\/$/, "") || "/";
+  }
+  if (rutaItem && rutaItem.startsWith("/") && rutaSub === null) {
+    return rutaItem.replace(/\/+/g, "/").replace(/\/$/, "") || "/";
+  }
+
+  const limpioItem = (rutaItem || "").replace(/^\/+/, "");
   const prefijosConocidos = [
     "admin",
     "administracion",
@@ -94,14 +102,16 @@ function resolverRuta(basePath, prefijo, rutaItem, rutaSub = null) {
     "firma",
     "seguridad",
   ];
-  const tienePrefijo = prefijosConocidos.some((p) => rutaItem.startsWith(p));
+  const tienePrefijo = prefijosConocidos.some((p) => limpioItem.startsWith(p));
 
+  let base = limpioItem;
   if (!tienePrefijo) {
-    base = rutaItem === "" ? `${prefijo}/inicio` : `${basePath}/${rutaItem}`;
+    base = limpioItem === "" ? `${prefijo}/inicio` : `${basePath}/${limpioItem}`;
   }
 
   if (rutaSub !== null) {
-    return `/${base}/${rutaSub}`.replace(/\/+/g, "/").replace(/\/$/, "");
+    const limpioSub = (rutaSub || "").replace(/^\/+/, "");
+    return `/${base}/${limpioSub}`.replace(/\/+/g, "/").replace(/\/$/, "");
   }
   return `/${base}`.replace(/\/+/g, "/").replace(/\/$/, "");
 }
@@ -428,8 +438,13 @@ export default function SideBar({
 
     // Si el usuario es Contador estándar o tiene rol Contador
     if (idRol === Roles.Contador) {
+      const esMulti = esUsuarioGeneral(usuarioActivo) || usuarioActivo?.IsAdmin;
       const rutasConta = RutasContador.filter((item) => {
         if (item.ruta === "inicio" || item.ruta === "perfil") return true;
+        // Ocultar módulos corporativos centrales (tesorería/bancos y CxP) si el usuario es mono-sede
+        if (!esMulti && (item.ruta === "bancos" || item.ruta === "cuentas-pagar")) {
+          return false;
+        }
         return usuarioTieneAccesoRuta(usuarioActivo, "/contador/" + item.ruta);
       });
 

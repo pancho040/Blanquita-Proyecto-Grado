@@ -48,7 +48,10 @@ export default function Login() {
       const data = await response.json();
 
       if (!response.ok) {
-        fail(data.detail || 'Credenciales de acceso no válidas.');
+        const msgLogin = typeof data.detail === "object" && data.detail
+          ? (data.detail.mensaje || data.detail.detail || data.detail.msg || data.detail.message || data.detail.codigo)
+          : (data.detail || 'Credenciales de acceso no válidas.');
+        fail(msgLogin);
         setClave('');
         return;
       }

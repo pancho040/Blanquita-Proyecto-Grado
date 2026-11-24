@@ -3,7 +3,7 @@ import path from 'node:path';
 
 export default defineConfig({
   test: {
-    pool: 'threads',
+    pool: 'forks',
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.js'],

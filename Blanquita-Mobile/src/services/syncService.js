@@ -853,11 +853,17 @@ class SyncService {
           await LocalDB.guardarUltimaSincronizacion();
         } catch (error) {
           const status = error?.status || error?.response?.status || 500;
+          const rawDetail = error?.serverDetail?.detail;
+          const detalleStr = typeof rawDetail === "string"
+            ? rawDetail
+            : (rawDetail && typeof rawDetail === "object"
+                ? (rawDetail.mensaje || rawDetail.detail || rawDetail.msg || rawDetail.message || rawDetail.codigo)
+                : null);
           const mensajeReal =
             error?.friendlyMessage ||
             error?.message ||
             (typeof error?.serverDetail?.mensaje === "string" ? error.serverDetail.mensaje : null) ||
-            (typeof error?.serverDetail?.detail === "string" ? error.serverDetail.detail : null) ||
+            detalleStr ||
             "Error en la comunicación con el servidor.";
 
           const msgLower = String(mensajeReal).toLowerCase();

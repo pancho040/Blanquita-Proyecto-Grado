@@ -210,11 +210,17 @@ export const SyncQueue = {
     try {
       const cola = await this.obtenerCola();
       const status = error?.status || error?.response?.status;
+      const rawDetail = error?.serverDetail?.detail;
+      const detalleStr = typeof rawDetail === "string"
+        ? rawDetail
+        : (rawDetail && typeof rawDetail === "object"
+            ? (rawDetail.mensaje || rawDetail.detail || rawDetail.msg || rawDetail.message || rawDetail.codigo)
+            : null);
       const mensaje =
         error?.friendlyMessage ||
         error?.message ||
         (typeof error?.serverDetail?.mensaje === "string" ? error.serverDetail.mensaje : null) ||
-        (typeof error?.serverDetail?.detail === "string" ? error.serverDetail.detail : null) ||
+        detalleStr ||
         String(error);
       const msgLower = String(mensaje).toLowerCase();
       const esError401 = status === 401 || msgLower.includes("token expirado") || msgLower.includes("sesión expirada");

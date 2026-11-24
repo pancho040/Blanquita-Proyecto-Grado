@@ -205,6 +205,18 @@ export function parsearDetalleErrorServidor(data) {
     return mensajes.join(" | ");
   }
 
+  // Si detail es un objeto estructurado (p.ej. { codigo, mensaje, detail })
+  if (data.detail && typeof data.detail === "object") {
+    return (
+      data.detail.mensaje ||
+      data.detail.detail ||
+      data.detail.msg ||
+      data.detail.message ||
+      data.detail.codigo ||
+      JSON.stringify(data.detail)
+    );
+  }
+
   if (typeof data === "string") return data;
   return null;
 }

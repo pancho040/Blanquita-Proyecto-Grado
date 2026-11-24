@@ -125,3 +125,22 @@ export async function resolverSesion(cookies) {
     return null;
   }
 }
+
+export function validarRolServidor(locals, rolesPermitidos = []) {
+  const usuario = locals?.usuario;
+  if (!usuario) {
+    return { permitido: false, redirect: "/" };
+  }
+  if (usuario.IsAdmin || rolesPermitidos.includes(usuario.IdRol)) {
+    return { permitido: true, redirect: null };
+  }
+  const RUTA_POR_ROL = {
+    1: "/operador/inicio",
+    2: "/encargado/inicio",
+    3: "/gerente/inicio",
+    4: "/contador/inicio",
+    5: "/supervisor/inicio",
+    6: "/repartidor/inicio"
+  };
+  return { permitido: false, redirect: RUTA_POR_ROL[usuario.IdRol] || "/" };
+}

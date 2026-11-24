@@ -71,24 +71,29 @@ export class GestorPeticionCancelable {
  */
 export function interpretarErrorSucursal(error) {
   const status = error?.status || error?.response?.status;
-  const detail = error?.response?.data?.detail || error?.message || "";
+  const rawDetail = error?.response?.data?.detail ?? error?.detail ?? error?.message ?? "";
+  const detail = typeof rawDetail === "object" && rawDetail !== null
+    ? (rawDetail.mensaje || rawDetail.detail || rawDetail.msg || rawDetail.message || rawDetail.codigo || JSON.stringify(rawDetail))
+    : String(rawDetail || "");
+
+  const detailLower = detail.toLowerCase();
 
   if (status === 400) {
-    if (detail.toLowerCase().includes("sucursal")) {
+    if (detailLower.includes("sucursal")) {
       return detail;
     }
     return "Debe seleccionar una sucursal específica para realizar esta operación.";
   }
 
   if (status === 403) {
-    if (detail.toLowerCase().includes("sucursal") || detail.toLowerCase().includes("autorización")) {
+    if (detailLower.includes("sucursal") || detailLower.includes("autorización") || detailLower.includes("autorizacion") || detailLower.includes("permitida")) {
       return detail;
     }
     return "Acceso denegado: no tiene autorización para operar o consultar datos en esta sucursal.";
   }
 
   if (status === 404) {
-    if (detail.toLowerCase().includes("no encontrad")) {
+    if (detailLower.includes("no encontrad")) {
       return detail;
     }
     return "El registro solicitado no existe o no pertenece a la sucursal autorizada.";

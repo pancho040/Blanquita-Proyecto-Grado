@@ -1,0 +1,17 @@
+---
+import Layout from '@/layouts/Layout.astro';
+const { usuario } = Astro.locals;
+import Perfil from '@/components/Usuario/Perfil';
+import { validarRolServidor } from '@/lib/auth-server';
+
+const authCheck = validarRolServidor(Astro.locals, [5]);
+if (!authCheck.permitido) {
+  return Astro.redirect(authCheck.redirect);
+}
+---
+
+<Layout title="Mi Perfil | Papelera Blanquita">
+  <div className="py-6 px-4 sm:px-6 lg:px-8">
+    <Perfil client:load usuario={usuario} />
+  </div>
+</Layout>

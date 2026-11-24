@@ -1,0 +1,17 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import BandejaDocumentos from '@/components/Firma/BandejaDocumentos';
+import { validarRolServidor } from '@/lib/auth-server';
+
+const { usuario } = Astro.locals;
+const authCheck = validarRolServidor(Astro.locals, [4]);
+if (!authCheck.permitido) {
+  return Astro.redirect(authCheck.redirect);
+}
+---
+
+<Layout title="Bandeja de Documentos | Papelera Blanquita">
+  <div className="py-6 px-4 sm:px-6 lg:px-8">
+    <BandejaDocumentos client:only="react" usuario={usuario} />
+  </div>
+</Layout>

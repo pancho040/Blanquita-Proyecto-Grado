@@ -31,8 +31,12 @@ import {
 } from "@/services/Contabilidad/tesoreriaService";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
 import { cache, invalidateContabilidad } from "@/lib/cacheService";
+import { esUsuarioGeneral } from "@/lib/sucursalContext";
+import AvisoAccesoCorporativo from "@/components/common/AvisoAccesoCorporativo";
 
 export default function GestionBancos({ usuario }) {
+  const esMulti = esUsuarioGeneral(usuario) || Boolean(usuario?.IsAdmin || usuario?.is_admin);
+
   const [bancos, setBancos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [bancoSeleccionado, setBancoSeleccionado] = useState(null);
@@ -61,8 +65,16 @@ export default function GestionBancos({ usuario }) {
   const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
+    if (!esMulti) {
+      setCargando(false);
+      return;
+    }
     cargarBancos();
-  }, []);
+  }, [esMulti]);
+
+  if (!esMulti) {
+    return <AvisoAccesoCorporativo modulo="Tesorería y Gestión de Cuentas Bancarias" usuario={usuario} />;
+  }
 
   const cargarBancos = async (forzar = false) => {
     try {

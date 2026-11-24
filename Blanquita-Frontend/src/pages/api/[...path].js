@@ -5,7 +5,16 @@ import { obtenerHeadersProxy } from "../../lib/proxy-helper";
 
 const BACKEND_URL = import.meta.env.BACKEND_URL;
 
-export const ALL = async ({ request, params, cookies, clientAddress }) => {
+export const ALL = async (context) => {
+  const { request, params, cookies } = context;
+
+  let clientAddress = null;
+  try {
+    clientAddress = context.clientAddress;
+  } catch {
+    clientAddress = null;
+  }
+
   const path = params.path || "";
   const esRutaPublica =
     path.startsWith("documentos-firmables/verificar-pdf") ||
@@ -31,6 +40,20 @@ export const ALL = async ({ request, params, cookies, clientAddress }) => {
   }
 
   const headers = obtenerHeadersProxy(request, clientAddress, baseHeaders);
+
+  // Reenviar cabeceras del cliente necesarias para autenticación, multi-sucursal y trazabilidad
+  const cabecerasAReenviar = [
+    "x-sucursal-id",
+    "x-idempotency-key",
+    "x-request-id",
+    "user-agent",
+    "accept",
+    "x-canal-firma"
+  ];
+  for (const h of cabecerasAReenviar) {
+    const val = request.headers.get(h);
+    if (val) headers[h] = val;
+  }
 
   const contentType = request.headers.get("content-type");
   if (contentType) headers["Content-Type"] = contentType;

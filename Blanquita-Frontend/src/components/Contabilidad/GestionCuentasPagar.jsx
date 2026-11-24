@@ -45,8 +45,12 @@ import StatusBadge from "@/components/common/StatusBadge";
 import { ImportarProveedores } from "@/services/Contabilidad/importacionService";
 import { FileSpreadsheet } from "lucide-react";
 import { cache, invalidateContabilidad } from "@/lib/cacheService";
+import { esUsuarioGeneral } from "@/lib/sucursalContext";
+import AvisoAccesoCorporativo from "@/components/common/AvisoAccesoCorporativo";
 
 export default function GestionCuentasPagar({ usuario }) {
+  const esMulti = esUsuarioGeneral(usuario) || Boolean(usuario?.IsAdmin || usuario?.is_admin);
+
   const [cuentas, setCuentas] = useState([]);
   const [proveedores, setProveedores] = useState([]);
   const [bancos, setBancos] = useState([]);
@@ -119,16 +123,25 @@ export default function GestionCuentasPagar({ usuario }) {
   const [guardandoDev, setGuardandoDev] = useState(false);
 
   useEffect(() => {
+    if (!esMulti) {
+      setCargando(false);
+      return;
+    }
     cargarDatos();
-  }, [pagina, filtroEstado]);
+  }, [pagina, filtroEstado, esMulti]);
 
   // Debounce para búsqueda
   useEffect(() => {
+    if (!esMulti) return;
     const timer = setTimeout(() => {
       cargarDatos();
     }, 350);
     return () => clearTimeout(timer);
-  }, [busqueda]);
+  }, [busqueda, esMulti]);
+
+  if (!esMulti) {
+    return <AvisoAccesoCorporativo modulo="Cuentas por Pagar (CxP Proveedores)" usuario={usuario} />;
+  }
 
   const cargarDatos = async () => {
     try {
