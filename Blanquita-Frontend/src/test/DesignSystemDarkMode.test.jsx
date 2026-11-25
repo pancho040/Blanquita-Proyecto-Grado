@@ -1,5 +1,14 @@
 import React from "react";
+import { renderToString } from "react-dom/server";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import InicioSupervisor from "@/components/Logistica/InicioSupervisor";
+import SideBar from "@/components/layout/SideBar";
+import NavBar from "@/components/layout/NavBar";
+import Login from "@/components/Usuario/Login";
+import PerfilUnificado from "@/components/Usuario/PerfilUnificado";
+import GestionRoles from "@/components/Admin/Roles/GestionRoles";
+import GestionBancos from "@/components/Contabilidad/GestionBancos";
+import GestionImportacion from "@/components/Contabilidad/GestionImportacion";
 import { render, screen, fireEvent } from "@testing-library/react";
 import {
   PageHeader,
@@ -17,18 +26,22 @@ import {
 import LogisticaKpiCard from "@/components/Logistica/Common/KpiCard";
 import { Landmark, Radio, Route } from "lucide-react";
 
-vi.mock("@/stores/branchStore", () => ({
-  useBranch: () => ({
-    esMultisede: true,
-    puedeVerTodas: true,
-    sucursalActiva: "1",
-    sucursalesPermitidas: [
-      { id: 1, nombre: "Sucursal Central Sucre" },
-      { id: 2, nombre: "Sucursal Potosí" },
-    ],
-    cambiarSucursal: vi.fn(),
-  }),
-}));
+vi.mock("@/stores/branchStore", async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    useBranch: () => ({
+      esMultisede: true,
+      puedeVerTodas: true,
+      sucursalActiva: "1",
+      sucursalesPermitidas: [
+        { id: 1, nombre: "Sucursal Central Sucre" },
+        { id: 2, nombre: "Sucursal Potosí" },
+      ],
+      cambiarSucursal: vi.fn(),
+    }),
+  };
+});
 
 describe("Design System unificado y soporte de Modo Oscuro", () => {
   beforeEach(() => {
@@ -114,5 +127,17 @@ describe("Design System unificado y soporte de Modo Oscuro", () => {
     );
     expect(container.querySelector("section").className).toContain("dark:bg-slate-900");
     expect(screen.getByText("APROBADO").parentElement.className).toContain("dark:bg-emerald-950/60");
+  });
+
+  it("SSR renderToString de InicioSupervisor, SideBar, NavBar, Login y pantallas refactorizadas funciona sin Element type is invalid", () => {
+    const usuario = { IdUsuario: 1, IdRol: 5, IsAdmin: false, PrimerNombre: "Test", ApellidoPaterno: "User" };
+    expect(() => renderToString(<Login />)).not.toThrow();
+    expect(() => renderToString(<SideBar idRol={5} esAdmin={false} usuario={usuario} rutaInicial="/supervisor/inicio" />)).not.toThrow();
+    expect(() => renderToString(<NavBar idRol={5} esAdmin={false} usuario={usuario} rutaInicial="/supervisor/inicio" />)).not.toThrow();
+    expect(() => renderToString(<InicioSupervisor usuario={usuario} />)).not.toThrow();
+    expect(() => renderToString(<PerfilUnificado usuario={usuario} />)).not.toThrow();
+    expect(() => renderToString(<GestionRoles usuario={usuario} />)).not.toThrow();
+    expect(() => renderToString(<GestionBancos usuario={usuario} />)).not.toThrow();
+    expect(() => renderToString(<GestionImportacion usuario={usuario} />)).not.toThrow();
   });
 });
