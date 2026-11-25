@@ -158,12 +158,28 @@ export default function InventarioCamionTab({
       }
     }
 
+    const fmtDesglose = (campo) => {
+      const mapa = {};
+      for (const item of inventario) {
+        const u = item.tipo_contenedor || "Paquete";
+        mapa[u] = (mapa[u] || 0) + Number(item[campo] || 0);
+      }
+      return Object.entries(mapa)
+        .filter(([, q]) => q > 0)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([u, q]) => `${Math.round(q)} ${u}`)
+        .join(" · ") || "0";
+    };
+
     const totalUnicoRendir = valorTotalVendidoSalida + valorTotalRevalorizado;
 
     return {
       totalCargado,
       totalVendido,
       totalRemanente,
+      cargadoPorUnidad: fmtDesglose("cantidad_cargada"),
+      vendidoPorUnidad: fmtDesglose("cantidad_vendida"),
+      remanentePorUnidad: fmtDesglose("cantidad_remanente"),
       valorTotalRemanente,
       valorTotalRevalorizado,
       ajusteRevalorizacionTotal,
@@ -386,10 +402,10 @@ export default function InventarioCamionTab({
                       className={`cursor-pointer hover:bg-sky-50/60 ${sel ? "bg-sky-50 font-semibold" : ""}`}
                     >
                       <td className="px-3 py-2 text-slate-900">{rc.chofer_nombre}</td>
-                      <td className="px-3 py-2 text-right font-mono">{formatearEntero(rc.carga_inicial)}</td>
+                      <td className="px-3 py-2 text-right font-mono">{rc.carga_por_unidad || formatearEntero(rc.carga_inicial)}</td>
                       <td className="px-3 py-2 text-right font-mono text-emerald-700">{formatearEntero(rc.entregado_aprobado)}</td>
                       <td className="px-3 py-2 text-right font-mono text-amber-700">{formatearEntero(rc.entregado_pendiente)}</td>
-                      <td className="px-3 py-2 text-right font-mono font-bold">{formatearEntero(rc.remanente)}</td>
+                      <td className="px-3 py-2 text-right font-mono font-bold">{rc.remanente_por_unidad || formatearEntero(rc.remanente)}</td>
                       <td className="px-3 py-2 text-right font-mono">Bs. {formatearBs(rc.valor_remanente)}</td>
                       <td className="px-3 py-2 text-right font-mono text-emerald-700">Bs. {formatearBs(rc.cobrado_aprobado)}</td>
                       <td className="px-3 py-2 text-right font-mono text-amber-700">Bs. {formatearBs(rc.cobrado_pendiente)}</td>
@@ -414,10 +430,9 @@ export default function InventarioCamionTab({
             <Boxes className="h-4 w-4 text-sky-600" strokeWidth={1.75} />
           </div>
           <div className="mt-1.5 flex items-baseline justify-between">
-            <span className="text-xl font-bold font-mono tabular-nums text-slate-900">
-              {formatearEntero(metricas.totalRemanente)}
+            <span className="text-base font-bold font-mono tabular-nums text-slate-900">
+              {metricas.remanentePorUnidad}
             </span>
-            <span className="text-[11px] text-slate-500">unidades</span>
           </div>
         </div>
 
@@ -428,10 +443,9 @@ export default function InventarioCamionTab({
             <Package className="h-4 w-4 text-emerald-600" strokeWidth={1.75} />
           </div>
           <div className="mt-1.5 flex items-baseline justify-between">
-            <span className="text-xl font-bold font-mono tabular-nums text-emerald-700">
-              {formatearEntero(metricas.totalVendido)}
+            <span className="text-base font-bold font-mono tabular-nums text-emerald-700">
+              {metricas.vendidoPorUnidad}
             </span>
-            <span className="text-[11px] text-slate-500">entregados</span>
           </div>
         </div>
 
@@ -442,10 +456,9 @@ export default function InventarioCamionTab({
             <Truck className="h-4 w-4 text-slate-600" strokeWidth={1.75} />
           </div>
           <div className="mt-1.5 flex items-baseline justify-between">
-            <span className="text-xl font-bold font-mono tabular-nums text-slate-800">
-              {formatearEntero(metricas.totalCargado)}
+            <span className="text-base font-bold font-mono tabular-nums text-slate-800">
+              {metricas.cargadoPorUnidad}
             </span>
-            <span className="text-[11px] text-slate-500">despachados</span>
           </div>
         </div>
 

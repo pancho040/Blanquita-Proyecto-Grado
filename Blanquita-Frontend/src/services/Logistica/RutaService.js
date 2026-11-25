@@ -322,7 +322,7 @@ export async function SolicitarUbicacionActualChoferes(idSucursal = null) {
 
 export async function ReasignarParadasPendientes(idAsignacionOrigen, idChoferDestino, idsParadas = []) {
   const response = await fetch(`/api/logistica/asignaciones/reasignar-paradas`, {
-    method: "POST",
+    method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       id_asignacion_origen: idAsignacionOrigen,
@@ -468,29 +468,15 @@ export async function RevisarOperacionRuta(idOperacion, estado, observacion = ""
         observacion: observacion,
       }),
     });
-    if (resPatch.ok) {
-      invalidarCache("/api/logistica");
-      invalidarCache("/api/cxc");
-      return await resPatch.json();
+    if (!resPatch.ok) {
+      await manejarErrorBackend(resPatch);
     }
+    invalidarCache("/api/logistica");
+    invalidarCache("/api/cxc");
+    return await resPatch.json();
   } catch (err) {
-    // Si falla conexión directa, intentar fallback
+    throw err;
   }
-
-  const response = await fetch(`/api/logistica/operaciones/${idOperacion}/revisar`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      estado: estado, // 'APROBADO' | 'OBSERVADO' | 'RECHAZADO'
-      observacion: observacion,
-    }),
-  });
-  if (!response.ok) {
-    await manejarErrorBackend(response);
-  }
-  invalidarCache("/api/logistica");
-  invalidarCache("/api/cxc");
-  return await response.json();
 }
 
 export async function FinalizarRutaAdmin(idAsignacion, observacionGeneral = "", estadoFinal = "APROBADA") {

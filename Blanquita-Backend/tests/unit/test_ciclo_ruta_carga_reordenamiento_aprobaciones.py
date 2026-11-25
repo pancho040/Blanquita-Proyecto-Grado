@@ -26,7 +26,7 @@ from app.main import app
 from app.Config.supabase import get_db
 from app.Auth.Dependencies import get_current_user
 from app.Auth.AlcanceSucursal import DependenciaAlcanceSucursal
-from app.Constants.Roles import ROL_AGENTE_REPARTO, ROL_SUPERVISOR, ROL_GERENTE_GENERAL
+from app.Constants.Roles import ROL_AGENTE_REPARTO, ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR
 from app.Services.Logistica.RutaService import RutaService
 from app.Models.Logistica.RutaModel import (
     InsertarParadaOrdenRequest,
@@ -69,6 +69,17 @@ def mock_admin_user():
         "IdSucursal": 1,
         "id_sucursal": 1,
         "Correo": "admin@blanquita.com",
+    }
+
+
+def mock_contabilidad_user():
+    return {
+        "IdUsuario": 1,
+        "IdRol": ROL_CONTADOR,
+        "id_rol": ROL_CONTADOR,
+        "IdSucursal": 1,
+        "id_sucursal": 1,
+        "Correo": "contador@blanquita.com",
     }
 
 
@@ -522,7 +533,7 @@ def test_aprobacion_web_1a1_entrega_aprobado_y_observado():
     Valida PATCH /logistica/operaciones-ruta/entrega/{id}/revisar
     para estados APROBADO y OBSERVADO.
     """
-    app.dependency_overrides[get_current_user] = mock_admin_user
+    app.dependency_overrides[get_current_user] = mock_contabilidad_user
     app.dependency_overrides[DependenciaAlcanceSucursal] = mock_alcance
     mock_db = MagicMock()
     app.dependency_overrides[get_db] = lambda: mock_db
@@ -560,7 +571,7 @@ def test_aprobacion_web_1a1_cobro_aprobado_y_rechazado():
     Valida PATCH /logistica/operaciones-ruta/cobro/{id}/revisar
     para estados APROBADO y RECHAZADO.
     """
-    app.dependency_overrides[get_current_user] = mock_admin_user
+    app.dependency_overrides[get_current_user] = mock_contabilidad_user
     app.dependency_overrides[DependenciaAlcanceSucursal] = mock_alcance
     mock_db = MagicMock()
     app.dependency_overrides[get_db] = lambda: mock_db
@@ -597,7 +608,7 @@ def test_aprobacion_web_1a1_valida_tipo_y_estado_invalidos():
     """
     Valida HTTP 400 si se envía un tipo de operación inválido o un estado no permitido.
     """
-    app.dependency_overrides[get_current_user] = mock_admin_user
+    app.dependency_overrides[get_current_user] = mock_contabilidad_user
     app.dependency_overrides[DependenciaAlcanceSucursal] = mock_alcance
     mock_db = MagicMock()
     app.dependency_overrides[get_db] = lambda: mock_db

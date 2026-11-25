@@ -39,78 +39,37 @@ class InventarioComercialRepository:
         """
         return self.caller.LlamarFuncion(sql, {"sid": sucursal_id})
 
-    def listar_resumen_todos_choferes(self, sucursal_id: Optional[int] = None) -> List[Dict[str, Any]]:
-        """Resumen consolidado de todos los choferes: carga inicial, entregado aprobado/pendiente, remanente, valor y cobros."""
-        filtro_suc = 'AND u."IdSucursal" = :sid' if sucursal_id else ""
-        params = {"sid": sucursal_id} if sucursal_id else {}
-        sql = f"""
-            WITH stock_por_chofer AS (
-                SELECT
-                    ic.chofer_id,
-                    COALESCE(SUM(ic.cantidad_cargada), 0)::float AS carga_inicial,
-                    COALESCE(SUM(COALESCE(ic.cantidad_remanente, GREATEST(ic.cantidad_cargada - ic.cantidad_vendida, 0))), 0)::float AS remanente,
-                    COALESCE(SUM(
-                        COALESCE(ic.cantidad_remanente, GREATEST(ic.cantidad_cargada - ic.cantidad_vendida, 0)) *
-                        COALESCE(NULLIF(ic.precio_vigente_carga, 0), (
-                            SELECT pp."PrecioUnitario"
-                            FROM public."PrecioProducto" pp
-                            WHERE pp."IdPresentacion" = ic.presentacion_id
-                              AND (pp."IdSucursal" = ic.sucursal_id OR pp."IdSucursal" IS NULL)
-                              AND pp."Activo" = TRUE
-                            ORDER BY (pp."IdSucursal" = ic.sucursal_id) DESC, pp."IdPrecioProducto" DESC
-                            LIMIT 1
-                        ), 0)
-                    ), 0)::float AS valor_remanente
-                FROM public.inventario_chofer ic
-                GROUP BY ic.chofer_id
-            ),
-            entregas_por_chofer AS (
-                SELECT
-                    p."IdUsuarioRepartidor" AS chofer_id,
-                    COALESCE(SUM(CASE WHEN p."estado_revision_web" = 'APROBADO' THEN dp."Cantidad" ELSE 0 END), 0)::float AS entregado_aprobado,
-                    COALESCE(SUM(CASE WHEN COALESCE(p."estado_revision_web", 'PENDIENTE') = 'PENDIENTE' THEN dp."Cantidad" ELSE 0 END), 0)::float AS entregado_pendiente
-                FROM public."Pedido" p
-                JOIN public."DetallePedido" dp ON p."IdPedido" = dp."IdPedido"
-                WHERE p."IdUsuarioRepartidor" IS NOT NULL
-                GROUP BY p."IdUsuarioRepartidor"
-            ),
-            cobros_por_chofer AS (
-                SELECT
-                    p."IdUsuarioRepartidor" AS chofer_id,
-                    COALESCE(SUM(CASE WHEN pp."estado_revision_web" = 'APROBADO' THEN pp."Monto" ELSE 0 END), 0)::float AS cobrado_aprobado,
-                    COALESCE(SUM(CASE WHEN COALESCE(pp."estado_revision_web", 'PENDIENTE') = 'PENDIENTE' THEN pp."Monto" ELSE 0 END), 0)::float AS cobrado_pendiente
-                FROM public."PagoPedido" pp
-                JOIN public."Pedido" p ON pp."IdPedido" = p."IdPedido"
-                WHERE p."IdUsuarioRepartidor" IS NOT NULL
-                GROUP BY p."IdUsuarioRepartidor"
-            )
-            SELECT
-                u."IdUsuario" AS chofer_id,
-                TRIM(CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno")) AS chofer_nombre,
-                u."IdSucursal" AS id_sucursal,
-                COALESCE(sp.carga_inicial, 0) AS carga_inicial,
-                COALESCE(ep.entregado_aprobado, 0) AS entregado_aprobado,
-                COALESCE(ep.entregado_pendiente, 0) AS entregado_pendiente,
-                COALESCE(sp.remanente, 0) AS remanente,
-                ROUND(COALESCE(sp.valor_remanente, 0)::numeric, 2)::float AS valor_remanente,
-                ROUND(COALESCE(cp.cobrado_aprobado, 0)::numeric, 2)::float AS cobrado_aprobado,
-                ROUND(COALESCE(cp.cobrado_pendiente, 0)::numeric, 2)::float AS cobrado_pendiente,
-                ROUND((COALESCE(cp.cobrado_aprobado, 0) + COALESCE(cp.cobrado_pendiente, 0))::numeric, 2)::float AS total_a_rendir
-            FROM public."Usuario" u
-            LEFT JOIN stock_por_chofer sp ON u."IdUsuario" = sp.chofer_id
-            LEFT JOIN entregas_por_chofer ep ON u."IdUsuario" = ep.chofer_id
-            LEFT JOIN cobros_por_chofer cp ON u."IdUsuario" = cp.chofer_id
-            WHERE u."IdRol" = 6 AND u."IdEstadoUsuario" = 1 {filtro_suc}
-            ORDER BY u."PrimerNombre" ASC, u."ApellidoPaterno" ASC;
-        """
-        return self.caller.LlamarFuncion(sql, params)
+    @staticmethod
+    def _formatear_desglose_unidades(por_unidad: Dict[str, float]) -> str:
+        partes = []
+        for unidad, cant in sorted(por_unidad.items()):
+            val = int(round(cant)) if abs(cant - round(cant)) < 1e-6 else round(cant, 2)
+            if val > 0:
+                partes.append(f"{val} {unidad}")
+        return " · ".join(partes) if partes else "0"
 
-    def listar_inventario_chofer(self, chofer_id: int) -> List[Dict[str, Any]]:
-        sql = """
+    def obtener_stock_choferes_base(
+        self,
+        chofer_id: Optional[int] = None,
+        sucursal_id: Optional[int] = None,
+    ) -> List[Dict[str, Any]]:
+        """Fuente única de verdad de inventario a bordo por chofer y presentación."""
+        filtros = []
+        params: Dict[str, Any] = {}
+        if chofer_id is not None:
+            filtros.append("ic.chofer_id = :cid")
+            params["cid"] = chofer_id
+        if sucursal_id is not None:
+            filtros.append('u."IdSucursal" = :sid')
+            params["sid"] = sucursal_id
+        where_clause = f"WHERE {' AND '.join(filtros)}" if filtros else ""
+
+        sql = f"""
             SELECT 
                 ic.id,
                 ic.chofer_id,
-                u."PrimerNombre" || ' ' || u."ApellidoPaterno" as chofer_nombre,
+                TRIM(CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno")) as chofer_nombre,
+                u."IdSucursal" as id_sucursal_usuario,
                 ic.sucursal_id,
                 ic.presentacion_id,
                 p."CodigoPresentacion" as codigo_presentacion,
@@ -187,10 +146,99 @@ class InventarioComercialRepository:
             JOIN public."Usuario" u ON ic.chofer_id = u."IdUsuario"
             JOIN public."PresentacionProducto" p ON ic.presentacion_id = p."IdPresentacion"
             JOIN public."Producto" prod ON p."IdProducto" = prod."IdProducto"
-            WHERE ic.chofer_id = :cid
+            {where_clause}
             ORDER BY prod."NombreProducto", p."CodigoPresentacion";
         """
-        return self.caller.LlamarFuncion(sql, {"cid": chofer_id})
+        return self.caller.LlamarFuncion(sql, params)
+
+    def listar_resumen_todos_choferes(self, sucursal_id: Optional[int] = None) -> List[Dict[str, Any]]:
+        """Resumen consolidado de todos los choferes derivado de obtener_stock_choferes_base."""
+        filtro_suc = 'AND u."IdSucursal" = :sid' if sucursal_id else ""
+        params = {"sid": sucursal_id} if sucursal_id else {}
+        sql_choferes_cobros = f"""
+            WITH cobros_por_chofer AS (
+                SELECT
+                    p."IdUsuarioRepartidor" AS chofer_id,
+                    COALESCE(SUM(CASE WHEN pp."estado_revision_web" = 'APROBADO' THEN pp."Monto" ELSE 0 END), 0)::float AS cobrado_aprobado,
+                    COALESCE(SUM(CASE WHEN COALESCE(pp."estado_revision_web", 'PENDIENTE') = 'PENDIENTE' THEN pp."Monto" ELSE 0 END), 0)::float AS cobrado_pendiente
+                FROM public."PagoPedido" pp
+                JOIN public."Pedido" p ON pp."IdPedido" = p."IdPedido"
+                WHERE p."IdUsuarioRepartidor" IS NOT NULL
+                GROUP BY p."IdUsuarioRepartidor"
+            )
+            SELECT
+                u."IdUsuario" AS chofer_id,
+                TRIM(CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno")) AS chofer_nombre,
+                u."IdSucursal" AS id_sucursal,
+                ROUND(COALESCE(cp.cobrado_aprobado, 0)::numeric, 2)::float AS cobrado_aprobado,
+                ROUND(COALESCE(cp.cobrado_pendiente, 0)::numeric, 2)::float AS cobrado_pendiente,
+                ROUND((COALESCE(cp.cobrado_aprobado, 0) + COALESCE(cp.cobrado_pendiente, 0))::numeric, 2)::float AS total_a_rendir
+            FROM public."Usuario" u
+            LEFT JOIN cobros_por_chofer cp ON u."IdUsuario" = cp.chofer_id
+            WHERE u."IdRol" IN (6, 7) AND u."IdEstadoUsuario" = 1 {filtro_suc}
+            ORDER BY u."PrimerNombre" ASC, u."ApellidoPaterno" ASC;
+        """
+        choferes = self.caller.LlamarFuncion(sql_choferes_cobros, params)
+        filas_stock = self.obtener_stock_choferes_base(sucursal_id=sucursal_id)
+
+        por_chofer: Dict[int, Dict[str, Any]] = {}
+        for f in filas_stock:
+            cid = int(f["chofer_id"])
+            bucket = por_chofer.setdefault(cid, {
+                "carga_inicial": 0.0,
+                "vendido": 0.0,
+                "entregado_aprobado": 0.0,
+                "entregado_pendiente": 0.0,
+                "remanente": 0.0,
+                "valor_remanente": 0.0,
+                "u_carga": {},
+                "u_vendido": {},
+                "u_remanente": {},
+            })
+            unidad = f.get("tipo_contenedor") or "Paquete"
+            c_car = float(f.get("cantidad_cargada") or 0)
+            c_ven = float(f.get("cantidad_vendida") or 0)
+            c_rem = float(f.get("cantidad_remanente") or 0)
+            bucket["carga_inicial"] += c_car
+            bucket["vendido"] += c_ven
+            bucket["entregado_aprobado"] += float(f.get("entregado_aprobado") or 0)
+            bucket["entregado_pendiente"] += float(f.get("entregado_pendiente") or 0)
+            bucket["remanente"] += c_rem
+            bucket["valor_remanente"] += float(f.get("valor_remanente") or 0)
+            bucket["u_carga"][unidad] = bucket["u_carga"].get(unidad, 0.0) + c_car
+            bucket["u_vendido"][unidad] = bucket["u_vendido"].get(unidad, 0.0) + c_ven
+            bucket["u_remanente"][unidad] = bucket["u_remanente"].get(unidad, 0.0) + c_rem
+
+        resultado = []
+        for ch in choferes:
+            cid = int(ch["chofer_id"])
+            st = por_chofer.get(cid, {})
+            resultado.append({
+                "chofer_id": cid,
+                "chofer_nombre": ch["chofer_nombre"],
+                "id_sucursal": ch["id_sucursal"],
+                "carga_inicial": round(st.get("carga_inicial", 0.0), 2),
+                "vendido": round(st.get("vendido", 0.0), 2),
+                "entregado_aprobado": round(st.get("entregado_aprobado", 0.0), 2),
+                "entregado_pendiente": round(st.get("entregado_pendiente", 0.0), 2),
+                "remanente": round(st.get("remanente", 0.0), 2),
+                "valor_remanente": round(st.get("valor_remanente", 0.0), 2),
+                "carga_por_unidad": self._formatear_desglose_unidades(st.get("u_carga", {})),
+                "vendido_por_unidad": self._formatear_desglose_unidades(st.get("u_vendido", {})),
+                "remanente_por_unidad": self._formatear_desglose_unidades(st.get("u_remanente", {})),
+                "desglose_unidades": {
+                    "cargada": st.get("u_carga", {}),
+                    "vendida": st.get("u_vendido", {}),
+                    "remanente": st.get("u_remanente", {}),
+                },
+                "cobrado_aprobado": ch["cobrado_aprobado"],
+                "cobrado_pendiente": ch["cobrado_pendiente"],
+                "total_a_rendir": ch["total_a_rendir"],
+            })
+        return resultado
+
+    def listar_inventario_chofer(self, chofer_id: int) -> List[Dict[str, Any]]:
+        return self.obtener_stock_choferes_base(chofer_id=chofer_id)
 
     def cargar_stock_chofer(self, chofer_id: int, sucursal_id: int, presentacion_id: int, cantidad: Decimal) -> Dict[str, Any]:
         """

@@ -80,7 +80,7 @@ export async function SubirArchivoComprobante(file, entidadOrigen = "Comprobante
   formData.append("registro_origen_id", registroOrigenId);
 
   try {
-    const response = await fetch("/api/storage/subir", {
+    const response = await fetch("/api/movil/v1/chofer/subir-archivo", {
       method: "POST",
       body: formData,
     });

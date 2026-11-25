@@ -49,17 +49,6 @@ export async function ObtenerCategoriasCaja(tipo = null) {
   return await res.json();
 }
 
-export async function CrearCategoriaCaja(datos) {
-  const res = await fetch("/api/tesoreria/categorias-caja", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(datos),
-  });
-  if (!res.ok) await manejarErrorBackend(res);
-  invalidarCache("/api/tesoreria/categorias-caja");
-  return await res.json();
-}
-
 // ==========================================
 // APERTURA, CIERRE Y ARQUEO DE CAJA
 // ==========================================
@@ -96,17 +85,6 @@ export async function CerrarCaja(datos, idSucursal = null) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ...datos, IdSucursal: sid, id_sucursal: sid }),
-  });
-  if (!res.ok) await manejarErrorBackend(res);
-  invalidarCache("/api/tesoreria");
-  return await res.json();
-}
-
-export async function RegistrarArqueo(datos) {
-  const res = await fetch("/api/tesoreria/cajas/arqueo", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(datos),
   });
   if (!res.ok) await manejarErrorBackend(res);
   invalidarCache("/api/tesoreria");

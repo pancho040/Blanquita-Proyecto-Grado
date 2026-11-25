@@ -414,7 +414,7 @@ export default function HistorialRepartoTab({
     const url =
       nota.UrlComprobante ||
       nota.url_comprobante ||
-      (nota.ComprobanteQRArchivoId ? `/api/storage/archivos/${nota.ComprobanteQRArchivoId}` : null);
+      null;
 
     if (url) {
       setFotoModal({

@@ -313,7 +313,7 @@ export async function ActualizarDescuentosLote(idPlanilla, items) {
 // ==========================================
 
 export async function ObtenerBoletaPagoDoble(idDetalle) {
-  const response = await fetchConCache(`/api/rrhh/planillas/boleta-doble/${idDetalle}`, {}, 30000);
+  const response = await fetchConCache(`/api/rrhh/planillas/boleta/${idDetalle}/doble`, {}, 30000);
   if (!response.ok) await manejarErrorBackend(response);
   return await response.json();
 }
@@ -371,7 +371,7 @@ export async function ObtenerFiniquito(idFiniquito) {
 }
 
 export async function RegistrarNoVenta(datos) {
-  const response = await fetch("/api/rrhh/no-venta/registrar", {
+  const response = await fetch("/api/rrhh/no-venta", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(datos),
@@ -393,7 +393,7 @@ export async function ListarNoVenta(mes = null, anio = null) {
 }
 
 export async function ImportarExcelOsvaldo(formData) {
-  const response = await fetch("/api/rrhh/importar-excel-osvaldo", {
+  const response = await fetch("/api/rrhh/asistencias/importar-excel-osvaldo", {
     method: "POST",
     body: formData,
   });

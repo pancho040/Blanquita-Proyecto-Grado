@@ -5,7 +5,7 @@ from app.main import app
 from app.Config.supabase import get_db
 from app.Auth.Dependencies import get_current_user
 from app.Auth.AlcanceSucursal import DependenciaAlcanceSucursal, AlcanceUsuario
-from app.Constants.Roles import ROL_AGENTE_REPARTO, ROL_SUPERVISOR, ROL_GERENTE_GENERAL
+from app.Constants.Roles import ROL_AGENTE_REPARTO, ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR
 
 client = TestClient(app)
 
@@ -27,6 +27,16 @@ def mock_admin_user():
         "IdSucursal": 1,
         "id_sucursal": 1,
         "Correo": "admin@blanquita.com"
+    }
+
+def mock_contabilidad_user():
+    return {
+        "IdUsuario": 1,
+        "IdRol": ROL_CONTADOR,
+        "id_rol": ROL_CONTADOR,
+        "IdSucursal": 1,
+        "id_sucursal": 1,
+        "Correo": "contador@blanquita.com"
     }
 
 def mock_alcance():
@@ -143,7 +153,7 @@ def test_aprobar_carga_camion_web():
 
 def test_revisar_operacion_ruta_1a1():
     """Valida que la revisión 1 a 1 actualice el estado y emita evento."""
-    app.dependency_overrides[get_current_user] = mock_admin_user
+    app.dependency_overrides[get_current_user] = mock_contabilidad_user
     app.dependency_overrides[DependenciaAlcanceSucursal] = mock_alcance
     mock_db = MagicMock()
     app.dependency_overrides[get_db] = lambda: mock_db

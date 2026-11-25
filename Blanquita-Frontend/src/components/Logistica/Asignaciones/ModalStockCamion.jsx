@@ -35,10 +35,17 @@ export default function ModalStockCamion({
     }
   }, [abierto, idChofer]);
 
-  const totalRemanente = stock.reduce(
-    (acc, it) => acc + Number(it.cantidad_remanente ?? it.cantidad ?? 0),
-    0
-  );
+  const desgloseRemanente = Object.entries(
+    stock.reduce((acc, it) => {
+      const rem = Number(it.cantidad_remanente ?? it.cantidad ?? 0);
+      if (rem <= 0) return acc;
+      const unidad = it.tipo_contenedor || it.unidad || "Unidad";
+      acc[unidad] = (acc[unidad] || 0) + rem;
+      return acc;
+    }, {})
+  )
+    .map(([u, q]) => `${Math.round(q)} ${u}`)
+    .join(" · ");
 
   return (
     <Dialog open={abierto} onOpenChange={onOpenChange}>
@@ -84,7 +91,7 @@ export default function ModalStockCamion({
           <div className="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-lg">
             <span className="font-semibold text-slate-700">Stock total a bordo:</span>
             <Badge variant="outline" className="text-xs font-bold bg-emerald-50 text-emerald-800 border-emerald-300">
-              {totalRemanente} unidades disponibles
+              {desgloseRemanente || "0 disponible"}
             </Badge>
           </div>
 
