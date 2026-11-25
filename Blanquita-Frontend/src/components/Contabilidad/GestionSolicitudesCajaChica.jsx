@@ -16,6 +16,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import PageHeader from "@/components/common/PageHeader";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -230,26 +231,21 @@ export default function GestionSolicitudesCajaChica({ usuario }) {
 
   return (
     <div className="space-y-4">
-      {/* Encabezado */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800">
-        <div>
-          <h1 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <Receipt className="h-5 w-5 text-[#1C96C5]" />
-            Solicitudes de Caja Chica (Vales SC)
-          </h1>
-          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-            Solicitudes de gastos menores, autorizaciones y rendición de descargos
-          </p>
-        </div>
-
+      <PageHeader
+        titulo="Solicitudes de Caja Chica (Vales SC)"
+        subtitulo="Solicitudes de gastos menores, autorizaciones y rendición de descargos"
+        icono={Receipt}
+        mostrarFiltro={false}
+      >
         <Button
+          variant="brand"
           onClick={() => setModalNuevaOpen(true)}
-          className="bg-[#1C96C5] hover:bg-[#157A9E] text-white flex items-center gap-1.5 h-8 px-3 rounded text-xs font-medium border-0"
+          className="flex items-center gap-1.5 font-medium"
         >
           <PlusCircle className="h-3.5 w-3.5" />
           Nueva Solicitud
         </Button>
-      </div>
+      </PageHeader>
 
       {/* Tarjetas Resumen desde el Servidor */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

@@ -370,7 +370,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
             className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
             title="Actualizar listados de aprobaciones"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-slate-600 ${cargandoRuta || cargandoQR || cargandoCaja ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-slate-600 dark:text-slate-400 ${cargandoRuta || cargandoQR || cargandoCaja ? "animate-spin" : ""}`} />
             <span>Actualizar</span>
           </Button>
           <span className="text-[11px] text-slate-400 dark:text-slate-500 font-mono hidden sm:inline" title="Última verificación">

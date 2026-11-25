@@ -270,7 +270,7 @@ export default function InventarioCamionTab({
               title="Actualizar existencias en tiempo real"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 text-slate-600 ${cargandoInventario ? "animate-spin" : ""}`}
+                className={`h-3.5 w-3.5 text-slate-600 dark:text-slate-400 ${cargandoInventario ? "animate-spin" : ""}`}
                 strokeWidth={1.75}
               />
               <span>Actualizar</span>
@@ -605,7 +605,7 @@ export default function InventarioCamionTab({
                   return (
                     <tr
                       key={item.id || item.presentacion_id}
-                      className={`hover:bg-slate-50/80 transition-colors ${
+                      className={`hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors ${
                         agotado ? "bg-amber-50/30" : ""
                       }`}
                     >

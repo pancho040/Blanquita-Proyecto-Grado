@@ -142,7 +142,7 @@ export default function InicioContador({ usuario }) {
           disabled={refrescando || cargando}
           className="text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 h-8 px-2.5 rounded font-medium text-slate-700 dark:text-slate-300"
         >
-          <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-500 ${refrescando ? "animate-spin" : ""}`} />
+          <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-500 dark:text-slate-400 ${refrescando ? "animate-spin" : ""}`} />
           {refrescando ? "Sincronizando..." : "Actualizar"}
         </Button>
         <a href="/contador/caja">

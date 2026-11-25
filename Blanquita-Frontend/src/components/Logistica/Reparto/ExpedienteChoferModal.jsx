@@ -1155,7 +1155,7 @@ export default function ExpedienteChoferModal({
                         id={`pedido-${ped.id_pedido}`}
                         data-foco={esFoco ? "true" : undefined}
                         ref={esFoco ? focoElementRef : null}
-                        className={`bg-white border rounded-2xl overflow-hidden transition-all shadow-xs ${
+                        className={`bg-white dark:bg-slate-900 border rounded-2xl overflow-hidden transition-all shadow-xs ${
                           esFoco
                             ? "ring-2 ring-[#1C96C5] border-[#1C96C5] bg-sky-50/10 shadow-md"
                             : ped.tiene_pendientes

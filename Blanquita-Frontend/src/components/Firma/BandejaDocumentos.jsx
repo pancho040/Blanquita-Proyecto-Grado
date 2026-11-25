@@ -8,6 +8,7 @@ import {
   CardContent
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import PageHeader from "@/components/common/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
@@ -200,35 +201,34 @@ export default function BandejaDocumentos({ usuario, modulo = null, soloPendient
   }
 
   return (
-    <div className="space-y-6">
-      {/* Cabecera y Filtros */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <FileText className="w-6 h-6 text-indigo-600" />
-            {soloPendientesMiFirma
-              ? "Pendientes de mi Firma"
-              : modulo
-              ? `Documentos Firmables — ${modulo}`
-              : "Bandeja de Documentos Oficiales"}
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            {soloPendientesMiFirma
-              ? "Documentos de todos los módulos que requieren tu firma electrónica"
-              : "Generación, flujo de firmas electrónicas, descargas y auditoría forense"}
-          </p>
-        </div>
-
+    <div className="space-y-4">
+      <PageHeader
+        titulo={
+          soloPendientesMiFirma
+            ? "Pendientes de mi Firma"
+            : modulo
+            ? `Documentos Firmables — ${modulo}`
+            : "Bandeja de Documentos Oficiales"
+        }
+        subtitulo={
+          soloPendientesMiFirma
+            ? "Documentos de todos los módulos que requieren tu firma electrónica"
+            : "Generación, flujo de firmas electrónicas, descargas y auditoría forense"
+        }
+        icono={FileText}
+        mostrarFiltro={false}
+      >
         {puedeCrear && (
           <Button
+            variant="brand"
             onClick={() => setModalNuevo(true)}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white self-start md:self-auto"
+            className="font-semibold"
           >
-            <PlusCircle className="w-4 h-4 mr-1.5" />
+            <PlusCircle className="w-3.5 h-3.5 mr-1.5" />
             Nuevo Documento
           </Button>
         )}
-      </div>
+      </PageHeader>
 
       {/* Métricas de Control de Entregas para Contabilidad */}
       {controlEntregas && (

@@ -170,7 +170,7 @@ export default function InicioSupervisor({ usuario }) {
           disabled={refrescando || cargando}
           className="text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 h-8 font-medium rounded"
         >
-          <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-600 ${refrescando ? "animate-spin" : ""}`} />
+          <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-600 dark:text-slate-400 ${refrescando ? "animate-spin" : ""}`} />
           {refrescando ? "Sincronizando..." : "Actualizar"}
         </Button>
         <a href="/supervisor/asignaciones">

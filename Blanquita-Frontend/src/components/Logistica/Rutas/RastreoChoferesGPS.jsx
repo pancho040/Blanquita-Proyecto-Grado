@@ -801,7 +801,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                   <div
                     key={ch.IdUsuarioRepartidor}
                     onClick={() => centrarEnChofer(ch)}
-                    className={`p-3 bg-white border rounded cursor-pointer transition-all ${
+                    className={`p-3 bg-white dark:bg-slate-900 border rounded cursor-pointer transition-all ${
                       esSeleccionado
                         ? "border-[#1C96C5] ring-1 ring-[#1C96C5] bg-sky-50/20"
                         : "border-slate-200 hover:border-slate-300"

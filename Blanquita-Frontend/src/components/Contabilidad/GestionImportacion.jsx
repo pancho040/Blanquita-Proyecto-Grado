@@ -13,6 +13,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import PageHeader from "@/components/common/PageHeader";
 import StatusBadge from "@/components/common/StatusBadge";
 import { toast } from "sonner";
 import {
@@ -100,22 +101,17 @@ export default function GestionImportacion({ usuario }) {
 
   return (
     <div className="space-y-4">
-      {/* Encabezado */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800">
-        <div>
-          <h1 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <FileSpreadsheet className="h-5 w-5 text-[#1C96C5]" />
-            Importación y Sincronización de Archivos
-          </h1>
-          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-            Sincronización de libros contables, notas de venta y cuentas desde planillas oficiales (.xlsx)
-          </p>
-        </div>
-
+      <PageHeader
+        titulo="Importación y Sincronización de Archivos"
+        subtitulo="Sincronización de libros contables, notas de venta y cuentas desde planillas oficiales (.xlsx)"
+        icono={FileSpreadsheet}
+        mostrarFiltro={false}
+      >
         <Button
+          variant="success"
           onClick={ejecutarTodo}
           disabled={procesandoTodo || procesandoId !== null}
-          className="bg-[#15803D] hover:bg-green-800 text-white flex items-center gap-1.5 h-8 px-3 rounded text-xs font-medium border-0"
+          className="flex items-center gap-1.5 font-medium"
         >
           {procesandoTodo ? (
             <>
@@ -129,7 +125,7 @@ export default function GestionImportacion({ usuario }) {
             </>
           )}
         </Button>
-      </div>
+      </PageHeader>
 
       {/* Grid de Archivos Excel */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

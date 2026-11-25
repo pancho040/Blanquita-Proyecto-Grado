@@ -103,7 +103,7 @@ export default function BuscadorSelect({
             <span className="text-slate-500 dark:text-slate-400">{placeholder}</span>
           )}
         </div>
-        <ChevronDown className={`h-4 w-4 text-slate-500 shrink-0 transition-transform ${abierto ? "rotate-180" : ""}`} />
+        <ChevronDown className={`h-4 w-4 text-slate-500 dark:text-slate-400 shrink-0 transition-transform ${abierto ? "rotate-180" : ""}`} />
       </button>
 
       {/* Popover flotante con Buscador y Lista de Opciones */}

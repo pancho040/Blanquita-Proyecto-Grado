@@ -8,6 +8,7 @@ import {
   CardContent
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import PageHeader from "@/components/common/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
@@ -107,26 +108,22 @@ export default function GestionPermisosFirma({ usuario }) {
   }
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <UserCheck className="w-6 h-6 text-indigo-600" />
-            Permisos Granulares de Firma Digital
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Control de excepciones para delegación de firma, consulta transversal y revocaciones (Solo Gerencia)
-          </p>
-        </div>
-
+    <div className="space-y-4 max-w-5xl mx-auto">
+      <PageHeader
+        titulo="Permisos Granulares de Firma Digital"
+        subtitulo="Control de excepciones para delegación de firma, consulta transversal y revocaciones (Solo Gerencia)"
+        icono={UserCheck}
+        mostrarFiltro={false}
+      >
         <Button
+          variant="brand"
           onClick={() => setModalNuevo(true)}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white self-start sm:self-auto"
+          className="font-semibold"
         >
-          <PlusCircle className="w-4 h-4 mr-1.5" />
+          <PlusCircle className="w-3.5 h-3.5 mr-1.5" />
           Conceder Permiso
         </Button>
-      </div>
+      </PageHeader>
 
       <Card className="border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
         <Table>

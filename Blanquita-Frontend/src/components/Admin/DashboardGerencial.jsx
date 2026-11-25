@@ -172,7 +172,7 @@ export default function DashboardGerencial({ usuario = null }) {
           disabled={refrescando || cargando}
           className="h-8 text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium rounded"
         >
-          <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-600 ${refrescando ? "animate-spin text-[#1C96C5]" : ""}`} />
+          <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-600 dark:text-slate-400 ${refrescando ? "animate-spin text-[#1C96C5]" : ""}`} />
           {refrescando ? "Sincronizando..." : "Actualizar datos"}
         </Button>
       </PageHeader>

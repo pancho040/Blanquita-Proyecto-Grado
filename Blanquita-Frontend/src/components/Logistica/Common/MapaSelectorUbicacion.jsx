@@ -208,7 +208,7 @@ export default function MapaSelectorUbicacion({
       </div>
 
       {/* Contenedor del Mapa Leaflet */}
-      <div className={`relative w-full ${altura} rounded border border-slate-300 overflow-hidden z-0`}>
+      <div className={`relative w-full ${altura} rounded border border-slate-300 dark:border-slate-700 overflow-hidden z-0`}>
         <div
           ref={mapContainerRef}
           className="w-full h-full"

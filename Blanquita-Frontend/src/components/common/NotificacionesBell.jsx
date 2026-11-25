@@ -557,7 +557,7 @@ export default function NotificacionesBell({
                   <div
                     key={notif.id}
                     onClick={() => marcarComoLeida(notif.id)}
-                    className={`p-3.5 transition-colors relative flex items-start gap-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/60 cursor-pointer ${
+                    className={`p-3.5 transition-colors relative flex items-start gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/80 dark:hover:bg-slate-800/60 cursor-pointer ${
                       noLeida
                         ? "bg-sky-50/40 dark:bg-sky-950/20 font-medium"
                         : "bg-white dark:bg-slate-900 opacity-80 hover:opacity-100"
