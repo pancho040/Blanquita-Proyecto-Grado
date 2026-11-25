@@ -434,12 +434,27 @@ export default function SideBar({
       usuarioTieneAccesoRuta(usuarioActivo, "/admin/rrhh/" + sub.ruta)
     );
 
-    const subrutasPlanta = RutasNavBar.filter((item) => {
-      if (item.ruta === "" || item.ruta === "inicio" || item.ruta === "perfil") return false;
+    const subrutasPlanta = [];
+    RutasNavBar.forEach((item) => {
+      if (item.ruta === "" || item.ruta === "inicio" || item.ruta === "perfil") return;
       if (item.isLider && idRol !== Roles.Encargado && !permisosEfectivos?.produccion?.accesoTotal) {
-        return false;
+        return;
       }
-      return usuarioTieneAccesoRuta(usuarioActivo, "/encargado/" + item.ruta);
+      if (Array.isArray(item.subrutas) && item.subrutas.length > 0) {
+        item.subrutas.forEach((sub) => {
+          const rutaComp = `${item.ruta}/${sub.ruta}`;
+          if (usuarioTieneAccesoRuta(usuarioActivo, "/encargado/" + rutaComp)) {
+            subrutasPlanta.push({
+              titulo: `${item.titulo} · ${sub.titulo}`,
+              icono: sub.icono || item.icono,
+              esIconoLab: !sub.icono && item.esIconoLab,
+              ruta: rutaComp,
+            });
+          }
+        });
+      } else if (usuarioTieneAccesoRuta(usuarioActivo, "/encargado/" + item.ruta)) {
+        subrutasPlanta.push(item);
+      }
     });
 
     const agrupadas = [inicioItem];
@@ -597,16 +612,14 @@ export default function SideBar({
   return (
     <aside
       aria-label="Menú lateral"
-      className="fixed inset-y-0 left-0 z-40 flex flex-col border-r-2 border-[#A0D9EF] text-white select-none overflow-hidden"
+      className="fixed inset-y-0 left-0 z-40 flex flex-col border-r-2 border-[#A0D9EF] dark:border-slate-800 bg-[#62C1E5] dark:bg-slate-900 text-white select-none overflow-hidden shadow-md"
       style={{
         width: anchoSidebar,
         transition: animarAncho ? "width 0.22s cubic-bezier(0.4, 0, 0.2, 1)" : "none",
-        backgroundColor: "#62C1E5",
-        boxShadow: "0 4px 20px #1c96c533",
       }}
     >
       {/* Encabezado: Logo a la izquierda + Botón icono arriba a la derecha */}
-      <div className="h-16 flex items-center border-b-2 border-[#A0D9EF] shrink-0 overflow-hidden px-3">
+      <div className="h-16 flex items-center border-b-2 border-[#A0D9EF] dark:border-slate-800 shrink-0 overflow-hidden px-3">
         {abierto ? (
           <div className="flex items-center justify-between w-full">
             <a

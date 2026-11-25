@@ -24,9 +24,9 @@ export default function FiltroEstadoPills({
             key={op.id}
             type="button"
             onClick={() => alSeleccionar(op.id)}
-            className={`h-7 px-2.5 text-xs rounded border transition-all flex items-center gap-1.5 cursor-pointer select-none ${
+            className={`h-8 px-3 text-xs rounded border transition-all flex items-center gap-1.5 cursor-pointer select-none ${
               activo
-                ? "bg-slate-900 dark:bg-[#1C96C5] text-white border-slate-900 dark:border-[#1C96C5] font-semibold shadow-2xs"
+                ? "bg-[#1C96C5] text-white border-[#1C96C5] font-semibold shadow-2xs"
                 : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700 font-medium"
             }`}
           >

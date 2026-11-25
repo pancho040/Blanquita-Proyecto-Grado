@@ -1,9 +1,14 @@
-from typing import List, Optional
-from fastapi import APIRouter, Depends, status, HTTPException, Query
+from typing import Any, Dict, List, Optional
+from fastapi import APIRouter, Body, Depends, status, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
 from app.Auth.Dependencies import get_current_user, require_admin_db
+from app.Auth.PermisosUsuario import (
+    obtener_mapa_permisos_usuarios,
+    obtener_permisos_usuario,
+    guardar_permisos_usuario,
+)
 from app.Config.supabase import get_db
 from app.Auth.AlcanceSucursal import resolver_alcance_usuario
 from app.Constants.Roles import ROL_GERENTE_GENERAL
@@ -115,6 +120,8 @@ def ListarUsuarios(
         if sid_row is not None:
             entry["sucursales"].add(int(sid_row))
 
+    mapa_permisos_mod = obtener_mapa_permisos_usuarios(db)
+
     for u in usuarios_lista:
         uid = int(u.get("IdUsuario") or u.get("id") or 0)
         info_suc = mapa_permisos_suc.get(uid)
@@ -127,8 +134,51 @@ def ListarUsuarios(
             sucs = [1, 2] if puede_todas else [int(id_suc_u)]
         u["puede_ver_todas"] = puede_todas
         u["sucursales_permitidas"] = sucs
+        info_mod = mapa_permisos_mod.get(uid)
+        u["personalizado"] = bool(info_mod["personalizado"]) if info_mod else False
+        u["permisos_personalizados"] = info_mod["permisos"] if (info_mod and info_mod["personalizado"]) else None
 
     return usuarios_lista
+
+
+@UsuarioRouter.get("/mis-permisos", response_model=dict)
+def ObtenerMisPermisos(
+    usuario_actual: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Retorna los permisos personalizados persistidos en BD para el usuario autenticado."""
+    id_u = int(usuario_actual.get("IdUsuario") or usuario_actual.get("id") or 0)
+    return obtener_permisos_usuario(id_u, db)
+
+
+@UsuarioRouter.get("/{id_usuario}/permisos", response_model=dict)
+def ObtenerPermisosDeUsuario(
+    id_usuario: int,
+    usuario_actual: dict = Depends(require_admin_db),
+    db: Session = Depends(get_db),
+):
+    if int(usuario_actual.get("IdRol", 0)) != ROL_GERENTE_GENERAL:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Solo Gerencia General puede consultar permisos.")
+    return obtener_permisos_usuario(id_usuario, db)
+
+
+@UsuarioRouter.put("/{id_usuario}/permisos", response_model=dict)
+def ActualizarPermisosDeUsuario(
+    id_usuario: int,
+    payload: Dict[str, Any] = Body(...),
+    usuario_actual: dict = Depends(require_admin_db),
+    db: Session = Depends(get_db),
+):
+    """Guarda de forma persistente los permisos personalizados de un colaborador (Solo Gerencia General)."""
+    if int(usuario_actual.get("IdRol", 0)) != ROL_GERENTE_GENERAL:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Operación restringida: únicamente el Gerente General puede modificar permisos.",
+        )
+    admin_id = int(usuario_actual.get("IdUsuario") or usuario_actual.get("id") or 0)
+    personalizado = bool(payload.get("personalizado", False))
+    permisos = payload.get("permisos") or {}
+    return guardar_permisos_usuario(id_usuario, personalizado, permisos, admin_id, db)
 
 
 @UsuarioRouter.get(

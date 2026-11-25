@@ -1,8 +1,9 @@
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
 from app.Auth.Jwt import verificar_token
+from app.Auth.PermisosUsuario import obtener_permisos_usuario, tiene_permiso_ruta_backend
 from app.Config.supabase import get_db
 from app.Repository.Usuario.UsuarioRepository import UsuarioRepository
 
@@ -88,15 +89,23 @@ def get_current_user(
 
 
 def require_role(roles_permitidos: list[int]):
-    def verificar_rol(usuario_actual: dict = Depends(get_current_user)) -> dict:
-        # RBAC Estricto: la autorización se rige exclusivamente por IdRol.
-        # IsAdmin no otorga bypass arbitrario sobre endpoints restringidos.
-        if usuario_actual.get("IdRol") not in roles_permitidos:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="No tienes permisos para realizar esta acción"
-            )
-        return usuario_actual
+    def verificar_rol(
+        request: Request,
+        usuario_actual: dict = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> dict:
+        # RBAC: primero verificar rol base; si no coincide, evaluar permisos personalizados en BD
+        if usuario_actual.get("IdRol") in roles_permitidos:
+            return usuario_actual
+
+        permisos_data = obtener_permisos_usuario(usuario_actual["IdUsuario"], db)
+        if tiene_permiso_ruta_backend(permisos_data, request.url.path):
+            return usuario_actual
+
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tienes permisos para realizar esta acción"
+        )
 
     return verificar_rol
 

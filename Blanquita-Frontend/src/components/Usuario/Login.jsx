@@ -79,7 +79,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center p-4 bg-[#F8FAFC] text-slate-900 dark:text-slate-100 font-sans selection:bg-[#1C96C5]/20 selection:text-[#157A9E] relative">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center p-4 bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans selection:bg-[#1C96C5]/20 selection:text-[#157A9E] relative">
       {/* Contenedor Central */}
       <div className="w-full max-w-[380px] flex flex-col gap-5 relative z-10">
         

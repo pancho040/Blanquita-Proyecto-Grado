@@ -214,7 +214,7 @@ export default function ModalPermisosUsuario({
       // Sincronizar en localStorage y Cookie para SSR y vistas
       guardarPermisosUsuarioEnCliente(usuario.id, permisos, personalizado);
 
-      // Si existe el usuario en la base de datos, sincronizar sucursal territorial
+      // Si existe el usuario en la base de datos, sincronizar sucursal territorial y permisos en BD
       if (usuario.id) {
         try {
           const params = new URLSearchParams();
@@ -225,7 +225,17 @@ export default function ModalPermisosUsuario({
           } else {
             params.append("puede_ver_todas", "true");
           }
-          await fetch(`/api/Usuario/${usuario.id}/sucursal?${params.toString()}`, { method: "PUT" });
+          await Promise.all([
+            fetch(`/api/Usuario/${usuario.id}/sucursal?${params.toString()}`, { method: "PUT" }),
+            fetch(`/api/Usuario/${usuario.id}/permisos`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                personalizado,
+                permisos: personalizado ? permisos : {},
+              }),
+            }),
+          ]);
         } catch {
           /* Fallback local */
         }
@@ -483,8 +493,8 @@ export default function ModalPermisosUsuario({
                                   key={parte.id}
                                   className={`flex items-start gap-3 p-3 rounded-lg border text-xs transition-colors select-none ${
                                     habilitada
-                                      ? "border-[#BAE6FD] bg-[#F0F9FF]/70 text-slate-900"
-                                      : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+                                      ? "border-[#BAE6FD] dark:border-sky-800 bg-[#F0F9FF]/70 dark:bg-sky-950/50 text-slate-900 dark:text-slate-100"
+                                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
                                   } ${personalizado ? "cursor-pointer" : "cursor-default"}`}
                                 >
                                   <input

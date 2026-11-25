@@ -237,12 +237,7 @@ export default function NavBar({
 
   return (
     <header
-      className="w-full h-16 text-white transition-all duration-200 select-none shrink-0"
-      style={{
-        backgroundColor: "#62C1E5",
-        boxShadow: "0 4px 20px #1c96c533",
-        borderBottom: "2px solid #A0D9EF",
-      }}
+      className="w-full h-16 text-white bg-[#62C1E5] dark:bg-slate-900 border-b-2 border-[#A0D9EF] dark:border-slate-800 shadow-sm transition-all duration-200 select-none shrink-0"
     >
       <div className="h-full px-4 sm:px-6 md:px-8 flex items-center justify-between gap-4">
         
@@ -260,13 +255,9 @@ export default function NavBar({
 
             <SheetContent
               side="left"
-              className="w-72 p-0 text-white border-r-2 border-[#A0D9EF] z-[100]"
-              style={{
-                backgroundColor: "#62C1E5",
-                boxShadow: "0 4px 25px rgba(28, 150, 197, 0.35)",
-              }}
+              className="w-72 p-0 text-white bg-[#62C1E5] dark:bg-slate-900 border-r-2 border-[#A0D9EF] dark:border-slate-800 shadow-lg z-[100]"
             >
-              <SheetHeader className="p-4 border-b-2 border-[#A0D9EF] flex flex-row items-center justify-between">
+              <SheetHeader className="p-4 border-b-2 border-[#A0D9EF] dark:border-slate-800 flex flex-row items-center justify-between">
                 <SheetTitle className="sr-only">Menú de Navegación</SheetTitle>
                 <div className="flex items-center gap-2">
                   <img

@@ -107,11 +107,12 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                   IdRol: Number(u.IdRol),
                   IdSucursal: u.IdSucursal,
                 });
-                const esPersonalizado = Boolean(
-                  guardado?.personalizado ?? prevUser?.personalizado ?? false
-                );
+                const tieneEnBd = u.personalizado !== undefined;
+                const esPersonalizado = tieneEnBd
+                  ? Boolean(u.personalizado)
+                  : Boolean(guardado?.personalizado ?? prevUser?.personalizado ?? false);
                 const permsPers = esPersonalizado
-                  ? (guardado?.permisosPersonalizados ?? prevUser?.permisosPersonalizados ?? null)
+                  ? (u.permisos_personalizados ?? guardado?.permisosPersonalizados ?? prevUser?.permisosPersonalizados ?? null)
                   : null;
                 const puedeVerTodas =
                   u.puede_ver_todas !== undefined

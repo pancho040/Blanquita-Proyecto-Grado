@@ -98,18 +98,22 @@ try {
 		<script is:inline>
 			// Prevenir Flash de Layout al cargar y asegurar Tema Claro por defecto
 			(function() {
-				try {
-					var guardado = localStorage.getItem('sidebar-abierto');
-					if (guardado !== null) {
-						document.documentElement.style.setProperty('--hueco-sidebar', guardado !== 'false' ? '17rem' : '4.5rem');
-					}
-					var tema = localStorage.getItem('blanquita_tema');
-					if (tema !== 'dark' && tema !== 'light') {
-						tema = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-					}
-					document.documentElement.classList.toggle('dark', tema === 'dark');
-					document.documentElement.setAttribute('data-theme', tema);
-				} catch (e) {}
+				function aplicarTemaInicial() {
+					try {
+						var guardado = localStorage.getItem('sidebar-abierto');
+						if (guardado !== null) {
+							document.documentElement.style.setProperty('--hueco-sidebar', guardado !== 'false' ? '17rem' : '4.5rem');
+						}
+						var tema = localStorage.getItem('blanquita_tema');
+						if (tema !== 'dark' && tema !== 'light') {
+							tema = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+						}
+						document.documentElement.classList.toggle('dark', tema === 'dark');
+						document.documentElement.setAttribute('data-theme', tema);
+					} catch (e) {}
+				}
+				aplicarTemaInicial();
+				document.addEventListener('astro:after-swap', aplicarTemaInicial);
 			})();
 		</script>
 	</head>
