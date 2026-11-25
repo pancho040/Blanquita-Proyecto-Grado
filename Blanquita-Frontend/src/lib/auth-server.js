@@ -1,6 +1,7 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { refresh } from "../services/Usuario/Auth";
 import { SesionUsuario } from "../models/Usuario/Auth";
+import { usuarioTieneAccesoRuta } from "../constants/RolesPermisos";
 
 const SUPABASE_URL = (import.meta.env?.SUPABASE_URL || "https://fake-supabase.invalid").replace(/\/+$/, "");
 const ISSUER = `${SUPABASE_URL}/auth/v1`;
@@ -126,13 +127,17 @@ export async function resolverSesion(cookies) {
   }
 }
 
-export function validarRolServidor(locals, rolesPermitidos = []) {
+export function validarRolServidor(locals, rolesPermitidos = [], ruta = null) {
   const usuario = locals?.usuario;
   if (!usuario) {
     return { permitido: false, redirect: "/", status: 401 };
   }
   const idRol = Number(usuario.IdRol);
   if (usuario.IsAdmin || rolesPermitidos.map(Number).includes(idRol)) {
+    return { permitido: true, redirect: null, status: 200 };
+  }
+  const rutaEvaluada = ruta || locals?.rutaActual;
+  if (usuario.personalizado && rutaEvaluada && usuarioTieneAccesoRuta(usuario, rutaEvaluada)) {
     return { permitido: true, redirect: null, status: 200 };
   }
   return {

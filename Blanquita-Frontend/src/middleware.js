@@ -164,37 +164,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return crearRespuesta403("No tienes un rol habilitado para la bandeja de documentos firmables.", pathname, sesion.IdRol, acceptHeader);
   }
 
-  // Regla de Servidor para /contador/* (Exclusivo Contador IdRol=4 o Administrador)
-  if (pathname.startsWith("/contador") && sesion.IdRol !== 4 && !esAdmin) {
-    return crearRespuesta403("El módulo de contabilidad es exclusivo para usuarios con rol Contador.", pathname, sesion.IdRol, acceptHeader);
-  }
-
-  // Regla de Servidor para /supervisor/* (Exclusivo Supervisor IdRol=5 o Administrador)
-  if (pathname.startsWith("/supervisor") && sesion.IdRol !== 5 && !esAdmin) {
-    return crearRespuesta403("El módulo de logística es exclusivo para usuarios con rol Supervisor.", pathname, sesion.IdRol, acceptHeader);
-  }
-
-  // Regla de Servidor para /encargado/* (Exclusivo Encargado IdRol=2 o Administrador)
-  if (pathname.startsWith("/encargado") && sesion.IdRol !== 2 && !esAdmin) {
-    return crearRespuesta403("El módulo de producción es exclusivo para usuarios con rol Encargado.", pathname, sesion.IdRol, acceptHeader);
-  }
-
-  // Regla de Servidor para /operador/* (Exclusivo Operador IdRol=1 o Administrador)
-  if (pathname.startsWith("/operador") && sesion.IdRol !== 1 && !esAdmin) {
-    return crearRespuesta403("El módulo de operaciones es exclusivo para usuarios con rol Operador.", pathname, sesion.IdRol, acceptHeader);
-  }
-
-  // Regla de Servidor para /repartidor/* (Exclusivo Repartidor IdRol=6 o Administrador)
-  if (pathname.startsWith("/repartidor") && sesion.IdRol !== 6 && !esAdmin) {
-    return crearRespuesta403("El módulo de reparto es exclusivo para usuarios con rol Repartidor.", pathname, sesion.IdRol, acceptHeader);
-  }
-
-  // Regla de Servidor para /gerente/* (Exclusivo Gerente IdRol=3 o Administrador)
-  if (pathname.startsWith("/gerente") && sesion.IdRol !== 3 && !esAdmin) {
-    return crearRespuesta403("El módulo gerencial es exclusivo para usuarios con rol Gerente General.", pathname, sesion.IdRol, acceptHeader);
-  }
-
-  // Hidratar permisos dinámicos del usuario desde Cookie o configuración inicial
+  // Hidratar permisos dinámicos del usuario desde Cookie o configuración inicial ANTES de validar prefijos
   const cookiePermisos = context.cookies.get(`${CLAVE_COOKIE_PERMISOS}_${sesion.IdUsuario}`)?.value;
   if (cookiePermisos) {
     try {
@@ -205,12 +175,44 @@ export const onRequest = defineMiddleware(async (context, next) => {
       }
     } catch {}
   } else {
-    // Buscar si el usuario tiene configuración personalizada predefinida
     const matchInicial = USUARIOS_INICIALES.find((u) => u.id === sesion.IdUsuario);
     if (matchInicial?.personalizado && matchInicial?.permisosPersonalizados) {
       sesion.personalizado = true;
       sesion.permisosPersonalizados = matchInicial.permisosPersonalizados;
     }
+  }
+
+  const tieneAccesoPersonalizado = (ruta) =>
+    Boolean(sesion.personalizado && usuarioTieneAccesoRuta(sesion, ruta));
+
+  // Regla de Servidor para /contador/* (Contador IdRol=4, Admin, o permiso personalizado explícito)
+  if (pathname.startsWith("/contador") && sesion.IdRol !== 4 && !esAdmin && !tieneAccesoPersonalizado(pathname)) {
+    return crearRespuesta403("El módulo de contabilidad es exclusivo para usuarios con rol Contador o permiso asignado.", pathname, sesion.IdRol, acceptHeader);
+  }
+
+  // Regla de Servidor para /supervisor/* (Supervisor IdRol=5, Admin, o permiso personalizado explícito)
+  if (pathname.startsWith("/supervisor") && sesion.IdRol !== 5 && !esAdmin && !tieneAccesoPersonalizado(pathname)) {
+    return crearRespuesta403("El módulo de logística es exclusivo para usuarios con rol Supervisor o permiso asignado.", pathname, sesion.IdRol, acceptHeader);
+  }
+
+  // Regla de Servidor para /encargado/* (Encargado IdRol=2, Admin, o permiso personalizado explícito)
+  if (pathname.startsWith("/encargado") && sesion.IdRol !== 2 && !esAdmin && !tieneAccesoPersonalizado(pathname)) {
+    return crearRespuesta403("El módulo de producción es exclusivo para usuarios con rol Encargado o permiso asignado.", pathname, sesion.IdRol, acceptHeader);
+  }
+
+  // Regla de Servidor para /operador/* (Operador IdRol=1, Admin, o permiso personalizado explícito)
+  if (pathname.startsWith("/operador") && sesion.IdRol !== 1 && !esAdmin && !tieneAccesoPersonalizado(pathname)) {
+    return crearRespuesta403("El módulo de operaciones es exclusivo para usuarios con rol Operador o permiso asignado.", pathname, sesion.IdRol, acceptHeader);
+  }
+
+  // Regla de Servidor para /repartidor/* (Exclusivo Repartidor IdRol=6 o Administrador)
+  if (pathname.startsWith("/repartidor") && sesion.IdRol !== 6 && !esAdmin) {
+    return crearRespuesta403("El módulo de reparto es exclusivo para usuarios con rol Repartidor.", pathname, sesion.IdRol, acceptHeader);
+  }
+
+  // Regla de Servidor para /gerente/* (Exclusivo Gerente IdRol=3 o Administrador)
+  if (pathname.startsWith("/gerente") && sesion.IdRol !== 3 && !esAdmin && !tieneAccesoPersonalizado(pathname)) {
+    return crearRespuesta403("El módulo gerencial es exclusivo para usuarios con rol Gerente General.", pathname, sesion.IdRol, acceptHeader);
   }
 
   const omitePrefijoRol = RUTAS_SIN_PREFIJO_ROL.some((prefijo) =>
@@ -226,6 +228,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   context.locals.usuario = sesion;
+  context.locals.rutaActual = pathname;
 
   return next();
 });

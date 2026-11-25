@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import List, Optional
 from fastapi import APIRouter, Depends, status, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -137,6 +137,7 @@ def ActualizarSucursal(
     id_usuario: int,
     id_sucursal: int | None = None,
     puede_ver_todas: bool = False,
+    sucursales_ids: Optional[List[int]] = Query(None, description="Lista explícita de sucursales permitidas"),
     service: UsuarioService = Depends(get_usuario_service),
     usuario_actual: dict = Depends(require_admin_db),
     db: Session = Depends(get_db),
@@ -179,28 +180,32 @@ def ActualizarSucursal(
             ON CONFLICT DO NOTHING;
         """), {"uid": id_usuario, "admin_id": admin_id})
     else:
-        # Sede fija: eliminar permiso 'todas' y restringir a la sucursal asignada
+        # Sedes explícitas o sede fija: limpiar y asignar todas las indicadas
         db.execute(text("""
             DELETE FROM usuario_sucursal_permiso 
             WHERE id_usuario = :uid;
         """), {"uid": id_usuario})
-        
-        sid_efectivo = id_sucursal or 1
-        db.execute(text("""
-            INSERT INTO usuario_sucursal_permiso (id_usuario, id_sucursal, puede_ver_todas, puede_escribir, creado_por)
-            VALUES (:uid, :sid, false, true, :admin_id);
-        """), {"uid": id_usuario, "sid": sid_efectivo, "admin_id": admin_id})
 
-    # 3. Registrar auditoría
+        lista_sedes = sorted({int(s) for s in (sucursales_ids or []) if s is not None})
+        if not lista_sedes:
+            lista_sedes = [int(id_sucursal or 1)]
+        for sid_efectivo in lista_sedes:
+            db.execute(text("""
+                INSERT INTO usuario_sucursal_permiso (id_usuario, id_sucursal, puede_ver_todas, puede_escribir, creado_por)
+                VALUES (:uid, :sid, false, true, :admin_id);
+            """), {"uid": id_usuario, "sid": sid_efectivo, "admin_id": admin_id})
+
+    # 3. Registrar auditoría (en savepoint para no abortar la transacción si el esquema difiere)
     try:
-        db.execute(text("""
-            INSERT INTO auditoria_transaccional (tabla, accion, id_registro, id_usuario, detalle, fecha)
-            VALUES ('Usuario', 'ACTUALIZAR_SUCURSAL', :uid, :admin_id, :det, now())
-        """), {
-            "uid": id_usuario,
-            "admin_id": admin_id,
-            "det": f"Cambio de sucursal a {id_sucursal} (multisede: {puede_ver_todas}) realizado por admin {admin_id}"
-        })
+        with db.begin_nested():
+            db.execute(text("""
+                INSERT INTO auditoria_transaccional (tabla, accion, id_registro, id_usuario, detalle, fecha)
+                VALUES ('Usuario', 'ACTUALIZAR_SUCURSAL', :uid, :admin_id, :det, now())
+            """), {
+                "uid": id_usuario,
+                "admin_id": admin_id,
+                "det": f"Cambio de sucursal a {id_sucursal} (multisede: {puede_ver_todas}) realizado por admin {admin_id}"
+            })
     except Exception:
         pass # Si la tabla auditoria_transaccional tiene otro formato, no bloquear la transacción
 

@@ -40,6 +40,8 @@ export default function ModalPermisosUsuario({
 
   const [rolSeleccionado, setRolSeleccionado] = useState(3);
   const [sucursalSeleccionada, setSucursalSeleccionada] = useState(null);
+  const [sucursalesPermitidasSel, setSucursalesPermitidasSel] = useState([]);
+  const [puedeVerTodasSel, setPuedeVerTodasSel] = useState(false);
   const [personalizado, setPersonalizado] = useState(false);
   const [permisos, setPermisos] = useState({});
   const [modulosExpandidos, setModulosExpandidos] = useState({});
@@ -48,7 +50,13 @@ export default function ModalPermisosUsuario({
   useEffect(() => {
     if (usuario) {
       setRolSeleccionado(usuario.idRol || 3);
-      setSucursalSeleccionada(usuario.idSucursal !== undefined ? usuario.idSucursal : null);
+      const sucsInit = Array.isArray(usuario.sucursalesPermitidas) && usuario.sucursalesPermitidas.length > 0
+        ? usuario.sucursalesPermitidas.map(Number)
+        : (usuario.idSucursal ? [Number(usuario.idSucursal)] : [1, 2]);
+      const verTodasInit = Boolean(usuario.puedeVerTodas) || (usuario.idSucursal == null && !Array.isArray(usuario.sucursalesPermitidas));
+      setPuedeVerTodasSel(verTodasInit);
+      setSucursalesPermitidasSel(sucsInit);
+      setSucursalSeleccionada(verTodasInit ? null : sucsInit[0]);
       setPersonalizado(Boolean(usuario.personalizado));
 
       // Cargar permisos efectivos iniciales
@@ -184,10 +192,13 @@ export default function ModalPermisosUsuario({
   const handleGuardar = async () => {
     setGuardando(true);
     try {
+      const sucsFinales = puedeVerTodasSel ? [1, 2] : (sucursalesPermitidasSel.length > 0 ? sucursalesPermitidasSel : [1]);
       const datosActualizados = {
         ...usuario,
         idRol: rolSeleccionado,
-        idSucursal: sucursalSeleccionada,
+        idSucursal: puedeVerTodasSel ? null : sucsFinales[0],
+        puedeVerTodas: puedeVerTodasSel,
+        sucursalesPermitidas: sucsFinales,
         personalizado,
         permisosPersonalizados: personalizado ? permisos : null,
       };
@@ -198,10 +209,10 @@ export default function ModalPermisosUsuario({
       // Si existe el usuario en la base de datos, sincronizar sucursal territorial
       if (usuario.id) {
         try {
-          const esTodas = sucursalSeleccionada === null || sucursalSeleccionada === "todas";
           const params = new URLSearchParams();
-          if (!esTodas && sucursalSeleccionada) {
-            params.append("id_sucursal", String(sucursalSeleccionada));
+          if (!puedeVerTodasSel) {
+            params.append("id_sucursal", String(sucsFinales[0]));
+            sucsFinales.forEach((s) => params.append("sucursales_ids", String(s)));
             params.append("puede_ver_todas", "false");
           } else {
             params.append("puede_ver_todas", "true");
@@ -283,21 +294,61 @@ export default function ModalPermisosUsuario({
 
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1">
-                Sucursal Asignada
+                Sucursales Asignadas
               </label>
-              <select
-                value={sucursalSeleccionada === null || sucursalSeleccionada === "todas" ? "todas" : String(sucursalSeleccionada)}
-                onChange={(e) => setSucursalSeleccionada(e.target.value === "todas" ? null : Number(e.target.value))}
-                className="w-full h-8 rounded border border-slate-300 bg-white px-2.5 text-xs text-slate-900 outline-none focus:ring-1 focus:ring-[#1C96C5] focus:border-[#1C96C5]"
-              >
-                <option value="todas">Todas las Sedes (Multisede)</option>
-                <option value="1">Sucre (Central)</option>
-                <option value="2">Potosí (Sucursal)</option>
-              </select>
+              <div className="rounded border border-slate-300 bg-white px-2.5 py-2 space-y-1.5 text-xs text-slate-900">
+                <label className="flex items-center gap-2 cursor-pointer font-medium">
+                  <input
+                    type="checkbox"
+                    checked={puedeVerTodasSel}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setPuedeVerTodasSel(checked);
+                      if (checked) {
+                        setSucursalesPermitidasSel([1, 2]);
+                        setSucursalSeleccionada(null);
+                      } else {
+                        setSucursalesPermitidasSel([1]);
+                        setSucursalSeleccionada(1);
+                      }
+                    }}
+                    className="rounded border-slate-300 text-[#1C96C5] focus:ring-[#1C96C5]"
+                  />
+                  Todas las Sedes (Multisede)
+                </label>
+                {!puedeVerTodasSel && (
+                  <div className="flex items-center gap-4 pt-1 border-t border-slate-100">
+                    {[
+                      { id: 1, nombre: "Sucre (Central)" },
+                      { id: 2, nombre: "Potosí (Sucursal)" },
+                    ].map((suc) => {
+                      const marcada = sucursalesPermitidasSel.includes(suc.id);
+                      return (
+                        <label key={suc.id} className="flex items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={marcada}
+                            onChange={(e) => {
+                              const next = e.target.checked
+                                ? Array.from(new Set([...sucursalesPermitidasSel, suc.id]))
+                                : sucursalesPermitidasSel.filter((id) => id !== suc.id);
+                              const seguras = next.length > 0 ? next : [suc.id];
+                              setSucursalesPermitidasSel(seguras);
+                              setSucursalSeleccionada(seguras[0]);
+                            }}
+                            className="rounded border-slate-300 text-[#1C96C5] focus:ring-[#1C96C5]"
+                          />
+                          <span>{suc.nombre}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
               <p className="text-[11px] text-slate-500 mt-1">
-                {sucursalSeleccionada === null || sucursalSeleccionada === "todas"
+                {puedeVerTodasSel
                   ? "Acceso territorial global."
-                  : `Operará exclusivamente en ${sucursalSeleccionada === 2 ? "Potosí" : "Sucre"}.`}
+                  : `Operará en: ${sucursalesPermitidasSel.map((id) => (id === 2 ? "Potosí" : "Sucre")).join(", ")}.`}
               </p>
             </div>
 

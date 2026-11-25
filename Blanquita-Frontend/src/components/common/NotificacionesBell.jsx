@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useBranch } from "@/stores/branchStore";
+import { obtenerPermisosEfectivosUsuario, obtenerUsuarioConPermisosGuardados } from "@/constants/RolesPermisos";
 import { resolverRutaAprobacionesContabilidad } from "@/utils/rutasAprobaciones";
 import { abrirAprobarCarga } from "@/stores/aprobacionCargaStore";
 
@@ -114,6 +115,7 @@ export default function NotificacionesBell({
   const puedeVerTodas = propPuedeVerTodas !== null ? Boolean(propPuedeVerTodas) : branch.puedeVerTodas;
   const sucursalActiva = propSucursalActiva !== null ? propSucursalActiva : branch.sucursalActiva;
   const sucursalAsignada = branch.sucursalAsignada;
+  const sucursalesPermitidas = branch.sucursalesPermitidas;
   const sedeEfectiva = sucursalAsignada ? Number(sucursalAsignada) : null;
 
   const [abierto, setAbierto] = useState(false);
@@ -262,25 +264,55 @@ export default function NotificacionesBell({
     };
   }, [abierto]);
 
-  // Cálculo de no leídas (aislado por sede fija si no es multisede)
+  const usuarioPermisos = useMemo(() => {
+    const base = { IdRol: idRol, IsAdmin: esAdmin };
+    return obtenerPermisosEfectivosUsuario(obtenerUsuarioConPermisosGuardados(base) || base);
+  }, [idRol, esAdmin]);
+
+  const tieneModuloNotificacion = useCallback((notif) => {
+    if (esAdmin) return true;
+    const cat = String(notif?.categoria || "").toUpperCase();
+    const tipo = String(notif?.tipo || "").toLowerCase();
+    let mod = "logistica";
+    if (cat === "COBROS" || tipo.includes("cobro") || tipo.includes("caja")) {
+      mod = "contabilidad";
+    } else if (cat === "RRHH" || tipo.includes("rrhh") || tipo.includes("planilla")) {
+      mod = "rrhh";
+    } else if (cat === "PLANTA" || tipo.includes("bobina") || tipo.includes("produccion")) {
+      mod = "produccion";
+    }
+    const perm = usuarioPermisos?.[mod];
+    return Boolean(perm?.accesoTotal || perm?.ver || Object.values(perm?.partes || {}).some(Boolean));
+  }, [esAdmin, usuarioPermisos]);
+
+  const sucursalesPermitidasIds = useMemo(() => {
+    const lista = Array.isArray(sucursalesPermitidas) ? sucursalesPermitidas : [];
+    const ids = lista.map((s) => Number(typeof s === "object" ? (s.id ?? s.IdSucursal) : s)).filter((n) => !Number.isNaN(n));
+    if (ids.length === 0 && sedeEfectiva != null) return [Number(sedeEfectiva)];
+    return ids;
+  }, [sucursalesPermitidas, sedeEfectiva]);
+
+  const tieneSucursalNotificacion = useCallback((notif) => {
+    if (esAdmin || puedeVerTodas) return true;
+    if (notif?.idSucursal == null) return true;
+    return sucursalesPermitidasIds.includes(Number(notif.idSucursal));
+  }, [esAdmin, puedeVerTodas, sucursalesPermitidasIds]);
+
+  // Cálculo de no leídas (aislado por sucursales permitidas y módulos con permiso)
   const cantidadNoLeidas = useMemo(() => {
     return notificaciones.filter((n) => {
       if (n.leida) return false;
-      if (!puedeVerTodas && sedeEfectiva != null && n.idSucursal != null && Number(n.idSucursal) !== sedeEfectiva) return false;
-      return true;
+      return tieneSucursalNotificacion(n) && tieneModuloNotificacion(n);
     }).length;
-  }, [notificaciones, puedeVerTodas, sedeEfectiva]);
+  }, [notificaciones, tieneSucursalNotificacion, tieneModuloNotificacion]);
 
-  // Filtro y Priorización por Sucursal y Categoría
+  // Filtro y Priorización por Sucursal, Módulo y Categoría
   const notificacionesFiltradas = useMemo(() => {
-    let lista = [...notificaciones];
+    let lista = notificaciones.filter(
+      (n) => tieneSucursalNotificacion(n) && tieneModuloNotificacion(n)
+    );
 
-    // Aislamiento estricto: usuarios no multisede SOLO ven su propia sucursal
-    if (!puedeVerTodas) {
-      if (sedeEfectiva != null) {
-        lista = lista.filter((n) => n.idSucursal == null || Number(n.idSucursal) === sedeEfectiva);
-      }
-    } else if (filtroSucursal !== "TODAS") {
+    if (puedeVerTodas && filtroSucursal !== "TODAS") {
       const numFiltro = Number(filtroSucursal);
       lista = lista.filter((n) => Number(n.idSucursal) === numFiltro);
     }

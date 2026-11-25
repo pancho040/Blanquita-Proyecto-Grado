@@ -401,64 +401,83 @@ export default function SideBar({
     }
     if (enReportes) return RutasReportes;
 
-    // Construcción RBAC granular dinámica para usuarios regulares o híbridos
+    // Construcción RBAC granular dinámica multi-módulo para usuarios regulares o híbridos
     const permisosEfectivos = obtenerPermisosEfectivosUsuario(usuarioActivo);
+    const esMulti = esUsuarioGeneral(usuarioActivo) || usuarioActivo?.IsAdmin;
 
-    // Módulos a los que el usuario tiene acceso efectivo
-    const tieneLogistica = Boolean(permisosEfectivos?.logistica?.accesoTotal || Object.values(permisosEfectivos?.logistica?.partes || {}).some(Boolean));
-    const tieneContabilidad = Boolean(permisosEfectivos?.contabilidad?.accesoTotal || Object.values(permisosEfectivos?.contabilidad?.partes || {}).some(Boolean));
+    const inicioItem =
+      (idRol === Roles.Supervisor
+        ? RutasSupervisor
+        : idRol === Roles.Contador
+          ? RutasContador
+          : RutasNavBar
+      ).find((r) => r.ruta === "inicio" || r.ruta === "") || {
+        titulo: "Inicio",
+        icono: idRol === Roles.Supervisor ? Truck : idRol === Roles.Contador ? Wallet : Factory,
+        ruta: "inicio",
+      };
 
-    // Si el usuario es Supervisor o Contador: agrupar siempre cada módulo en su acordeón correspondiente
-    if (idRol === Roles.Supervisor || idRol === Roles.Contador) {
-      const esMulti = esUsuarioGeneral(usuarioActivo) || usuarioActivo?.IsAdmin;
-      const inicioItem =
-        (idRol === Roles.Supervisor ? RutasSupervisor : RutasContador).find((r) => r.ruta === "inicio") || {
-          titulo: "Inicio",
-          icono: idRol === Roles.Supervisor ? Truck : Wallet,
-          ruta: "inicio",
-        };
+    const subrutasLog = RutasSupervisor.filter((item) => {
+      if (item.ruta === "inicio" || item.ruta === "perfil") return false;
+      return usuarioTieneAccesoRuta(usuarioActivo, "/supervisor/" + item.ruta);
+    });
 
-      const subrutasLog = RutasSupervisor.filter((item) => {
-        if (item.ruta === "inicio" || item.ruta === "perfil") return false;
-        return usuarioTieneAccesoRuta(usuarioActivo, "/supervisor/" + item.ruta);
-      });
-
-      const subrutasConta = RutasContador.filter((item) => {
-        if (item.ruta === "inicio" || item.ruta === "perfil") return false;
-        if (!esMulti && (item.ruta === "bancos" || item.ruta === "cuentas-pagar")) {
-          return false;
-        }
-        return usuarioTieneAccesoRuta(usuarioActivo, "/contador/" + item.ruta);
-      });
-
-      const agrupadas = [inicioItem];
-      if (subrutasLog.length > 0) {
-        agrupadas.push({
-          titulo: "Logística",
-          icono: Truck,
-          ruta: "supervisor",
-          subrutas: subrutasLog,
-        });
+    const subrutasConta = RutasContador.filter((item) => {
+      if (item.ruta === "inicio" || item.ruta === "perfil") return false;
+      if (!esMulti && (item.ruta === "bancos" || item.ruta === "cuentas-pagar")) {
+        return false;
       }
-      if (subrutasConta.length > 0) {
-        agrupadas.push({
-          titulo: "Contabilidad",
-          icono: Wallet,
-          ruta: "contador",
-          subrutas: subrutasConta,
-        });
+      return usuarioTieneAccesoRuta(usuarioActivo, "/contador/" + item.ruta);
+    });
+
+    const grupoRrhhAdmin = RutasAdmin.find((r) => r.ruta === "rrhh");
+    const subrutasRrhh = (grupoRrhhAdmin?.subrutas || []).filter((sub) =>
+      usuarioTieneAccesoRuta(usuarioActivo, "/admin/rrhh/" + sub.ruta)
+    );
+
+    const subrutasPlanta = RutasNavBar.filter((item) => {
+      if (item.ruta === "" || item.ruta === "inicio" || item.ruta === "perfil") return false;
+      if (item.isLider && idRol !== Roles.Encargado && !permisosEfectivos?.produccion?.accesoTotal) {
+        return false;
       }
-      return agrupadas;
+      return usuarioTieneAccesoRuta(usuarioActivo, "/encargado/" + item.ruta);
+    });
+
+    const agrupadas = [inicioItem];
+    if (subrutasLog.length > 0) {
+      agrupadas.push({
+        titulo: "Logística",
+        icono: Truck,
+        ruta: "supervisor",
+        subrutas: subrutasLog,
+      });
+    }
+    if (subrutasConta.length > 0) {
+      agrupadas.push({
+        titulo: "Contabilidad",
+        icono: Wallet,
+        ruta: "contador",
+        subrutas: subrutasConta,
+      });
+    }
+    if (subrutasRrhh.length > 0) {
+      agrupadas.push({
+        titulo: "Recursos Humanos",
+        icono: Fingerprint,
+        ruta: "admin/rrhh",
+        subrutas: subrutasRrhh,
+      });
+    }
+    if (subrutasPlanta.length > 0 && (idRol === Roles.Encargado || idRol === Roles.Operador || usuarioActivo?.personalizado)) {
+      agrupadas.push({
+        titulo: "Planta & Producción",
+        icono: Factory,
+        ruta: "encargado",
+        subrutas: subrutasPlanta,
+      });
     }
 
-    // Si es Encargado u Operador de Planta
-    if (idRol === Roles.Encargado || idRol === Roles.Operador) {
-      return RutasNavBar.filter((item) => !item.isLider || idRol === Roles.Encargado);
-    }
-
-    if (tieneContabilidad && !tieneLogistica) return RutasContador;
-    if (tieneLogistica && !tieneContabilidad) return RutasSupervisor;
-    return RutasSupervisor;
+    return agrupadas;
   }, [esAdmin, enReportes, idRol, usuarioActivo]);
 
   // Estado abierto/cerrado alimentado por prop de SSR o cookie/storage
