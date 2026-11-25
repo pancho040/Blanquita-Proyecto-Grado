@@ -114,7 +114,7 @@ export default function GestionPermisosFirma({ usuario }) {
             <UserCheck className="w-6 h-6 text-indigo-600" />
             Permisos Granulares de Firma Digital
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             Control de excepciones para delegación de firma, consulta transversal y revocaciones (Solo Gerencia)
           </p>
         </div>
@@ -144,7 +144,7 @@ export default function GestionPermisosFirma({ usuario }) {
           <TableBody>
             {cargando ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center py-10 text-slate-500">
+                <TableCell colSpan={7} className="text-center py-10 text-slate-500 dark:text-slate-400">
                   <div className="flex justify-center items-center gap-2">
                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary" />
                     Cargando matriz de permisos...
@@ -153,7 +153,7 @@ export default function GestionPermisosFirma({ usuario }) {
               </TableRow>
             ) : permisos.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center py-10 text-slate-400">
+                <TableCell colSpan={7} className="text-center py-10 text-slate-400 dark:text-slate-500">
                   No hay permisos granulares activos actualmente.
                 </TableCell>
               </TableRow>
@@ -175,10 +175,10 @@ export default function GestionPermisosFirma({ usuario }) {
                     <TableCell className="text-xs text-slate-600 dark:text-slate-400">
                       Usuario #{p.id_usuario_otorgante || "1"}
                     </TableCell>
-                    <TableCell className="text-xs text-slate-500">
+                    <TableCell className="text-xs text-slate-500 dark:text-slate-400">
                       {p.fecha_creacion ? new Date(p.fecha_creacion).toLocaleDateString("es-BO") : "—"}
                     </TableCell>
-                    <TableCell className="text-xs text-slate-500">
+                    <TableCell className="text-xs text-slate-500 dark:text-slate-400">
                       {p.expira_en ? new Date(p.expira_en).toLocaleDateString("es-BO") : "Permanente"}
                     </TableCell>
                     <TableCell>
@@ -263,7 +263,7 @@ export default function GestionPermisosFirma({ usuario }) {
                   onChange={(e) => setFechaExpira(e.target.value)}
                   className="text-xs"
                 />
-                <span className="text-[10px] text-slate-400">Si se omite, el permiso permanecerá activo de forma indefinida hasta ser revocado.</span>
+                <span className="text-[10px] text-slate-400 dark:text-slate-500">Si se omite, el permiso permanecerá activo de forma indefinida hasta ser revocado.</span>
               </div>
             </div>
 

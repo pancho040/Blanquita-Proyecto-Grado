@@ -87,9 +87,9 @@ export default function BuscadorSelect({
               {opcionSeleccionada.icon && (
                 <span className="text-[#1C96C5] shrink-0">{opcionSeleccionada.icon}</span>
               )}
-              <span className="font-medium text-slate-900 truncate">{opcionSeleccionada.label}</span>
+              <span className="font-medium text-slate-900 dark:text-slate-100 truncate">{opcionSeleccionada.label}</span>
               {opcionSeleccionada.sublabel && (
-                <span className="text-[11px] text-slate-600 truncate hidden sm:inline">
+                <span className="text-[11px] text-slate-600 dark:text-slate-400 truncate hidden sm:inline">
                   • {opcionSeleccionada.sublabel}
                 </span>
               )}
@@ -100,7 +100,7 @@ export default function BuscadorSelect({
               )}
             </div>
           ) : (
-            <span className="text-slate-500">{placeholder}</span>
+            <span className="text-slate-500 dark:text-slate-400">{placeholder}</span>
           )}
         </div>
         <ChevronDown className={`h-4 w-4 text-slate-500 shrink-0 transition-transform ${abierto ? "rotate-180" : ""}`} />
@@ -108,23 +108,23 @@ export default function BuscadorSelect({
 
       {/* Popover flotante con Buscador y Lista de Opciones */}
       {abierto && (
-        <div className="absolute top-full left-0 right-0 mt-1 z-50 rounded bg-white border border-slate-200 shadow-sm overflow-hidden">
+        <div className="absolute top-full left-0 right-0 mt-1 z-50 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
           {/* Input Buscador Integrado */}
-          <div className="p-2 border-b border-slate-200 bg-slate-50 relative">
-            <Search className="absolute left-4 top-3.5 h-3.5 w-3.5 text-slate-500" />
+          <div className="p-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 relative">
+            <Search className="absolute left-4 top-3.5 h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
             <input
               ref={inputBusquedaRef}
               type="text"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               placeholder={searchPlaceholder}
-              className="w-full pl-8 pr-7 py-1.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-[#1C96C5] focus:ring-1 focus:ring-[#1C96C5] placeholder:text-slate-500 text-slate-900"
+              className="w-full pl-8 pr-7 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:border-[#1C96C5] focus:ring-1 focus:ring-[#1C96C5] placeholder:text-slate-500 text-slate-900 dark:text-slate-100"
             />
             {busqueda && (
               <button
                 type="button"
                 onClick={() => setBusqueda("")}
-                className="absolute right-3.5 top-3.5 text-slate-500 hover:text-slate-800"
+                className="absolute right-3.5 top-3.5 text-slate-500 dark:text-slate-400 hover:text-slate-800"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -132,9 +132,9 @@ export default function BuscadorSelect({
           </div>
 
           {/* Lista de Resultados con Scroll */}
-          <div className="max-h-60 overflow-y-auto p-1 divide-y divide-slate-100">
+          <div className="max-h-60 overflow-y-auto p-1 divide-y divide-slate-100 dark:divide-slate-800">
             {opcionesFiltradas.length === 0 ? (
-              <div className="p-4 text-center text-xs text-slate-500 italic">
+              <div className="p-4 text-center text-xs text-slate-500 dark:text-slate-400 italic">
                 No se encontraron opciones que coincidan
               </div>
             ) : (
@@ -156,14 +156,14 @@ export default function BuscadorSelect({
                       <div className="truncate">
                         <p className="truncate font-medium">{opt.label}</p>
                         {opt.sublabel && (
-                          <p className="text-[11px] text-slate-600 font-normal truncate">{opt.sublabel}</p>
+                          <p className="text-[11px] text-slate-600 dark:text-slate-400 font-normal truncate">{opt.sublabel}</p>
                         )}
                       </div>
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0 ml-2">
                       {opt.badge && (
-                        <span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                        <span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800">
                           {opt.badge}
                         </span>
                       )}

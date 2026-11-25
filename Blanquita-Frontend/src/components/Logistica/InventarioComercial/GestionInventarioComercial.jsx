@@ -135,7 +135,7 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
           </button>
           <button
             onClick={() => cargarDatos()}
-            className="p-1.5 text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded border border-slate-200 cursor-pointer"
+            className="p-1.5 text-slate-700 dark:text-slate-300 hover:text-slate-900 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 rounded border border-slate-200 dark:border-slate-800 cursor-pointer"
             title="Refrescar datos"
           >
             <RefreshCw size={15} className={cargando ? "animate-spin" : ""} />
@@ -144,7 +144,7 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
       )}
 
       {/* Tabs de Navegación */}
-      <div className="flex border-b border-slate-200 gap-1">
+      <div className="flex border-b border-slate-200 dark:border-slate-800 gap-1">
         <button
           onClick={() => setPestaña("inventario")}
           className={`pb-2.5 px-3 text-xs font-semibold transition-colors border-b-2 cursor-pointer ${
@@ -172,18 +172,18 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
         <div className="space-y-4">
           {/* Métricas Rápidas */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-4 bg-white rounded border border-slate-200">
-              <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Presentaciones Registradas</span>
-              <p className="text-2xl font-bold font-mono text-slate-900 tabular-nums mt-1">{itemsInventario.length}</p>
+            <div className="p-4 bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800">
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Presentaciones Registradas</span>
+              <p className="text-2xl font-bold font-mono text-slate-900 dark:text-slate-100 tabular-nums mt-1">{itemsInventario.length}</p>
             </div>
-            <div className="p-4 bg-white rounded border border-slate-200">
-              <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Total Bultos Disponibles</span>
+            <div className="p-4 bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800">
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Total Bultos Disponibles</span>
               <p className="text-2xl font-bold font-mono text-[#1C96C5] tabular-nums mt-1">
                 {itemsInventario.reduce((acc, c) => acc + (Number(c.cantidad_disponible) || 0), 0)}
               </p>
             </div>
-            <div className="p-4 bg-white rounded border border-slate-200">
-              <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Valor Monetario Total</span>
+            <div className="p-4 bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800">
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Valor Monetario Total</span>
               <p className="text-2xl font-bold font-mono text-emerald-700 tabular-nums mt-1">
                 Bs. {totalValorSucursal.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
@@ -192,21 +192,21 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
 
           {/* Buscador */}
           <div className="relative">
-            <Search className="absolute left-3 top-2.5 text-slate-500 w-3.5 h-3.5" />
+            <Search className="absolute left-3 top-2.5 text-slate-500 dark:text-slate-400 w-3.5 h-3.5" />
             <input
               type="text"
               placeholder="Buscar por producto, empaque (Jaba/Plancha) o código..."
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              className="w-full pl-8 pr-4 py-1.5 bg-white text-xs border border-slate-300 rounded focus:outline-none focus:border-[#1C96C5]"
+              className="w-full pl-8 pr-4 py-1.5 bg-white dark:bg-slate-900 text-xs border border-slate-300 dark:border-slate-700 rounded focus:outline-none focus:border-[#1C96C5]"
             />
           </div>
 
           {/* Tabla de Stock */}
-          <div className="bg-white border border-slate-200 rounded overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold uppercase tracking-wider">
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold uppercase tracking-wider">
                   <tr>
                     <th className="py-2.5 px-3">Código</th>
                     <th className="py-2.5 px-3">Producto</th>
@@ -217,36 +217,36 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
                     <th className="py-2.5 px-3 text-right">Valor Total</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                   {cargando ? (
                     <tr>
-                      <td colSpan="7" className="py-12 text-center text-slate-500">
+                      <td colSpan="7" className="py-12 text-center text-slate-500 dark:text-slate-400">
                         Cargando existencias comerciales...
                       </td>
                     </tr>
                   ) : itemsFiltrados.length === 0 ? (
                     <tr>
-                      <td colSpan="7" className="py-12 text-center text-slate-500">
+                      <td colSpan="7" className="py-12 text-center text-slate-500 dark:text-slate-400">
                         No hay existencias registradas en esta sucursal.
                       </td>
                     </tr>
                   ) : (
                     paginacion.itemsPaginados.map((it, idx) => (
-                      <tr key={`${it.id}-${it.presentacion_id || idx}`} className="hover:bg-slate-50 transition-colors">
-                        <td className="py-2.5 px-3 font-mono font-semibold text-slate-800">{it.codigo_presentacion}</td>
-                        <td className="py-2.5 px-3 font-medium text-slate-900">{it.nombre_producto}</td>
+                      <tr key={`${it.id}-${it.presentacion_id || idx}`} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                        <td className="py-2.5 px-3 font-mono font-semibold text-slate-800 dark:text-slate-200">{it.codigo_presentacion}</td>
+                        <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-slate-100">{it.nombre_producto}</td>
                         <td className="py-2.5 px-3">
-                          <span className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-medium text-[11px] text-slate-700">
+                          <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 font-medium text-[11px] text-slate-700 dark:text-slate-300">
                             {it.tipo_contenedor}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-slate-900">
+                        <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                           {Number(it.cantidad_disponible).toFixed(0)}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-500">
+                        <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-500 dark:text-slate-400">
                           {Number(it.cantidad_reservada).toFixed(0)}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800">
+                        <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
                           Bs. {Number(it.precio_unitario_vigente).toFixed(2)}
                         </td>
                         <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-emerald-700">
@@ -266,15 +266,15 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
       {/* VISTA 2: REPORTE VALORIZADO FORMAL */}
       {pestaña === "reporte" && (
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded border border-slate-200">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800">
             <div className="flex items-center gap-2">
-              <Calendar size={15} className="text-slate-600" />
-              <label className="text-xs font-semibold text-slate-800">Fecha de Corte Histórica:</label>
+              <Calendar size={15} className="text-slate-600 dark:text-slate-400" />
+              <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Fecha de Corte Histórica:</label>
               <input
                 type="date"
                 value={fechaCorte}
                 onChange={(e) => setFechaCorte(e.target.value)}
-                className="px-2.5 py-1 bg-white border border-slate-300 rounded text-xs font-medium text-slate-800"
+                className="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium text-slate-800 dark:text-slate-200"
               />
             </div>
             <button
@@ -287,19 +287,19 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
           </div>
 
           {reporteValorizado && (
-            <div className="bg-white border border-slate-200 rounded p-5 print:p-0 print:border-none">
-              <div className="border-b border-slate-200 pb-3 mb-3 flex justify-between items-start">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-5 print:p-0 print:border-none">
+              <div className="border-b border-slate-200 dark:border-slate-800 pb-3 mb-3 flex justify-between items-start">
                 <div>
-                  <h2 className="text-base font-bold text-slate-900">Papelera Blanquita S.R.L.</h2>
-                  <p className="text-xs text-slate-600">
+                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Papelera Blanquita S.R.L.</h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
                     Reporte Oficial de Inventario Valorizado - {reporteValorizado.sucursal_nombre}
                   </p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Corte: {new Date(reporteValorizado.fecha_corte).toLocaleDateString("es-BO")}
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Valor Total Inventario</span>
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Valor Total Inventario</span>
                   <p className="text-lg font-bold font-mono tabular-nums text-emerald-700">
                     Bs. {Number(reporteValorizado.valor_total_inventario).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
                   </p>
@@ -307,7 +307,7 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
               </div>
 
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-50 border-y border-slate-200 text-slate-700 font-semibold uppercase tracking-wider">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-y border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold uppercase tracking-wider">
                   <tr>
                     <th className="py-2 px-3">Código</th>
                     <th className="py-2 px-3">Producto</th>
@@ -317,15 +317,15 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
                     <th className="py-2 px-3 text-right">Subtotal Bs.</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                   {reporteValorizado.items.map((it, idx) => (
                     <tr key={`rep-val-${it.presentacion_id || it.codigo_presentacion || idx}-${idx}`}>
                       <td className="py-2 px-3 font-mono font-medium">{it.codigo_presentacion}</td>
-                      <td className="py-2 px-3 font-medium text-slate-900">{it.nombre_producto}</td>
+                      <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">{it.nombre_producto}</td>
                       <td className="py-2 px-3">{it.tipo_contenedor}</td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-slate-900">{Number(it.cantidad_disponible).toFixed(0)}</td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700">Bs. {Number(it.precio_unitario).toFixed(2)}</td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-slate-900">
+                      <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">{Number(it.cantidad_disponible).toFixed(0)}</td>
+                      <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">Bs. {Number(it.precio_unitario).toFixed(2)}</td>
+                      <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                         Bs. {Number(it.subtotal_valorizado).toFixed(2)}
                       </td>
                     </tr>
@@ -334,7 +334,7 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
               </table>
 
               {/* Pie de firmas para impresión */}
-              <div className="hidden print:grid grid-cols-2 gap-8 mt-12 pt-6 border-t border-slate-300 text-center text-xs text-slate-700">
+              <div className="hidden print:grid grid-cols-2 gap-8 mt-12 pt-6 border-t border-slate-300 dark:border-slate-700 text-center text-xs text-slate-700 dark:text-slate-300">
                 <div>
                   <div className="border-t border-slate-400 w-48 mx-auto mb-1"></div>
                   <span>Responsable de Almacén / Sucursal</span>
@@ -352,37 +352,37 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
       {/* MODAL DE CARGA A CHOFER */}
       {modalCargaAbierto && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded max-w-md w-full p-5 border border-slate-200 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded max-w-md w-full p-5 border border-slate-200 dark:border-slate-800 space-y-4">
             <div>
-              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <Truck size={18} className="text-[#1C96C5]" />
                 Cargar Camión de Chofer
               </h3>
-              <p className="text-xs text-slate-600 mt-0.5">
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                 Descuenta stock de la sucursal activa y carga al inventario del repartidor con el precio oficial vigente.
               </p>
             </div>
 
             <form onSubmit={handleCargarChofer} className="space-y-3">
               <div>
-                <label className="text-xs font-semibold text-slate-800 block mb-1">ID de Chofer / Repartidor:</label>
+                <label className="text-xs font-semibold text-slate-800 dark:text-slate-200 block mb-1">ID de Chofer / Repartidor:</label>
                 <input
                   type="number"
                   placeholder="Ej. 1"
                   required
                   value={formCarga.chofer_id}
                   onChange={(e) => setFormCarga({ ...formCarga, chofer_id: e.target.value })}
-                  className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[#1C96C5]"
+                  className="w-full px-3 py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded focus:outline-none focus:border-[#1C96C5]"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-800 block mb-1">Presentación a Despachar:</label>
+                <label className="text-xs font-semibold text-slate-800 dark:text-slate-200 block mb-1">Presentación a Despachar:</label>
                 <select
                   required
                   value={formCarga.presentacion_id}
                   onChange={(e) => setFormCarga({ ...formCarga, presentacion_id: e.target.value })}
-                  className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[#1C96C5] bg-white"
+                  className="w-full px-3 py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded focus:outline-none focus:border-[#1C96C5] bg-white dark:bg-slate-900"
                 >
                   <option value="">Seleccione presentación...</option>
                   {itemsInventario.map((it, idx) => (
@@ -394,7 +394,7 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-800 block mb-1">Cantidad de Bultos a Cargar:</label>
+                <label className="text-xs font-semibold text-slate-800 dark:text-slate-200 block mb-1">Cantidad de Bultos a Cargar:</label>
                 <input
                   type="number"
                   min="1"
@@ -402,15 +402,15 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
                   required
                   value={formCarga.cantidad}
                   onChange={(e) => setFormCarga({ ...formCarga, cantidad: e.target.value })}
-                  className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[#1C96C5] font-mono"
+                  className="w-full px-3 py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded focus:outline-none focus:border-[#1C96C5] font-mono"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setModalCargaAbierto(false)}
-                  className="px-3.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded transition-colors cursor-pointer"
+                  className="px-3.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 rounded transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>

@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import PageHeader from "@/components/common/PageHeader";
 import BranchFilter from "@/components/common/BranchFilter";
+import TabPills from "@/components/common/TabPills";
 import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
 import { 
   ObtenerZonas, 
@@ -581,42 +582,20 @@ export default function GestorRutas({ usuario = null }) {
       </PanelErrorBoundary>
 
       {/* SELECTOR DE VISTA UNIFICADA: RASTREO EN VIVO vs PLANIFICACIÓN DE RUTAS */}
-      <div className="flex items-center justify-between bg-white border border-slate-200 rounded p-1.5 shadow-2xs">
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => cambiarVista("vivo")}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded text-xs font-bold transition-all cursor-pointer ${
-              vistaPrincipal === "vivo"
-                ? "bg-[#1C96C5] text-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            }`}
-          >
-            <Radio className="h-3.5 w-3.5" />
-            <span>En vivo</span>
-            {vistaPrincipal === "vivo" && (
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse ml-0.5" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => cambiarVista("planificacion")}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded text-xs font-bold transition-all cursor-pointer ${
-              vistaPrincipal === "planificacion"
-                ? "bg-[#1C96C5] text-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            }`}
-          >
-            <Route className="h-3.5 w-3.5" />
-            <span>Planificación</span>
-          </button>
-        </div>
-
-        <div className="hidden md:flex items-center gap-2 text-xs text-slate-500 pr-2">
-          <span>Vista: <strong className="text-slate-800">{vistaPrincipal === "vivo" ? "Telemetría de flota" : "Diseño vial"}</strong></span>
-        </div>
-      </div>
+      <TabPills
+        variant="bar"
+        tabActiva={vistaPrincipal}
+        alCambiarTab={cambiarVista}
+        tabs={[
+          { id: "vivo", label: "En vivo", icon: Radio, dot: true },
+          { id: "planificacion", label: "Planificación", icon: Route },
+        ]}
+        rightContent={
+          <span className="hidden md:inline">
+            Vista: <strong className="text-slate-800 dark:text-slate-200">{vistaPrincipal === "vivo" ? "Telemetría de flota" : "Diseño vial"}</strong>
+          </span>
+        }
+      />
 
       {vistaPrincipal === "vivo" ? (
         <PanelErrorBoundary titulo="Rastreo en Vivo">
@@ -639,7 +618,7 @@ export default function GestorRutas({ usuario = null }) {
             }
           >
             <div className="flex items-center gap-1.5">
-              <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded bg-slate-100 text-[11px] font-medium text-slate-600 border border-slate-200">
+              <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800">
                 <span className={`h-2 w-2 rounded-full ${
                   estadoConexion === ESTADO_EN_LINEA
                     ? "bg-emerald-500 animate-pulse"
@@ -656,13 +635,13 @@ export default function GestorRutas({ usuario = null }) {
                 size="sm"
                 onClick={() => cargarDatos(false, true)}
                 disabled={loading}
-                className="h-8 text-slate-700 border-slate-300 hover:bg-slate-50 gap-1.5 px-3 font-medium text-xs rounded"
+                className="h-8 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1.5 px-3 font-medium text-xs rounded"
                 title="Actualizar catálogo de rutas y zonas"
               >
                 <RotateCcw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#1C96C5]" : ""}`} />
                 <span>Actualizar</span>
                 {ultimaActualizacion && (
-                  <span className="text-[10px] text-slate-400 font-normal hidden md:inline">
+                  <span className="text-[10px] text-slate-400 dark:text-slate-500 font-normal hidden md:inline">
                     ({tiempoRelativo})
                   </span>
                 )}
@@ -695,7 +674,7 @@ export default function GestorRutas({ usuario = null }) {
               variant="outline" 
               size="sm"
               onClick={() => setModalZona(true)} 
-              className="h-8 text-slate-700 border-slate-300 gap-1.5 font-medium text-xs rounded"
+              className="h-8 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 gap-1.5 font-medium text-xs rounded"
             >
               <Plus className="h-3.5 w-3.5 text-[#1C96C5]" />
               <span>Nueva Zona</span>
@@ -719,9 +698,9 @@ export default function GestorRutas({ usuario = null }) {
           </PageHeader>
 
       {/* BARRA SUPERIOR DE SELECTOR DE FECHA (RUTAS DE HOY, FUTURAS Y PROGRAMADAS) */}
-      <div className="bg-white border border-slate-200 rounded p-3 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-3 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-xs font-bold text-slate-700 uppercase flex items-center gap-1.5">
+          <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase flex items-center gap-1.5">
             <Calendar className="h-4 w-4 text-[#1C96C5]" />
             <span>Fecha de Despacho:</span>
           </span>
@@ -729,9 +708,9 @@ export default function GestorRutas({ usuario = null }) {
             type="date"
             value={fechaFiltro}
             onChange={(e) => setFechaFiltro(e.target.value)}
-            className="w-auto h-8 text-xs font-semibold bg-white border-slate-300"
+            className="w-auto h-8 text-xs font-semibold bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700"
           />
-          <div className="inline-flex rounded border border-slate-200 bg-slate-50 p-0.5 text-xs">
+          <div className="inline-flex rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setFechaFiltro(hoyStr)}
@@ -779,8 +758,8 @@ export default function GestorRutas({ usuario = null }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-slate-500">
-          <span>Fecha activa: <strong className="text-slate-800 font-mono">{fechaFiltro}</strong></span>
+        <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <span>Fecha activa: <strong className="text-slate-800 dark:text-slate-200 font-mono">{fechaFiltro}</strong></span>
           {fechaFiltro === hoyStr ? (
             <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px]">
               Hoy (Reparto en Vivo)
@@ -790,7 +769,7 @@ export default function GestorRutas({ usuario = null }) {
               Rutas Futuras & Pedidos Programados
             </Badge>
           ) : (
-            <Badge variant="outline" className="text-slate-600 bg-slate-100 border-slate-300 text-[10px]">
+            <Badge variant="outline" className="text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-[10px]">
               Historial Pasado
             </Badge>
           )}
@@ -800,26 +779,26 @@ export default function GestorRutas({ usuario = null }) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* PANEL IZQUIERDO: Filtros y Lista de Rutas */}
         <div className="lg:col-span-4 space-y-4">
-          <div className="border border-slate-200 bg-white rounded overflow-hidden">
-            <div className="p-3.5 border-b border-slate-200 space-y-2.5">
+          <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded overflow-hidden">
+            <div className="p-3.5 border-b border-slate-200 dark:border-slate-800 space-y-2.5">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide flex items-center gap-1.5">
+                <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wide flex items-center gap-1.5">
                   <Route className="h-4 w-4 text-[#1C96C5]" />
                   <span>Rutas de Reparto</span>
                 </h3>
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-700">
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300">
                   {rutasFiltradas.length} / {rutas.length}
                 </span>
               </div>
 
               {/* Buscador de rutas */}
               <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500" />
+                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                 <Input
                   placeholder="Buscar por nombre o zona..."
                   value={busquedaRuta}
                   onChange={(e) => setBusquedaRuta(e.target.value)}
-                  className="pl-8 h-8 text-xs bg-white border-slate-300 rounded"
+                  className="pl-8 h-8 text-xs bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded"
                 />
               </div>
 
@@ -828,7 +807,7 @@ export default function GestorRutas({ usuario = null }) {
                 <select
                   value={filtroZona}
                   onChange={(e) => setFiltroZona(e.target.value)}
-                  className="h-8 text-xs rounded border border-slate-300 bg-white px-2 text-slate-800 font-medium"
+                  className="h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-slate-800 dark:text-slate-200 font-medium"
                 >
                   <option value="TODAS">Todas las Zonas</option>
                   {zonas.map((z) => (
@@ -839,7 +818,7 @@ export default function GestorRutas({ usuario = null }) {
                 <select
                   value={filtroDia}
                   onChange={(e) => setFiltroDia(e.target.value)}
-                  className="h-8 text-xs rounded border border-slate-300 bg-white px-2 text-slate-800 font-medium"
+                  className="h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-slate-800 dark:text-slate-200 font-medium"
                 >
                   <option value="TODOS">Todos los Días</option>
                   {Object.entries(DIAS_SEMANA).map(([num, nom]) => (
@@ -863,10 +842,10 @@ export default function GestorRutas({ usuario = null }) {
               ) : loading ? (
                 <div className="py-12 flex flex-col justify-center items-center gap-2">
                   <Loader2 className="h-6 w-6 animate-spin text-[#1C96C5]" />
-                  <p className="text-xs text-slate-500">Cargando rutas...</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Cargando rutas...</p>
                 </div>
               ) : rutasFiltradas.length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-500">
+                <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
                   No se encontraron rutas con los filtros aplicados.
                 </div>
               ) : (
@@ -892,8 +871,8 @@ export default function GestorRutas({ usuario = null }) {
                     >
                       <div className="flex justify-between items-start gap-2">
                         <div>
-                          <p className="font-bold text-slate-900 text-xs">{r.NombreRuta}</p>
-                          <p className="text-[11px] text-slate-600 flex items-center gap-1 mt-0.5">
+                          <p className="font-bold text-slate-900 dark:text-slate-100 text-xs">{r.NombreRuta}</p>
+                          <p className="text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-1 mt-0.5">
                             <MapPin className="h-3 w-3 text-[#1C96C5]" />
                             <span>{r.NombreZona}</span>
                           </p>
@@ -904,15 +883,15 @@ export default function GestorRutas({ usuario = null }) {
                       </div>
 
                       {/* Estado del despacho para la fecha seleccionada */}
-                      <div className="text-[11px] pt-1 border-t border-slate-100">
+                      <div className="text-[11px] pt-1 border-t border-slate-100 dark:border-slate-800">
                         {asigMatch ? (
                           <div className="flex items-center justify-between gap-1">
-                            <span className="text-slate-700 font-medium truncate flex items-center gap-1">
+                            <span className="text-slate-700 dark:text-slate-300 font-medium truncate flex items-center gap-1">
                               <Truck className="h-3 w-3 text-[#1C96C5]" />
                               {!asigActiva && (["incompleta", "abandonada"].includes(String(asigMatch.Estado || "").toLowerCase()) || asigMatch.Estado === "Finalizada") ? (
                                 <span className="truncate">
-                                  <span className="text-slate-500 font-normal">Último chofer asignado: </span>
-                                  <strong className="text-slate-800 font-semibold">{asigMatch.NombreRepartidor}</strong>
+                                  <span className="text-slate-500 dark:text-slate-400 font-normal">Último chofer asignado: </span>
+                                  <strong className="text-slate-800 dark:text-slate-200 font-semibold">{asigMatch.NombreRepartidor}</strong>
                                 </span>
                               ) : (
                                 <span className="truncate font-semibold">{asigMatch.NombreRepartidor}</span>
@@ -928,15 +907,15 @@ export default function GestorRutas({ usuario = null }) {
                             </Badge>
                           </div>
                         ) : (
-                          <div className="text-slate-400 italic">
+                          <div className="text-slate-400 dark:text-slate-500 italic">
                             Sin despacho programado para {fechaFiltro === hoyStr ? "hoy" : fechaFiltro}
                           </div>
                         )}
                       </div>
 
                       {/* Switch: Asignación Automática Diaria */}
-                      <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1 text-[11px]" onClick={(e) => e.stopPropagation()}>
-                        <label className="flex items-center gap-1 text-slate-600 cursor-pointer select-none">
+                      <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1 text-[11px]" onClick={(e) => e.stopPropagation()}>
+                        <label className="flex items-center gap-1 text-slate-600 dark:text-slate-400 cursor-pointer select-none">
                           <input
                             type="checkbox"
                             checked={Boolean(choferAutoId)}
@@ -955,7 +934,7 @@ export default function GestorRutas({ usuario = null }) {
                             onChange={(e) => {
                               toggleAsignacionAutomatica(r.IdRutaDistribucion, Number(e.target.value));
                             }}
-                            className="h-6 text-[10px] border border-slate-200 rounded px-1 bg-white max-w-[120px] truncate"
+                            className="h-6 text-[10px] border border-slate-200 dark:border-slate-800 rounded px-1 bg-white dark:bg-slate-900 max-w-[120px] truncate"
                           >
                             {repartidoresFiltrados.map((rep) => (
                               <option key={rep.IdUsuario} value={rep.IdUsuario}>
@@ -967,8 +946,8 @@ export default function GestorRutas({ usuario = null }) {
                       </div>
 
                       {/* Botones de acción rápida por ruta */}
-                      <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
-                        <span className="font-mono text-[11px] text-slate-500">{r.TotalPuntosVenta || 0} paradas</span>
+                      <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-slate-100 dark:border-slate-800" onClick={(e) => e.stopPropagation()}>
+                        <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">{r.TotalPuntosVenta || 0} paradas</span>
                         <div className="flex items-center gap-1">
                           <Button
                             size="sm"
@@ -1011,16 +990,16 @@ export default function GestorRutas({ usuario = null }) {
 
         {/* PANEL DERECHO: Mapa y Edición de Paradas */}
         <div className="lg:col-span-8 space-y-4">
-          <div className="border border-slate-200 bg-white rounded overflow-hidden">
-            <div className="p-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded overflow-hidden">
+            <div className="p-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                   <Navigation className="h-4 w-4 text-[#1C96C5]" />
                   <span>Itinerario: {rutaSeleccionada ? rutaSeleccionada.NombreRuta : "Selecciona una ruta"}</span>
                 </h3>
                 {rutaSeleccionada && (
-                  <p className="text-xs text-slate-600 mt-0.5">
-                    Zona: <span className="font-semibold text-slate-800">{rutaSeleccionada.NombreZona}</span> • Día habitual: <span className="font-semibold text-slate-800">{DIAS_SEMANA[rutaSeleccionada.DiaSemana]}</span> • <strong className="text-[#1C96C5] font-mono">{puntosRuta.length} paradas</strong>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                    Zona: <span className="font-semibold text-slate-800 dark:text-slate-200">{rutaSeleccionada.NombreZona}</span> • Día habitual: <span className="font-semibold text-slate-800 dark:text-slate-200">{DIAS_SEMANA[rutaSeleccionada.DiaSemana]}</span> • <strong className="text-[#1C96C5] font-mono">{puntosRuta.length} paradas</strong>
                   </p>
                 )}
               </div>
@@ -1047,9 +1026,9 @@ export default function GestorRutas({ usuario = null }) {
 
                     if (asigActiva) {
                       return (
-                        <div className="flex items-center gap-1.5 px-3 h-8 text-xs font-medium rounded bg-slate-100 border border-slate-300 text-slate-700">
+                        <div className="flex items-center gap-1.5 px-3 h-8 text-xs font-medium rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300">
                           <Truck className="h-3.5 w-3.5 text-[#1C96C5]" />
-                          <span>Asignada a: <strong className="text-slate-900 font-semibold">{asigActiva.NombreRepartidor}</strong> ({asigActiva.Estado})</span>
+                          <span>Asignada a: <strong className="text-slate-900 dark:text-slate-100 font-semibold">{asigActiva.NombreRepartidor}</strong> ({asigActiva.Estado})</span>
                         </div>
                       );
                     }
@@ -1080,7 +1059,7 @@ export default function GestorRutas({ usuario = null }) {
                     onClick={guardarItinerario}
                     disabled={guardandoItinerario}
                     variant="outline"
-                    className="text-slate-700 font-semibold px-3 h-8 text-xs rounded"
+                    className="text-slate-700 dark:text-slate-300 font-semibold px-3 h-8 text-xs rounded"
                   >
                     {guardandoItinerario && <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />}
                     Guardar
@@ -1092,7 +1071,7 @@ export default function GestorRutas({ usuario = null }) {
             <div className="p-4">
               {rutaSeleccionada ? (
                 <div className="space-y-3">
-                  <div className="flex items-center gap-1 p-1 rounded bg-slate-100 border border-slate-200 w-fit">
+                  <div className="flex items-center gap-1 p-1 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 w-fit">
                     <button
                       type="button"
                       onClick={() => setSubTabRuta("mapa")}
@@ -1138,7 +1117,7 @@ export default function GestorRutas({ usuario = null }) {
                           : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
-                      <Clock className="h-3.5 w-3.5 text-slate-500" />
+                      <Clock className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                       <span>Historial</span>
                     </button>
                   </div>
@@ -1162,13 +1141,13 @@ export default function GestorRutas({ usuario = null }) {
                   {subTabRuta === "paradas" && (
                     <div className="space-y-3">
                       {/* Selector de clientes para agregar a la ruta */}
-                      <div className="p-3.5 rounded bg-slate-50 border border-slate-200 space-y-2.5">
+                      <div className="p-3.5 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-2.5">
                         <div className="flex items-center justify-between">
-                          <Label className="text-xs font-bold text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
+                          <Label className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide flex items-center gap-1.5">
                             <Store className="h-3.5 w-3.5 text-[#1C96C5]" />
                             <span>Buscar y Agregar Comercio a la Ruta</span>
                           </Label>
-                          <span className="text-[11px] text-slate-600 font-mono">
+                          <span className="text-[11px] text-slate-600 dark:text-slate-400 font-mono">
                             {opcionesPuntosVentaDisponibles.length} comercios disponibles
                           </span>
                         </div>
@@ -1188,16 +1167,16 @@ export default function GestorRutas({ usuario = null }) {
                       {/* Lista de paradas ordenadas */}
                       <div className="space-y-2">
                         {puntosRuta.length === 0 ? (
-                          <div className="text-center py-10 border border-dashed border-slate-300 rounded bg-slate-50">
-                            <Navigation className="h-7 w-7 text-slate-400 mx-auto mb-1" />
-                            <p className="text-xs text-slate-700 font-medium">Esta ruta no tiene paradas agregadas</p>
-                            <p className="text-[11px] text-slate-500">Usa el buscador superior para agregar clientes a la secuencia.</p>
+                          <div className="text-center py-10 border border-dashed border-slate-300 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-800/60">
+                            <Navigation className="h-7 w-7 text-slate-400 dark:text-slate-500 mx-auto mb-1" />
+                            <p className="text-xs text-slate-700 dark:text-slate-300 font-medium">Esta ruta no tiene paradas agregadas</p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">Usa el buscador superior para agregar clientes a la secuencia.</p>
                           </div>
                         ) : (
                           puntosRuta.map((p, idx) => (
                             <div
                               key={p.IdPuntoVenta}
-                              className="p-3 rounded border border-slate-200 bg-white flex items-center justify-between gap-3 hover:border-sky-300 transition-colors"
+                              className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-3 hover:border-sky-300 transition-colors"
                             >
                               <div className="flex items-center gap-3">
                                 <span className="flex items-center justify-center w-7 h-7 rounded bg-sky-50 text-[#1C96C5] border border-sky-200 font-mono font-bold text-xs shrink-0">
@@ -1205,17 +1184,17 @@ export default function GestorRutas({ usuario = null }) {
                                 </span>
                                 <div>
                                   <div className="flex items-center gap-2">
-                                    <p className="font-bold text-xs text-slate-900">{p.NombreCliente}</p>
-                                    <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-slate-300 text-slate-600 bg-slate-50">
+                                    <p className="font-bold text-xs text-slate-900 dark:text-slate-100">{p.NombreCliente}</p>
+                                    <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60">
                                       {p.frecuencia || "DIARIO"}
                                     </Badge>
                                   </div>
-                                  <p className="text-xs text-slate-700">{p.Direccion || "Sin dirección"}</p>
-                                  <span className="text-[11px] text-slate-500 block">
+                                  <p className="text-xs text-slate-700 dark:text-slate-300">{p.Direccion || "Sin dirección"}</p>
+                                  <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
                                     Punto: {p.NombrePuntoVenta}
                                   </span>
                                   <span className="text-[11px] text-[#1C96C5] font-medium block">
-                                    Pedido Programado: <strong className="text-slate-700 font-normal">{p.productosHabituales || "Papel Higiénico Clásico (20 paq)"}</strong>
+                                    Pedido Programado: <strong className="text-slate-700 dark:text-slate-300 font-normal">{p.productosHabituales || "Papel Higiénico Clásico (20 paq)"}</strong>
                                   </span>
                                 </div>
                               </div>
@@ -1223,7 +1202,7 @@ export default function GestorRutas({ usuario = null }) {
                               <div className="flex items-center gap-1 shrink-0">
                                 {Boolean(p.esEjecutada || p.Entregado || p.Cobrado || p.Estado === "Entregado" || p.Estado === "Cobrado") ? (
                                   <div
-                                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 text-slate-500 border border-slate-200 text-[11px] font-medium"
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-800 text-[11px] font-medium"
                                     title="Parada ya ejecutada hoy: no se puede eliminar ni mover"
                                   >
                                     <Lock className="h-3.5 w-3.5 text-amber-600" />
@@ -1236,20 +1215,20 @@ export default function GestorRutas({ usuario = null }) {
                                       variant="ghost"
                                       disabled={idx === 0}
                                       onClick={() => moverParada(idx, -1)}
-                                      className="h-7 w-7 p-0 hover:bg-slate-100 rounded"
+                                      className="h-7 w-7 p-0 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
                                       title="Subir parada"
                                     >
-                                      <ArrowUp className="h-3.5 w-3.5 text-slate-700" />
+                                      <ArrowUp className="h-3.5 w-3.5 text-slate-700 dark:text-slate-300" />
                                     </Button>
                                     <Button
                                       size="sm"
                                       variant="ghost"
                                       disabled={idx === puntosRuta.length - 1}
                                       onClick={() => moverParada(idx, 1)}
-                                      className="h-7 w-7 p-0 hover:bg-slate-100 rounded"
+                                      className="h-7 w-7 p-0 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
                                       title="Bajar parada"
                                     >
-                                      <ArrowDown className="h-3.5 w-3.5 text-slate-700" />
+                                      <ArrowDown className="h-3.5 w-3.5 text-slate-700 dark:text-slate-300" />
                                     </Button>
                                     <Button
                                       size="sm"
@@ -1273,19 +1252,19 @@ export default function GestorRutas({ usuario = null }) {
                   {/* TAB 3: PEDIDOS PROGRAMADOS Y RUTAS FUTURAS */}
                   {subTabRuta === "pedidos_futuros" && (
                     <div className="space-y-4">
-                      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-2xs space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
                           <div>
                             <div className="flex items-center gap-2">
                               <Boxes className="h-4 w-4 text-[#1C96C5]" />
-                              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+                              <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wide">
                                 Proyección de Pedidos Programados para el {fechaFiltro}
                               </h4>
                               <Badge className="bg-sky-100 text-[#1C96C5] border-sky-300 text-[10px]">
                                 {fechaFiltro > hoyStr ? "Fecha Futura" : fechaFiltro === hoyStr ? "Fecha Actual" : "Histórico"}
                               </Badge>
                             </div>
-                            <p className="text-[11px] text-slate-500 mt-0.5">
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                               Listado y cubicaje estimado de mercadería que demandarán los clientes en esta ruta según su frecuencia de visita habitual.
                             </p>
                           </div>
@@ -1305,23 +1284,23 @@ export default function GestorRutas({ usuario = null }) {
 
                         {/* KPIs de la ruta futura */}
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                          <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/70">
-                            <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Clientes en Secuencia</span>
-                            <span className="text-base font-extrabold text-slate-900 font-mono block mt-0.5">
+                          <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70">
+                            <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider block">Clientes en Secuencia</span>
+                            <span className="text-base font-extrabold text-slate-900 dark:text-slate-100 font-mono block mt-0.5">
                               {puntosRuta.length} comercios
                             </span>
                           </div>
 
-                          <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/70">
-                            <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Frecuencias en Ruta</span>
-                            <span className="text-xs font-medium text-slate-700 block mt-1">
+                          <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70">
+                            <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider block">Frecuencias en Ruta</span>
+                            <span className="text-xs font-medium text-slate-700 dark:text-slate-300 block mt-1">
                               {puntosRuta.filter((p) => p.frecuencia === "DIARIO").length} Diario • {puntosRuta.filter((p) => p.frecuencia === "CADA_2_DIAS").length} Cada 2 días • {puntosRuta.filter((p) => p.frecuencia === "SEMANAL").length} Semanal
                             </span>
                           </div>
 
-                          <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/70">
-                            <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Estado de Despacho</span>
-                            <span className="text-xs font-semibold text-slate-800 block mt-1">
+                          <div className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70">
+                            <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider block">Estado de Despacho</span>
+                            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 block mt-1">
                               {asignaciones.some((a) => a.IdRutaDistribucion === rutaSeleccionada?.IdRutaDistribucion)
                                 ? "Salida ya programada en sistema"
                                 : "Pendiente de programar para esta fecha"}
@@ -1333,14 +1312,14 @@ export default function GestorRutas({ usuario = null }) {
                       {/* Lista de comercios con pedidos programados */}
                       <div className="space-y-2">
                         {puntosRuta.length === 0 ? (
-                          <div className="text-center py-10 border border-dashed border-slate-200 rounded-xl bg-white text-xs text-slate-400">
+                          <div className="text-center py-10 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 text-xs text-slate-400 dark:text-slate-500">
                             No hay paradas configuradas en esta ruta.
                           </div>
                         ) : (
                           puntosRuta.map((p, idx) => (
                             <div
                               key={p.IdPuntoVenta}
-                              className="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs hover:border-slate-300 transition-all"
+                              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs hover:border-slate-300 transition-all"
                             >
                               <div className="flex items-start gap-3 min-w-0">
                                 <div className="w-7 h-7 rounded-lg bg-sky-50 text-[#1C96C5] border border-sky-200 font-bold text-xs flex items-center justify-center shrink-0">
@@ -1348,11 +1327,11 @@ export default function GestorRutas({ usuario = null }) {
                                 </div>
                                 <div className="min-w-0 space-y-0.5">
                                   <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="font-bold text-xs text-slate-900 truncate">
+                                    <span className="font-bold text-xs text-slate-900 dark:text-slate-100 truncate">
                                       {p.NombreCliente}
                                     </span>
                                     {p.NombrePuntoVenta && (
-                                      <span className="text-[11px] text-slate-500 truncate">
+                                      <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                                         • {p.NombrePuntoVenta}
                                       </span>
                                     )}
@@ -1360,12 +1339,12 @@ export default function GestorRutas({ usuario = null }) {
                                       {p.frecuencia === "DIARIO" ? "Diario" : p.frecuencia === "CADA_2_DIAS" ? "Cada 2 Días" : "Semanal"}
                                     </Badge>
                                   </div>
-                                  <div className="flex items-center gap-1 text-[11px] text-slate-500 truncate">
-                                    <MapPin className="h-3 w-3 text-slate-400 shrink-0" />
+                                  <div className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                    <MapPin className="h-3 w-3 text-slate-400 dark:text-slate-500 shrink-0" />
                                     <span className="truncate">{p.Direccion || "Sin dirección exacta"}</span>
                                   </div>
-                                  <div className="text-[11px] text-slate-700 pt-0.5">
-                                    <span className="font-semibold text-slate-800">Pedido Programado: </span>
+                                  <div className="text-[11px] text-slate-700 dark:text-slate-300 pt-0.5">
+                                    <span className="font-semibold text-slate-800 dark:text-slate-200">Pedido Programado: </span>
                                     <span className="font-mono text-[#1C96C5] font-semibold">{p.productosHabituales || "Papel Higiénico Clásico (20 paq)"}</span>
                                   </div>
                                 </div>
@@ -1390,14 +1369,14 @@ export default function GestorRutas({ usuario = null }) {
 
                     return (
                       <div className="space-y-4">
-                        <div className="p-3.5 rounded-lg border border-slate-200 bg-slate-50 space-y-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                        <div className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
                             <div>
-                              <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                              <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
                                 <Clock className="h-4 w-4 text-[#1C96C5]" />
                                 <span>Ejecución del Despacho para {fechaFiltro === hoyStr ? "Hoy" : fechaFiltro}</span>
                               </h4>
-                              <p className="text-[11px] text-slate-500">
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                                 Datos registrados por telemetría móvil y auditoría web
                               </p>
                             </div>
@@ -1415,21 +1394,21 @@ export default function GestorRutas({ usuario = null }) {
                           {asigRuta ? (
                             <div className="space-y-3">
                               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                <div className="p-2.5 bg-white border border-slate-200 rounded">
-                                  <span className="text-[10px] text-slate-500 font-medium block">Chofer Asignado:</span>
-                                  <span className="text-xs font-bold text-slate-900 flex items-center gap-1 mt-0.5">
+                                <div className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded">
+                                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium block">Chofer Asignado:</span>
+                                  <span className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1 mt-0.5">
                                     <UserCheck className="h-3.5 w-3.5 text-[#1C96C5]" />
                                     {asigRuta.NombreRepartidor}
                                   </span>
                                 </div>
-                                <div className="p-2.5 bg-white border border-slate-200 rounded">
-                                  <span className="text-[10px] text-slate-500 font-medium block">Vehículo y Odómetro:</span>
-                                  <span className="text-xs font-bold text-slate-900 font-mono mt-0.5 block">
+                                <div className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded">
+                                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium block">Vehículo y Odómetro:</span>
+                                  <span className="text-xs font-bold text-slate-900 dark:text-slate-100 font-mono mt-0.5 block">
                                     {asigRuta.KilometrajeInicial || 0} km inicial {asigRuta.KilometrajeFinal ? `→ ${asigRuta.KilometrajeFinal} km` : ""}
                                   </span>
                                 </div>
-                                <div className="p-2.5 bg-white border border-slate-200 rounded">
-                                  <span className="text-[10px] text-slate-500 font-medium block">Total Recaudado en Ruta:</span>
+                                <div className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded">
+                                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium block">Total Recaudado en Ruta:</span>
                                   <span className="text-xs font-bold text-emerald-700 font-mono mt-0.5 block">
                                     Bs. {Number(asigRuta.TotalCobrado || asigRuta.MontoCobrado || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
                                   </span>
@@ -1437,8 +1416,8 @@ export default function GestorRutas({ usuario = null }) {
                               </div>
 
                               {asigRuta.Observacion && (
-                                <div className="p-2.5 bg-white border border-slate-200 rounded text-xs text-slate-700">
-                                  <strong className="text-slate-800">Observaciones:</strong> {asigRuta.Observacion}
+                                <div className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded text-xs text-slate-700 dark:text-slate-300">
+                                  <strong className="text-slate-800 dark:text-slate-200">Observaciones:</strong> {asigRuta.Observacion}
                                 </div>
                               )}
 
@@ -1459,7 +1438,7 @@ export default function GestorRutas({ usuario = null }) {
                               </div>
                             </div>
                           ) : (
-                            <div className="py-6 text-center text-xs text-slate-500 space-y-2">
+                            <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400 space-y-2">
                               <p>No existe asignación de salida registrada para esta ruta en la fecha {fechaFiltro}.</p>
                               <Button
                                 type="button"
@@ -1481,7 +1460,7 @@ export default function GestorRutas({ usuario = null }) {
                   })()}
                 </div>
               ) : (
-                <div className="text-center py-16 text-slate-500 text-xs">
+                <div className="text-center py-16 text-slate-500 dark:text-slate-400 text-xs">
                   Selecciona una ruta en el panel izquierdo para ver su mapa y editar paradas.
                 </div>
               )}
@@ -1493,9 +1472,9 @@ export default function GestorRutas({ usuario = null }) {
       {/* MODAL 1: NUEVA ZONA */}
       {modalZona && (
       <Dialog open={modalZona} onOpenChange={setModalZona}>
-        <DialogContent className="w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-200">
-          <DialogHeader className="border-b border-slate-200 pb-2">
-            <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+        <DialogContent className="w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-200 dark:border-slate-800">
+          <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-2">
+            <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <MapPin className="h-4 w-4 text-[#1C96C5]" />
               <span>Nueva Zona de Distribución en Sucre</span>
             </DialogTitle>
@@ -1521,7 +1500,7 @@ export default function GestorRutas({ usuario = null }) {
 
           <form onSubmit={handleCrearZona} className="space-y-3 pt-2">
             <div>
-              <Label className="text-xs font-semibold text-slate-800">Nombre de la Zona *</Label>
+              <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Nombre de la Zona *</Label>
               <Input
                 value={nuevaZona.NombreZona}
                 onChange={(e) => setNuevaZona({ ...nuevaZona, NombreZona: e.target.value })}
@@ -1531,7 +1510,7 @@ export default function GestorRutas({ usuario = null }) {
               />
             </div>
             <div>
-              <Label className="text-xs font-semibold text-slate-800">Descripción o Delimitación Geográfica</Label>
+              <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Descripción o Delimitación Geográfica</Label>
               <Input
                 value={nuevaZona.Descripcion}
                 onChange={(e) => setNuevaZona({ ...nuevaZona, Descripcion: e.target.value })}
@@ -1539,7 +1518,7 @@ export default function GestorRutas({ usuario = null }) {
                 className="mt-1 h-8 text-xs rounded"
               />
             </div>
-            <DialogFooter className="gap-2 pt-2 border-t border-slate-200">
+            <DialogFooter className="gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
               <Button type="button" variant="outline" size="sm" onClick={() => setModalZona(false)} className="rounded h-8 text-xs">
                 Cancelar
               </Button>
@@ -1555,9 +1534,9 @@ export default function GestorRutas({ usuario = null }) {
       {/* MODAL 2: NUEVA RUTA */}
       {modalRuta && (
       <Dialog open={modalRuta} onOpenChange={setModalRuta}>
-        <DialogContent className="w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-200">
-          <DialogHeader className="border-b border-slate-200 pb-2">
-            <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+        <DialogContent className="w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-200 dark:border-slate-800">
+          <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-2">
+            <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Route className="h-4 w-4 text-[#1C96C5]" />
               <span>Nueva Ruta de Distribución Vial</span>
             </DialogTitle>
@@ -1566,7 +1545,7 @@ export default function GestorRutas({ usuario = null }) {
           <form onSubmit={handleCrearRuta} className="space-y-3 pt-2">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs font-semibold text-slate-800 block mb-1">Zona de Cobertura *</Label>
+                <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200 block mb-1">Zona de Cobertura *</Label>
                 <BuscadorSelect
                   options={opcionesZonas}
                   value={nuevaRuta.IdZonaDistribucion}
@@ -1577,7 +1556,7 @@ export default function GestorRutas({ usuario = null }) {
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-800 block mb-1">Día Habitual de Reparto</Label>
+                <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200 block mb-1">Día Habitual de Reparto</Label>
                 <BuscadorSelect
                   options={OPCIONES_DIAS}
                   value={String(nuevaRuta.DiaSemana)}
@@ -1589,7 +1568,7 @@ export default function GestorRutas({ usuario = null }) {
             </div>
 
             <div>
-              <Label className="text-xs font-semibold text-slate-800">Nombre de la Ruta *</Label>
+              <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Nombre de la Ruta *</Label>
               <Input
                 value={nuevaRuta.NombreRuta}
                 onChange={(e) => setNuevaRuta({ ...nuevaRuta, NombreRuta: e.target.value })}
@@ -1600,7 +1579,7 @@ export default function GestorRutas({ usuario = null }) {
             </div>
 
             <div>
-              <Label className="text-xs font-semibold text-slate-800">Descripción u Horario Estimado</Label>
+              <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Descripción u Horario Estimado</Label>
               <Input
                 value={nuevaRuta.Descripcion}
                 onChange={(e) => setNuevaRuta({ ...nuevaRuta, Descripcion: e.target.value })}
@@ -1609,7 +1588,7 @@ export default function GestorRutas({ usuario = null }) {
               />
             </div>
 
-            <DialogFooter className="gap-2 pt-2 border-t border-slate-200">
+            <DialogFooter className="gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
               <Button type="button" variant="outline" size="sm" onClick={() => setModalRuta(false)} className="rounded h-8 text-xs">
                 Cancelar
               </Button>
@@ -1642,22 +1621,22 @@ export default function GestorRutas({ usuario = null }) {
         <Dialog open={modalAsignarRuta} onOpenChange={setModalAsignarRuta}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle className="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <DialogTitle className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
                 <Truck className="h-4 w-4 text-emerald-600" />
                 <span>Asignar Ruta a Chofer</span>
               </DialogTitle>
             </DialogHeader>
 
             <form onSubmit={handleCrearAsignacionRapida} className="space-y-3 py-2 text-xs">
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded">
-                <span className="text-[10px] text-slate-500 font-medium">Ruta seleccionada:</span>
-                <p className="font-bold text-slate-900 mt-0.5">
+              <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded">
+                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Ruta seleccionada:</span>
+                <p className="font-bold text-slate-900 dark:text-slate-100 mt-0.5">
                   {rutaParaAsignar?.NombreRuta} ({rutaParaAsignar?.NombreZona})
                 </p>
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Fecha de Asignación:</Label>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Fecha de Asignación:</Label>
                 <Input
                   type="date"
                   value={fechaFiltro}
@@ -1668,11 +1647,11 @@ export default function GestorRutas({ usuario = null }) {
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Chofer Repartidor:</Label>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Chofer Repartidor:</Label>
                 <select
                   value={choferAsignarId}
                   onChange={(e) => setChoferAsignarId(e.target.value)}
-                  className="w-full h-8 text-xs border border-slate-300 rounded px-2 mt-1 bg-white font-medium text-slate-800"
+                  className="w-full h-8 text-xs border border-slate-300 dark:border-slate-700 rounded px-2 mt-1 bg-white dark:bg-slate-900 font-medium text-slate-800 dark:text-slate-200"
                   required
                 >
                   <option value="">Seleccione un chofer...</option>
@@ -1693,7 +1672,7 @@ export default function GestorRutas({ usuario = null }) {
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Kilometraje Inicial del Vehículo:</Label>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Kilometraje Inicial del Vehículo:</Label>
                 <Input
                   type="number"
                   value={kmInicialAsignar}

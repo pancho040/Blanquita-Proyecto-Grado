@@ -94,17 +94,17 @@ export default function ModalReasignarParadas({
     <Dialog open={abierto} onOpenChange={onOpenChange}>
       <DialogContent showCloseButton={false} className="max-w-3xl w-full max-h-[90vh] flex flex-col p-0 overflow-hidden">
         {/* Header Impecable (DESIGN.md) */}
-        <div className="shrink-0 flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4 bg-white">
+        <div className="shrink-0 flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 px-6 py-4 bg-white dark:bg-slate-900">
           <div className="flex items-center gap-3 min-w-0">
             <div className="p-2.5 rounded-xl bg-sky-100 text-[#1C96C5] shrink-0">
               <Users className="h-5 w-5 shrink-0" />
             </div>
             <div className="min-w-0">
-              <DialogTitle className="text-base font-bold text-slate-800 leading-tight">
+              <DialogTitle className="text-base font-bold text-slate-800 dark:text-slate-200 leading-tight">
                 Reasignar Paradas Pendientes a Otro Chofer
               </DialogTitle>
-              <p className="text-xs text-slate-500 mt-0.5 truncate">
-                Ruta: <span className="font-semibold text-slate-700">{asignacion?.NombreRuta || "Ruta actual"}</span> • Chofer: <span className="text-slate-700">{asignacion?.NombreRepartidor || "Asignado"}</span>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                Ruta: <span className="font-semibold text-slate-700 dark:text-slate-300">{asignacion?.NombreRuta || "Ruta actual"}</span> • Chofer: <span className="text-slate-700 dark:text-slate-300">{asignacion?.NombreRepartidor || "Asignado"}</span>
               </p>
             </div>
           </div>
@@ -117,7 +117,7 @@ export default function ModalReasignarParadas({
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+              className="p-1 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               aria-label="Cerrar modal"
             >
               <X className="h-4 w-4 shrink-0" />
@@ -128,14 +128,14 @@ export default function ModalReasignarParadas({
         {/* Body Impecable */}
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 text-xs bg-slate-50/40">
           {/* Tarjeta de origen */}
-          <div className="p-3.5 bg-white rounded-xl border border-slate-200 flex items-center justify-between shadow-2xs">
+          <div className="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-2xs">
             <div>
-              <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">Ruta y Chofer Origen</span>
-              <span className="font-bold text-slate-800 text-xs">
+              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold block uppercase tracking-wider">Ruta y Chofer Origen</span>
+              <span className="font-bold text-slate-800 dark:text-slate-200 text-xs">
                 {asignacion?.NombreRuta || "Ruta actual"}
               </span>
-              <span className="text-slate-500 block text-[11px] mt-0.5">
-                Chofer actual: <strong className="text-slate-700">{asignacion?.NombreRepartidor}</strong>
+              <span className="text-slate-500 dark:text-slate-400 block text-[11px] mt-0.5">
+                Chofer actual: <strong className="text-slate-700 dark:text-slate-300">{asignacion?.NombreRepartidor}</strong>
               </span>
             </div>
             <Badge variant="outline" className="border-amber-300 text-amber-800 bg-amber-50">
@@ -145,7 +145,7 @@ export default function ModalReasignarParadas({
 
           {/* Selección de Chofer Destino */}
           <div className="space-y-1.5">
-            <label className="font-semibold text-slate-700 flex items-center gap-1.5">
+            <label className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
               <UserCheck className="h-4 w-4 text-[#1C96C5] shrink-0" />
               <span>Chofer Destino Receptor:</span>
             </label>
@@ -160,7 +160,7 @@ export default function ModalReasignarParadas({
           {/* Lista de paradas a reasignar */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-slate-700">Paradas Pendientes a Transferir:</span>
+              <span className="font-semibold text-slate-700 dark:text-slate-300">Paradas Pendientes a Transferir:</span>
               <button
                 type="button"
                 onClick={toggleTodas}
@@ -172,9 +172,9 @@ export default function ModalReasignarParadas({
               </button>
             </div>
 
-            <div className="max-h-64 overflow-y-auto space-y-1.5 border border-slate-200 rounded-xl p-2 bg-white shadow-2xs">
+            <div className="max-h-64 overflow-y-auto space-y-1.5 border border-slate-200 dark:border-slate-800 rounded-xl p-2 bg-white dark:bg-slate-900 shadow-2xs">
               {paradasPendientes.length === 0 ? (
-                <div className="py-6 text-center text-slate-400">
+                <div className="py-6 text-center text-slate-400 dark:text-slate-500">
                   No hay paradas pendientes para transferir en esta ruta.
                 </div>
               ) : (
@@ -195,13 +195,13 @@ export default function ModalReasignarParadas({
                       {seleccionado ? (
                         <CheckSquare className="h-4 w-4 text-[#1C96C5] shrink-0" />
                       ) : (
-                        <Square className="h-4 w-4 text-slate-400 shrink-0" />
+                        <Square className="h-4 w-4 text-slate-400 dark:text-slate-500 shrink-0" />
                       )}
                       <div className="min-w-0 flex-1">
                         <div className="font-semibold truncate text-xs">
                           {parada.NombreCliente || parada.RazonSocial || `Parada #${idx + 1}`}
                         </div>
-                        <div className="text-[11px] text-slate-400 truncate">
+                        <div className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
                           {parada.Direccion || "Sin dirección"}
                         </div>
                       </div>
@@ -214,7 +214,7 @@ export default function ModalReasignarParadas({
         </div>
 
         {/* Footer Impecable */}
-        <div className="shrink-0 border-t border-slate-200 bg-slate-50 px-6 py-4 flex flex-wrap items-center justify-end gap-3">
+        <div className="shrink-0 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-6 py-4 flex flex-wrap items-center justify-end gap-3">
           <Button
             type="button"
             variant="outline"

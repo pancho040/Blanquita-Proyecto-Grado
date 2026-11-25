@@ -35,24 +35,24 @@ export default function PageHeader({
 
   return (
     <header
-      className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 mb-4 border-b border-slate-200 bg-white/50 backdrop-blur-xs ${className}`}
+      className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 mb-4 border-b border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/60 backdrop-blur-xs rounded-t px-1 ${className}`}
     >
       {/* Lado Izquierdo: Icono + Título + Subtítulo */}
       <div className="flex items-center gap-3 min-w-0">
         {IconoFinal && (
-          <div className="flex items-center justify-center h-9 w-9 rounded bg-[#1C96C5]/10 border border-[#1C96C5]/20 text-[#1C96C5] shrink-0">
+          <div className="flex items-center justify-center h-9 w-9 rounded bg-[#1C96C5]/10 dark:bg-[#1C96C5]/20 border border-[#1C96C5]/20 dark:border-[#1C96C5]/30 text-[#1C96C5] dark:text-sky-400 shrink-0">
             <IconoFinal size={18} aria-hidden="true" />
           </div>
         )}
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
+            <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 tracking-tight truncate">
               {tituloFinal}
             </h1>
             {badge && <div className="shrink-0">{badge}</div>}
           </div>
           {subtituloFinal && (
-            <p className="text-xs text-slate-500 truncate mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
               {subtituloFinal}
             </p>
           )}

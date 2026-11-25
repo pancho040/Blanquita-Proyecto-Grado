@@ -398,7 +398,7 @@ export default function NotificacionesBell({
         }}
       >
         <Bell
-          className="text-slate-600"
+          className="text-slate-600 dark:text-slate-400"
           style={{ width: "20px", height: "20px", flexShrink: 0, display: "block" }}
         />
 
@@ -474,8 +474,8 @@ export default function NotificacionesBell({
             {/* Filtro Sucursal (solo para usuarios multisede) */}
             {puedeVerTodas && (
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
-                  <Building2 size={12} className="shrink-0 text-slate-400" />
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                  <Building2 size={12} className="shrink-0 text-slate-400 dark:text-slate-500" />
                   <span>Sede:</span>
                 </span>
                 <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-50 dark:bg-slate-800">
@@ -535,7 +535,7 @@ export default function NotificacionesBell({
                 <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
                   No hay notificaciones en este filtro
                 </p>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
                   Las alertas de camiones y choferes aparecerán aquí en vivo.
                 </p>
               </div>
@@ -593,14 +593,14 @@ export default function NotificacionesBell({
                             [{sedeLabel}]
                           </Badge>
                         </div>
-                        <span className="text-[10px] text-slate-400 shrink-0">
+                        <span className="text-[10px] text-slate-400 dark:text-slate-500 shrink-0">
                           {notif.fecha}
                         </span>
                       </div>
 
                       {notif.nombreChofer && (
                         <p className="text-[11px] font-semibold text-[#1C96C5] dark:text-sky-400 truncate mt-0.5 flex items-center gap-1">
-                          <User size={12} className="shrink-0 text-slate-400" />
+                          <User size={12} className="shrink-0 text-slate-400 dark:text-slate-500" />
                           <span>{notif.nombreChofer}</span>
                         </p>
                       )}
@@ -650,7 +650,7 @@ export default function NotificacionesBell({
                                 type="button"
                                 onClick={(e) => marcarComoLeida(notif.id, e)}
                                 title="Marcar como leída"
-                                className="p-1 rounded-md text-slate-400 hover:text-emerald-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                className="p-1 rounded-md text-slate-400 dark:text-slate-500 hover:text-emerald-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                               >
                                 <Check size={14} className="shrink-0" />
                               </button>
@@ -659,7 +659,7 @@ export default function NotificacionesBell({
                               type="button"
                               onClick={(e) => eliminarNotificacion(notif.id, e)}
                               title="Eliminar notificación"
-                              className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                              className="p-1 rounded-md text-slate-400 dark:text-slate-500 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                             >
                               <Trash2 size={13} className="shrink-0" />
                             </button>
@@ -675,7 +675,7 @@ export default function NotificacionesBell({
 
           {/* Pie del Dropdown */}
           <div className="p-2.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 flex items-center justify-between text-xs">
-            <span className="text-[11px] text-slate-500 font-medium flex items-center gap-1.5">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               Conexión activa a flota
             </span>
@@ -683,7 +683,7 @@ export default function NotificacionesBell({
               <button
                 type="button"
                 onClick={vaciarNotificaciones}
-                className="text-[11px] font-semibold text-slate-500 hover:text-rose-600 transition-colors cursor-pointer"
+                className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
               >
                 Limpiar lista
               </button>

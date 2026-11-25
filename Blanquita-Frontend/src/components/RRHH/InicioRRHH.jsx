@@ -137,7 +137,7 @@ export default function InicioRRHH({ usuario = null }) {
           size="sm"
           onClick={() => cargarDatos(true)}
           disabled={refrescando || cargando}
-          className="text-xs border-slate-300 hover:bg-slate-50 h-8 font-medium rounded"
+          className="text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 h-8 font-medium rounded"
         >
           <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-500 ${refrescando ? "animate-spin" : ""}`} />
           {refrescando ? "Sincronizando..." : "Actualizar"}
@@ -147,86 +147,86 @@ export default function InicioRRHH({ usuario = null }) {
       {/* 2. KPIS CLAVE DE RRHH */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         {/* Colaboradores Activos */}
-        <Card className="border-slate-200 bg-white rounded">
+        <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded">
           <CardContent className="p-3.5 space-y-1">
-            <div className="flex items-center justify-between text-slate-600">
+            <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
               <span className="text-[10px] font-semibold uppercase tracking-wider">Plantilla Activa</span>
-              <Users className="h-3.5 w-3.5 text-slate-600" />
+              <Users className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
             </div>
-            <div className="text-2xl font-bold tabular-nums font-mono text-slate-900">
+            <div className="text-2xl font-bold tabular-nums font-mono text-slate-900 dark:text-slate-100">
               {cargando ? "---" : totalActivos}
             </div>
-            <p className="text-[11px] text-slate-500">Colaboradores dados de alta</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">Colaboradores dados de alta</p>
           </CardContent>
         </Card>
 
         {/* Presentes Hoy */}
-        <Card className="border-slate-200 bg-white rounded">
+        <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded">
           <CardContent className="p-3.5 space-y-1">
-            <div className="flex items-center justify-between text-slate-600">
+            <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
               <span className="text-[10px] font-semibold uppercase tracking-wider">Presentes Hoy</span>
               <UserCheck className="h-3.5 w-3.5 text-emerald-700" />
             </div>
             <div className="text-2xl font-bold tabular-nums font-mono text-emerald-700">
               {cargando ? "---" : totalMarcaciones}
             </div>
-            <p className="text-[11px] text-slate-500">Marcaciones efectivas</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">Marcaciones efectivas</p>
           </CardContent>
         </Card>
 
         {/* Atrasos */}
-        <Card className="border-slate-200 bg-white rounded">
+        <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded">
           <CardContent className="p-3.5 space-y-1">
-            <div className="flex items-center justify-between text-slate-600">
+            <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
               <span className="text-[10px] font-semibold uppercase tracking-wider">Atrasos de Hoy</span>
               <Clock className="h-3.5 w-3.5 text-amber-600" />
             </div>
             <div className="text-2xl font-bold tabular-nums font-mono text-amber-700">
               {cargando ? "---" : atrasosHoy}
             </div>
-            <p className="text-[11px] text-slate-500">Superaron tolerancia</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">Superaron tolerancia</p>
           </CardContent>
         </Card>
 
         {/* Faltas */}
-        <Card className="border-slate-200 bg-white rounded">
+        <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded">
           <CardContent className="p-3.5 space-y-1">
-            <div className="flex items-center justify-between text-slate-600">
+            <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
               <span className="text-[10px] font-semibold uppercase tracking-wider">Ausencias</span>
               <UserX className="h-3.5 w-3.5 text-red-600" />
             </div>
             <div className="text-2xl font-bold tabular-nums font-mono text-red-700">
               {cargando ? "---" : (resumen?.FaltasHoy || 0)}
             </div>
-            <p className="text-[11px] text-slate-500">Faltas registradas</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">Faltas registradas</p>
           </CardContent>
         </Card>
 
         {/* Turnos Activos */}
-        <Card className="border-slate-200 bg-white rounded">
+        <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded">
           <CardContent className="p-3.5 space-y-1">
-            <div className="flex items-center justify-between text-slate-600">
+            <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
               <span className="text-[10px] font-semibold uppercase tracking-wider">Turnos Planta</span>
-              <Layers className="h-3.5 w-3.5 text-slate-600" />
+              <Layers className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
             </div>
-            <div className="text-2xl font-bold tabular-nums font-mono text-slate-900">
+            <div className="text-2xl font-bold tabular-nums font-mono text-slate-900 dark:text-slate-100">
               {cargando ? "---" : (turnos.length || 4)}
             </div>
-            <p className="text-[11px] text-slate-500">Horarios en uso</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">Horarios en uso</p>
           </CardContent>
         </Card>
 
         {/* Presupuesto Salarial */}
-        <Card className="border-slate-200 bg-white rounded">
+        <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded">
           <CardContent className="p-3.5 space-y-1">
-            <div className="flex items-center justify-between text-slate-600">
+            <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
               <span className="text-[10px] font-semibold uppercase tracking-wider">Masa Salarial</span>
-              <FileCheck2 className="h-3.5 w-3.5 text-slate-600" />
+              <FileCheck2 className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
             </div>
-            <div className="text-xl font-bold tabular-nums font-mono text-slate-900">
+            <div className="text-xl font-bold tabular-nums font-mono text-slate-900 dark:text-slate-100">
               {cargando ? "---" : `Bs. ${parseFloat(resumen?.MasaSalarialMensual || 0).toLocaleString("es-BO", { maximumFractionDigits: 0 })}`}
             </div>
-            <p className="text-[11px] text-slate-500">Sueldo básico total</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">Sueldo básico total</p>
           </CardContent>
         </Card>
       </div>
@@ -236,11 +236,11 @@ export default function InicioRRHH({ usuario = null }) {
         {/* COLUMNA 1: DISTRIBUCIÓN POR ÁREA Y COBERTURA (1 COL) */}
         <div className="space-y-6 lg:col-span-1">
           {/* Distribución por Áreas */}
-          <Card className="border-slate-200 bg-white rounded">
-            <CardHeader className="p-4 border-b border-slate-100 pb-3">
-              <CardTitle className="text-sm font-semibold text-slate-900 flex items-center justify-between">
+          <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded">
+            <CardHeader className="p-4 border-b border-slate-100 dark:border-slate-800 pb-3">
+              <CardTitle className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center justify-between">
                 <span>Personal por Área</span>
-                <span className="text-xs tabular-nums font-mono font-normal text-slate-500">{totalActivos} colaboradores</span>
+                <span className="text-xs tabular-nums font-mono font-normal text-slate-500 dark:text-slate-400">{totalActivos} colaboradores</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 space-y-3">
@@ -249,10 +249,10 @@ export default function InicioRRHH({ usuario = null }) {
                 return (
                   <div key={area} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-slate-700">{area}</span>
-                      <span className="tabular-nums font-mono text-slate-600">{cantidad} ({pct}%)</span>
+                      <span className="font-medium text-slate-700 dark:text-slate-300">{area}</span>
+                      <span className="tabular-nums font-mono text-slate-600 dark:text-slate-400">{cantidad} ({pct}%)</span>
                     </div>
-                    <div className="w-full bg-slate-100 rounded-sm h-1.5 overflow-hidden">
+                    <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-sm h-1.5 overflow-hidden">
                       <div
                         className="bg-slate-800 h-1.5 rounded-sm transition-all"
                         style={{ width: `${pct}%` }}
@@ -262,36 +262,36 @@ export default function InicioRRHH({ usuario = null }) {
                 );
               })}
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="text-slate-600">Tasa de Asistencia Hoy</span>
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                <span className="text-slate-600 dark:text-slate-400">Tasa de Asistencia Hoy</span>
                 <span className="font-bold tabular-nums font-mono text-emerald-700">{tasaAsistencia}%</span>
               </div>
             </CardContent>
           </Card>
 
           {/* Turnos de Fábrica y Planta */}
-          <Card className="border-slate-200 bg-white rounded">
-            <CardHeader className="p-4 border-b border-slate-100 pb-3">
+          <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded">
+            <CardHeader className="p-4 border-b border-slate-100 dark:border-slate-800 pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-semibold text-slate-900">
+                <CardTitle className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Turnos Configurados
                 </CardTitle>
                 <a href="/admin/rrhh/turnos">
-                  <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-600 hover:text-slate-900 rounded">
+                  <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 rounded">
                     Cronograma
                   </Button>
                 </a>
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {turnos.slice(0, 4).map((t) => (
                   <div key={t.IdTurno} className="p-3 px-4 flex items-center justify-between text-xs">
                     <div>
-                      <div className="font-medium text-slate-900">{t.NombreTurno}</div>
-                      <div className="text-[11px] text-slate-500">{t.Area || "General"}</div>
+                      <div className="font-medium text-slate-900 dark:text-slate-100">{t.NombreTurno}</div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">{t.Area || "General"}</div>
                     </div>
-                    <div className="tabular-nums font-mono text-slate-700 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
+                    <div className="tabular-nums font-mono text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800">
                       {t.HoraEntrada?.slice(0, 5)} - {t.HoraSalida?.slice(0, 5)}
                     </div>
                   </div>
@@ -303,20 +303,20 @@ export default function InicioRRHH({ usuario = null }) {
 
         {/* COLUMNA 2: REGISTRO DE ASISTENCIA Y CONTROL DE LA JORNADA (2 COLS) */}
         <div className="space-y-6 lg:col-span-2">
-          <Card className="border-slate-200 bg-white rounded">
-            <CardHeader className="p-4 border-b border-slate-100 pb-3">
+          <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded">
+            <CardHeader className="p-4 border-b border-slate-100 dark:border-slate-800 pb-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                    <Fingerprint className="h-4 w-4 text-slate-600" />
+                  <CardTitle className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                    <Fingerprint className="h-4 w-4 text-slate-600 dark:text-slate-400" />
                     Marcaciones de Asistencia de la Jornada
                   </CardTitle>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     Registro de ingresos y control de puntualidad en tiempo real
                   </p>
                 </div>
                 <a href="/admin/rrhh/asistencia">
-                  <Button variant="outline" size="sm" className="h-8 text-xs border-slate-300 hover:bg-slate-50 rounded">
+                  <Button variant="outline" size="sm" className="h-8 text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded">
                     Control completo
                   </Button>
                 </a>
@@ -325,10 +325,10 @@ export default function InicioRRHH({ usuario = null }) {
             <CardContent className="p-0">
               {asistenciaHoy.length === 0 ? (
                 <div className="p-8 text-center space-y-2">
-                  <div className="p-2.5 rounded bg-slate-50 border border-slate-200 w-fit mx-auto text-slate-500">
+                  <div className="p-2.5 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 w-fit mx-auto text-slate-500 dark:text-slate-400">
                     <Clock className="h-5 w-5" />
                   </div>
-                  <div className="text-xs text-slate-500">No hay marcaciones para el día en curso aún.</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">No hay marcaciones para el día en curso aún.</div>
                   <a href="/admin/rrhh/asistencia">
                     <Button variant="link" size="sm" className="text-xs text-sky-700">
                       Ver historial de asistencia del mes
@@ -338,7 +338,7 @@ export default function InicioRRHH({ usuario = null }) {
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left">
-                    <thead className="sticky top-0 bg-slate-50 text-slate-600 uppercase tracking-wider text-[11px] font-semibold border-b border-slate-200">
+                    <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 uppercase tracking-wider text-[11px] font-semibold border-b border-slate-200 dark:border-slate-800">
                       <tr>
                         <th className="py-2.5 px-3">Colaborador</th>
                         <th className="py-2.5 px-3">Turno / Horario</th>
@@ -346,21 +346,21 @@ export default function InicioRRHH({ usuario = null }) {
                         <th className="py-2.5 px-3">Estado</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {asistenciaHoy.slice(0, 7).map((asis, idx) => {
                         const esAtraso = asis.Estado === "ATRASO" || (asis.MinutosAtraso && asis.MinutosAtraso > 0);
                         return (
                           <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
                             <td className="py-2.5 px-3">
-                              <div className="font-semibold text-slate-900">
+                              <div className="font-semibold text-slate-900 dark:text-slate-100">
                                 {asis.PrimerNombre ? `${asis.PrimerNombre} ${asis.ApellidoPaterno || ""}` : asis.NombreCompleto || "Empleado"}
                               </div>
-                              <div className="text-[11px] text-slate-500 font-mono">CI: {asis.CI || asis.Ci || "---"}</div>
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">CI: {asis.CI || asis.Ci || "---"}</div>
                             </td>
-                            <td className="py-2.5 px-3 tabular-nums font-mono text-slate-700">
+                            <td className="py-2.5 px-3 tabular-nums font-mono text-slate-700 dark:text-slate-300">
                               {asis.NombreTurno || (asis.TurnoHoraEntrada ? `${asis.TurnoHoraEntrada?.slice(0, 5)} - ${asis.TurnoHoraSalida?.slice(0, 5)}` : "Horario Regular")}
                             </td>
-                            <td className="py-2.5 px-3 tabular-nums font-mono font-medium text-slate-900">
+                            <td className="py-2.5 px-3 tabular-nums font-mono font-medium text-slate-900 dark:text-slate-100">
                               {asis.HoraEntrada ? asis.HoraEntrada.slice(0, 5) : "---"}
                             </td>
                             <td className="py-2.5 px-3">
@@ -383,46 +383,46 @@ export default function InicioRRHH({ usuario = null }) {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <a
               href="/admin/rrhh/empleados"
-              className="p-3 rounded border border-slate-200 bg-white hover:bg-slate-50 transition-colors flex items-center justify-between group"
+              className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
             >
               <div className="space-y-0.5">
-                <div className="text-xs font-semibold text-slate-900">Personal & Sueldos</div>
-                <div className="text-[10px] text-slate-500">Directorio de colaboradores</div>
+                <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">Personal & Sueldos</div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400">Directorio de colaboradores</div>
               </div>
-              <ChevronRight className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+              <ChevronRight className="h-4 w-4 text-slate-400 dark:text-slate-500 group-hover:translate-x-0.5 transition-transform" />
             </a>
 
             <a
               href="/admin/rrhh/turnos"
-              className="p-3 rounded border border-slate-200 bg-white hover:bg-slate-50 transition-colors flex items-center justify-between group"
+              className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
             >
               <div className="space-y-0.5">
-                <div className="text-xs font-semibold text-slate-900">Cronograma</div>
-                <div className="text-[10px] text-slate-500">Asignación de turnos</div>
+                <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">Cronograma</div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400">Asignación de turnos</div>
               </div>
-              <ChevronRight className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+              <ChevronRight className="h-4 w-4 text-slate-400 dark:text-slate-500 group-hover:translate-x-0.5 transition-transform" />
             </a>
 
             <a
               href="/admin/rrhh/planillas"
-              className="p-3 rounded border border-slate-200 bg-white hover:bg-slate-50 transition-colors flex items-center justify-between group"
+              className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
             >
               <div className="space-y-0.5">
-                <div className="text-xs font-semibold text-slate-900">Planilla Mensual</div>
-                <div className="text-[10px] text-slate-500">Cálculo de haberes</div>
+                <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">Planilla Mensual</div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400">Cálculo de haberes</div>
               </div>
-              <ChevronRight className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+              <ChevronRight className="h-4 w-4 text-slate-400 dark:text-slate-500 group-hover:translate-x-0.5 transition-transform" />
             </a>
 
             <a
               href="/admin/rrhh/configuracion"
-              className="p-3 rounded border border-slate-200 bg-white hover:bg-slate-50 transition-colors flex items-center justify-between group"
+              className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
             >
               <div className="space-y-0.5">
-                <div className="text-xs font-semibold text-slate-900">Configuración</div>
-                <div className="text-[10px] text-slate-500">Tolerancias y AFP</div>
+                <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">Configuración</div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400">Tolerancias y AFP</div>
               </div>
-              <ChevronRight className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+              <ChevronRight className="h-4 w-4 text-slate-400 dark:text-slate-500 group-hover:translate-x-0.5 transition-transform" />
             </a>
           </div>
         </div>

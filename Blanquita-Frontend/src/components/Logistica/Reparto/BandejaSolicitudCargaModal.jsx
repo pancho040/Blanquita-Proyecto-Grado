@@ -473,21 +473,21 @@ export default function BandejaSolicitudCargaModal({
 
   return (
     <Dialog open={abierto} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="max-w-none sm:max-w-[min(1000px,96vw)] w-[min(1000px,96vw)] max-h-[min(92vh,900px)] flex flex-col p-0 overflow-hidden bg-white shadow-2xl rounded-2xl border border-slate-200">
+      <DialogContent showCloseButton={false} className="max-w-none sm:max-w-[min(1000px,96vw)] w-[min(1000px,96vw)] max-h-[min(92vh,900px)] flex flex-col p-0 overflow-hidden bg-white dark:bg-slate-900 shadow-2xl rounded-2xl border border-slate-200 dark:border-slate-800">
         {/* Header */}
-        <div className="shrink-0 flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4 bg-white">
+        <div className="shrink-0 flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 px-6 py-4 bg-white dark:bg-slate-900">
           <div className="flex items-start gap-3 min-w-0">
             <div className="p-2.5 bg-sky-100 text-[#1C96C5] rounded-xl shrink-0 mt-0.5">
               <Truck className="h-5 w-5 shrink-0" />
             </div>
             <div className="min-w-0">
-              <DialogTitle className="text-base font-bold text-slate-800 leading-tight">
+              <DialogTitle className="text-base font-bold text-slate-800 dark:text-slate-200 leading-tight">
                 Revisión de carga de camión
               </DialogTitle>
-              <div className="flex items-center gap-2 flex-wrap text-xs text-slate-500 mt-1">
-                <span className="font-semibold text-slate-800">{rutaNombre}</span>
+              <div className="flex items-center gap-2 flex-wrap text-xs text-slate-500 dark:text-slate-400 mt-1">
+                <span className="font-semibold text-slate-800 dark:text-slate-200">{rutaNombre}</span>
                 <span>•</span>
-                <span>Chofer: <strong className="text-slate-900 font-bold">{choferNombre}</strong></span>
+                <span>Chofer: <strong className="text-slate-900 dark:text-slate-100 font-bold">{choferNombre}</strong></span>
                 <span>•</span>
                 <Badge
                   variant="outline"
@@ -510,7 +510,7 @@ export default function BandejaSolicitudCargaModal({
               variant="outline"
               size="sm"
               onClick={() => setModalActaAbierto(true)}
-              className="h-7 text-xs font-medium gap-1.5 border-slate-300 text-slate-700 hover:bg-slate-50"
+              className="h-7 text-xs font-medium gap-1.5 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               title="Visualizar e imprimir Acta Oficial de Despacho y Entrega de Mercadería"
             >
               <Printer className="h-3.5 w-3.5 text-[#1C96C5]" />
@@ -525,7 +525,7 @@ export default function BandejaSolicitudCargaModal({
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+              className="p-1 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               aria-label="Cerrar modal"
             >
               <X className="h-4 w-4 shrink-0" />
@@ -534,7 +534,7 @@ export default function BandejaSolicitudCargaModal({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5 text-xs bg-slate-50/50">
+        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5 text-xs bg-slate-50/50 dark:bg-slate-800/50">
           {/* Sub-formulario condicional de Observación o Rechazo */}
           {modoAccion && (
             <div
@@ -566,7 +566,7 @@ export default function BandejaSolicitudCargaModal({
                     setModoAccion(null);
                     setMotivoAccion("");
                   }}
-                  className="h-6 px-2 text-xs text-slate-500 hover:text-slate-800"
+                  className="h-6 px-2 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800"
                 >
                   Cancelar acción
                 </Button>
@@ -588,7 +588,7 @@ export default function BandejaSolicitudCargaModal({
                     ? "Ej: Documentación incompleta o vehículo no disponible"
                     : "Ej: Rectificar conteo de Clásico 4 rollos (físico: 40 paq)"
                 }
-                className="h-9 text-xs bg-white text-slate-800 border-slate-300 focus:ring-2 focus:ring-sky-500"
+                className="h-9 text-xs bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-sky-500"
               />
 
               <div className="mt-3 flex items-center justify-end gap-2">
@@ -633,32 +633,32 @@ export default function BandejaSolicitudCargaModal({
 
           {/* Contexto Operativo de la Ruta del Día (si ya tiene avance) */}
           {resumenRuta && (
-            <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-1.5 shadow-2xs">
-              <div className="flex items-center justify-between text-slate-700 font-semibold text-xs">
-                <span className="flex items-center gap-1.5 text-slate-800">
+            <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl space-y-1.5 shadow-2xs">
+              <div className="flex items-center justify-between text-slate-700 dark:text-slate-300 font-semibold text-xs">
+                <span className="flex items-center gap-1.5 text-slate-800 dark:text-slate-200">
                   <Truck className="h-4 w-4 text-[#1C96C5]" />
                   <span>Avance Operativo de la Asignación</span>
                 </span>
-                <span className="text-[11px] text-slate-500 font-mono">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                   {resumenRuta.NombreRuta || rutaNombre}
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100 text-xs">
+              <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100 dark:border-slate-800 text-xs">
                 <div>
-                  <span className="text-[10px] text-slate-500 uppercase block">Paradas Atendidas</span>
-                  <strong className="text-slate-800 font-mono">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase block">Paradas Atendidas</span>
+                  <strong className="text-slate-800 dark:text-slate-200 font-mono">
                     {resumenRuta.ParadasCompletadas || 0} / {resumenRuta.TotalParadas || 0}
                   </strong>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-500 uppercase block">Total Cobrado Hoy</span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase block">Total Cobrado Hoy</span>
                   <strong className="text-emerald-700 font-mono">
                     Bs. {parseFloat(resumenRuta.MontoCobradoTotal || 0).toFixed(2)}
                   </strong>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-500 uppercase block">Estado en Ruta</span>
-                  <strong className="text-slate-800">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase block">Estado en Ruta</span>
+                  <strong className="text-slate-800 dark:text-slate-200">
                     {resumenRuta.EstadoMovimiento || "Activo"}
                   </strong>
                 </div>
@@ -668,26 +668,26 @@ export default function BandejaSolicitudCargaModal({
 
           {/* 1. Stock Remanente del Chofer */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-slate-700 font-semibold">
+            <div className="flex items-center justify-between text-slate-700 dark:text-slate-300 font-semibold">
               <span className="flex items-center gap-1.5 text-xs">
-                <RotateCcw className="h-4 w-4 text-slate-500 shrink-0" />
+                <RotateCcw className="h-4 w-4 text-slate-500 dark:text-slate-400 shrink-0" />
                 Stock remanente a bordo ({totalRemanente} u)
               </span>
-              <span className="text-[11px] text-slate-400">Verificado en vehículo</span>
+              <span className="text-[11px] text-slate-400 dark:text-slate-500">Verificado en vehículo</span>
             </div>
 
-            <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+            <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-2xs">
               <table className="w-full text-left">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 text-[11px]">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-[11px]">
                   <tr>
                     <th className="py-2 px-3 font-semibold">Producto</th>
                     <th className="py-2 px-3 font-semibold text-right">Cantidad remanente</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                   {stockRemanente.length === 0 ? (
                     <tr>
-                      <td colSpan={2} className="py-3 text-center text-slate-400 text-xs italic">
+                      <td colSpan={2} className="py-3 text-center text-slate-400 dark:text-slate-500 text-xs italic">
                         Sin remanente previo (camión vacío al inicio de jornada).
                       </td>
                     </tr>
@@ -697,7 +697,7 @@ export default function BandejaSolicitudCargaModal({
                         <td className="py-2.5 px-3 font-medium">
                           {rem.nombre_producto || `Presentación #${rem.presentacion_id}`}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-bold text-slate-800">
+                        <td className="py-2.5 px-3 text-right font-bold text-slate-800 dark:text-slate-200">
                           {rem.cantidad_remanente} {rem.unidad || "u"}
                         </td>
                       </tr>
@@ -710,7 +710,7 @@ export default function BandejaSolicitudCargaModal({
 
           {/* 2. Productos solicitados o carga adicional */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-slate-700 font-semibold">
+            <div className="flex items-center justify-between text-slate-700 dark:text-slate-300 font-semibold">
               <span className="flex items-center gap-1.5 text-xs">
                 <PackageCheck className="h-4 w-4 text-[#1C96C5] shrink-0" />
                 Carga adicional para la ruta ({totalAdicional} u a cargar)
@@ -741,7 +741,7 @@ export default function BandejaSolicitudCargaModal({
                   <select
                     value={presentacionSeleccionada}
                     onChange={(e) => setPresentacionSeleccionada(e.target.value)}
-                    className="flex-1 w-full h-8 text-xs rounded border border-slate-300 bg-white px-2 text-slate-800"
+                    className="flex-1 w-full h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-slate-800 dark:text-slate-200"
                   >
                     <option value="">-- Seleccionar presentación --</option>
                     {catalogoPrecios.map((p) => {
@@ -762,7 +762,7 @@ export default function BandejaSolicitudCargaModal({
                       value={cantidadNueva}
                       onChange={(e) => setCantidadNueva(e.target.value)}
                       placeholder="Cantidad"
-                      className="h-8 w-24 text-xs bg-white text-center"
+                      className="h-8 w-24 text-xs bg-white dark:bg-slate-900 text-center"
                     />
                     <Button
                       type="button"
@@ -777,7 +777,7 @@ export default function BandejaSolicitudCargaModal({
                       variant="ghost"
                       size="sm"
                       onClick={() => setMostrarAgregar(false)}
-                      className="h-8 text-xs text-slate-500"
+                      className="h-8 text-xs text-slate-500 dark:text-slate-400"
                     >
                       Cancelar
                     </Button>
@@ -786,7 +786,7 @@ export default function BandejaSolicitudCargaModal({
               </div>
             )}
 
-            <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+            <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-2xs">
               <table className="w-full text-left">
                 <thead className="bg-sky-50 border-b border-sky-100 text-sky-900 text-[11px]">
                   <tr>
@@ -797,10 +797,10 @@ export default function BandejaSolicitudCargaModal({
                     <th className="py-2 px-2 text-center w-10"></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                   {itemsEditables.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="py-3 text-center text-slate-400 text-xs italic">
+                      <td colSpan={5} className="py-3 text-center text-slate-400 dark:text-slate-500 text-xs italic">
                         No hay carga adicional solicitada. El chofer saldrá a repartir únicamente con el stock remanente en su camión ({totalRemanente} u).
                       </td>
                     </tr>
@@ -818,7 +818,7 @@ export default function BandejaSolicitudCargaModal({
                           <td className="py-2.5 px-3 font-medium">
                             {item.nombre_producto || `Presentación #${item.presentacion_id}`}
                           </td>
-                          <td className="py-2.5 px-3 text-right text-slate-500 font-mono">
+                          <td className="py-2.5 px-3 text-right text-slate-500 dark:text-slate-400 font-mono">
                             {item.cantidad_solicitada} {item.unidad || "u"}
                           </td>
                           <td className="py-2 px-2 text-center">
@@ -829,9 +829,9 @@ export default function BandejaSolicitudCargaModal({
                                 step="1"
                                 value={item.cantidad_aprobada}
                                 onChange={(e) => handleActualizarCantidadAprobada(idx, e.target.value)}
-                                className="h-7 w-20 text-center font-bold text-xs bg-white border-sky-300 text-[#1C96C5]"
+                                className="h-7 w-20 text-center font-bold text-xs bg-white dark:bg-slate-900 border-sky-300 text-[#1C96C5]"
                               />
-                              <span className="text-[10px] text-slate-500 font-medium">{item.unidad || "u"}</span>
+                              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">{item.unidad || "u"}</span>
                             </div>
                           </td>
                           <td className="py-2.5 px-3 text-right font-bold text-emerald-700 font-mono">
@@ -841,7 +841,7 @@ export default function BandejaSolicitudCargaModal({
                             <button
                               type="button"
                               onClick={() => handleEliminarItem(idx)}
-                              className="text-slate-400 hover:text-rose-600 transition-colors"
+                              className="text-slate-400 dark:text-slate-500 hover:text-rose-600 transition-colors"
                               title="Quitar producto"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -858,8 +858,8 @@ export default function BandejaSolicitudCargaModal({
 
           {/* Observación para la aprobación */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-              <Edit3 className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1">
+              <Edit3 className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
               <span>Observación de inspección de carga:</span>
             </label>
             <Input
@@ -867,19 +867,19 @@ export default function BandejaSolicitudCargaModal({
               value={observacionAprobacion}
               onChange={(e) => setObservacionAprobacion(e.target.value)}
               placeholder="Ej: Stock verificado en plataforma de carga conforme..."
-              className="h-9 text-xs text-slate-800 bg-white"
+              className="h-9 text-xs text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900"
             />
           </div>
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 border-t border-slate-200 bg-slate-50 px-6 py-4 flex flex-wrap items-center justify-end gap-3">
+        <div className="shrink-0 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-6 py-4 flex flex-wrap items-center justify-end gap-3">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => onOpenChange(false)}
-            className="text-xs text-slate-600 hover:text-slate-900"
+            className="text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900"
           >
             Cerrar
           </Button>

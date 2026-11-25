@@ -209,17 +209,17 @@ export default function TablaClientes({ usuario = null }) {
       </div>
 
       {/* 3. Panel con Filtros y Tabla */}
-      <div className="border border-slate-200 bg-white rounded overflow-hidden">
-        <div className="p-4 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded overflow-hidden">
+        <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 w-full md:w-auto flex-1">
             {/* Buscador reactivo en memoria */}
             <div className="relative">
-              <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500" />
+              <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
               <Input
                 placeholder="Buscar razón social, NIT..."
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
-                className="pl-8 h-8 text-xs bg-white border-slate-300 rounded"
+                className="pl-8 h-8 text-xs bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded"
               />
             </div>
 
@@ -228,7 +228,7 @@ export default function TablaClientes({ usuario = null }) {
               <select
                 value={filtroMora}
                 onChange={(e) => setFiltroMora(e.target.value)}
-                className="w-full h-8 text-xs rounded border border-slate-300 bg-white px-2.5 text-slate-800 font-medium"
+                className="w-full h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-800 dark:text-slate-200 font-medium"
               >
                 <option value="TODOS">Todos</option>
                 <option value="AL_DIA">Al día</option>
@@ -241,7 +241,7 @@ export default function TablaClientes({ usuario = null }) {
               <select
                 value={filtroTipoCredito}
                 onChange={(e) => setFiltroTipoCredito(e.target.value)}
-                className="w-full h-8 text-xs rounded border border-slate-300 bg-white px-2.5 text-slate-800 font-medium"
+                className="w-full h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-800 dark:text-slate-200 font-medium"
               >
                 <option value="TODOS">Todas</option>
                 <option value="CON_CREDITO">Con crédito</option>
@@ -254,7 +254,7 @@ export default function TablaClientes({ usuario = null }) {
               <select
                 value={orden}
                 onChange={(e) => setOrden(e.target.value)}
-                className="w-full h-8 text-xs rounded border border-slate-300 bg-white px-2.5 text-slate-800 font-medium"
+                className="w-full h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-800 dark:text-slate-200 font-medium"
               >
                 <option value="NOMBRE_ASC">Nombre (A-Z)</option>
                 <option value="CREDITO_DESC">Mayor crédito</option>
@@ -271,7 +271,7 @@ export default function TablaClientes({ usuario = null }) {
                     limpiarBusqueda();
                     setOrden("NOMBRE_ASC");
                   }}
-                  className="h-8 px-2 text-slate-600 hover:text-slate-900 rounded"
+                  className="h-8 px-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 rounded"
                   title="Restablecer filtros"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
@@ -280,8 +280,8 @@ export default function TablaClientes({ usuario = null }) {
             </div>
           </div>
 
-          <div className="text-xs font-medium text-slate-600 whitespace-nowrap">
-            Mostrando <strong className="text-slate-900 font-mono">{clientesFiltrados.length}</strong> de {clientes.length} clientes
+          <div className="text-xs font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">
+            Mostrando <strong className="text-slate-900 dark:text-slate-100 font-mono">{clientesFiltrados.length}</strong> de {clientes.length} clientes
           </div>
         </div>
 
@@ -314,9 +314,9 @@ export default function TablaClientes({ usuario = null }) {
             </div>
           ) : clientesFiltrados.length === 0 ? (
             <div className="text-center py-16 px-4">
-              <Users className="mx-auto h-10 w-10 text-slate-400 mb-2" />
-              <p className="text-slate-800 font-semibold text-sm">No se encontraron clientes</p>
-              <p className="text-xs text-slate-600 max-w-sm mx-auto mt-1 mb-4">
+              <Users className="mx-auto h-10 w-10 text-slate-400 dark:text-slate-500 mb-2" />
+              <p className="text-slate-800 dark:text-slate-200 font-semibold text-sm">No se encontraron clientes</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400 max-w-sm mx-auto mt-1 mb-4">
                 Puedes ajustar los criterios de búsqueda o registrar un nuevo cliente con el botón superior.
               </p>
               <Button onClick={handleCrearNuevo} size="sm" className="bg-[#1C96C5] hover:bg-[#157A9E] text-white gap-2 h-8 text-xs rounded">
@@ -328,7 +328,7 @@ export default function TablaClientes({ usuario = null }) {
             <>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left border-collapse">
-                  <thead className="sticky top-0 bg-slate-50 text-slate-700 text-xs uppercase font-medium border-b border-slate-200">
+                  <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 text-xs uppercase font-medium border-b border-slate-200 dark:border-slate-800">
                     <tr>
                       <th className="px-3 py-2.5 font-semibold">Razón Social & Letrero</th>
                       <th className="px-3 py-2.5 font-semibold">NIT / CI</th>
@@ -339,17 +339,17 @@ export default function TablaClientes({ usuario = null }) {
                       <th className="px-3 py-2.5 font-semibold text-right">Acciones</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {paginacion.itemsPaginados.map((c) => (
-                      <tr key={c.IdCliente} className="hover:bg-slate-50 transition-colors">
+                      <tr key={c.IdCliente} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                         <td className="px-3 py-2.5">
-                          <div className="font-semibold text-slate-900">{c.RazonSocial}</div>
+                          <div className="font-semibold text-slate-900 dark:text-slate-100">{c.RazonSocial}</div>
                           {c.NombreComercial && (
                             <div className="text-[11px] text-[#1C96C5] font-medium mt-0.5">"{c.NombreComercial}"</div>
                           )}
                         </td>
-                        <td className="px-3 py-2.5 text-xs font-mono text-slate-700">{c.NitCi}</td>
-                        <td className="px-3 py-2.5 text-slate-600">
+                        <td className="px-3 py-2.5 text-xs font-mono text-slate-700 dark:text-slate-300">{c.NitCi}</td>
+                        <td className="px-3 py-2.5 text-slate-600 dark:text-slate-400">
                           {c.Telefono ? (
                             <a
                               href={`https://wa.me/591${c.Telefono.replace(/[^0-9]/g, "")}`}
@@ -361,7 +361,7 @@ export default function TablaClientes({ usuario = null }) {
                               <span>{c.Telefono}</span>
                             </a>
                           ) : (
-                            <span className="text-xs text-slate-500 italic">—</span>
+                            <span className="text-xs text-slate-500 dark:text-slate-400 italic">—</span>
                           )}
                         </td>
                         <td className="px-3 py-2.5 text-center">
@@ -376,7 +376,7 @@ export default function TablaClientes({ usuario = null }) {
                             <span>{c.TotalPuntosVenta || 1} tiendas</span>
                           </Button>
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono tabular-nums font-bold text-slate-900">
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                           Bs. {Number(c.LimiteCreditoBs).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
                         </td>
                         <td className="px-3 py-2.5 text-center">
@@ -389,7 +389,7 @@ export default function TablaClientes({ usuario = null }) {
                             variant="outline"
                             size="sm"
                             onClick={() => handleEditar(c)}
-                            className="h-7 px-2.5 text-xs text-slate-700 hover:text-[#1C96C5] hover:border-[#1C96C5] gap-1 font-medium rounded"
+                            className="h-7 px-2.5 text-xs text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] hover:border-[#1C96C5] gap-1 font-medium rounded"
                             title="Editar Datos del Cliente"
                           >
                             <Edit2 className="h-3.5 w-3.5" />

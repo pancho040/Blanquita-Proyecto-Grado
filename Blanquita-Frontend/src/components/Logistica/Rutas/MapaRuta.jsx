@@ -371,15 +371,15 @@ export default function MapaRuta({
       {/* Barra flotante superior */}
       <div className="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 z-10 pointer-events-none">
         {/* Métricas viales */}
-        <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded border border-slate-300 pointer-events-auto text-xs">
+        <div className="flex items-center gap-2 bg-white dark:bg-slate-900 px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 pointer-events-auto text-xs">
           <Navigation className="h-3.5 w-3.5 text-[#1C96C5] shrink-0" />
           {puntosRuta.length === 0 ? (
-            <span className="text-slate-600 font-medium">Sin paradas en la ruta</span>
+            <span className="text-slate-600 dark:text-slate-400 font-medium">Sin paradas en la ruta</span>
           ) : (
-            <div className="flex items-center gap-2 text-slate-900 font-semibold font-mono tabular-nums">
+            <div className="flex items-center gap-2 text-slate-900 dark:text-slate-100 font-semibold font-mono tabular-nums">
               <span className="text-[#0369A1]">{puntosRuta.length} paradas</span>
               {cargandoRutaVial ? (
-                <span className="text-slate-500 font-normal">Calculando...</span>
+                <span className="text-slate-500 dark:text-slate-400 font-normal">Calculando...</span>
               ) : metricasRuta ? (
                 <>
                   <span className="text-slate-300">•</span>
@@ -398,7 +398,7 @@ export default function MapaRuta({
           <button
             onClick={reCentrarRuta}
             type="button"
-            className="flex items-center gap-1 bg-white hover:bg-slate-50 text-slate-800 px-2.5 py-1.5 rounded border border-slate-300 text-xs font-semibold transition-colors hover:border-[#1C96C5]"
+            className="flex items-center gap-1 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 text-xs font-semibold transition-colors hover:border-[#1C96C5]"
             title="Ajustar zoom a todas las paradas de la ruta"
           >
             <Maximize2 className="h-3.5 w-3.5 text-[#1C96C5]" />
@@ -416,7 +416,7 @@ export default function MapaRuta({
             }`}
             title="Mostrar u ocultar los otros puntos de venta de la ciudad"
           >
-            {mostrarOtrosComercios ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5 text-slate-600" />}
+            {mostrarOtrosComercios ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />}
             <span className="hidden sm:inline">{mostrarOtrosComercios ? "Ocultar otros" : "Ver otros comercios"}</span>
           </button>
 
@@ -424,7 +424,7 @@ export default function MapaRuta({
           <button
             onClick={() => setMostrarLeyenda(!mostrarLeyenda)}
             type="button"
-            className="flex items-center gap-1 bg-white hover:bg-slate-50 text-slate-800 px-2.5 py-1.5 rounded border border-slate-300 text-xs font-semibold transition-colors"
+            className="flex items-center gap-1 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 px-2.5 py-1.5 rounded border border-slate-300 dark:border-slate-700 text-xs font-semibold transition-colors"
             title="Información de la leyenda"
           >
             <Info className="h-3.5 w-3.5 text-[#1C96C5]" />
@@ -436,10 +436,10 @@ export default function MapaRuta({
 
       {/* Leyenda flotante colapsable */}
       {mostrarLeyenda && (
-        <div className="absolute bottom-2.5 right-2.5 bg-white px-3 py-2.5 rounded border border-slate-300 text-xs text-slate-800 z-10 space-y-1.5 max-w-xs pointer-events-auto">
-          <div className="font-bold text-slate-900 border-b border-slate-200 pb-1 flex items-center justify-between">
+        <div className="absolute bottom-2.5 right-2.5 bg-white dark:bg-slate-900 px-3 py-2.5 rounded border border-slate-300 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 z-10 space-y-1.5 max-w-xs pointer-events-auto">
+          <div className="font-bold text-slate-900 dark:text-slate-100 border-b border-slate-200 dark:border-slate-800 pb-1 flex items-center justify-between">
             <span>Guía de Mapa GPS</span>
-            <button onClick={() => setMostrarLeyenda(false)} className="text-slate-500 hover:text-slate-800 text-xs font-bold">X</button>
+            <button onClick={() => setMostrarLeyenda(false)} className="text-slate-500 dark:text-slate-400 hover:text-slate-800 text-xs font-bold">X</button>
           </div>
           <div className="flex items-center gap-2">
             <span className="w-4 h-4 rounded bg-[#0F172A] text-white flex items-center justify-center font-bold text-xs shrink-0 font-mono">1</span>

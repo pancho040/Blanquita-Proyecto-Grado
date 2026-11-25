@@ -82,7 +82,7 @@ export default function FloatingDropdownPortal({
         width: `${width}px`,
         zIndex: 99999
       }}
-      className="rounded-xl bg-white border border-slate-200 shadow-2xl animate-in fade-in zoom-in-95 duration-100 overflow-hidden"
+      className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl animate-in fade-in zoom-in-95 duration-100 overflow-hidden"
     >
       {children}
     </div>,

@@ -96,14 +96,14 @@ export function VirtualTableBody({
 
   if (!requiereVirtualizacion) {
     return (
-      <tbody className="divide-y divide-slate-100">
+      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
         {items.map((item, index) => renderRow(item, index))}
       </tbody>
     );
   }
 
   return (
-    <tbody className="divide-y divide-slate-100">
+    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
       {topSpacerHeight > 0 && (
         <tr
           style={{ height: `${topSpacerHeight}px` }}

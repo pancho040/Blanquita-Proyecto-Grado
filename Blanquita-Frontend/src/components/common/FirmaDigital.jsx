@@ -95,24 +95,24 @@ export default function FirmaDigital({
 
   if (firmaExistenteUrl) {
     return (
-      <div className="border border-slate-200 rounded-xl p-4 bg-slate-50 flex flex-col items-center">
-        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+      <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 bg-slate-50 dark:bg-slate-800/60 flex flex-col items-center">
+        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
           <ShieldCheck className="w-4 h-4 text-emerald-600" />
           {etiqueta} (Registrada)
         </span>
         <img
           src={firmaExistenteUrl}
           alt="Firma registrada"
-          className="max-h-36 max-w-full object-contain bg-white rounded-lg border border-slate-200 p-2 shadow-xs"
+          className="max-h-36 max-w-full object-contain bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-2 shadow-xs"
         />
       </div>
     );
   }
 
   return (
-    <div className="border border-slate-200 rounded-xl p-4 bg-white shadow-xs">
+    <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 bg-white dark:bg-slate-900 shadow-xs">
       <div className="flex items-center justify-between mb-2">
-        <label className="text-xs font-semibold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+        <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
           <PenTool className="w-3.5 h-3.5 text-[#20A7DB]" />
           {etiqueta}
         </label>
@@ -123,7 +123,7 @@ export default function FirmaDigital({
         )}
       </div>
 
-      <div className="relative border-2 border-dashed border-slate-300 rounded-lg bg-slate-50 overflow-hidden touch-none">
+      <div className="relative border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-lg bg-slate-50 dark:bg-slate-800/60 overflow-hidden touch-none">
         <canvas
           ref={canvasRef}
           width={460}
@@ -138,7 +138,7 @@ export default function FirmaDigital({
           onTouchEnd={finalizarTrazo}
         />
         {!tieneFirma && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-slate-400 text-xs font-medium">
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 text-xs font-medium">
             Firme aquí con el dedo o puntero
           </div>
         )}
@@ -149,7 +149,7 @@ export default function FirmaDigital({
           type="button"
           onClick={limpiarCanvas}
           disabled={bloqueado || !tieneFirma}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-800 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Eraser className="w-3.5 h-3.5" />
           Limpiar

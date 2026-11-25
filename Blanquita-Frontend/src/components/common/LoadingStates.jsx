@@ -35,7 +35,7 @@ export function SkeletonBlock({ className = "", width, height, style = {} }) {
  */
 export function SkeletonRow({ cols = 6, rowIdx = 0 }) {
   return (
-    <tr className="border-b border-slate-100">
+    <tr className="border-b border-slate-100 dark:border-slate-800">
       {Array.from({ length: cols }).map((_, cIdx) => (
         <td key={cIdx} className="px-3 py-2.5">
           <SkeletonBlock
@@ -76,7 +76,7 @@ export function SkeletonTable({
     >
       <div className="overflow-x-auto">
         <table className="w-full text-xs text-left border-collapse">
-          <thead className="bg-slate-50 border-b border-slate-200">
+          <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800">
             <tr>
               {headers && headers.length === cols
                 ? headers.map((h, idx) => (
@@ -102,7 +102,7 @@ export function SkeletonTable({
                   ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {Array.from({ length: rows }).map((_, rIdx) => (
               <SkeletonRow key={rIdx} cols={cols} rowIdx={rIdx} />
             ))}
@@ -130,16 +130,16 @@ export function SkeletonMetrics({
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="bg-white p-4 rounded border border-slate-200 space-y-2.5 animate-pulse"
+          className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 space-y-2.5 animate-pulse"
         >
           <div className="flex justify-between items-center">
             <SkeletonBlock className="h-3 w-28 bg-slate-200" />
-            <SkeletonBlock className="h-6 w-6 rounded bg-slate-100 border border-slate-200" />
+            <SkeletonBlock className="h-6 w-6 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800" />
           </div>
           <div className="pt-1">
             <SkeletonBlock className="h-7 w-36 bg-slate-200" />
           </div>
-          <SkeletonBlock className="h-3 w-24 bg-slate-100" />
+          <SkeletonBlock className="h-3 w-24 bg-slate-100 dark:bg-slate-800" />
         </div>
       ))}
     </div>
@@ -163,21 +163,21 @@ export function SkeletonCards({
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="bg-white p-4 rounded border border-slate-200 space-y-3 animate-pulse"
+          className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 space-y-3 animate-pulse"
         >
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-2">
               <SkeletonBlock className="h-5 w-5 rounded bg-slate-200" />
               <SkeletonBlock className="h-4 w-32 bg-slate-200" />
             </div>
-            <SkeletonBlock className="h-4 w-16 rounded bg-slate-100" />
+            <SkeletonBlock className="h-4 w-16 rounded bg-slate-100 dark:bg-slate-800" />
           </div>
           <div className="space-y-2">
-            <SkeletonBlock className="h-3 w-full bg-slate-100" />
-            <SkeletonBlock className="h-3 w-4/5 bg-slate-100" />
-            <SkeletonBlock className="h-3 w-2/3 bg-slate-100" />
+            <SkeletonBlock className="h-3 w-full bg-slate-100 dark:bg-slate-800" />
+            <SkeletonBlock className="h-3 w-4/5 bg-slate-100 dark:bg-slate-800" />
+            <SkeletonBlock className="h-3 w-2/3 bg-slate-100 dark:bg-slate-800" />
           </div>
-          <div className="pt-2 flex justify-between items-center border-t border-slate-100">
+          <div className="pt-2 flex justify-between items-center border-t border-slate-100 dark:border-slate-800">
             <SkeletonBlock className="h-3.5 w-20 bg-slate-200" />
             <SkeletonBlock className="h-6 w-20 rounded bg-slate-200" />
           </div>

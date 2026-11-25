@@ -178,7 +178,7 @@ export default function MapaSelectorUbicacion({
     <div className="space-y-2">
       {/* Cabecera del selector */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1.5">
-        <label className="text-xs font-semibold text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
+        <label className="text-xs font-semibold text-slate-800 dark:text-slate-200 uppercase tracking-wide flex items-center gap-1.5">
           <MapPin className="h-3.5 w-3.5 text-[#1C96C5]" />
           <span>{label}</span>
         </label>
@@ -199,7 +199,7 @@ export default function MapaSelectorUbicacion({
             key={idx}
             type="button"
             onClick={() => aplicarPreset(p)}
-            className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-slate-50 hover:bg-sky-50 text-slate-700 border border-slate-200 hover:border-sky-300 transition-colors font-medium"
+            className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-slate-50 dark:bg-slate-800/60 hover:bg-sky-50 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-sky-300 transition-colors font-medium"
           >
             <MapPin className="h-3 w-3 text-[#1C96C5]" />
             <span>{p.nombre}</span>
@@ -217,7 +217,7 @@ export default function MapaSelectorUbicacion({
         />
         
         {/* Badge flotante con coordenadas en tiempo real */}
-        <div className="absolute bottom-2 left-2 z-[400] bg-white px-2.5 py-1 rounded border border-slate-300 text-[11px] font-semibold text-slate-800 flex items-center gap-2">
+        <div className="absolute bottom-2 left-2 z-[400] bg-white dark:bg-slate-900 px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 text-[11px] font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-red-500"></span>
           <span>Lat: {coords.lat}</span>
           <span>•</span>

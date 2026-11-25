@@ -10,18 +10,18 @@ export default function AvisoAccesoCorporativo({ modulo = "este módulo", usuari
       <div className="w-14 h-14 bg-amber-100 rounded-full flex items-center justify-center mb-4 text-amber-700">
         <ShieldAlert className="w-8 h-8" />
       </div>
-      <h2 className="text-xl font-bold text-slate-800 mb-2">
+      <h2 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-2">
         Módulo Restringido a Gestión Corporativa Central
       </h2>
-      <p className="text-slate-600 text-sm mb-4 leading-relaxed">
-        El acceso a <strong className="text-slate-800">{modulo}</strong> consolida operaciones a nivel nacional
+      <p className="text-slate-600 dark:text-slate-400 text-sm mb-4 leading-relaxed">
+        El acceso a <strong className="text-slate-800 dark:text-slate-200">{modulo}</strong> consolida operaciones a nivel nacional
         (Tesorería, Cuentas Bancarias y CxP Centralizadas) y requiere alcance <strong>multisede</strong> autorizado.
       </p>
       <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-amber-100/70 text-amber-800 text-xs font-medium mb-6">
         <Building2 className="w-4 h-4" />
         <span>Tu asignación actual: {sucursalDesc} (Mono-sede)</span>
       </div>
-      <p className="text-xs text-slate-500 mb-6 max-w-md">
+      <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 max-w-md">
         Si tu rol contable requiere operar fondos o proveedores a nivel corporativo, solicita al Administrador
         la asignación de permiso multisede en el módulo de Usuarios y Roles.
       </p>

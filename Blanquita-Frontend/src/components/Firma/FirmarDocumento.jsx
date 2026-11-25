@@ -305,7 +305,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
 
   if (!doc) {
     return (
-      <div className="text-center py-20 text-slate-500">
+      <div className="text-center py-20 text-slate-500 dark:text-slate-400">
         Documento no encontrado o no autorizado.
       </div>
     );
@@ -379,23 +379,23 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
                 {doc.estado}
               </Badge>
             </div>
-            <CardDescription className="font-mono text-xs text-slate-500">
+            <CardDescription className="font-mono text-xs text-slate-500 dark:text-slate-400">
               Cód: {doc.codigo_verificacion || `#${doc.id}`}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
             <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-1.5">
-              <span className="text-slate-500">Tipo de Documento:</span>
+              <span className="text-slate-500 dark:text-slate-400">Tipo de Documento:</span>
               <span className="font-medium text-slate-800 dark:text-slate-200">{doc.tipo_reporte}</span>
             </div>
             <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-1.5">
-              <span className="text-slate-500">Fecha de Creación:</span>
+              <span className="text-slate-500 dark:text-slate-400">Fecha de Creación:</span>
               <span className="font-medium text-slate-800 dark:text-slate-200">
                 {formatearFechaBolivia(doc.fecha_creacion)}
               </span>
             </div>
             <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-1.5">
-              <span className="text-slate-500">Sucursal Territorial:</span>
+              <span className="text-slate-500 dark:text-slate-400">Sucursal Territorial:</span>
               <span className="font-medium text-slate-800 dark:text-slate-200">
                 {doc.id_sucursal === 1 ? "Planta Sucre" : "Comercial Potosí"}
               </span>
@@ -403,7 +403,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
 
             {/* Hash SHA-256 del PDF */}
             <div className="pt-1 space-y-1">
-              <div className="flex items-center justify-between text-slate-500">
+              <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
                 <span className="flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                   Hash SHA-256 (v{doc.version_actual || 1}):
@@ -462,7 +462,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
                     ) : rechazado ? (
                       <XCircle className="w-4 h-4 text-red-600" />
                     ) : (
-                      <Clock className="w-4 h-4 text-slate-400" />
+                      <Clock className="w-4 h-4 text-slate-400 dark:text-slate-500" />
                     )}
                   </div>
                   <div className="flex-1 space-y-1">
@@ -470,7 +470,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
                       <span className="font-semibold text-slate-900 dark:text-slate-100">
                         {idx + 1}. {tituloSlot}
                       </span>
-                      <span className="text-[10px] font-medium text-slate-500">
+                      <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
                         {estadoSlot}
                       </span>
                     </div>
@@ -483,7 +483,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
                       </p>
                     )}
                     {fechaFirma && (
-                      <p className="text-[10px] text-slate-500">
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400">
                         Fecha: {formatearFechaBolivia(fechaFirma)}
                       </p>
                     )}
@@ -519,14 +519,14 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
                     type="checkbox"
                     checked={aceptoConsentimiento}
                     onChange={(e) => setAceptoConsentimiento(e.target.checked)}
-                    className="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                    className="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
                   />
                   <span className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed select-none">
                     {consentimientoTexto ||
                       `He leído y estoy de acuerdo con el contenido íntegro de este documento (Hash: ${doc.sha256_contenido}) y acepto firmarlo electrónicamente con plena validez jurídica.`}
                   </span>
                 </label>
-                <div className="text-[10px] text-slate-400 pl-6">
+                <div className="text-[10px] text-slate-400 dark:text-slate-500 pl-6">
                   Versión del consentimiento: v{consentimientoVersion}
                 </div>
               </div>
@@ -560,7 +560,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
         {!miSlot && doc.estado !== "FIRMADO" && doc.estado !== "ANULADO" && doc.estado !== "RECHAZADO" && (
           <Card className="border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50">
             <CardContent className="p-4 text-xs text-slate-600 dark:text-slate-400 flex items-start gap-2">
-              <Info className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+              <Info className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0 mt-0.5" />
               <span>
                 No estás autorizado para firmar este documento o aún hay firmas previas pendientes en la secuencia.
               </span>
@@ -586,7 +586,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
             {/* Cuenta Regresiva de Ticket */}
             {tiempoRestante > 0 && (
               <div className="my-2 p-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md flex items-center justify-between text-xs">
-                <span className="text-slate-500 flex items-center gap-1.5">
+                <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-indigo-600" />
                   Tiempo restante del ticket:
                 </span>
@@ -682,7 +682,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
                 value={motivoRechazo}
                 onChange={(e) => setMotivoRechazo(e.target.value)}
               />
-              <span className="text-[10px] text-slate-400 block text-right">
+              <span className="text-[10px] text-slate-400 dark:text-slate-500 block text-right">
                 {motivoRechazo.trim().length} / 10 caracteres mínimos
               </span>
             </div>

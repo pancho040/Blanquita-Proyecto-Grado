@@ -367,13 +367,13 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
             size="sm"
             onClick={() => cargarTodo(true)}
             disabled={cargandoRuta || cargandoQR || cargandoCaja}
-            className="h-8 gap-1.5 text-xs text-slate-700 border-slate-300 rounded hover:bg-slate-50"
+            className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
             title="Actualizar listados de aprobaciones"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-slate-600 ${cargandoRuta || cargandoQR || cargandoCaja ? "animate-spin" : ""}`} />
             <span>Actualizar</span>
           </Button>
-          <span className="text-[11px] text-slate-400 font-mono hidden sm:inline" title="Última verificación">
+          <span className="text-[11px] text-slate-400 dark:text-slate-500 font-mono hidden sm:inline" title="Última verificación">
             ({textoRelativo})
           </span>
         </div>
@@ -391,7 +391,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
               <DollarSign className="w-3.5 h-3.5 text-[#15803D]" />
               Cobros Efectivo Ruta
             </span>
@@ -401,10 +401,10 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
               {cobrosRuta.length}
             </span>
           </div>
-          <div className="text-xl font-bold font-mono tabular-nums text-slate-900 mt-2">
+          <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-2">
             Bs. {totalMontoCobrosRuta.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Pendientes de confirmación contable</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Pendientes de confirmación contable</span>
         </div>
 
         {/* Métrica Cobros QR */}
@@ -417,7 +417,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
               <QrCode className="w-3.5 h-3.5 text-[#0369A1]" />
               Cobros QR & Transf.
             </span>
@@ -427,10 +427,10 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
               {abonosQR.length}
             </span>
           </div>
-          <div className="text-xl font-bold font-mono tabular-nums text-slate-900 mt-2">
+          <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-2">
             Bs. {totalMontoQR.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Por conciliar con extracto bancario</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Por conciliar con extracto bancario</span>
         </div>
 
         {/* Métrica Rendiciones Choferes */}
@@ -443,7 +443,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
               <Truck className="w-3.5 h-3.5 text-[#7E22CE]" />
               Rendiciones Chofer
             </span>
@@ -453,10 +453,10 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
               {rendicionesChoferes.length}
             </span>
           </div>
-          <div className="text-xl font-bold font-mono tabular-nums text-slate-900 mt-2">
+          <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-2">
             {rendicionesChoferes.length} Rutas
           </div>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Cierres de ruta por consolidar</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Cierres de ruta por consolidar</span>
         </div>
 
         {/* Métrica Vales Caja Chica */}
@@ -469,7 +469,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
               <Receipt className="w-3.5 h-3.5 text-[#B45309]" />
               Vales Caja Chica
             </span>
@@ -479,10 +479,10 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
               {valesCaja.length}
             </span>
           </div>
-          <div className="text-xl font-bold font-mono tabular-nums text-slate-900 mt-2">
+          <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-2">
             Bs. {totalMontoCaja.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Rendiciones listas para firma</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Rendiciones listas para firma</span>
         </div>
       </div>
 
@@ -542,17 +542,17 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
       {tabActiva === "cobros_ruta" && (
         <div className="space-y-3">
           {/* Barra de Filtro y Búsqueda */}
-          <div className="bg-white p-3 rounded border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="bg-white dark:bg-slate-900 p-3 rounded border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="relative flex-1 w-full sm:max-w-xs">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
               <Input
                 placeholder="Buscar por cliente, chofer o referencia..."
                 value={busquedaCobros}
                 onChange={(e) => setBusquedaCobros(e.target.value)}
-                className="pl-8 h-8 rounded border-slate-300 bg-white text-xs w-full"
+                className="pl-8 h-8 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-full"
               />
             </div>
-            <div className="flex items-center gap-2 text-xs text-slate-500 w-full sm:w-auto justify-between sm:justify-end">
+            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 w-full sm:w-auto justify-between sm:justify-end">
               <span>
                 Mostrando <strong>{paginacionCobros.itemsPaginados.length}</strong> de <strong>{cobrosFiltrados.length}</strong> cobros
               </span>
@@ -560,16 +560,16 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
           </div>
 
           {cargandoRuta ? (
-            <div className="bg-white border border-slate-200 rounded p-8 text-center text-xs text-slate-500 font-mono">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-8 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
               Cargando cobros en efectivo en ruta...
             </div>
           ) : cobrosFiltrados.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded p-10 text-center">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-10 text-center">
               <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
-              <p className="text-sm font-semibold text-slate-800">
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                 {busquedaCobros.trim() ? "No se encontraron cobros coincidentes" : "No hay cobros en efectivo pendientes de aprobación"}
               </p>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 Todos los cobros reportados por choferes han sido revisados.
               </p>
             </div>
@@ -579,11 +579,11 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
                 {paginacionCobros.itemsPaginados.map((cobro) => (
                   <div
                     key={`cobro-${cobro.id_operacion}`}
-                    className="bg-white p-3.5 rounded border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 hover:border-slate-300 transition-colors"
+                    className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 hover:border-slate-300 transition-colors"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-slate-900 text-xs sm:text-sm">{cobro.cliente}</span>
+                        <span className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">{cobro.cliente}</span>
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium border bg-[#F0FDF4] border-[#BBF7D0] text-[#15803D]">
                           {cobro.metodo_pago || "Efectivo"}
                         </span>
@@ -591,21 +591,21 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
                           {cobro.estado_revision_web || "PENDIENTE"}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-600">
-                        Chofer: <strong className="text-slate-800">{cobro.chofer || "Chofer en ruta"}</strong>
+                      <p className="text-xs text-slate-600 dark:text-slate-400">
+                        Chofer: <strong className="text-slate-800 dark:text-slate-200">{cobro.chofer || "Chofer en ruta"}</strong>
                         <span className="mx-1.5 text-slate-300">|</span>
-                        Ruta: <span className="text-slate-700">{cobro.ruta_nombre || `Asignación #${cobro.id_asignacion}`}</span>
+                        Ruta: <span className="text-slate-700 dark:text-slate-300">{cobro.ruta_nombre || `Asignación #${cobro.id_asignacion}`}</span>
                         <span className="mx-1.5 text-slate-300">|</span>
-                        Fecha: <span className="font-mono text-slate-700">{new Date(cobro.fecha_hora).toLocaleDateString("es-BO")}</span>
+                        Fecha: <span className="font-mono text-slate-700 dark:text-slate-300">{new Date(cobro.fecha_hora).toLocaleDateString("es-BO")}</span>
                       </p>
-                      <p className="text-xs text-slate-500 font-mono">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                         Ref: {cobro.numero_referencia || "S/Ref"} • Obs: {cobro.observacion || "Sin observaciones"}
                       </p>
                     </div>
 
                     <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
                       <div className="text-right">
-                        <span className="text-[10px] text-slate-500 uppercase font-medium tracking-wide block">Monto Cobrado</span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-medium tracking-wide block">Monto Cobrado</span>
                         <p className="text-base font-bold text-[#15803D] font-mono tabular-nums">
                           Bs. {Number(cobro.monto).toFixed(2)}
                         </p>
@@ -620,7 +620,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
                             setObservacionCobro(`Verificado y aprobado conforme por ${usuario?.NombreCompleto || "Contador"}`);
                             setModalCobroOpen(true);
                           }}
-                          className="h-8 gap-1 text-xs text-slate-700 border-slate-300 rounded hover:bg-slate-50"
+                          className="h-8 gap-1 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
                         >
                           <Eye className="w-3.5 h-3.5 text-[#1C96C5]" /> Ver Detalle
                         </Button>
@@ -648,7 +648,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
               </div>
 
               {/* Paginación Cobros */}
-              <div className="bg-white rounded border border-slate-200 overflow-hidden">
+              <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
                 <PaginacionTabla {...paginacionCobros} opcionesPageSize={[5, 10, 15, 25]} />
               </div>
             </div>
@@ -662,17 +662,17 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
       {tabActiva === "qr" && (
         <div className="space-y-3">
           {/* Barra de Filtro y Búsqueda */}
-          <div className="bg-white p-3 rounded border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="bg-white dark:bg-slate-900 p-3 rounded border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="relative flex-1 w-full sm:max-w-xs">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
               <Input
                 placeholder="Buscar por cliente, chofer o N° nota..."
                 value={busquedaQR}
                 onChange={(e) => setBusquedaQR(e.target.value)}
-                className="pl-8 h-8 rounded border-slate-300 bg-white text-xs w-full"
+                className="pl-8 h-8 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-full"
               />
             </div>
-            <div className="flex items-center gap-2 text-xs text-slate-500 w-full sm:w-auto justify-between sm:justify-end">
+            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 w-full sm:w-auto justify-between sm:justify-end">
               <span>
                 Mostrando <strong>{paginacionQR.itemsPaginados.length}</strong> de <strong>{abonosFiltrados.length}</strong> cobros
               </span>
@@ -680,16 +680,16 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
           </div>
 
           {cargandoQR ? (
-            <div className="bg-white border border-slate-200 rounded p-8 text-center text-xs text-slate-500 font-mono">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-8 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
               Cargando cobranzas pendientes...
             </div>
           ) : abonosFiltrados.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded p-10 text-center">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-10 text-center">
               <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
-              <p className="text-sm font-semibold text-slate-800">
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                 {busquedaQR.trim() ? "No se encontraron cobros que coincidan con la búsqueda" : "No hay cobros QR pendientes de validación"}
               </p>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 {busquedaQR.trim() ? "Intente con otro término o limpie el buscador." : "Todos los abonos en calle se encuentran conciliados."}
               </p>
             </div>
@@ -699,28 +699,28 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
                 {paginacionQR.itemsPaginados.map((abono) => (
                   <div
                     key={abono.IdAbonoCuentaCobrar}
-                    className="bg-white p-3.5 rounded border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 hover:border-slate-300 transition-colors"
+                    className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 hover:border-slate-300 transition-colors"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-slate-900 text-xs sm:text-sm">{abono.ClienteNombre}</span>
+                        <span className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">{abono.ClienteNombre}</span>
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium border bg-[#F0F9FF] border-[#BAE6FD] text-[#0369A1]">
                           {abono.NumeroNotaVenta || `Cuenta #${abono.IdCuentaCobrar}`}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-600">
-                        Chofer: <span className="font-medium text-slate-800">{abono.ChoferNombre || "Repartidor Asignado"}</span>
+                      <p className="text-xs text-slate-600 dark:text-slate-400">
+                        Chofer: <span className="font-medium text-slate-800 dark:text-slate-200">{abono.ChoferNombre || "Repartidor Asignado"}</span>
                         <span className="mx-1.5 text-slate-300">|</span>
-                        Ref: <span className="font-mono text-slate-700">{abono.NumeroReferencia || "S/Ref"}</span>
+                        Ref: <span className="font-mono text-slate-700 dark:text-slate-300">{abono.NumeroReferencia || "S/Ref"}</span>
                       </p>
-                      <p className="text-xs text-slate-500">
-                        Saldo deudor actual: <span className="font-mono tabular-nums font-medium text-slate-700">Bs. {Number(abono.SaldoPendiente || 0).toFixed(2)}</span>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Saldo deudor actual: <span className="font-mono tabular-nums font-medium text-slate-700 dark:text-slate-300">Bs. {Number(abono.SaldoPendiente || 0).toFixed(2)}</span>
                       </p>
                     </div>
 
                     <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
                       <div className="text-right">
-                        <span className="text-[10px] text-slate-500 uppercase font-medium tracking-wide block">Monto Cobrado</span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-medium tracking-wide block">Monto Cobrado</span>
                         <p className="text-base font-bold text-[#15803D] font-mono tabular-nums">
                           Bs. {Number(abono.MontoAbonado).toFixed(2)}
                         </p>
@@ -731,12 +731,12 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
                           variant="outline"
                           size="sm"
                           onClick={() => setFotoModal(abono.UrlComprobante)}
-                          className="h-8 gap-1.5 text-xs text-slate-700 border-slate-300 rounded hover:bg-slate-50"
+                          className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
                         >
                           <ZoomIn className="w-3.5 h-3.5 text-[#1C96C5]" /> Ver Comprobante
                         </Button>
                       ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-100 border-slate-200 text-slate-500">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                           Sin Foto
                         </span>
                       )}
@@ -766,7 +766,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
               </div>
 
               {/* Paginación QR */}
-              <div className="bg-white rounded border border-slate-200 overflow-hidden">
+              <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
                 <PaginacionTabla {...paginacionQR} opcionesPageSize={[5, 10, 15, 25]} />
               </div>
             </div>
@@ -779,17 +779,17 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
       {/* ========================================================================= */}
       {tabActiva === "entregas" && (
         <div className="space-y-3">
-          <div className="bg-white p-3 rounded border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="bg-white dark:bg-slate-900 p-3 rounded border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="relative flex-1 w-full sm:max-w-xs">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
               <Input
                 placeholder="Buscar por cliente, chofer u observación..."
                 value={busquedaEntregas}
                 onChange={(e) => setBusquedaEntregas(e.target.value)}
-                className="pl-8 h-8 rounded border-slate-300 bg-white text-xs w-full"
+                className="pl-8 h-8 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-full"
               />
             </div>
-            <div className="flex items-center gap-2 text-xs text-slate-500 w-full sm:w-auto justify-between sm:justify-end">
+            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 w-full sm:w-auto justify-between sm:justify-end">
               <span>
                 Mostrando <strong>{paginacionEntregas.itemsPaginados.length}</strong> de <strong>{entregasFiltradas.length}</strong> entregas
               </span>
@@ -797,9 +797,9 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
           </div>
 
           {entregasFiltradas.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded p-10 text-center">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-10 text-center">
               <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
-              <p className="text-sm font-semibold text-slate-800">
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                 No hay entregas con incidencias pendientes de revisión
               </p>
             </div>
@@ -808,26 +808,26 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
               {paginacionEntregas.itemsPaginados.map((ent) => (
                 <div
                   key={`ent-${ent.id_operacion}`}
-                  className="bg-white p-3.5 rounded border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 hover:border-slate-300 transition-colors"
+                  className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 hover:border-slate-300 transition-colors"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-slate-900 text-xs sm:text-sm">{ent.cliente}</span>
+                      <span className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">{ent.cliente}</span>
                       <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#FEF08A] text-[#854D0E]">
                         {ent.estado_revision_web}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
                       Chofer: <strong>{ent.chofer}</strong> | Ruta: {ent.ruta_nombre} | Pedido #{ent.id_pedido}
                     </p>
-                    <p className="text-xs text-slate-500 font-mono">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                       Obs: {ent.observacion || "Entrega en ruta"}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="text-right">
-                      <span className="text-[10px] text-slate-500 uppercase block">Importe Pedido</span>
-                      <p className="text-base font-bold text-slate-900 font-mono">
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase block">Importe Pedido</span>
+                      <p className="text-base font-bold text-slate-900 dark:text-slate-100 font-mono">
                         Bs. {Number(ent.monto).toFixed(2)}
                       </p>
                     </div>
@@ -851,17 +851,17 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
       {/* ========================================================================= */}
       {tabActiva === "rendiciones" && (
         <div className="space-y-3">
-          <div className="bg-white p-3 rounded border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="bg-white dark:bg-slate-900 p-3 rounded border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="relative flex-1 w-full sm:max-w-xs">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
               <Input
                 placeholder="Buscar por chofer o ruta..."
                 value={busquedaRendiciones}
                 onChange={(e) => setBusquedaRendiciones(e.target.value)}
-                className="pl-8 h-8 rounded border-slate-300 bg-white text-xs w-full"
+                className="pl-8 h-8 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-full"
               />
             </div>
-            <div className="flex items-center gap-2 text-xs text-slate-500 w-full sm:w-auto justify-between sm:justify-end">
+            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 w-full sm:w-auto justify-between sm:justify-end">
               <span>
                 Mostrando <strong>{paginacionRendiciones.itemsPaginados.length}</strong> de <strong>{rendicionesFiltradas.length}</strong> rendiciones
               </span>
@@ -869,9 +869,9 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
           </div>
 
           {rendicionesFiltradas.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded p-10 text-center">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-10 text-center">
               <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
-              <p className="text-sm font-semibold text-slate-800">
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                 No hay rendiciones de choferes pendientes de consolidación
               </p>
             </div>
@@ -880,19 +880,19 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
               {paginacionRendiciones.itemsPaginados.map((rend) => (
                 <div
                   key={`rend-${rend.id_operacion}`}
-                  className="bg-white p-3.5 rounded border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 hover:border-slate-300 transition-colors"
+                  className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 hover:border-slate-300 transition-colors"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-slate-900 text-xs sm:text-sm">{rend.chofer}</span>
+                      <span className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">{rend.chofer}</span>
                       <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono border bg-purple-50 text-purple-700 border-purple-200">
                         {rend.ruta_nombre || `Asignación #${rend.id_asignacion}`}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
                       Fecha: {new Date(rend.fecha_hora).toLocaleDateString("es-BO")} | Efectivo Entregado: <strong className="font-mono">Bs. {Number(rend.monto).toFixed(2)}</strong>
                     </p>
-                    <p className="text-xs text-slate-500 font-mono">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                       Diferencia: Bs. {Number(rend.diferencia || 0).toFixed(2)} • Obs: {rend.observacion || "Sin observaciones"}
                     </p>
                   </div>
@@ -917,17 +917,17 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
       {/* ========================================================================= */}
       {tabActiva === "cajachica" && (
         <div className="space-y-3">
-          <div className="bg-white p-3 rounded border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="bg-white dark:bg-slate-900 p-3 rounded border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="relative flex-1 w-full sm:max-w-xs">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
               <Input
                 placeholder="Buscar por vale, solicitante o justificación..."
                 value={busquedaCaja}
                 onChange={(e) => setBusquedaCaja(e.target.value)}
-                className="pl-8 h-8 rounded border-slate-300 bg-white text-xs w-full"
+                className="pl-8 h-8 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-full"
               />
             </div>
-            <div className="flex items-center gap-2 text-xs text-slate-500 w-full sm:w-auto justify-between sm:justify-end">
+            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 w-full sm:w-auto justify-between sm:justify-end">
               <span>
                 Mostrando <strong>{paginacionCaja.itemsPaginados.length}</strong> de <strong>{valesFiltrados.length}</strong> vales
               </span>
@@ -935,16 +935,16 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
           </div>
 
           {cargandoCaja ? (
-            <div className="bg-white border border-slate-200 rounded p-8 text-center text-xs text-slate-500 font-mono">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-8 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
               Cargando vales de caja chica pendientes...
             </div>
           ) : valesFiltrados.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded p-10 text-center">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-10 text-center">
               <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
-              <p className="text-sm font-semibold text-slate-800">
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                 {busquedaCaja.trim() ? "No se encontraron vales que coincidan con la búsqueda" : "No hay vales de caja chica pendientes de aprobación"}
               </p>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 {busquedaCaja.trim() ? "Intente con otro término o limpie el buscador." : "Todas las rendiciones de fondos han sido autorizadas."}
               </p>
             </div>
@@ -954,15 +954,15 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
                 {paginacionCaja.itemsPaginados.map((sol, idx) => (
                   <div
                     key={`caja-${sol.IdSolicitudCajaChica || idx}`}
-                    className="bg-white p-4 rounded border border-slate-200 space-y-3 hover:border-slate-300 transition-colors flex flex-col justify-between"
+                    className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 space-y-3 hover:border-slate-300 transition-colors flex flex-col justify-between"
                   >
                     <div className="space-y-2">
                       <div className="flex justify-between items-start gap-2">
                         <div>
-                          <span className="font-mono font-bold text-xs text-slate-900 block">
+                          <span className="font-mono font-bold text-xs text-slate-900 dark:text-slate-100 block">
                             {sol.CodigoSolicitud || `VALE-${sol.IdSolicitudCajaChica}`}
                           </span>
-                          <span className="text-[11px] text-slate-500 font-medium">
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                             {sol.NombreSolicitante} • {sol.DepartamentoSolicitante || "Contabilidad"}
                           </span>
                         </div>
@@ -971,15 +971,15 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
                         </span>
                       </div>
 
-                      <div className="p-2.5 bg-slate-50 border border-slate-200 rounded text-xs">
-                        <strong className="text-slate-600 block text-[10px] uppercase">Justificación:</strong>
-                        <p className="text-slate-800 line-clamp-2 mt-0.5">{sol.DestinoJustificacion}</p>
+                      <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded text-xs">
+                        <strong className="text-slate-600 dark:text-slate-400 block text-[10px] uppercase">Justificación:</strong>
+                        <p className="text-slate-800 dark:text-slate-200 line-clamp-2 mt-0.5">{sol.DestinoJustificacion}</p>
                       </div>
 
                       <div className="grid grid-cols-3 gap-2 text-center text-xs pt-1">
-                        <div className="p-1.5 bg-slate-50 rounded border border-slate-200">
-                          <span className="text-[10px] text-slate-500 block uppercase">Entregado</span>
-                          <span className="font-mono font-semibold text-slate-800">
+                        <div className="p-1.5 bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800">
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400 block uppercase">Entregado</span>
+                          <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
                             Bs. {Number(sol.MontoEntregado || 0).toFixed(2)}
                           </span>
                         </div>
@@ -1012,7 +1012,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
                       )}
                     </div>
 
-                    <div className="pt-2 border-t border-slate-200 flex justify-end gap-2">
+                    <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
                       <Button
                         size="sm"
                         onClick={() => {
@@ -1030,7 +1030,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
                 ))}
               </div>
 
-              <div className="bg-white rounded border border-slate-200 overflow-hidden">
+              <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
                 <PaginacionTabla {...paginacionCaja} opcionesPageSize={[6, 8, 12, 20]} />
               </div>
             </div>
@@ -1042,15 +1042,15 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
       {/* SECCIÓN REINTEGROS DE STOCK (FALTANTE / SOBRANTE SIN DESCUENTO AUTOMÁTICO) */}
       {/* ========================================================================= */}
       {tabActiva === "reintegros" && (
-        <div className="bg-white border border-slate-200 rounded overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
           {reintegrosStock.length === 0 ? (
-            <div className="p-10 text-center text-xs text-slate-500">
+            <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400">
               No hay diferencias o reintegros de stock pendientes de revisión.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold uppercase">
                   <tr>
                     <th className="px-3 py-2">Chofer / Ruta</th>
                     <th className="px-3 py-2">Fecha</th>
@@ -1061,20 +1061,20 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
                     <th className="px-3 py-2 text-right">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {reintegrosStock.map((r) => (
-                    <tr key={r.id_operacion} className="hover:bg-slate-50">
+                    <tr key={r.id_operacion} className="hover:bg-slate-50 dark:hover:bg-slate-800">
                       <td className="px-3 py-2">
-                        <div className="font-semibold text-slate-900">{r.chofer || "Chofer"}</div>
-                        <div className="text-[11px] text-slate-500">{r.ruta_nombre || "Ruta"}</div>
+                        <div className="font-semibold text-slate-900 dark:text-slate-100">{r.chofer || "Chofer"}</div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">{r.ruta_nombre || "Ruta"}</div>
                       </td>
-                      <td className="px-3 py-2 font-mono text-slate-600">{r.fecha_hora || "—"}</td>
+                      <td className="px-3 py-2 font-mono text-slate-600 dark:text-slate-400">{r.fecha_hora || "—"}</td>
                       <td className="px-3 py-2 text-right font-mono">Bs. {Number(r.monto_cobrado || 0).toFixed(2)}</td>
                       <td className="px-3 py-2 text-right font-mono font-bold text-amber-700">
                         Bs. {Number(r.diferencia || 0).toFixed(2)}
                       </td>
                       <td className="px-3 py-2"><StatusBadge status={r.estado_revision_web || "PENDIENTE"} /></td>
-                      <td className="px-3 py-2 text-slate-600">{r.observacion || "Registro de cierre"}</td>
+                      <td className="px-3 py-2 text-slate-600 dark:text-slate-400">{r.observacion || "Registro de cierre"}</td>
                       <td className="px-3 py-2 text-right space-x-1.5">
                         <Button
                           size="sm"
@@ -1113,38 +1113,38 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
       {/* SECCIÓN SALIDAS DE STOCK A CAMIÓN (SOLO LECTURA DESDE LOGÍSTICA)          */}
       {/* ========================================================================= */}
       {tabActiva === "salidas_stock" && (
-        <div className="bg-white border border-slate-200 rounded overflow-hidden">
-          <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-700">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+          <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               Salidas de Stock a Camión Aprobadas por Logística (Solo Lectura)
             </span>
-            <span className="text-[11px] text-slate-500 font-mono">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
               {salidasStockCamion.length} despachos
             </span>
           </div>
           {salidasStockCamion.length === 0 ? (
-            <div className="p-10 text-center text-xs text-slate-500">
+            <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400">
               No hay salidas de stock aprobadas registradas.
             </div>
           ) : (
-            <div className="divide-y divide-slate-200">
+            <div className="divide-y divide-slate-200 dark:divide-slate-800">
               {salidasStockCamion.map((s) => (
                 <div key={s.id_solicitud} className="p-4 space-y-2 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="font-bold text-slate-900">Despacho #{s.id_solicitud} · {s.chofer}</span>
-                      <span className="ml-2 text-slate-500">{s.ruta_nombre}</span>
+                      <span className="font-bold text-slate-900 dark:text-slate-100">Despacho #{s.id_solicitud} · {s.chofer}</span>
+                      <span className="ml-2 text-slate-500 dark:text-slate-400">{s.ruta_nombre}</span>
                     </div>
                     <div className="flex items-center gap-3 font-mono">
-                      <span className="text-slate-500">{s.fecha_hora}</span>
+                      <span className="text-slate-500 dark:text-slate-400">{s.fecha_hora}</span>
                       <span className="font-bold text-emerald-700">
                         Valor Salida: Bs. {Number(s.valor_total_salida || 0).toFixed(2)}
                       </span>
                     </div>
                   </div>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-[11px] border border-slate-200 rounded">
-                      <thead className="bg-slate-50 text-slate-600">
+                    <table className="w-full text-left text-[11px] border border-slate-200 dark:border-slate-800 rounded">
+                      <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400">
                         <tr>
                           <th className="px-2 py-1">Producto</th>
                           <th className="px-2 py-1">Unidad</th>
@@ -1153,11 +1153,11 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
                           <th className="px-2 py-1 text-right">Subtotal</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                         {(s.items || []).map((it, idx) => (
                           <tr key={idx}>
-                            <td className="px-2 py-1 font-medium text-slate-800">{it.nombre_producto}</td>
-                            <td className="px-2 py-1 text-slate-600">{it.unidad}</td>
+                            <td className="px-2 py-1 font-medium text-slate-800 dark:text-slate-200">{it.nombre_producto}</td>
+                            <td className="px-2 py-1 text-slate-600 dark:text-slate-400">{it.unidad}</td>
                             <td className="px-2 py-1 text-right font-mono">{it.cantidad}</td>
                             <td className="px-2 py-1 text-right font-mono">Bs. {Number(it.precio_salida || 0).toFixed(2)}</td>
                             <td className="px-2 py-1 text-right font-mono font-semibold">Bs. {Number(it.subtotal || 0).toFixed(2)}</td>
@@ -1175,9 +1175,9 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
 
       {/* Modal Detalle y Aprobación de Cobro en Ruta (Marcos Condori u otros) */}
       <Dialog open={modalCobroOpen} onOpenChange={setModalCobroOpen}>
-        <DialogContent className="w-full sm:max-w-md p-5 bg-white rounded border border-slate-300">
-          <DialogHeader className="pb-2 border-b border-slate-200">
-            <DialogTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
+        <DialogContent className="w-full sm:max-w-md p-5 bg-white dark:bg-slate-900 rounded border border-slate-300 dark:border-slate-700">
+          <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
+            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <DollarSign className="h-4 w-4 text-[#15803D]" />
               Detalle de Cobro Registrado en Ruta
             </DialogTitle>
@@ -1185,60 +1185,60 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
 
           {cobroSeleccionado && (
             <div className="space-y-3 text-xs pt-2">
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded space-y-2">
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded space-y-2">
                 <div className="flex justify-between items-center">
-                  <span className="text-[11px] text-slate-500 uppercase font-semibold">Cliente Receptor</span>
-                  <span className="font-bold text-slate-900 text-sm">{cobroSeleccionado.cliente}</span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 uppercase font-semibold">Cliente Receptor</span>
+                  <span className="font-bold text-slate-900 dark:text-slate-100 text-sm">{cobroSeleccionado.cliente}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-[11px] text-slate-500 uppercase font-semibold">Chofer / Cobrador</span>
-                  <span className="font-semibold text-slate-800">{cobroSeleccionado.chofer}</span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 uppercase font-semibold">Chofer / Cobrador</span>
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">{cobroSeleccionado.chofer}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-[11px] text-slate-500 uppercase font-semibold">Método de Pago</span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 uppercase font-semibold">Método de Pago</span>
                   <span className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-[#F0FDF4] text-[#15803D] border border-[#BBF7D0]">
                     {cobroSeleccionado.metodo_pago}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-[11px] text-slate-500 uppercase font-semibold">Monto Total Cobrado</span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 uppercase font-semibold">Monto Total Cobrado</span>
                   <span className="font-mono font-bold text-base text-[#15803D]">
                     Bs. {Number(cobroSeleccionado.monto).toFixed(2)}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-[11px] text-slate-500 uppercase font-semibold">Fecha y Hora</span>
-                  <span className="font-mono text-slate-700">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 uppercase font-semibold">Fecha y Hora</span>
+                  <span className="font-mono text-slate-700 dark:text-slate-300">
                     {new Date(cobroSeleccionado.fecha_hora).toLocaleString("es-BO")}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-[11px] text-slate-500 uppercase font-semibold">Número de Referencia</span>
-                  <span className="font-mono text-slate-700">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 uppercase font-semibold">Número de Referencia</span>
+                  <span className="font-mono text-slate-700 dark:text-slate-300">
                     {cobroSeleccionado.numero_referencia || "S/Ref"}
                   </span>
                 </div>
                 {cobroSeleccionado.observacion && (
-                  <div className="pt-1 border-t border-slate-200">
-                    <span className="text-[10px] text-slate-500 uppercase block font-semibold">Observación de Ruta:</span>
-                    <p className="font-mono text-slate-800 mt-0.5">{cobroSeleccionado.observacion}</p>
+                  <div className="pt-1 border-t border-slate-200 dark:border-slate-800">
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase block font-semibold">Observación de Ruta:</span>
+                    <p className="font-mono text-slate-800 dark:text-slate-200 mt-0.5">{cobroSeleccionado.observacion}</p>
                   </div>
                 )}
               </div>
 
               <div>
-                <label className="font-semibold text-slate-700 block mb-1">
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                   Observación de Auditoría Contable:
                 </label>
                 <Input
                   placeholder="Verificado y aprobado conforme"
                   value={observacionCobro}
                   onChange={(e) => setObservacionCobro(e.target.value)}
-                  className="text-xs h-8 rounded border-slate-300"
+                  className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
 
-              <div className="flex gap-2 pt-2 border-t border-slate-200">
+              <div className="flex gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
                 <Button
                   onClick={() => handleResolverCobroRuta(cobroSeleccionado.id_operacion, true)}
                   disabled={procesandoCobro}
@@ -1262,18 +1262,18 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
 
       {/* Modal Visor de Comprobante QR */}
       <Dialog open={!!fotoModal} onOpenChange={() => setFotoModal(null)}>
-        <DialogContent className="max-w-xl rounded border border-slate-300 bg-white p-4">
-          <DialogHeader className="pb-2 border-b border-slate-200">
-            <DialogTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
+        <DialogContent className="max-w-xl rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-4">
+          <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
+            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <ImageIcon className="w-4 h-4 text-[#1C96C5]" /> Comprobante de Transferencia / QR
             </DialogTitle>
           </DialogHeader>
-          <div className="mt-3 p-2 flex justify-center bg-slate-50 border border-slate-200 rounded max-h-[70vh] overflow-auto">
+          <div className="mt-3 p-2 flex justify-center bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded max-h-[70vh] overflow-auto">
             {fotoModal && (
               <img
                 src={fotoModal}
                 alt="Comprobante QR"
-                className="max-w-full rounded border border-slate-200 object-contain"
+                className="max-w-full rounded border border-slate-200 dark:border-slate-800 object-contain"
               />
             )}
           </div>
@@ -1282,9 +1282,9 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
 
       {/* Modal Autorización de Caja Chica */}
       <Dialog open={modalGerenciaOpen} onOpenChange={setModalGerenciaOpen}>
-        <DialogContent className="w-full sm:max-w-md p-5 bg-white rounded border border-slate-300">
-          <DialogHeader className="pb-2 border-b border-slate-200">
-            <DialogTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
+        <DialogContent className="w-full sm:max-w-md p-5 bg-white dark:bg-slate-900 rounded border border-slate-300 dark:border-slate-700">
+          <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
+            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-[#1C96C5]" />
               Autorización de Vale de Caja Chica
             </DialogTitle>
@@ -1292,34 +1292,34 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
 
           {solicitudSeleccionada && (
             <div className="space-y-3 text-xs pt-2">
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded space-y-1">
-                <div className="flex justify-between font-bold text-slate-900">
+              <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded space-y-1">
+                <div className="flex justify-between font-bold text-slate-900 dark:text-slate-100">
                   <span>{solicitudSeleccionada.CodigoSolicitud}</span>
                   <span className="text-[#0369A1]">
                     Gasto: Bs. {Number(solicitudSeleccionada.MontoGastoReal || 0).toFixed(2)}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">
                   Solicitante: <strong>{solicitudSeleccionada.NombreSolicitante}</strong>
                 </p>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">
                   Reintegro a Caja: <strong>Bs. {Number(solicitudSeleccionada.MontoReintegro || 0).toFixed(2)}</strong>
                 </p>
               </div>
 
               <div>
-                <label className="font-semibold text-slate-700 block mb-1">
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                   Observaciones de Autorización:
                 </label>
                 <Input
                   placeholder="Aprobado y verificado conforme por Contabilidad"
                   value={observacionGerencia}
                   onChange={(e) => setObservacionGerencia(e.target.value)}
-                  className="text-xs h-8 rounded border-slate-300"
+                  className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
 
-              <div className="flex gap-2 pt-2 border-t border-slate-200">
+              <div className="flex gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
                 <Button
                   onClick={() => handleResolverCaja(true)}
                   disabled={resolviendoCaja}

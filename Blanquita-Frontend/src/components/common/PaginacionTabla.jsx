@@ -51,22 +51,22 @@ export default function PaginacionTabla({
   };
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 bg-white border-t border-slate-200 text-xs text-slate-600 select-none print:hidden">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 select-none print:hidden">
       {/* Información de rango y selector de tamaño */}
       <div className="flex items-center gap-3">
         <span>
-          Mostrando <strong className="text-slate-800">{indiceInicio}</strong> a{" "}
-          <strong className="text-slate-800">{indiceFin}</strong> de{" "}
-          <strong className="text-slate-800">{totalItems}</strong> registros
+          Mostrando <strong className="text-slate-800 dark:text-slate-200">{indiceInicio}</strong> a{" "}
+          <strong className="text-slate-800 dark:text-slate-200">{indiceFin}</strong> de{" "}
+          <strong className="text-slate-800 dark:text-slate-200">{totalItems}</strong> registros
         </span>
 
         {cambiarPageSize && (
-          <div className="flex items-center gap-1.5 ml-2 border-l border-slate-200 pl-3">
-            <span className="text-slate-500">Filas:</span>
+          <div className="flex items-center gap-1.5 ml-2 border-l border-slate-200 dark:border-slate-800 pl-3">
+            <span className="text-slate-500 dark:text-slate-400">Filas:</span>
             <select
               value={pageSize}
               onChange={(e) => cambiarPageSize(e.target.value)}
-              className="h-7 px-2 rounded-md border border-slate-200 bg-white text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-[#20A7DB]"
+              className="h-7 px-2 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-300 outline-none focus:ring-1 focus:ring-[#20A7DB]"
             >
               {opcionesPageSize.map((opt) => (
                 <option key={opt} value={opt}>
@@ -111,7 +111,7 @@ export default function PaginacionTabla({
           {generarPaginas().map((p, idx) => {
             if (p === "...") {
               return (
-                <span key={`dots-${idx}`} className="px-1.5 text-slate-400">
+                <span key={`dots-${idx}`} className="px-1.5 text-slate-400 dark:text-slate-500">
                   ...
                 </span>
               );

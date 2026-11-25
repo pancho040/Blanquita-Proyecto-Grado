@@ -56,7 +56,7 @@ export default function ReporteKpisGrid({ items, kpis, loading = false }) {
             <div className="mt-2.5">
               <div className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-800 dark:text-slate-100">
                 {loading ? (
-                  <span className="animate-pulse text-slate-400">...</span>
+                  <span className="animate-pulse text-slate-400 dark:text-slate-500">...</span>
                 ) : kpi.esMoneda || kpi.formato === "moneda" ? (
                   formatCurrency(kpi.valor)
                 ) : kpi.formato === "numero" ? (

@@ -62,16 +62,16 @@ export default function ModalReasignarRuta({
   return (
     <Dialog open={abierto} onOpenChange={onOpenChange}>
       <DialogContent showCloseButton={false} className="max-w-md w-full p-0 overflow-hidden">
-        <div className="shrink-0 flex items-start justify-between border-b border-slate-200 px-5 py-3.5 bg-white">
+        <div className="shrink-0 flex items-start justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-3.5 bg-white dark:bg-slate-900">
           <div className="flex items-center gap-2.5">
             <div className="p-2 bg-amber-100 text-amber-700 rounded-lg">
               <Users className="h-4 w-4" />
             </div>
             <div>
-              <DialogTitle className="text-sm font-bold text-slate-800">
+              <DialogTitle className="text-sm font-bold text-slate-800 dark:text-slate-200">
                 Reasignar ruta de reparto
               </DialogTitle>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {asignacion.NombreRuta}
               </p>
             </div>
@@ -79,20 +79,20 @@ export default function ModalReasignarRuta({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+            className="p-1 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleConfirmar} className="p-5 space-y-4 text-xs bg-slate-50/50">
+        <form onSubmit={handleConfirmar} className="p-5 space-y-4 text-xs bg-slate-50/50 dark:bg-slate-800/50">
           {/* Chofer Actual */}
-          <div className="p-3 bg-white border border-slate-200 rounded-lg flex items-center justify-between">
+          <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg flex items-center justify-between">
             <div>
-              <span className="text-[11px] text-slate-400 font-medium block">Chofer actual</span>
-              <strong className="text-xs text-slate-800">{asignacion.NombreRepartidor}</strong>
+              <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium block">Chofer actual</span>
+              <strong className="text-xs text-slate-800 dark:text-slate-200">{asignacion.NombreRepartidor}</strong>
             </div>
-            <Badge variant="outline" className="text-[10px] bg-slate-100 text-slate-700">
+            <Badge variant="outline" className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
               {asignacion.Estado}
             </Badge>
           </div>
@@ -109,13 +109,13 @@ export default function ModalReasignarRuta({
 
           {/* Selector de nuevo chofer */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700 block">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
               Nuevo chofer asignado *
             </label>
             <select
               value={nuevoChoferId}
               onChange={(e) => setNuevoChoferId(e.target.value)}
-              className="w-full h-8 text-xs rounded border border-slate-300 bg-white px-2 text-slate-800"
+              className="w-full h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-slate-800 dark:text-slate-200"
               required
             >
               <option value="">-- Seleccionar chofer --</option>
@@ -128,7 +128,7 @@ export default function ModalReasignarRuta({
           </div>
 
           {/* Checkbox transferir stock */}
-          <div className="flex items-center gap-2 p-2 bg-white border border-slate-200 rounded-lg">
+          <div className="flex items-center gap-2 p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
             <input
               type="checkbox"
               id="transferirStock"
@@ -136,14 +136,14 @@ export default function ModalReasignarRuta({
               onChange={(e) => setTransferirStock(e.target.checked)}
               className="rounded text-[#1C96C5] focus:ring-[#1C96C5]"
             />
-            <label htmlFor="transferirStock" className="text-xs text-slate-700 font-medium cursor-pointer">
+            <label htmlFor="transferirStock" className="text-xs text-slate-700 dark:text-slate-300 font-medium cursor-pointer">
               Transferir stock físico a bordo del camión al nuevo chofer
             </label>
           </div>
 
           {/* Motivo obligatorio */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700 block">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
               Motivo de la reasignación * (mínimo 5 caracteres)
             </label>
             <Textarea
@@ -151,19 +151,19 @@ export default function ModalReasignarRuta({
               onChange={(e) => setMotivo(e.target.value)}
               placeholder="Ej: Avería mecánica del camión, indisposición de salud del chofer, etc."
               rows={3}
-              className="text-xs bg-white text-slate-800"
+              className="text-xs bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
               required
             />
           </div>
 
           {/* Footer */}
-          <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-200">
+          <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-200 dark:border-slate-800">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => onOpenChange(false)}
-              className="text-xs text-slate-600"
+              className="text-xs text-slate-600 dark:text-slate-400"
             >
               Cancelar
             </Button>

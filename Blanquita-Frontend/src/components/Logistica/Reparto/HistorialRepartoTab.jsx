@@ -528,11 +528,11 @@ export default function HistorialRepartoTab({
       {/* ============================================================== */}
       {/* 1. BARRA SUPERIOR DE FILTROS Y PESTAÑAS (NO-PRINT) */}
       {/* ============================================================== */}
-      <div className="print:hidden bg-white border border-slate-200 rounded p-3 space-y-3">
+      <div className="print:hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-3 space-y-3">
         {/* Fila 1: Pestañas secundarias y Selector de Rango */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* Selector de Sección */}
-          <div className="flex items-center gap-1.5 p-0.5 bg-slate-100 border border-slate-200 rounded">
+          <div className="flex items-center gap-1.5 p-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded">
             <button
               type="button"
               onClick={() => setSeccionActiva("notas")}
@@ -542,9 +542,9 @@ export default function HistorialRepartoTab({
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <FileText className="h-3.5 w-3.5 text-slate-600" />
+              <FileText className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
               <span>Notas de Venta en Ruta</span>
-              <span className="px-1.5 py-0.2 bg-slate-200 text-slate-700 text-[10px] font-mono rounded">
+              <span className="px-1.5 py-0.2 bg-slate-200 text-slate-700 dark:text-slate-300 text-[10px] font-mono rounded">
                 {notasFiltradas.length}
               </span>
             </button>
@@ -558,31 +558,31 @@ export default function HistorialRepartoTab({
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <Clock className="h-3.5 w-3.5 text-slate-600" />
+              <Clock className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
               <span>Cierres de Turno y Rendiciones</span>
             </button>
           </div>
 
           {/* Rango de Fechas */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium">
-              <Calendar className="h-3.5 w-3.5 text-slate-500" />
+            <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 font-medium">
+              <Calendar className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
               <span>Desde:</span>
               <input
                 type="date"
                 value={fechaDesde}
                 onChange={(e) => setFechaDesde(e.target.value)}
-                className="h-8 px-2 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-slate-900"
+                className="h-8 px-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-slate-900"
               />
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium">
+            <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 font-medium">
               <span>Hasta:</span>
               <input
                 type="date"
                 value={fechaHasta}
                 onChange={(e) => setFechaHasta(e.target.value)}
-                className="h-8 px-2 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-slate-900"
+                className="h-8 px-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-slate-900"
               />
             </div>
 
@@ -629,7 +629,7 @@ export default function HistorialRepartoTab({
                 )}
               </button>
 
-              <span className="text-[11px] text-slate-500 font-mono hidden sm:inline" title="Última sincronización">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono hidden sm:inline" title="Última sincronización">
                 ({textoRelativo})
               </span>
             </div>
@@ -637,12 +637,12 @@ export default function HistorialRepartoTab({
         </div>
 
         {/* Fila 2: Filtros de Chofer, Forma de Pago, Estado y Búsqueda */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-slate-100">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
           {/* Selector de Chofer */}
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-semibold text-slate-600">Chofer de Reparto:</label>
+            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Chofer de Reparto:</label>
             {esChofer ? (
-              <div className="h-8 px-2.5 bg-slate-100 border border-slate-200 rounded flex items-center text-xs font-medium text-slate-800">
+              <div className="h-8 px-2.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded flex items-center text-xs font-medium text-slate-800 dark:text-slate-200">
                 {usuario?.NombreCompleto || "Mi usuario"}
               </div>
             ) : (
@@ -650,7 +650,7 @@ export default function HistorialRepartoTab({
                 value={filtroChoferId}
                 onChange={(e) => setFiltroChoferId(e.target.value)}
                 disabled={cargandoChoferes}
-                className="h-8 px-2 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:border-slate-900 focus:outline-none"
+                className="h-8 px-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:border-slate-900 focus:outline-none"
               >
                 <option value="TODOS">Todos los choferes</option>
                 {repartidores.map((c) => (
@@ -664,11 +664,11 @@ export default function HistorialRepartoTab({
 
           {/* Filtro Forma de Pago */}
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-semibold text-slate-600">Forma de Pago:</label>
+            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Forma de Pago:</label>
             <select
               value={filtroFormaPago}
               onChange={(e) => setFiltroFormaPago(e.target.value)}
-              className="h-8 px-2 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:border-slate-900 focus:outline-none"
+              className="h-8 px-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:border-slate-900 focus:outline-none"
             >
               <option value="TODOS">Todas las formas</option>
               <option value="Efectivo">Solo Efectivo</option>
@@ -679,11 +679,11 @@ export default function HistorialRepartoTab({
 
           {/* Filtro Tipo Operación */}
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-semibold text-slate-600">Tipo Operación:</label>
+            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Tipo Operación:</label>
             <select
               value={filtroTipoOperacion}
               onChange={(e) => setFiltroTipoOperacion(e.target.value)}
-              className="h-8 px-2 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:border-slate-900 focus:outline-none"
+              className="h-8 px-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:border-slate-900 focus:outline-none"
             >
               <option value="TODOS">Todos</option>
               <option value="ENTREGA">Entregas</option>
@@ -693,11 +693,11 @@ export default function HistorialRepartoTab({
 
           {/* Filtro Estado Revisión */}
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-semibold text-slate-600">Revisión Admin:</label>
+            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Revisión Admin:</label>
             <select
               value={filtroEstadoRevision}
               onChange={(e) => setFiltroEstadoRevision(e.target.value)}
-              className="h-8 px-2 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:border-slate-900 focus:outline-none"
+              className="h-8 px-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:border-slate-900 focus:outline-none"
             >
               <option value="TODOS">Todos</option>
               <option value="PENDIENTE">Pendiente</option>
@@ -709,11 +709,11 @@ export default function HistorialRepartoTab({
 
           {/* Filtro Estado de Cobro */}
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-semibold text-slate-600">Estado Cobro:</label>
+            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Estado Cobro:</label>
             <select
               value={filtroEstadoCobro}
               onChange={(e) => setFiltroEstadoCobro(e.target.value)}
-              className="h-8 px-2 bg-white border border-slate-300 rounded text-xs text-slate-800 focus:border-slate-900 focus:outline-none"
+              className="h-8 px-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:border-slate-900 focus:outline-none"
             >
               <option value="TODOS">Todos</option>
               <option value="Aprobado">Pagado</option>
@@ -723,15 +723,15 @@ export default function HistorialRepartoTab({
 
           {/* Búsqueda de Texto */}
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-semibold text-slate-600">Buscar Nota / Cliente:</label>
+            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Buscar Nota / Cliente:</label>
             <div className="relative">
-              <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+              <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
               <input
                 type="text"
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 placeholder="NV-501 o nombre..."
-                className="w-full h-8 pl-7 pr-2 bg-white border border-slate-300 rounded text-xs text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+                className="w-full h-8 pl-7 pr-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
               />
             </div>
           </div>
@@ -743,13 +743,13 @@ export default function HistorialRepartoTab({
       {/* ============================================================== */}
       <div className="print:hidden grid grid-cols-2 sm:grid-cols-5 gap-2.5">
         {/* KPI 1: Total Notas Emitidas */}
-        <div className="bg-white border border-slate-200 rounded p-2.5 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-600 text-xs font-medium">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-2.5 flex flex-col justify-between">
+          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 text-xs font-medium">
             <span>Notas Emitidas</span>
-            <FileText className="h-4 w-4 text-slate-500" strokeWidth={1.75} />
+            <FileText className="h-4 w-4 text-slate-500 dark:text-slate-400" strokeWidth={1.75} />
           </div>
           <div className="mt-1 flex items-baseline justify-between">
-            <span className="text-xl font-bold font-mono tabular-nums text-slate-900">
+            <span className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
               {kpis.totalNotas}
             </span>
             <span className="text-[10px] text-emerald-700 font-medium">
@@ -759,21 +759,21 @@ export default function HistorialRepartoTab({
         </div>
 
         {/* KPI 2: Total Facturado / Emitido */}
-        <div className="bg-white border border-slate-200 rounded p-2.5 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-600 text-xs font-medium">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-2.5 flex flex-col justify-between">
+          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 text-xs font-medium">
             <span>Total Recaudado</span>
             <DollarSign className="h-4 w-4 text-emerald-600" strokeWidth={1.75} />
           </div>
           <div className="mt-1">
-            <span className="text-lg font-bold font-mono tabular-nums text-slate-900">
+            <span className="text-lg font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
               Bs. {formatearBs(kpis.totalEmitido)}
             </span>
           </div>
         </div>
 
         {/* KPI 3: Efectivo Cobrado */}
-        <div className="bg-white border border-slate-200 rounded p-2.5 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-600 text-xs font-medium">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-2.5 flex flex-col justify-between">
+          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 text-xs font-medium">
             <span>Efectivo Físico</span>
             <Banknote className="h-4 w-4 text-emerald-600" strokeWidth={1.75} />
           </div>
@@ -785,8 +785,8 @@ export default function HistorialRepartoTab({
         </div>
 
         {/* KPI 4: QR / Transferencias */}
-        <div className="bg-white border border-slate-200 rounded p-2.5 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-600 text-xs font-medium">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-2.5 flex flex-col justify-between">
+          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 text-xs font-medium">
             <span>Cobros QR / Banco</span>
             <QrCode className="h-4 w-4 text-sky-600" strokeWidth={1.75} />
           </div>
@@ -798,8 +798,8 @@ export default function HistorialRepartoTab({
         </div>
 
         {/* KPI 5: Crédito / Saldo Pendiente */}
-        <div className="bg-white border border-slate-200 rounded p-2.5 flex flex-col justify-between col-span-2 sm:col-span-1">
-          <div className="flex items-center justify-between text-slate-600 text-xs font-medium">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-2.5 flex flex-col justify-between col-span-2 sm:col-span-1">
+          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 text-xs font-medium">
             <span>Saldo en Crédito</span>
             <CreditCard className="h-4 w-4 text-amber-600" strokeWidth={1.75} />
           </div>
@@ -815,10 +815,10 @@ export default function HistorialRepartoTab({
       {/* 3. VISTA 1: TABLA DE NOTAS DE VENTA EMITIDAS EN RUTA */}
       {/* ============================================================== */}
       {seccionActiva === "notas" && (
-        <div className="bg-white border border-slate-200 rounded overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
           {cargandoNotas && (
-            <div className="p-8 text-center text-slate-500 space-y-2">
-              <RefreshCw className="h-5 w-5 animate-spin mx-auto text-slate-400" />
+            <div className="p-8 text-center text-slate-500 dark:text-slate-400 space-y-2">
+              <RefreshCw className="h-5 w-5 animate-spin mx-auto text-slate-400 dark:text-slate-500" />
               <p className="text-xs font-medium">Cargando notas de venta emitidas en ruta...</p>
             </div>
           )}
@@ -838,10 +838,10 @@ export default function HistorialRepartoTab({
           )}
 
           {!cargandoNotas && !errorNotas && notasFiltradas.length === 0 && (
-            <div className="p-10 text-center text-slate-500 space-y-2">
+            <div className="p-10 text-center text-slate-500 dark:text-slate-400 space-y-2">
               <FileText className="h-8 w-8 mx-auto text-slate-300" strokeWidth={1.5} />
-              <p className="text-xs font-semibold text-slate-700">No se encontraron notas de venta</p>
-              <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">No se encontraron notas de venta</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
                 No hay entregas registradas para el rango de fechas o los filtros seleccionados.
               </p>
             </div>
@@ -850,7 +850,7 @@ export default function HistorialRepartoTab({
           {!cargandoNotas && !errorNotas && notasFiltradas.length > 0 && (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold uppercase tracking-wider">
                   <tr>
                     <th className="px-3 py-2 text-left">N° Nota</th>
                     <th className="px-3 py-2 text-left">Cliente / Punto de Venta</th>
@@ -864,7 +864,7 @@ export default function HistorialRepartoTab({
                     <th className="px-3 py-2 text-center">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-800">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
                   {notasFiltradas.map((n) => {
                     const numero = n.NumeroNota || n.NumeroNotaVenta || `NV-${n.IdNotaVenta || n.id}`;
                     const cliente =
@@ -903,18 +903,18 @@ export default function HistorialRepartoTab({
                     return (
                       <tr key={n.IdNotaVenta || n.id || numero} className="hover:bg-slate-50/80 transition-colors">
                         {/* 1. Número de Nota */}
-                        <td className="px-3 py-2 font-mono font-bold text-slate-900 whitespace-nowrap">
+                        <td className="px-3 py-2 font-mono font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                           {numero}
                         </td>
 
                         {/* 2. Cliente / Punto de Venta */}
                         <td className="px-3 py-2">
                           <div className="flex flex-col max-w-[200px]">
-                            <span className="font-semibold text-slate-900 truncate" title={cliente}>
+                            <span className="font-semibold text-slate-900 dark:text-slate-100 truncate" title={cliente}>
                               {cliente}
                             </span>
                             {n.DestinoDepartamento && (
-                              <span className="text-[10px] text-slate-500 font-mono">
+                              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                                 {n.DestinoDepartamento}
                               </span>
                             )}
@@ -924,9 +924,9 @@ export default function HistorialRepartoTab({
                         {/* 3. Chofer */}
                         <td className="px-3 py-2 whitespace-nowrap">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-slate-800">{chofer}</span>
+                            <span className="text-slate-800 dark:text-slate-200">{chofer}</span>
                             {n.PlacaCamion && (
-                              <span className="px-1 py-0.2 bg-slate-100 text-[10px] font-mono text-slate-600 rounded border border-slate-200">
+                              <span className="px-1 py-0.2 bg-slate-100 dark:bg-slate-800 text-[10px] font-mono text-slate-600 dark:text-slate-400 rounded border border-slate-200 dark:border-slate-800">
                                 {n.PlacaCamion}
                               </span>
                             )}
@@ -934,7 +934,7 @@ export default function HistorialRepartoTab({
                         </td>
 
                         {/* 4. Monto Total (Bs) */}
-                        <td className="px-3 py-2 text-right font-mono tabular-nums font-bold text-slate-900 whitespace-nowrap">
+                        <td className="px-3 py-2 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                           Bs. {formatearBs(monto)}
                         </td>
 
@@ -980,12 +980,12 @@ export default function HistorialRepartoTab({
                               <span>Firmado</span>
                             </button>
                           ) : (
-                            <span className="text-[11px] text-slate-400">Sin firma</span>
+                            <span className="text-[11px] text-slate-400 dark:text-slate-500">Sin firma</span>
                           )}
                         </td>
 
                         {/* 8. Hora de Entrega */}
-                        <td className="px-3 py-2 text-center font-mono text-[11px] text-slate-600 whitespace-nowrap">
+                        <td className="px-3 py-2 text-center font-mono text-[11px] text-slate-600 dark:text-slate-400 whitespace-nowrap">
                           {formatearFechaHora(n.FechaVenta || n.created_at || n.FechaEmision)}
                         </td>
 
@@ -1057,7 +1057,7 @@ export default function HistorialRepartoTab({
                             <button
                               type="button"
                               onClick={() => handleVerDetalle(n)}
-                              className="p-1 text-slate-700 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 rounded transition-colors cursor-pointer"
+                              className="p-1 text-slate-700 dark:text-slate-300 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded transition-colors cursor-pointer"
                               title="Ver detalle completo de la nota de venta"
                             >
                               <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -1079,7 +1079,7 @@ export default function HistorialRepartoTab({
                             <button
                               type="button"
                               onClick={() => handleImprimirNota(n)}
-                              className="p-1 text-slate-700 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 rounded transition-colors cursor-pointer"
+                              className="p-1 text-slate-700 dark:text-slate-300 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded transition-colors cursor-pointer"
                               title="Imprimir nota de venta"
                             >
                               <Printer className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -1100,19 +1100,19 @@ export default function HistorialRepartoTab({
       {/* 4. VISTA 2: HISTORIAL DE CIERRES DE TURNO Y RENDICIONES */}
       {/* ============================================================== */}
       {seccionActiva === "cierres" && (
-        <div className="bg-white border border-slate-200 rounded overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
           {cargandoTurnos && (
-            <div className="p-8 text-center text-slate-500 space-y-2">
-              <RefreshCw className="h-5 w-5 animate-spin mx-auto text-slate-400" />
+            <div className="p-8 text-center text-slate-500 dark:text-slate-400 space-y-2">
+              <RefreshCw className="h-5 w-5 animate-spin mx-auto text-slate-400 dark:text-slate-500" />
               <p className="text-xs font-medium">Consultando hojas de ruta y liquidaciones de chofer...</p>
             </div>
           )}
 
           {!cargandoTurnos && asignacionesTurno.length === 0 && (
-            <div className="p-10 text-center text-slate-500 space-y-2">
+            <div className="p-10 text-center text-slate-500 dark:text-slate-400 space-y-2">
               <Clock className="h-8 w-8 mx-auto text-slate-300" strokeWidth={1.5} />
-              <p className="text-xs font-semibold text-slate-700">No se encontraron cierres de ruta</p>
-              <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">No se encontraron cierres de ruta</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
                 No hay turnos o asignaciones registradas para la fecha seleccionada.
               </p>
             </div>
@@ -1121,7 +1121,7 @@ export default function HistorialRepartoTab({
           {!cargandoTurnos && asignacionesTurno.length > 0 && (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold uppercase tracking-wider">
                   <tr>
                     <th className="px-3 py-2 text-left">Ruta / Hoja</th>
                     <th className="px-3 py-2 text-left">Chofer</th>
@@ -1132,18 +1132,18 @@ export default function HistorialRepartoTab({
                     <th className="px-3 py-2 text-center">Fecha Turno</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-800">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
                   {asignacionesTurno.map((asig) => {
                     const finalizada = asig.Estado === "Finalizada" || asig.IdEstadoAsignacion === 3;
                     return (
                       <tr key={asig.IdAsignacionRuta} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="px-3 py-2 font-mono font-bold text-slate-900">
+                        <td className="px-3 py-2 font-mono font-bold text-slate-900 dark:text-slate-100">
                           {asig.NombreRuta || `Ruta #${asig.IdRuta}`}
                         </td>
-                        <td className="px-3 py-2 font-medium text-slate-800">
+                        <td className="px-3 py-2 font-medium text-slate-800 dark:text-slate-200">
                           {asig.NombreRepartidor || "Chofer"}
                         </td>
-                        <td className="px-3 py-2 font-mono text-slate-600">
+                        <td className="px-3 py-2 font-mono text-slate-600 dark:text-slate-400">
                           {asig.Placa || asig.Observacion?.match(/\(([^)]+)\)/)?.[1] || "Sin Placa"}
                         </td>
                         <td className="px-3 py-2 text-center">
@@ -1160,10 +1160,10 @@ export default function HistorialRepartoTab({
                         <td className="px-3 py-2 text-right font-mono tabular-nums">
                           {asig.ParadasEntregadas ?? asig.TotalEntregas ?? 0} / {asig.TotalParadas || 1}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono tabular-nums font-bold text-slate-900">
+                        <td className="px-3 py-2 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                           Bs. {formatearBs(asig.MontoCobradoTotal || asig.TotalVentas || 0)}
                         </td>
-                        <td className="px-3 py-2 text-center font-mono text-[11px] text-slate-600">
+                        <td className="px-3 py-2 text-center font-mono text-[11px] text-slate-600 dark:text-slate-400">
                           {asig.FechaAsignacion || fechaDesde}
                         </td>
                       </tr>
@@ -1181,31 +1181,31 @@ export default function HistorialRepartoTab({
       {/* ============================================================== */}
       {notaDetalle && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/40">
-          <div className="bg-white border border-slate-300 rounded shadow-md max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded shadow-md max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             {/* Cabecera del Modal */}
-            <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/60">
               <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-slate-700" />
-                <h3 className="text-xs font-bold text-slate-900 uppercase">
+                <FileText className="h-4 w-4 text-slate-700 dark:text-slate-300" />
+                <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase">
                   Detalle de Entrega: {notaDetalle.NumeroNota || notaDetalle.NumeroNotaVenta}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setNotaDetalle(null)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded hover:bg-slate-200 transition-colors cursor-pointer"
+                className="p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 rounded hover:bg-slate-200 transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {/* Contenido del Detalle */}
-            <div className="p-4 space-y-4 text-xs text-slate-800">
+            <div className="p-4 space-y-4 text-xs text-slate-800 dark:text-slate-200">
               {/* Metadatos Generales */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 border border-slate-200 rounded p-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded p-2.5">
                 <div>
-                  <span className="text-[10px] font-semibold text-slate-500 uppercase">Cliente</span>
-                  <p className="font-semibold text-slate-900 truncate">
+                  <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Cliente</span>
+                  <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
                     {notaDetalle.RazonSocial ||
                       notaDetalle.ClienteNombre ||
                       notaDetalle.ClienteNombreLibre ||
@@ -1213,18 +1213,18 @@ export default function HistorialRepartoTab({
                   </p>
                 </div>
                 <div>
-                  <span className="text-[10px] font-semibold text-slate-500 uppercase">Chofer</span>
-                  <p className="font-medium text-slate-800">
+                  <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Chofer</span>
+                  <p className="font-medium text-slate-800 dark:text-slate-200">
                     {notaDetalle.Chofer || notaDetalle.NombreRepartidor || "Asignado"}
                   </p>
                 </div>
                 <div>
-                  <span className="text-[10px] font-semibold text-slate-500 uppercase">Forma de Pago</span>
-                  <p className="font-medium text-slate-800">{notaDetalle.MetodoPago || "Efectivo"}</p>
+                  <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Forma de Pago</span>
+                  <p className="font-medium text-slate-800 dark:text-slate-200">{notaDetalle.MetodoPago || "Efectivo"}</p>
                 </div>
                 <div>
-                  <span className="text-[10px] font-semibold text-slate-500 uppercase">Fecha y Hora</span>
-                  <p className="font-mono text-slate-700">
+                  <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Fecha y Hora</span>
+                  <p className="font-mono text-slate-700 dark:text-slate-300">
                     {formatearFechaHora(notaDetalle.FechaVenta || notaDetalle.created_at)}
                   </p>
                 </div>
@@ -1232,13 +1232,13 @@ export default function HistorialRepartoTab({
 
               {/* Ítems Entregados */}
               <div>
-                <h4 className="text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Package className="h-3.5 w-3.5 text-slate-500" />
+                <h4 className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                  <Package className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                   <span>Productos Entregados en Ruta</span>
                 </h4>
-                <div className="border border-slate-200 rounded overflow-hidden">
+                <div className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
                   <table className="w-full text-left text-xs border-collapse">
-                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider">
+                    <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold uppercase tracking-wider">
                       <tr>
                         <th className="px-2.5 py-1.5">Producto / Presentación</th>
                         <th className="px-2.5 py-1.5 text-right">Cantidad</th>
@@ -1246,10 +1246,10 @@ export default function HistorialRepartoTab({
                         <th className="px-2.5 py-1.5 text-right">Subtotal (Bs)</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {(notaDetalle.Detalles || notaDetalle.detalles || []).length === 0 ? (
                         <tr>
-                          <td colSpan={4} className="px-3 py-3 text-center text-slate-500">
+                          <td colSpan={4} className="px-3 py-3 text-center text-slate-500 dark:text-slate-400">
                             No se desglosaron líneas individuales de producto.
                           </td>
                         </tr>
@@ -1257,7 +1257,7 @@ export default function HistorialRepartoTab({
                         (notaDetalle.Detalles || notaDetalle.detalles).map((it, idx) => (
                           <tr key={idx} className="hover:bg-slate-50/50">
                             <td className="px-2.5 py-1.5">
-                              <span className="font-medium text-slate-900">
+                              <span className="font-medium text-slate-900 dark:text-slate-100">
                                 {it.NombreProducto || it.presentacion || "Papelera Blanquita"}
                               </span>
                               {it.EsBonificacionBandeo && (
@@ -1272,19 +1272,19 @@ export default function HistorialRepartoTab({
                             <td className="px-2.5 py-1.5 text-right font-mono tabular-nums">
                               {formatearBs(it.PrecioUnitario || it.precio_unitario || 0)}
                             </td>
-                            <td className="px-2.5 py-1.5 text-right font-mono tabular-nums font-semibold text-slate-900">
+                            <td className="px-2.5 py-1.5 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                               {formatearBs(it.Subtotal || it.subtotal || 0)}
                             </td>
                           </tr>
                         ))
                       )}
                     </tbody>
-                    <tfoot className="bg-slate-50 border-t border-slate-200 font-bold">
+                    <tfoot className="bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 font-bold">
                       <tr>
-                        <td colSpan={3} className="px-2.5 py-1.5 text-right uppercase text-[10px] text-slate-600">
+                        <td colSpan={3} className="px-2.5 py-1.5 text-right uppercase text-[10px] text-slate-600 dark:text-slate-400">
                           Total Neto de la Entrega:
                         </td>
-                        <td className="px-2.5 py-1.5 text-right font-mono tabular-nums text-slate-900 text-sm">
+                        <td className="px-2.5 py-1.5 text-right font-mono tabular-nums text-slate-900 dark:text-slate-100 text-sm">
                           Bs. {formatearBs(notaDetalle.TotalNeto ?? notaDetalle.ImporteNeto ?? notaDetalle.TotalVentaBruto)}
                         </td>
                       </tr>
@@ -1294,20 +1294,20 @@ export default function HistorialRepartoTab({
               </div>
 
               {/* Doble Firma Digital de Conformidad (Chofer y Cliente) */}
-              <div className="pt-2 border-t border-slate-200 space-y-2">
-                <h5 className="text-[11px] font-bold text-slate-700 uppercase flex items-center gap-1">
-                  <PenTool className="h-3 w-3 text-slate-500" />
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                <h5 className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase flex items-center gap-1">
+                  <PenTool className="h-3 w-3 text-slate-500 dark:text-slate-400" />
                   <span>Doble Firma Digital de Conformidad</span>
                 </h5>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {/* Firma Chofer */}
-                  <div className="bg-slate-50 border border-slate-200 rounded p-2.5 space-y-1">
-                    <p className="text-xs font-semibold text-slate-700">1. Firma del Chofer Repartidor</p>
-                    <p className="text-[11px] text-slate-500">
+                  <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded p-2.5 space-y-1">
+                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">1. Firma del Chofer Repartidor</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       Chofer: {notaDetalle.FirmaNombre || notaDetalle.firma_nombre || notaDetalle.Chofer || "Chofer Blanquita"}
                     </p>
                     {notaDetalle.FirmaDigitalUrl || notaDetalle.firma_digital_url ? (
-                      <div className="border border-slate-300 rounded bg-white p-1 flex justify-center">
+                      <div className="border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-900 p-1 flex justify-center">
                         <img
                           src={notaDetalle.FirmaDigitalUrl || notaDetalle.firma_digital_url}
                           alt="Firma Chofer"
@@ -1315,18 +1315,18 @@ export default function HistorialRepartoTab({
                         />
                       </div>
                     ) : (
-                      <p className="text-[11px] text-slate-400 italic">Sin firma registrada de chofer.</p>
+                      <p className="text-[11px] text-slate-400 dark:text-slate-500 italic">Sin firma registrada de chofer.</p>
                     )}
                   </div>
 
                   {/* Firma Cliente Receptor */}
-                  <div className="bg-slate-50 border border-slate-200 rounded p-2.5 space-y-1">
-                    <p className="text-xs font-semibold text-slate-700">2. Firma del Cliente Receptor</p>
-                    <p className="text-[11px] text-slate-500">
+                  <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded p-2.5 space-y-1">
+                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">2. Firma del Cliente Receptor</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       Receptor: {notaDetalle.FirmaClienteNombre || notaDetalle.firma_cliente_nombre || "Receptor en Tienda"} (CI: {notaDetalle.FirmaClienteCi || notaDetalle.firma_cliente_ci || "S/CI"})
                     </p>
                     {notaDetalle.FirmaClienteUrl || notaDetalle.firma_cliente_url ? (
-                      <div className="border border-slate-300 rounded bg-white p-1 flex justify-center">
+                      <div className="border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-900 p-1 flex justify-center">
                         <img
                           src={notaDetalle.FirmaClienteUrl || notaDetalle.firma_cliente_url}
                           alt="Firma Cliente Receptor"
@@ -1334,7 +1334,7 @@ export default function HistorialRepartoTab({
                         />
                       </div>
                     ) : (
-                      <p className="text-[11px] text-slate-400 italic">Sin firma registrada del cliente.</p>
+                      <p className="text-[11px] text-slate-400 dark:text-slate-500 italic">Sin firma registrada del cliente.</p>
                     )}
                   </div>
                 </div>
@@ -1342,7 +1342,7 @@ export default function HistorialRepartoTab({
             </div>
 
             {/* Pie del Modal con Acciones */}
-            <div className="px-4 py-2.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
+            <div className="px-4 py-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => handleImprimirNota(notaDetalle)}
@@ -1354,7 +1354,7 @@ export default function HistorialRepartoTab({
               <button
                 type="button"
                 onClick={() => setNotaDetalle(null)}
-                className="px-3 py-1.5 bg-white text-slate-700 hover:bg-slate-100 border border-slate-300 rounded text-xs font-medium transition-colors cursor-pointer"
+                className="px-3 py-1.5 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium transition-colors cursor-pointer"
               >
                 Cerrar
               </button>
@@ -1368,33 +1368,33 @@ export default function HistorialRepartoTab({
       {/* ============================================================== */}
       {fotoModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/50">
-          <div className="bg-white border border-slate-300 rounded shadow-md max-w-lg w-full overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded shadow-md max-w-lg w-full overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/60">
               <div className="flex items-center gap-2">
                 <QrCode className="h-4 w-4 text-sky-700" />
-                <h3 className="text-xs font-bold text-slate-900 uppercase">
+                <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase">
                   Comprobante QR — {fotoModal.numeroNota}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setFotoModal(null)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded hover:bg-slate-200 transition-colors cursor-pointer"
+                className="p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 rounded hover:bg-slate-200 transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="p-3 bg-slate-100 flex flex-col items-center justify-center max-h-[70vh] overflow-auto">
+            <div className="p-3 bg-slate-100 dark:bg-slate-800 flex flex-col items-center justify-center max-h-[70vh] overflow-auto">
               <img
                 src={fotoModal.url}
                 alt="Comprobante Transferencia QR"
-                className="max-h-[60vh] max-w-full rounded border border-slate-300 object-contain shadow-xs"
+                className="max-h-[60vh] max-w-full rounded border border-slate-300 dark:border-slate-700 object-contain shadow-xs"
               />
             </div>
 
-            <div className="px-4 py-2.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-xs">
-              <span className="text-slate-600">
+            <div className="px-4 py-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between text-xs">
+              <span className="text-slate-600 dark:text-slate-400">
                 Chofer: <strong>{fotoModal.chofer}</strong>
               </span>
               <button
@@ -1413,19 +1413,19 @@ export default function HistorialRepartoTab({
       {/* 7. FORMATO FORMAL DE IMPRESIÓN DE NOTA DE VENTA (@media print) */}
       {/* ============================================================== */}
       {notaImprimir && (
-        <div className="hidden print:block fixed inset-0 bg-white p-6 text-black z-50">
+        <div className="hidden print:block fixed inset-0 bg-white dark:bg-slate-900 p-6 text-black z-50">
           <div className="border border-black p-4 space-y-4">
             {/* Encabezado */}
             <div className="flex justify-between items-start border-b border-black pb-3">
               <div>
                 <h1 className="text-base font-bold uppercase tracking-tight">Papelera Blanquita S.R.L.</h1>
-                <p className="text-[11px] text-slate-700">Fábrica de Papel Higiénico y Servilletas</p>
-                <p className="text-[10px] text-slate-600">Sucre - Potosí, Bolivia</p>
+                <p className="text-[11px] text-slate-700 dark:text-slate-300">Fábrica de Papel Higiénico y Servilletas</p>
+                <p className="text-[10px] text-slate-600 dark:text-slate-400">Sucre - Potosí, Bolivia</p>
               </div>
               <div className="text-right border border-black p-2 rounded-none">
                 <p className="text-xs font-bold uppercase">Nota de Entrega en Ruta</p>
                 <p className="text-sm font-mono font-black">{notaImprimir.NumeroNota || notaImprimir.NumeroNotaVenta}</p>
-                <p className="text-[10px] text-slate-600">
+                <p className="text-[10px] text-slate-600 dark:text-slate-400">
                   {formatearFechaHora(notaImprimir.FechaVenta || notaImprimir.created_at)}
                 </p>
               </div>
@@ -1448,7 +1448,7 @@ export default function HistorialRepartoTab({
             {/* Tabla de Artículos */}
             <table className="w-full text-left text-xs border border-black border-collapse">
               <thead>
-                <tr className="border-b border-black bg-slate-100 font-bold uppercase text-[10px]">
+                <tr className="border-b border-black bg-slate-100 dark:bg-slate-800 font-bold uppercase text-[10px]">
                   <th className="p-1.5 border-r border-black">Producto</th>
                   <th className="p-1.5 border-r border-black text-right">Cant.</th>
                   <th className="p-1.5 border-r border-black text-right">P. Unit (Bs)</th>
@@ -1458,7 +1458,7 @@ export default function HistorialRepartoTab({
               <tbody>
                 {(notaImprimir.Detalles || notaImprimir.detalles || []).length > 0 ? (
                   (notaImprimir.Detalles || notaImprimir.detalles).map((it, idx) => (
-                    <tr key={idx} className="border-b border-slate-300">
+                    <tr key={idx} className="border-b border-slate-300 dark:border-slate-700">
                       <td className="p-1.5 border-r border-black">
                         {it.NombreProducto || it.presentacion || "Papel Blanquita"}
                         {it.EsBonificacionBandeo && " (Bandeo Promo 0.00)"}
@@ -1512,26 +1512,26 @@ export default function HistorialRepartoTab({
       {/* ============================================================== */}
       {modalObservarAbierto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-lg max-w-md w-full p-4 space-y-3 shadow-lg">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-4 space-y-3 shadow-lg">
             <div className="flex items-center justify-between border-b pb-2">
-              <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                 <AlertCircle className="h-4 w-4 text-amber-600" />
                 <span>Observar Operación de Ruta</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setModalObservarAbierto(false)}
-                className="text-slate-400 hover:text-slate-600 p-1"
+                className="text-slate-400 dark:text-slate-500 hover:text-slate-600 p-1"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="space-y-2 text-xs">
-              <p className="text-slate-600">
+              <p className="text-slate-600 dark:text-slate-400">
                 Operación: <strong>{operacionParaObservar?.NumeroNota || operacionParaObservar?.NumeroNotaVenta || "NV"}</strong> • Cliente: <strong>{operacionParaObservar?.RazonSocial || operacionParaObservar?.ClienteNombre || "Comercio"}</strong>
               </p>
-              <label className="block font-semibold text-slate-700">
+              <label className="block font-semibold text-slate-700 dark:text-slate-300">
                 Motivo / Detalle de la Observación:
               </label>
               <textarea
@@ -1539,7 +1539,7 @@ export default function HistorialRepartoTab({
                 onChange={(e) => setTextoObservacion(e.target.value)}
                 placeholder="Ej: El recibo físico adjunto no coincide con el monto o falta aclaración de firma..."
                 rows={3}
-                className="w-full p-2 border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-slate-800"
+                className="w-full p-2 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-slate-800"
               />
             </div>
 
@@ -1547,7 +1547,7 @@ export default function HistorialRepartoTab({
               <button
                 type="button"
                 onClick={() => setModalObservarAbierto(false)}
-                className="px-3 py-1.5 border border-slate-300 rounded text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 Cancelar
               </button>
@@ -1568,7 +1568,7 @@ export default function HistorialRepartoTab({
       {/* ============================================================== */}
       {modalRechazarAbierto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-lg max-w-md w-full p-4 space-y-3 shadow-lg">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-4 space-y-3 shadow-lg">
             <div className="flex items-center justify-between border-b pb-2">
               <h3 className="text-sm font-bold text-rose-700 flex items-center gap-1.5">
                 <X className="h-4 w-4 text-rose-600" />
@@ -1577,17 +1577,17 @@ export default function HistorialRepartoTab({
               <button
                 type="button"
                 onClick={() => setModalRechazarAbierto(false)}
-                className="text-slate-400 hover:text-slate-600 p-1"
+                className="text-slate-400 dark:text-slate-500 hover:text-slate-600 p-1"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="space-y-2 text-xs">
-              <p className="text-slate-600">
+              <p className="text-slate-600 dark:text-slate-400">
                 Operación: <strong>{operacionParaRechazar?.NumeroNota || operacionParaRechazar?.NumeroNotaVenta || "NV"}</strong> • Cliente: <strong>{operacionParaRechazar?.RazonSocial || operacionParaRechazar?.ClienteNombre || "Comercio"}</strong>
               </p>
-              <label className="block font-semibold text-slate-700">
+              <label className="block font-semibold text-slate-700 dark:text-slate-300">
                 Motivo del Rechazo (Obligatorio):
               </label>
               <textarea
@@ -1595,7 +1595,7 @@ export default function HistorialRepartoTab({
                 onChange={(e) => setTextoRechazo(e.target.value)}
                 placeholder="Ej: Entrega rechazada porque el cliente no recibió mercadería o pago falso no acreditado..."
                 rows={3}
-                className="w-full p-2 border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-rose-500"
+                className="w-full p-2 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-rose-500"
               />
             </div>
 
@@ -1603,7 +1603,7 @@ export default function HistorialRepartoTab({
               <button
                 type="button"
                 onClick={() => setModalRechazarAbierto(false)}
-                className="px-3 py-1.5 border border-slate-300 rounded text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 Cancelar
               </button>
@@ -1624,35 +1624,35 @@ export default function HistorialRepartoTab({
       {/* ============================================================== */}
       {modalFinalizarRutaAbierto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-lg max-w-lg w-full p-4 space-y-3 shadow-lg">
+          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-lg w-full p-4 space-y-3 shadow-lg">
             <div className="flex items-center justify-between border-b pb-2">
-              <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                 <ShieldCheck className="h-4 w-4 text-emerald-600" />
                 <span>Finalizar y Aprobar Ruta del Día</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setModalFinalizarRutaAbierto(false)}
-                className="text-slate-400 hover:text-slate-600 p-1"
+                className="text-slate-400 dark:text-slate-500 hover:text-slate-600 p-1"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="space-y-3 text-xs text-slate-600">
+            <div className="space-y-3 text-xs text-slate-600 dark:text-slate-400">
               <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-emerald-800 flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
                 <span><strong>0 operaciones en PENDIENTE.</strong> Todas las entregas y cobros de la jornada han sido auditados y revisados.</span>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Estado Final de Cierre:
                 </label>
                 <select
                   value={estadoFinalRuta}
                   onChange={(e) => setEstadoFinalRuta(e.target.value)}
-                  className="w-full h-8 px-2.5 border border-slate-300 rounded text-xs text-slate-800 bg-white font-semibold"
+                  className="w-full h-8 px-2.5 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 font-semibold"
                 >
                   <option value="APROBADA">Aprobada</option>
                   <option value="CON OBSERVACIÓN">Con observación</option>
@@ -1661,7 +1661,7 @@ export default function HistorialRepartoTab({
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Observaciones (Opcional):
                 </label>
                 <textarea
@@ -1669,7 +1669,7 @@ export default function HistorialRepartoTab({
                   onChange={(e) => setObservacionFinalizar(e.target.value)}
                   placeholder="Ej: Ruta 101 auditada satisfactoriamente con arqueo físico y bancario verificado..."
                   rows={3}
-                  className="w-full p-2 border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-slate-800"
+                  className="w-full p-2 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-slate-800"
                 />
               </div>
             </div>
@@ -1678,7 +1678,7 @@ export default function HistorialRepartoTab({
               <button
                 type="button"
                 onClick={() => setModalFinalizarRutaAbierto(false)}
-                className="px-3 py-1.5 border border-slate-300 rounded text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 Cancelar
               </button>

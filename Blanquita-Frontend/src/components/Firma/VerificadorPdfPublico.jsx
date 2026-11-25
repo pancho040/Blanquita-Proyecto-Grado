@@ -100,7 +100,7 @@ export default function VerificadorPdfPublico() {
           <ShieldCheck className="w-8 h-8 text-indigo-600" />
           Verificador Criptográfico de Firmas PDF
         </h1>
-        <p className="text-sm text-slate-500 max-w-lg mx-auto">
+        <p className="text-sm text-slate-500 dark:text-slate-400 max-w-lg mx-auto">
           Comprueba la autenticidad, integridad y validez PAdES de los reportes oficiales emitidos por Papelera Blanquita.
         </p>
       </div>
@@ -122,7 +122,7 @@ export default function VerificadorPdfPublico() {
               <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                 {archivo ? archivo.name : "Arrastra y suelta tu archivo PDF aquí"}
               </p>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 {archivo
                   ? `${(archivo.size / 1024).toFixed(1)} KB`
                   : "o haz clic en el botón para explorar tu dispositivo"}

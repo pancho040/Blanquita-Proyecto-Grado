@@ -96,7 +96,7 @@ export default function ConfiguracionLaboral() {
 
   if (cargando) {
     return (
-      <div className="py-24 text-center text-slate-400">
+      <div className="py-24 text-center text-slate-400 dark:text-slate-500">
         <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2 text-blue-500" />
         Cargando parámetros laborales...
       </div>
@@ -106,10 +106,10 @@ export default function ConfiguracionLaboral() {
   return (
     <div className="space-y-6 max-w-4xl">
       {/* Cabecera */}
-      <div className="bg-white p-4 sm:p-5 rounded border border-slate-200 flex items-center justify-between">
+      <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded border border-slate-200 dark:border-slate-800 flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <span className="p-2 bg-slate-100 text-slate-700 rounded border border-slate-200">
+            <span className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded border border-slate-200 dark:border-slate-800">
               <Settings2 className="h-5 w-5" />
             </span>
             <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100">
@@ -124,7 +124,7 @@ export default function ConfiguracionLaboral() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Parámetros de Biométrico y Turnos */}
-        <div className="bg-white p-4 sm:p-5 rounded border border-slate-200 space-y-3">
+        <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded border border-slate-200 dark:border-slate-800 space-y-3">
           <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
             <Clock className="h-4 w-4 text-blue-500" />
             <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
@@ -143,9 +143,9 @@ export default function ConfiguracionLaboral() {
                 name="ToleranciaAtrasoMinutos"
                 value={formData.ToleranciaAtrasoMinutos}
                 onChange={handleChange}
-                className="mt-1 h-8 text-xs rounded border-slate-300 font-mono tabular-nums text-right"
+                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
               />
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-slate-400 dark:text-slate-500">
                 Marcaciones dentro de este margen no computan como atraso.
               </span>
             </div>
@@ -160,9 +160,9 @@ export default function ConfiguracionLaboral() {
                 name="HorasMesLaboral"
                 value={formData.HorasMesLaboral}
                 onChange={handleChange}
-                className="mt-1 h-8 text-xs rounded border-slate-300 font-mono tabular-nums text-right"
+                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
               />
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-slate-400 dark:text-slate-500">
                 Estándar legal boliviano: 240 horas mensuales (8 hrs/día).
               </span>
             </div>
@@ -170,7 +170,7 @@ export default function ConfiguracionLaboral() {
         </div>
 
         {/* Parámetros de Ley y Nómina */}
-        <div className="bg-white p-4 sm:p-5 rounded border border-slate-200 space-y-3">
+        <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded border border-slate-200 dark:border-slate-800 space-y-3">
           <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
             <Scale className="h-4 w-4 text-emerald-500" />
             <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
@@ -190,9 +190,9 @@ export default function ConfiguracionLaboral() {
                 name="FactorRecargoHorasExtras"
                 value={formData.FactorRecargoHorasExtras}
                 onChange={handleChange}
-                className="mt-1 h-8 text-xs rounded border-slate-300 font-mono tabular-nums text-right"
+                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
               />
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-slate-400 dark:text-slate-500">
                 2.0 equivale al 100% de recargo según la LGT.
               </span>
             </div>
@@ -208,9 +208,9 @@ export default function ConfiguracionLaboral() {
                 name="PorcentajeGestoraAFP"
                 value={formData.PorcentajeGestoraAFP}
                 onChange={handleChange}
-                className="mt-1 h-8 text-xs rounded border-slate-300 font-mono tabular-nums text-right"
+                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
               />
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-slate-400 dark:text-slate-500">
                 Porcentaje obligatorio de ley (12.71%).
               </span>
             </div>
@@ -226,9 +226,9 @@ export default function ConfiguracionLaboral() {
                 name="SueldoMinimoNacional"
                 value={formData.SueldoMinimoNacional}
                 onChange={handleChange}
-                className="mt-1 h-8 text-xs rounded border-slate-300 font-mono tabular-nums text-right"
+                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
               />
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-slate-400 dark:text-slate-500">
                 Base de cálculo para bonos de antigüedad.
               </span>
             </div>
@@ -236,9 +236,9 @@ export default function ConfiguracionLaboral() {
         </div>
 
         {/* Membrete Oficial para Boletas de Pago */}
-        <div className="bg-white p-4 sm:p-5 rounded border border-slate-200 space-y-3">
+        <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded border border-slate-200 dark:border-slate-800 space-y-3">
           <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-            <Building2 className="h-4 w-4 text-slate-500" />
+            <Building2 className="h-4 w-4 text-slate-500 dark:text-slate-400" />
             <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
               Datos Institucionales para Papeletas de Pago
             </h2>
@@ -253,7 +253,7 @@ export default function ConfiguracionLaboral() {
                 name="NombreEmpresa"
                 value={formData.NombreEmpresa}
                 onChange={handleChange}
-                className="mt-1 h-8 text-xs rounded border-slate-300"
+                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700"
               />
             </div>
 
@@ -265,7 +265,7 @@ export default function ConfiguracionLaboral() {
                 name="NIT"
                 value={formData.NIT}
                 onChange={handleChange}
-                className="mt-1 h-8 text-xs rounded border-slate-300 font-mono tabular-nums text-right"
+                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
               />
             </div>
 
@@ -277,7 +277,7 @@ export default function ConfiguracionLaboral() {
                 name="DireccionPlanta"
                 value={formData.DireccionPlanta}
                 onChange={handleChange}
-                className="mt-1 h-8 text-xs rounded border-slate-300"
+                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700"
               />
             </div>
           </div>

@@ -102,9 +102,9 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
 
   return (
     <Dialog open={Boolean(abierto && idAsignacion)} onOpenChange={onCerrar}>
-      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-200">
-        <DialogHeader className="border-b border-slate-200 pb-2.5">
-          <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-200 dark:border-slate-800">
+        <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-2.5">
+          <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <FileCheck className="h-4 w-4 text-[#1C96C5]" />
             <span>Liquidación y Cierre Oficial de Ruta</span>
           </DialogTitle>
@@ -113,10 +113,10 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
         {cargando ? (
           <div className="py-20 flex flex-col justify-center items-center gap-3">
             <Loader2 className="h-7 w-7 animate-spin text-[#1C96C5]" />
-            <p className="text-xs text-slate-600 font-medium">Consolidando cobranzas y telemetría de ruta...</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">Consolidando cobranzas y telemetría de ruta...</p>
           </div>
         ) : !data ? (
-          <div className="py-12 text-center text-slate-600 text-xs">
+          <div className="py-12 text-center text-slate-600 dark:text-slate-400 text-xs">
             No se pudo obtener información de la liquidación
           </div>
         ) : (
@@ -134,7 +134,7 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
                   variant="outline"
                   onClick={handleSubmit}
                   disabled={procesando}
-                  className="h-7 px-2.5 text-xs bg-white text-rose-700 hover:bg-rose-100 border-rose-300 font-semibold shrink-0"
+                  className="h-7 px-2.5 text-xs bg-white dark:bg-slate-900 text-rose-700 hover:bg-rose-100 border-rose-300 font-semibold shrink-0"
                 >
                   Reintentar
                 </Button>
@@ -142,29 +142,29 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
             )}
 
             {/* ENCABEZADO DE ASIGNACIÓN */}
-            <div className="bg-slate-50 border border-slate-200 rounded p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div>
-                <span className="text-slate-600 block font-medium">Repartidor:</span>
-                <span className="font-bold text-slate-900 flex items-center gap-1 mt-0.5">
+                <span className="text-slate-600 dark:text-slate-400 block font-medium">Repartidor:</span>
+                <span className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1 mt-0.5">
                   <UserCheck className="h-3.5 w-3.5 text-[#1C96C5]" />
                   {data.Asignacion?.NombreRepartidor}
                 </span>
               </div>
               <div>
-                <span className="text-slate-600 block font-medium">Ruta & Zona:</span>
-                <span className="font-bold text-slate-900 mt-0.5 block truncate">
+                <span className="text-slate-600 dark:text-slate-400 block font-medium">Ruta & Zona:</span>
+                <span className="font-bold text-slate-900 dark:text-slate-100 mt-0.5 block truncate">
                   {data.Asignacion?.NombreRuta} ({data.Asignacion?.NombreZona})
                 </span>
               </div>
               <div>
-                <span className="text-slate-600 block font-medium">Fecha:</span>
-                <span className="font-bold text-slate-900 flex items-center gap-1 mt-0.5 font-mono">
-                  <Calendar className="h-3.5 w-3.5 text-slate-500" />
+                <span className="text-slate-600 dark:text-slate-400 block font-medium">Fecha:</span>
+                <span className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1 mt-0.5 font-mono">
+                  <Calendar className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                   {data.Asignacion?.FechaAsignacion}
                 </span>
               </div>
               <div>
-                <span className="text-slate-600 block font-medium">Estado Asignación:</span>
+                <span className="text-slate-600 dark:text-slate-400 block font-medium">Estado Asignación:</span>
                 <div className="mt-0.5">
                   <StatusBadge estado={data.Asignacion?.Estado || "EN RUTA"} />
                 </div>
@@ -173,12 +173,12 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
 
             {/* TARJETAS RESUMEN FINANCIERO */}
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-              <div className="p-3 bg-white border border-slate-200 rounded">
-                <span className="text-xs font-medium text-slate-600 block">Total Esperado</span>
-                <span className="text-base font-bold font-mono tabular-nums text-slate-900 mt-0.5 block">
+              <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-400 block">Total Esperado</span>
+                <span className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-0.5 block">
                   {formatearMonto(data.TotalEsperado)}
                 </span>
-                <span className="text-[11px] text-slate-500 mt-0.5 block">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">
                   {data.TotalPedidos} pedidos
                 </span>
               </div>
@@ -209,15 +209,15 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
             </div>
 
             {/* FORMULARIO DE RENDICIÓN PARA CAJA */}
-            <div className="bg-slate-50 border border-slate-200 rounded p-4 space-y-3">
-              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide flex items-center gap-1.5">
+            <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded p-4 space-y-3">
+              <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wide flex items-center gap-1.5">
                 <Receipt className="h-4 w-4 text-[#1C96C5]" />
                 <span>Arqueo y Rendición de Caja</span>
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <Label className="text-xs font-semibold text-slate-800">Efectivo Físico Recibido (Bs.)</Label>
+                  <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Efectivo Físico Recibido (Bs.)</Label>
                   <Input
                     type="number"
                     step="0.01"
@@ -227,11 +227,11 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
                     required
                     className="mt-1 h-8 text-xs font-mono font-bold rounded"
                   />
-                  <span className="text-[11px] text-slate-600 mt-0.5 block">Físico entregado por chofer</span>
+                  <span className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 block">Físico entregado por chofer</span>
                 </div>
 
                 <div>
-                  <Label className="text-xs font-semibold text-slate-800">Transferencias Verificadas (Bs.)</Label>
+                  <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Transferencias Verificadas (Bs.)</Label>
                   <Input
                     type="number"
                     step="0.01"
@@ -240,11 +240,11 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
                     onChange={(e) => setTransfReportada(e.target.value)}
                     className="mt-1 h-8 text-xs font-mono rounded"
                   />
-                  <span className="text-[11px] text-slate-600 mt-0.5 block">Verificado en banca</span>
+                  <span className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 block">Verificado en banca</span>
                 </div>
 
                 <div>
-                  <Label className="text-xs font-semibold text-slate-800">Monto QR Banco Unión (Bs.)</Label>
+                  <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Monto QR Banco Unión (Bs.)</Label>
                   <Input
                     type="number"
                     step="0.01"
@@ -253,13 +253,13 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
                     onChange={(e) => setQrReportado(e.target.value)}
                     className="mt-1 h-8 text-xs font-mono rounded"
                   />
-                  <span className="text-[11px] text-slate-600 mt-0.5 block">Cobros con QR</span>
+                  <span className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 block">Cobros con QR</span>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
-                  <Label className="text-xs font-semibold text-slate-800">Kilometraje Final del Camión</Label>
+                  <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Kilometraje Final del Camión</Label>
                   <Input
                     type="number"
                     step="0.1"
@@ -268,13 +268,13 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
                     onChange={(e) => setKmFinal(e.target.value)}
                     className="mt-1 h-8 text-xs font-mono rounded"
                   />
-                  <span className="text-[11px] text-slate-600 mt-0.5 block">
+                  <span className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 block">
                     Km Inicial: {data.Asignacion?.KilometrajeInicial || 0} km
                   </span>
                 </div>
 
                 <div>
-                  <Label className="text-xs font-semibold text-slate-800">Observaciones del Cierre</Label>
+                  <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Observaciones del Cierre</Label>
                   <Input
                     type="text"
                     placeholder="Sin novedades en ruta, recaudación conforme..."
@@ -328,12 +328,12 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
 
             {/* TABLA DETALLADA DE PEDIDOS ASOCIADOS */}
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 mb-1.5">
                 Detalle de Pedidos Entregados y Cobrados en la Ruta
               </h4>
-              <div className="border border-slate-200 rounded overflow-hidden">
+              <div className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
                 <table className="w-full text-xs text-left border-collapse">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold uppercase">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold uppercase">
                     <tr>
                       <th className="py-2 px-3">N° Pedido</th>
                       <th className="py-2 px-3">Cliente / Punto de Venta</th>
@@ -343,28 +343,28 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
                       <th className="py-2 px-3 text-center">Estado</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {data.DetallePedidos?.length === 0 ? (
                       <tr>
-                        <td colSpan="6" className="py-4 text-center text-slate-500">
+                        <td colSpan="6" className="py-4 text-center text-slate-500 dark:text-slate-400">
                           No hay pedidos asociados a esta ruta.
                         </td>
                       </tr>
                     ) : (
                       data.DetallePedidos?.map((p, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50">
-                          <td className="py-2 px-3 font-mono font-medium text-slate-900">
+                        <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800">
+                          <td className="py-2 px-3 font-mono font-medium text-slate-900 dark:text-slate-100">
                             {p.NumeroPedido || `PED-${p.IdPedido}`}
                           </td>
                           <td className="py-2 px-3">
-                            <span className="font-semibold text-slate-900 block truncate max-w-[200px]">
+                            <span className="font-semibold text-slate-900 dark:text-slate-100 block truncate max-w-[200px]">
                               {p.NombreCliente}
                             </span>
-                            <span className="text-[11px] text-slate-600 block truncate max-w-[200px]">
+                            <span className="text-[11px] text-slate-600 dark:text-slate-400 block truncate max-w-[200px]">
                               {p.NombrePuntoVenta}
                             </span>
                           </td>
-                          <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-slate-900">
+                          <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                             {formatearMonto(p.MontoTotal)}
                           </td>
                           <td className="py-2 px-3 text-right font-mono tabular-nums text-emerald-800 font-medium">
@@ -384,7 +384,7 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
               </div>
             </div>
 
-            <DialogFooter className="border-t border-slate-200 pt-2.5 gap-2">
+            <DialogFooter className="border-t border-slate-200 dark:border-slate-800 pt-2.5 gap-2">
               <Button type="button" variant="outline" size="sm" onClick={onCerrar} disabled={procesando} className="rounded h-8 text-xs">
                 Cancelar
               </Button>

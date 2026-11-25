@@ -18,11 +18,11 @@ export default function InputForModal({
       {etiqueta && (
         <Label
           htmlFor={id}
-          className="flex items-center gap-1 whitespace-nowrap text-xs font-bold uppercase tracking-wide text-slate-600"
+          className="flex items-center gap-1 whitespace-nowrap text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400"
         >
           {etiqueta}
           {opcional && (
-            <span className="font-semibold normal-case text-slate-400">
+            <span className="font-semibold normal-case text-slate-400 dark:text-slate-500">
               (opcional)
             </span>
           )}

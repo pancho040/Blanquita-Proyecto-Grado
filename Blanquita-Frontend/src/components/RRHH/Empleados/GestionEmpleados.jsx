@@ -140,24 +140,24 @@ export default function GestionEmpleados({ usuario = null }) {
           />
         }
       >
-        <div className="px-3 py-1 rounded bg-slate-50 border border-slate-200 text-right">
-          <span className="text-[10px] text-slate-500 block font-semibold uppercase">Masa Salarial</span>
-          <strong className="text-sm font-bold text-slate-900 font-mono tabular-nums">
+        <div className="px-3 py-1 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-right">
+          <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-semibold uppercase">Masa Salarial</span>
+          <strong className="text-sm font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums">
             Bs. {masaSalarial.toLocaleString("es-BO", { minimumFractionDigits: 2 })}
           </strong>
         </div>
       </PageHeader>
 
       {/* 2. BARRA DE FILTROS Y BÚSQUEDA */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 p-3.5 bg-white rounded border border-slate-200">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 p-3.5 bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800">
         {/* Buscador */}
         <div className="md:col-span-5 relative">
-          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
           <Input
             placeholder="Buscar por nombre, CI, cargo o área..."
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            className="pl-8 h-8 text-xs bg-white border-slate-300 rounded focus:border-slate-900"
+            className="pl-8 h-8 text-xs bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded focus:border-slate-900"
           />
         </div>
 
@@ -166,7 +166,7 @@ export default function GestionEmpleados({ usuario = null }) {
           <select
             value={filtroArea}
             onChange={(e) => setFiltroArea(e.target.value)}
-            className="w-full h-8 rounded border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-slate-900"
+            className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs font-medium text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:ring-slate-900"
           >
             {AREAS_FILTRO.map((area) => (
               <option key={area} value={area}>
@@ -181,7 +181,7 @@ export default function GestionEmpleados({ usuario = null }) {
           <select
             value={filtroEstado}
             onChange={(e) => setFiltroEstado(e.target.value)}
-            className="w-full h-8 rounded border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-slate-900"
+            className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs font-medium text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:ring-slate-900"
           >
             <option value="TODOS">Todos los Estados</option>
             <option value="ACTIVOS">Solo Colaboradores Activos</option>
@@ -191,23 +191,23 @@ export default function GestionEmpleados({ usuario = null }) {
       </div>
 
       {/* 3. TABLA DE EMPLEADOS CON PAGINACIÓN */}
-      <div className="bg-white rounded border border-slate-200 overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
         {loading ? (
           <div className="py-20 flex flex-col justify-center items-center gap-3">
             <Loader2 className="h-6 w-6 animate-spin text-[#1C96C5]" />
-            <p className="text-xs text-slate-500 font-medium">Cargando nómina de colaboradores...</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Cargando nómina de colaboradores...</p>
           </div>
         ) : empleadosFiltrados.length === 0 ? (
-          <div className="py-16 text-center text-slate-500">
-            <Users className="h-8 w-8 mx-auto text-slate-400 mb-2" />
-            <p className="text-sm font-semibold text-slate-700">No se encontraron empleados</p>
-            <p className="text-xs text-slate-500">Pruebe ajustando los filtros de búsqueda o área.</p>
+          <div className="py-16 text-center text-slate-500 dark:text-slate-400">
+            <Users className="h-8 w-8 mx-auto text-slate-400 dark:text-slate-500 mb-2" />
+            <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">No se encontraron empleados</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Pruebe ajustando los filtros de búsqueda o área.</p>
           </div>
         ) : (
           <div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold uppercase tracking-wider text-[11px]">
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold uppercase tracking-wider text-[11px]">
                   <tr>
                     <th className="px-3 py-2.5">Colaborador</th>
                     <th className="px-3 py-2.5">Área Asignada</th>
@@ -218,7 +218,7 @@ export default function GestionEmpleados({ usuario = null }) {
                     <th className="px-3 py-2.5 text-right">Acción</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {paginacion.itemsPaginados.map((emp, idx) => (
                     <tr 
                       key={emp.IdEmpleado || emp.IdUsuario || emp.Ci || `emp-${idx}`}
@@ -227,8 +227,8 @@ export default function GestionEmpleados({ usuario = null }) {
                       {/* Empleado */}
                       <td className="px-3 py-2.5">
                         <div>
-                          <p className="font-semibold text-slate-900 text-xs">{emp.NombreCompleto}</p>
-                          <span className="text-[11px] text-slate-500 font-mono">
+                          <p className="font-semibold text-slate-900 dark:text-slate-100 text-xs">{emp.NombreCompleto}</p>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                             CI: {emp.Ci} {emp.Celular ? `• Cel: ${emp.Celular}` : ""}
                           </span>
                         </div>
@@ -236,26 +236,26 @@ export default function GestionEmpleados({ usuario = null }) {
 
                       {/* Área */}
                       <td className="px-3 py-2.5">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border border-slate-200 bg-slate-100 text-slate-700">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                           {emp.Area || "General"}
                         </span>
                       </td>
 
                       {/* Cargo */}
-                      <td className="px-3 py-2.5 font-medium text-slate-700">
+                      <td className="px-3 py-2.5 font-medium text-slate-700 dark:text-slate-300">
                         {emp.Cargo || "Operador de Planta"}
                       </td>
 
                       {/* Sueldo Básico */}
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums font-bold text-slate-900">
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                         Bs. {Number(emp.SueldoBasico || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
                       </td>
 
                       {/* Cuenta Bancaria */}
                       <td className="px-3 py-2.5">
-                        <div className="text-slate-700">
+                        <div className="text-slate-700 dark:text-slate-300">
                           <p className="font-medium text-xs">{emp.Banco || "Banco Unión"}</p>
-                          <span className="text-[11px] text-slate-500 font-mono">
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                             {emp.CuentaBancaria || "Sin registrar"}
                           </span>
                         </div>
@@ -272,7 +272,7 @@ export default function GestionEmpleados({ usuario = null }) {
                           size="sm"
                           variant="outline"
                           onClick={() => setEmpleadoEditar(emp)}
-                          className="h-7 px-2 text-xs text-slate-700 border-slate-300 hover:bg-slate-50 gap-1 font-medium rounded cursor-pointer"
+                          className="h-7 px-2 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1 font-medium rounded cursor-pointer"
                           title="Editar condiciones laborales y sueldo"
                         >
                           <Edit2 className="h-3 w-3" />

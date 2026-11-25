@@ -59,10 +59,10 @@ function TileAcceso({ subruta, href, destacado }) {
   return (
     <a
       href={href}
-      className="group flex flex-col gap-3 rounded p-4 transition-colors border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70"
+      className="group flex flex-col gap-3 rounded p-4 transition-colors border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 hover:bg-slate-50/70"
     >
       <div className="flex items-center justify-between">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-50 text-slate-700">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300">
           <Icono
             size={16}
             strokeWidth={2}
@@ -76,11 +76,11 @@ function TileAcceso({ subruta, href, destacado }) {
       </div>
 
       <div className="min-w-0">
-        <div className="text-sm font-bold text-slate-900 leading-snug break-words">
+        <div className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug break-words">
           {subruta.titulo}
         </div>
         {subruta.descripcion && (
-          <p className="mt-1 text-xs text-slate-600 leading-relaxed break-words">
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 leading-relaxed break-words">
             {subruta.descripcion}
           </p>
         )}
@@ -119,10 +119,10 @@ export default function InicioOperador({ usuario }) {
   };
 
   return (
-    <div className="contenido-con-sidebar flex min-h-screen flex-col bg-[#F8FAFC] pt-20 font-sans text-slate-900 md:pt-0">
+    <div className="contenido-con-sidebar flex min-h-screen flex-col bg-[#F8FAFC] pt-20 font-sans text-slate-900 dark:text-slate-100 md:pt-0">
       <header className="bg-slate-900 px-5 py-4 text-white sm:px-7 border-b border-slate-800">
         <div className="mx-auto w-full max-w-5xl">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 font-mono">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 font-mono">
             {ahora
               ? `Turno ${turnoActual(ahora)} · ${capitalizar(fechaLarga(ahora))}`
               : " "}
@@ -135,7 +135,7 @@ export default function InicioOperador({ usuario }) {
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6">
-        <div className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-600">
+        <div className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
           ¿En qué área vas a trabajar?
         </div>
 
@@ -148,7 +148,7 @@ export default function InicioOperador({ usuario }) {
               key={a.id}
               value={a.id}
               onClick={() => seleccionar(a.id)}
-              className="h-8 gap-1.5 rounded border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 data-[state=on]:border-[#1C96C5] data-[state=on]:bg-sky-50 data-[state=on]:text-[#1C96C5] hover:bg-slate-50 transition-colors cursor-pointer"
+              className="h-8 gap-1.5 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-xs font-semibold text-slate-700 dark:text-slate-300 data-[state=on]:border-[#1C96C5] data-[state=on]:bg-sky-50 data-[state=on]:text-[#1C96C5] hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               <IconoArea area={a} />
               <span>{a.titulo}</span>
@@ -156,13 +156,13 @@ export default function InicioOperador({ usuario }) {
           ))}
         </ToggleGroup>
 
-        <div className="mb-3.5 flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2.5">
+        <div className="mb-3.5 flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2.5">
           <IconoArea area={area} size={16} className="text-[#1C96C5]" />
-          <span className="text-sm font-bold text-slate-900">
+          <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
             {area.titulo}
           </span>
           {area.descripcion && (
-            <span className="text-xs text-slate-500">· {area.descripcion}</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">· {area.descripcion}</span>
           )}
         </div>
 

@@ -140,7 +140,7 @@ export default function InicioContador({ usuario }) {
           size="sm"
           onClick={() => cargarDashboard(true)}
           disabled={refrescando || cargando}
-          className="text-xs border-slate-300 hover:bg-slate-50 h-8 px-2.5 rounded font-medium text-slate-700"
+          className="text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 h-8 px-2.5 rounded font-medium text-slate-700 dark:text-slate-300"
         >
           <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-500 ${refrescando ? "animate-spin" : ""}`} />
           {refrescando ? "Sincronizando..." : "Actualizar"}
@@ -156,20 +156,20 @@ export default function InicioContador({ usuario }) {
       {/* 2. MATRIZ DE KPIS DE TESORERÍA */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Total Bancos */}
-        <div className="border border-slate-200 rounded bg-white p-4">
+        <div className="border border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900 p-4">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Disponibilidad Bancaria
             </span>
-            <div className="p-1.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+            <div className="p-1.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800">
               <Landmark className="h-4 w-4 text-[#1C96C5]" />
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-xl font-bold font-mono tracking-tight text-slate-900 tabular-nums">
+            <div className="text-xl font-bold font-mono tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
               {cargando ? "---" : `Bs. ${totalBancosBOB.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             </div>
-            <div className="flex items-center justify-between text-xs text-slate-600 mt-1">
+            <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1">
               <span>{bancos.length} cuentas activas</span>
               {totalBancosUSD > 0 && (
                 <span className="tabular-nums font-mono text-[#15803D] font-semibold">
@@ -178,96 +178,96 @@ export default function InicioContador({ usuario }) {
               )}
             </div>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
-            <span className="text-[11px] text-slate-500">Fondos en cuenta corriente</span>
-            <a href="/contador/bancos" className="text-[11px] font-medium text-slate-700 hover:text-[#1C96C5] flex items-center">
+          <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">Fondos en cuenta corriente</span>
+            <a href="/contador/bancos" className="text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] flex items-center">
               Bancos <ChevronRight className="h-3 w-3 ml-0.5" />
             </a>
           </div>
         </div>
 
         {/* Caja Física del Día */}
-        <div className="border border-slate-200 rounded bg-white p-4">
+        <div className="border border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900 p-4">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Caja Física Operativa
             </span>
-            <div className="p-1.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+            <div className="p-1.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800">
               <Wallet className="h-4 w-4 text-[#1C96C5]" />
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-xl font-bold font-mono tracking-tight text-slate-900 tabular-nums">
+            <div className="text-xl font-bold font-mono tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
               {cargando ? "---" : `Bs. ${totalCaja.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             </div>
-            <div className="flex items-center justify-between text-xs text-slate-600 mt-1">
+            <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1">
               <span>Fondo: Bs. {parseFloat(cajaActual?.MontoApertura || 0).toFixed(2)}</span>
               <span className={`font-mono font-medium ${cajaActual?.Cerrado ? "text-[#B45309]" : "text-[#15803D]"}`}>
                 {cajaActual?.Cerrado ? "Cerrada" : "Abierta"}
               </span>
             </div>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
-            <span className="text-[11px] text-slate-500">Efectivo en bóveda</span>
-            <a href="/contador/caja" className="text-[11px] font-medium text-slate-700 hover:text-[#1C96C5] flex items-center">
+          <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">Efectivo en bóveda</span>
+            <a href="/contador/caja" className="text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] flex items-center">
               Movimientos <ChevronRight className="h-3 w-3 ml-0.5" />
             </a>
           </div>
         </div>
 
         {/* Cartera por Cobrar */}
-        <div className="border border-slate-200 rounded bg-white p-4">
+        <div className="border border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900 p-4">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Cartera por Cobrar
             </span>
-            <div className="p-1.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+            <div className="p-1.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800">
               <HandCoins className="h-4 w-4 text-[#1C96C5]" />
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-xl font-bold font-mono tracking-tight text-slate-900 tabular-nums">
+            <div className="text-xl font-bold font-mono tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
               {cargando ? "---" : `Bs. ${totalCartera.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             </div>
-            <div className="flex items-center justify-between text-xs text-slate-600 mt-1">
+            <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1">
               <span>{cartera?.TotalClientesConDeuda || 0} clientes deudores</span>
               <span className="text-[#B45309] font-medium font-mono">
                 {cartera?.FacturasVencidas || 0} en mora
               </span>
             </div>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
-            <span className="text-[11px] text-slate-500">Notas de venta pendientes</span>
-            <a href="/contador/cuentas-cobrar" className="text-[11px] font-medium text-slate-700 hover:text-[#1C96C5] flex items-center">
+          <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">Notas de venta pendientes</span>
+            <a href="/contador/cuentas-cobrar" className="text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] flex items-center">
               Cobranzas <ChevronRight className="h-3 w-3 ml-0.5" />
             </a>
           </div>
         </div>
 
         {/* Cuentas por Pagar */}
-        <div className="border border-slate-200 rounded bg-white p-4">
+        <div className="border border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900 p-4">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Cuentas por Pagar
             </span>
-            <div className="p-1.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+            <div className="p-1.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800">
               <Layers className="h-4 w-4 text-[#1C96C5]" />
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-xl font-bold font-mono tracking-tight text-slate-900 tabular-nums">
+            <div className="text-xl font-bold font-mono tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
               {cargando ? "---" : `Bs. ${totalPagar.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             </div>
-            <div className="flex items-center justify-between text-xs text-slate-600 mt-1">
+            <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1">
               <span>{cxp?.TotalFacturasPendientes || 0} facturas pendientes</span>
               <span className="text-[#B91C1C] font-medium font-mono">
                 {cxp?.FacturasVencidas || 0} vencidas
               </span>
             </div>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
-            <span className="text-[11px] text-slate-500">Proveedores e insumos</span>
-            <a href="/contador/cuentas-pagar" className="text-[11px] font-medium text-slate-700 hover:text-[#1C96C5] flex items-center">
+          <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">Proveedores e insumos</span>
+            <a href="/contador/cuentas-pagar" className="text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] flex items-center">
               Proveedores <ChevronRight className="h-3 w-3 ml-0.5" />
             </a>
           </div>
@@ -277,44 +277,44 @@ export default function InicioContador({ usuario }) {
       {/* 3. DETALLE DE BANCOS Y MOVIMIENTOS RECIENTES */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Posición de Cuentas Bancarias */}
-        <div className="border border-slate-200 rounded bg-white">
-          <div className="p-3 sm:px-4 border-b border-slate-200 flex items-center justify-between">
-            <div className="text-xs font-bold text-slate-900 flex items-center gap-2">
+        <div className="border border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900">
+          <div className="p-3 sm:px-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Landmark className="h-4 w-4 text-[#1C96C5]" />
               Cuentas Bancarias Registradas
             </div>
             <a href="/contador/bancos">
-              <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-600 hover:text-slate-900 rounded">
+              <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 rounded">
                 Conciliación
               </Button>
             </a>
           </div>
           <div>
             {bancos.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-500 font-mono">
+              <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
                 {cargando ? "Consultando saldos bancarios..." : "No se tienen cuentas bancarias registradas."}
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {bancos.map((b) => (
-                  <div key={b.IdCuentaBancaria || b.NumeroCuenta} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
+                  <div key={b.IdCuentaBancaria || b.NumeroCuenta} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                     <div className="space-y-0.5">
-                      <div className="text-xs font-semibold text-slate-900 flex items-center gap-2">
+                      <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                         <span>{b.NombreBanco}</span>
-                        <span className="text-[10px] px-1.5 py-0.2 bg-slate-100 text-slate-600 rounded font-mono">
+                        <span className="text-[10px] px-1.5 py-0.2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded font-mono">
                           {b.TipoMoneda}
                         </span>
                       </div>
-                      <div className="text-[11px] text-slate-500 font-mono tabular-nums">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                         {b.TipoCuenta || "Cuenta Operativa"} · {b.NumeroCuenta}
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-slate-900">
+                      <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                         {b.TipoMoneda === "USD" ? "$us " : "Bs. "}
                         {parseFloat(b.SaldoActual || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
-                      <span className="text-[10px] text-slate-500">
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400">
                         {b.Titular || "Papelera Blanquita"}
                       </span>
                     </div>
@@ -326,34 +326,34 @@ export default function InicioContador({ usuario }) {
         </div>
 
         {/* Movimientos Recientes de Caja */}
-        <div className="border border-slate-200 rounded bg-white">
-          <div className="p-3 sm:px-4 border-b border-slate-200 flex items-center justify-between">
-            <div className="text-xs font-bold text-slate-900 flex items-center gap-2">
+        <div className="border border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900">
+          <div className="p-3 sm:px-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Clock className="h-4 w-4 text-[#1C96C5]" />
               Flujo de Caja en Tiempo Real
             </div>
             <a href="/contador/caja">
-              <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-600 hover:text-slate-900 rounded">
+              <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 rounded">
                 Libro diario
               </Button>
             </a>
           </div>
           <div>
             {movimientosRecientes.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-500 font-mono">
+              <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
                 {cargando ? "Consultando movimientos..." : "No hay movimientos registrados en la sesión actual."}
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {movimientosRecientes.map((m) => {
                   const esIngreso = m.TipoMovimiento === "Ingreso";
                   return (
-                    <div key={m.IdMovimientoCaja || Math.random()} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
+                    <div key={m.IdMovimientoCaja || Math.random()} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                       <div className="space-y-0.5 min-w-0 pr-3">
-                        <div className="text-xs font-semibold text-slate-900 truncate">
+                        <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                           {m.Descripcion || m.Glosa || "Movimiento de tesorería"}
                         </div>
-                        <div className="text-[11px] text-slate-500 flex items-center gap-2 font-mono">
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2 font-mono">
                           <span>{m.Categoria || "Operativo"}</span>
                           <span>·</span>
                           <span>{m.Solicitante || "Administración"}</span>
@@ -364,7 +364,7 @@ export default function InicioContador({ usuario }) {
                           {esIngreso ? "+ Bs. " : "- Bs. "}
                           {parseFloat(m.Monto || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
-                        <span className="text-[10px] text-slate-500 font-mono">
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                           {m.FechaMovimiento ? new Date(m.FechaMovimiento).toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit" }) : "Hoy"}
                         </span>
                       </div>
@@ -381,46 +381,46 @@ export default function InicioContador({ usuario }) {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
         <a
           href="/contador/caja-chica"
-          className="p-3 rounded border border-slate-200 bg-white hover:bg-slate-50 transition-colors flex items-center justify-between group"
+          className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
         >
           <div className="space-y-0.5">
-            <div className="text-xs font-semibold text-slate-900 group-hover:text-[#1C96C5] transition-colors">Caja Chica</div>
-            <div className="text-[11px] text-slate-500">Gastos menores y rendiciones</div>
+            <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 group-hover:text-[#1C96C5] transition-colors">Caja Chica</div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">Gastos menores y rendiciones</div>
           </div>
-          <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-slate-600 transition-colors" />
+          <ChevronRight className="h-4 w-4 text-slate-400 dark:text-slate-500 group-hover:text-slate-600 transition-colors" />
         </a>
 
         <a
           href="/contador/notas-venta"
-          className="p-3 rounded border border-slate-200 bg-white hover:bg-slate-50 transition-colors flex items-center justify-between group"
+          className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
         >
           <div className="space-y-0.5">
-            <div className="text-xs font-semibold text-slate-900 group-hover:text-[#1C96C5] transition-colors">Notas de Venta</div>
-            <div className="text-[11px] text-slate-500">Facturación y despachos</div>
+            <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 group-hover:text-[#1C96C5] transition-colors">Notas de Venta</div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">Facturación y despachos</div>
           </div>
-          <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-slate-600 transition-colors" />
+          <ChevronRight className="h-4 w-4 text-slate-400 dark:text-slate-500 group-hover:text-slate-600 transition-colors" />
         </a>
 
         <a
           href="/contador/importacion"
-          className="p-3 rounded border border-slate-200 bg-white hover:bg-slate-50 transition-colors flex items-center justify-between group"
+          className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
         >
           <div className="space-y-0.5">
-            <div className="text-xs font-semibold text-slate-900 group-hover:text-[#1C96C5] transition-colors">Importación Extractos</div>
-            <div className="text-[11px] text-slate-500">Conciliación Excel / CSV</div>
+            <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 group-hover:text-[#1C96C5] transition-colors">Importación Extractos</div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">Conciliación Excel / CSV</div>
           </div>
-          <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-slate-600 transition-colors" />
+          <ChevronRight className="h-4 w-4 text-slate-400 dark:text-slate-500 group-hover:text-slate-600 transition-colors" />
         </a>
 
         <a
           href="/contador/reportes"
-          className="p-3 rounded border border-slate-200 bg-white hover:bg-slate-50 transition-colors flex items-center justify-between group"
+          className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
         >
           <div className="space-y-0.5">
-            <div className="text-xs font-semibold text-slate-900 group-hover:text-[#1C96C5] transition-colors">Reportes Financieros</div>
-            <div className="text-[11px] text-slate-500">Flujo, antigüedad de saldos</div>
+            <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 group-hover:text-[#1C96C5] transition-colors">Reportes Financieros</div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">Flujo, antigüedad de saldos</div>
           </div>
-          <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-slate-600 transition-colors" />
+          <ChevronRight className="h-4 w-4 text-slate-400 dark:text-slate-500 group-hover:text-slate-600 transition-colors" />
         </a>
       </div>
     </div>

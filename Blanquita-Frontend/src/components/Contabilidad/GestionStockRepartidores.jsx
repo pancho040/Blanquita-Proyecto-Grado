@@ -32,7 +32,7 @@ export default function GestionStockRepartidores({ usuario }) {
         }
       />
 
-      <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
         <InventarioCamionTab usuario={usuario} />
       </div>
     </div>

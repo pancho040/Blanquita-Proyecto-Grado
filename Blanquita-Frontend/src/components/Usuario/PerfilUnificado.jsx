@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import Perfil from "@/components/Usuario/Perfil";
 import RegistrarFirma from "@/components/Firma/RegistrarFirma";
 import ActivarMfa from "@/components/Seguridad/ActivarMfa";
+import PageHeader from "@/components/common/PageHeader";
+import TabPills from "@/components/common/TabPills";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -74,37 +76,20 @@ export default function PerfilUnificado({ usuario, tabInicial = "datos" }) {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Mi Perfil</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Gestiona tus datos personales, firma electrónica, autenticador MFA y preferencias.
-        </p>
-      </div>
+    <div className="max-w-5xl mx-auto space-y-4">
+      <PageHeader
+        titulo="Mi Perfil"
+        subtitulo="Gestiona tus datos personales, firma electrónica, autenticador MFA y preferencias."
+        icono={UserRound}
+        mostrarFiltro={false}
+      />
 
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-2" role="tablist">
-        {TABS.map((t) => {
-          const Icono = t.icono;
-          const activo = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={activo}
-              onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
-                activo
-                  ? "bg-sky-600 text-white shadow-xs"
-                  : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-              }`}
-            >
-              <Icono className="w-4 h-4" />
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
+      <TabPills
+        variant="bar"
+        tabActiva={tab}
+        alCambiarTab={setTab}
+        tabs={TABS.map((t) => ({ id: t.id, label: t.label, icon: t.icono }))}
+      />
 
       {tab === "datos" && <Perfil usuario={usuario} />}
       {tab === "mi-firma" && <RegistrarFirma usuario={usuario} />}

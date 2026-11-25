@@ -108,9 +108,9 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>
       <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-6 sm:p-8">
-        <DialogHeader className="border-b border-slate-100 pb-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <div>
-            <DialogTitle className="text-xl font-bold text-slate-800 flex items-center gap-2">
+            <DialogTitle className="text-xl font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
               <Users className="h-6 w-6 text-[#1C96C5]" />
               <span>Conductores</span>
             </DialogTitle>
@@ -129,96 +129,96 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
         {/* FORMULARIO PARA REGISTRAR NUEVO CHOFER */}
         {mostrandoFormulario ? (
           <form onSubmit={handleCrear} className="space-y-4 pt-2 animate-in fade-in-50 duration-150">
-            <div className="p-4 rounded bg-slate-50 border border-slate-200 space-y-4">
-              <div className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-200 pb-2">
+            <div className="p-4 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-4">
+              <div className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-2">
                 <IdCard className="h-4 w-4 text-[#1C96C5]" />
                 <span>Datos del Conductor</span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <Label className="text-xs font-semibold text-slate-700">Carnet de Identidad (CI) *</Label>
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Carnet de Identidad (CI) *</Label>
                   <Input
                     name="Ci"
                     value={nuevoChofer.Ci}
                     onChange={handleChange}
                     placeholder="Ej. 7891004"
                     required
-                    className="mt-1 bg-white border-slate-300 text-sm"
+                    className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-sm"
                   />
                 </div>
 
                 <div>
-                  <Label className="text-xs font-semibold text-slate-700">Primer Nombre *</Label>
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Primer Nombre *</Label>
                   <Input
                     name="PrimerNombre"
                     value={nuevoChofer.PrimerNombre}
                     onChange={handleChange}
                     placeholder="Ej. Roberto"
                     required
-                    className="mt-1 bg-white border-slate-300 text-sm"
+                    className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-sm"
                   />
                 </div>
 
                 <div>
-                  <Label className="text-xs font-semibold text-slate-700">Segundo Nombre</Label>
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Segundo Nombre</Label>
                   <Input
                     name="SegundoNombre"
                     value={nuevoChofer.SegundoNombre}
                     onChange={handleChange}
                     placeholder="Ej. Carlos"
-                    className="mt-1 bg-white border-slate-300 text-sm"
+                    className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-sm"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <Label className="text-xs font-semibold text-slate-700">Apellido Paterno *</Label>
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Apellido Paterno *</Label>
                   <Input
                     name="ApellidoPaterno"
                     value={nuevoChofer.ApellidoPaterno}
                     onChange={handleChange}
                     placeholder="Ej. Mendoza"
                     required
-                    className="mt-1 bg-white border-slate-300 text-sm"
+                    className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-sm"
                   />
                 </div>
 
                 <div>
-                  <Label className="text-xs font-semibold text-slate-700">Apellido Materno</Label>
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Apellido Materno</Label>
                   <Input
                     name="ApellidoMaterno"
                     value={nuevoChofer.ApellidoMaterno}
                     onChange={handleChange}
                     placeholder="Ej. Flores"
-                    className="mt-1 bg-white border-slate-300 text-sm"
+                    className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-sm"
                   />
                 </div>
 
                 <div>
-                  <Label className="text-xs font-semibold text-slate-700">Celular WhatsApp</Label>
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Celular WhatsApp</Label>
                   <Input
                     name="Celular"
                     value={nuevoChofer.Celular}
                     onChange={handleChange}
                     placeholder="Ej. 71239845"
-                    className="mt-1 bg-white border-slate-300 text-sm"
+                    className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-sm"
                   />
                 </div>
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Contraseña de Acceso al Sistema</Label>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Contraseña de Acceso al Sistema</Label>
                 <Input
                   name="Clave"
                   type="text"
                   value={nuevoChofer.Clave}
                   onChange={handleChange}
                   placeholder="Blanquita123!"
-                  className="mt-1 bg-white border-slate-300 text-sm max-w-xs"
+                  className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-sm max-w-xs"
                 />
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                   Clave inicial con la que el chofer ingresará a su módulo de entregas.
                 </p>
               </div>
@@ -250,13 +250,13 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
             {loading ? (
               <div className="py-20 flex flex-col justify-center items-center gap-3">
                 <Loader2 className="h-8 w-8 animate-spin text-[#1C96C5]" />
-                <p className="text-xs text-slate-500 font-medium">Cargando nómina de conductores...</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Cargando nómina de conductores...</p>
               </div>
             ) : repartidores.length === 0 ? (
-              <div className="text-center py-16 border border-dashed border-slate-200 rounded bg-slate-50">
+              <div className="text-center py-16 border border-dashed border-slate-200 dark:border-slate-800 rounded bg-slate-50 dark:bg-slate-800/60">
                 <Users className="h-10 w-10 text-slate-300 mx-auto mb-2" />
-                <p className="text-sm font-semibold text-slate-700">No hay choferes registrados</p>
-                <p className="text-xs text-slate-500 mt-0.5 mb-4">
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">No hay choferes registrados</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 mb-4">
                   Registra el primer conductor de la empresa con el botón superior.
                 </p>
                 <Button 
@@ -268,9 +268,9 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
                 </Button>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded border border-slate-200 shadow-none">
+              <div className="overflow-x-auto rounded border border-slate-200 dark:border-slate-800 shadow-none">
                 <table className="w-full text-sm text-left border-collapse">
-                  <thead className="bg-slate-50 text-xs text-slate-600 uppercase font-semibold border-b border-slate-200">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-600 dark:text-slate-400 uppercase font-semibold border-b border-slate-200 dark:border-slate-800">
                     <tr>
                       <th className="px-4 py-3">Nombre del Conductor</th>
                       <th className="px-4 py-3">CI</th>
@@ -280,16 +280,16 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
                       <th className="px-4 py-3 text-right">Acción</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 bg-white">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
                     {repartidores.map((c) => (
                       <tr key={c.IdUsuario} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="px-4 py-3 font-semibold text-slate-900">
+                        <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">
                           {c.NombreCompleto}
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-700">
+                        <td className="px-4 py-3 text-xs text-slate-700 dark:text-slate-300">
                           {c.Ci}
                         </td>
-                        <td className="px-4 py-3 text-slate-600">
+                        <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
                           {c.Celular ? (
                             <a
                               href={`https://wa.me/591${c.Celular.replace(/[^0-9]/g, "")}`}
@@ -301,11 +301,11 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
                               <span>{c.Celular}</span>
                             </a>
                           ) : (
-                            <span className="text-xs text-slate-400 italic">—</span>
+                            <span className="text-xs text-slate-400 dark:text-slate-500 italic">—</span>
                           )}
                         </td>
                         <td className="px-4 py-3 text-center text-xs">
-                          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold border border-slate-200 font-mono tabular-nums text-[11px]">
+                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold border border-slate-200 dark:border-slate-800 font-mono tabular-nums text-[11px]">
                             {c.TotalAsignaciones || 0}
                           </span>
                         </td>
@@ -319,7 +319,7 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
                             size="sm"
                             variant="outline"
                             onClick={() => handleToggleEstado(c)}
-                            className="h-8 px-2.5 text-xs text-slate-700 hover:border-slate-400 shadow-2xs"
+                            className="h-8 px-2.5 text-xs text-slate-700 dark:text-slate-300 hover:border-slate-400 shadow-2xs"
                           >
                             {c.IdEstadoUsuario === 1 ? "Desactivar" : "Activar"}
                           </Button>
@@ -333,7 +333,7 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
           </div>
         )}
 
-        <DialogFooter className="pt-3 border-t border-slate-100">
+        <DialogFooter className="pt-3 border-t border-slate-100 dark:border-slate-800">
           <Button type="button" variant="outline" onClick={onCerrar}>
             Cerrar
           </Button>

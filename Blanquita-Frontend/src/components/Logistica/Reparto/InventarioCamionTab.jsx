@@ -219,27 +219,27 @@ export default function InventarioCamionTab({
       {/* ============================================================== */}
       {/* 1. BARRA SUPERIOR DE CONTROL (OCULTA EN IMPRESIÓN) */}
       {/* ============================================================== */}
-      <div className="print:hidden bg-white border border-slate-200 rounded p-3 space-y-3">
+      <div className="print:hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-3 space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* Selector de Chofer */}
           <div className="flex flex-wrap items-center gap-2">
-            <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-              <Truck className="h-4 w-4 text-slate-500" strokeWidth={1.75} />
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <Truck className="h-4 w-4 text-slate-500 dark:text-slate-400" strokeWidth={1.75} />
               <span>Chofer de Reparto:</span>
             </label>
 
             {esChofer ? (
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-slate-100 border border-slate-300 rounded text-xs font-semibold text-slate-800">
-                <User className="h-3.5 w-3.5 text-slate-600" />
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs font-semibold text-slate-800 dark:text-slate-200">
+                <User className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
                 <span>{usuario?.NombreCompleto || "Mi Camión Asignado"}</span>
-                <span className="text-[10px] text-slate-500 font-mono">(ID: {usuario?.IdUsuario})</span>
+                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">(ID: {usuario?.IdUsuario})</span>
               </div>
             ) : (
               <select
                 value={choferId || ""}
                 onChange={(e) => setChoferId(Number(e.target.value))}
                 disabled={cargandoChoferes}
-                className="h-8.5 px-2.5 py-1 bg-white border border-slate-300 rounded text-xs text-slate-900 focus:border-slate-900 focus:ring-1 focus:ring-slate-900 focus:outline-none min-w-[240px]"
+                className="h-8.5 px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-900 dark:text-slate-100 focus:border-slate-900 focus:ring-1 focus:ring-slate-900 focus:outline-none min-w-[240px]"
               >
                 {cargandoChoferes && <option value="">Cargando choferes...</option>}
                 {!cargandoChoferes && repartidores.length === 0 && (
@@ -254,7 +254,7 @@ export default function InventarioCamionTab({
             )}
 
             {asignacionPreseleccionada?.Placa && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 border border-slate-200 rounded text-[11px] font-mono text-slate-700">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded text-[11px] font-mono text-slate-700 dark:text-slate-300">
                 Placa: {asignacionPreseleccionada.Placa}
               </span>
             )}
@@ -266,7 +266,7 @@ export default function InventarioCamionTab({
               type="button"
               onClick={() => choferId && cargarInventario(choferId)}
               disabled={cargandoInventario || !choferId}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white text-slate-800 hover:bg-slate-50 border border-slate-300 rounded text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
               title="Actualizar existencias en tiempo real"
             >
               <RefreshCw
@@ -290,20 +290,20 @@ export default function InventarioCamionTab({
         </div>
 
         {/* Fila secundaria: Buscador y Filtro de Estado */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
           <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
             <input
               type="text"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Buscar por código, presentación o producto..."
-              className="w-full h-8 pl-8 pr-2.5 bg-white border border-slate-200 rounded text-xs text-slate-800 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
+              className="w-full h-8 pl-8 pr-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
             />
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs text-slate-600">
-            <span className="font-semibold text-slate-500">Filtrar:</span>
+          <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+            <span className="font-semibold text-slate-500 dark:text-slate-400">Filtrar:</span>
             <button
               type="button"
               onClick={() => setFiltroStock("TODOS")}
@@ -370,16 +370,16 @@ export default function InventarioCamionTab({
 
       {/* RESUMEN GLOBAL DE TODOS LOS CHOFERES */}
       {!esChofer && resumenChoferes.length > 0 && (
-        <div className="print:hidden bg-white border border-slate-200 rounded overflow-hidden">
-          <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-800 uppercase tracking-wide">
+        <div className="print:hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+          <div className="px-3 py-2 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
               Resumen de Todos los Choferes (Stock y Rendición)
             </span>
-            <span className="text-[11px] text-slate-500">Haz clic en un chofer para ver su detalle</span>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">Haz clic en un chofer para ver su detalle</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold">
                 <tr>
                   <th className="px-3 py-2">Chofer</th>
                   <th className="px-3 py-2 text-right">Carga Inicial</th>
@@ -392,7 +392,7 @@ export default function InventarioCamionTab({
                   <th className="px-3 py-2 text-right">Total a Rendir</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {resumenChoferes.map((rc) => {
                   const sel = Number(rc.chofer_id) === Number(choferId);
                   return (
@@ -401,7 +401,7 @@ export default function InventarioCamionTab({
                       onClick={() => setChoferId(Number(rc.chofer_id))}
                       className={`cursor-pointer hover:bg-sky-50/60 ${sel ? "bg-sky-50 font-semibold" : ""}`}
                     >
-                      <td className="px-3 py-2 text-slate-900">{rc.chofer_nombre}</td>
+                      <td className="px-3 py-2 text-slate-900 dark:text-slate-100">{rc.chofer_nombre}</td>
                       <td className="px-3 py-2 text-right font-mono">{rc.carga_por_unidad || formatearEntero(rc.carga_inicial)}</td>
                       <td className="px-3 py-2 text-right font-mono text-emerald-700">{formatearEntero(rc.entregado_aprobado)}</td>
                       <td className="px-3 py-2 text-right font-mono text-amber-700">{formatearEntero(rc.entregado_pendiente)}</td>
@@ -409,7 +409,7 @@ export default function InventarioCamionTab({
                       <td className="px-3 py-2 text-right font-mono">Bs. {formatearBs(rc.valor_remanente)}</td>
                       <td className="px-3 py-2 text-right font-mono text-emerald-700">Bs. {formatearBs(rc.cobrado_aprobado)}</td>
                       <td className="px-3 py-2 text-right font-mono text-amber-700">Bs. {formatearBs(rc.cobrado_pendiente)}</td>
-                      <td className="px-3 py-2 text-right font-mono font-bold text-slate-900">Bs. {formatearBs(rc.total_a_rendir)}</td>
+                      <td className="px-3 py-2 text-right font-mono font-bold text-slate-900 dark:text-slate-100">Bs. {formatearBs(rc.total_a_rendir)}</td>
                     </tr>
                   );
                 })}
@@ -424,21 +424,21 @@ export default function InventarioCamionTab({
       {/* ============================================================== */}
       <div className="print:hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         {/* KPI 1: Remanente Físico Actual */}
-        <div className="bg-white border border-slate-200 rounded p-2.5 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-600 text-xs font-medium">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-2.5 flex flex-col justify-between">
+          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 text-xs font-medium">
             <span>Remanente en Camión</span>
             <Boxes className="h-4 w-4 text-sky-600" strokeWidth={1.75} />
           </div>
           <div className="mt-1.5 flex items-baseline justify-between">
-            <span className="text-base font-bold font-mono tabular-nums text-slate-900">
+            <span className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
               {metricas.remanentePorUnidad}
             </span>
           </div>
         </div>
 
         {/* KPI 2: Cantidad Vendida en Ruta */}
-        <div className="bg-white border border-slate-200 rounded p-2.5 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-600 text-xs font-medium">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-2.5 flex flex-col justify-between">
+          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 text-xs font-medium">
             <span>Vendido en Ruta</span>
             <Package className="h-4 w-4 text-emerald-600" strokeWidth={1.75} />
           </div>
@@ -450,29 +450,29 @@ export default function InventarioCamionTab({
         </div>
 
         {/* KPI 3: Stock Cargado Inicial */}
-        <div className="bg-white border border-slate-200 rounded p-2.5 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-600 text-xs font-medium">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-2.5 flex flex-col justify-between">
+          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 text-xs font-medium">
             <span>Carga Inicial Total</span>
-            <Truck className="h-4 w-4 text-slate-600" strokeWidth={1.75} />
+            <Truck className="h-4 w-4 text-slate-600 dark:text-slate-400" strokeWidth={1.75} />
           </div>
           <div className="mt-1.5 flex items-baseline justify-between">
-            <span className="text-base font-bold font-mono tabular-nums text-slate-800">
+            <span className="text-base font-bold font-mono tabular-nums text-slate-800 dark:text-slate-200">
               {metricas.cargadoPorUnidad}
             </span>
           </div>
         </div>
 
         {/* KPI 4: Valor Total Remanente (Bs) */}
-        <div className="bg-white border border-slate-200 rounded p-2.5 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-600 text-xs font-medium">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-2.5 flex flex-col justify-between">
+          <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 text-xs font-medium">
             <span>Valor Remanente (Salida)</span>
-            <DollarSign className="h-4 w-4 text-slate-600" strokeWidth={1.75} />
+            <DollarSign className="h-4 w-4 text-slate-600 dark:text-slate-400" strokeWidth={1.75} />
           </div>
           <div className="mt-1.5 flex items-baseline justify-between">
-            <span className="text-xl font-bold font-mono tabular-nums text-slate-900">
+            <span className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
               Bs. {formatearBs(metricas.valorTotalRemanente)}
             </span>
-            <span className="text-[11px] text-slate-500">precio carga</span>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">precio carga</span>
           </div>
         </div>
 
@@ -491,7 +491,7 @@ export default function InventarioCamionTab({
           </div>
           <div className="flex items-baseline gap-3 self-end sm:self-auto">
             <div className="text-right">
-              <span className="text-xs text-slate-600 mr-1.5">Ajuste Neto:</span>
+              <span className="text-xs text-slate-600 dark:text-slate-400 mr-1.5">Ajuste Neto:</span>
               <span className={`text-xs font-mono font-bold ${metricas.ajusteRevalorizacionTotal >= 0 ? "text-emerald-700" : "text-red-700"}`}>
                 {metricas.ajusteRevalorizacionTotal >= 0 ? "+" : ""}Bs. {formatearBs(metricas.ajusteRevalorizacionTotal)}
               </span>
@@ -512,10 +512,10 @@ export default function InventarioCamionTab({
         <div className="flex justify-between items-start">
           <div>
             <h1 className="text-base font-bold tracking-tight uppercase">Papelera Blanquita S.R.L.</h1>
-            <h2 className="text-xs font-bold text-slate-700 uppercase">
+            <h2 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase">
               Control de Inventario Móvil y Carga de Camión
             </h2>
-            <p className="text-[10px] text-slate-600">
+            <p className="text-[10px] text-slate-600 dark:text-slate-400">
               Operaciones de Reparto y Distribución Comercial — Sucre / Potosí
             </p>
           </div>
@@ -526,7 +526,7 @@ export default function InventarioCamionTab({
           </div>
         </div>
 
-        <div className="grid grid-cols-4 gap-2 mt-2 pt-2 border-t border-slate-300 text-[10px]">
+        <div className="grid grid-cols-4 gap-2 mt-2 pt-2 border-t border-slate-300 dark:border-slate-700 text-[10px]">
           <div><span className="font-semibold">Carga Inicial:</span> {formatearEntero(metricas.totalCargado)} u.</div>
           <div><span className="font-semibold">Vendido en Ruta:</span> {formatearEntero(metricas.totalVendido)} u.</div>
           <div><span className="font-semibold">Remanente Físico:</span> {formatearEntero(metricas.totalRemanente)} u.</div>
@@ -537,11 +537,11 @@ export default function InventarioCamionTab({
       {/* ============================================================== */}
       {/* 4. TABLA OPERATIVA DE ALTA DENSIDAD */}
       {/* ============================================================== */}
-      <div className="bg-white border border-slate-200 rounded overflow-hidden print:border-slate-400 print:rounded-none">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden print:border-slate-400 print:rounded-none">
         {/* ESTADO: CARGANDO */}
         {cargandoInventario && (
-          <div className="p-8 text-center text-slate-500 space-y-2">
-            <RefreshCw className="h-5 w-5 animate-spin mx-auto text-slate-400" />
+          <div className="p-8 text-center text-slate-500 dark:text-slate-400 space-y-2">
+            <RefreshCw className="h-5 w-5 animate-spin mx-auto text-slate-400 dark:text-slate-500" />
             <p className="text-xs font-medium">Consultando inventario físico en tiempo real...</p>
           </div>
         )}
@@ -563,10 +563,10 @@ export default function InventarioCamionTab({
 
         {/* ESTADO: LISTA VACÍA */}
         {!cargandoInventario && !errorInventario && itemsFiltrados.length === 0 && (
-          <div className="p-10 text-center text-slate-500 space-y-2">
+          <div className="p-10 text-center text-slate-500 dark:text-slate-400 space-y-2">
             <Boxes className="h-8 w-8 mx-auto text-slate-300" strokeWidth={1.5} />
-            <p className="text-xs font-semibold text-slate-700">No se registraron productos en el camión</p>
-            <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
+            <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">No se registraron productos en el camión</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
               {inventario.length === 0
                 ? "Este chofer no tiene despacho de mercadería activo para hoy o su carga ya fue liquidada."
                 : "No hay productos que coincidan con el filtro o búsqueda aplicada."}
@@ -578,7 +578,7 @@ export default function InventarioCamionTab({
         {!cargandoInventario && !errorInventario && itemsFiltrados.length > 0 && (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider print:bg-slate-100 print:border-slate-400">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold uppercase tracking-wider print:bg-slate-100 print:border-slate-400">
                 <tr>
                   <th className="px-3 py-2 text-left">Presentación / Producto</th>
                   <th className="px-3 py-2 text-left">Unidad (BD)</th>
@@ -591,7 +591,7 @@ export default function InventarioCamionTab({
                   <th className="px-3 py-2 text-right">Subtotal Revalorizado</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-800 print:divide-slate-300">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200 print:divide-slate-300">
                 {itemsFiltrados.map((item) => {
                   const remanente = Number(item.cantidad_remanente || 0);
                   const cargado = Number(item.cantidad_cargada || 0);
@@ -612,10 +612,10 @@ export default function InventarioCamionTab({
                       {/* 1. Presentación / Producto */}
                       <td className="px-3 py-2">
                         <div className="flex flex-col">
-                          <span className="font-semibold text-slate-900">
+                          <span className="font-semibold text-slate-900 dark:text-slate-100">
                             {item.nombre_producto || "Producto"}
                           </span>
-                          <span className="text-[11px] font-mono text-slate-500">
+                          <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                             {item.codigo_presentacion || "S/C"}
                           </span>
                         </div>
@@ -623,13 +623,13 @@ export default function InventarioCamionTab({
 
                       {/* 2. Unidad (BD) */}
                       <td className="px-3 py-2">
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200 print:border-none print:p-0">
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 print:border-none print:p-0">
                           {item.tipo_contenedor || "Paquete"}
                         </span>
                       </td>
 
                       {/* 3. Stock Inicial Cargado */}
-                      <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-700">
+                      <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
                         {formatearEntero(cargado)}
                       </td>
 
@@ -663,12 +663,12 @@ export default function InventarioCamionTab({
                       </td>
 
                       {/* 6. Precio Carga (Salida) */}
-                      <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-600">
+                      <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-600 dark:text-slate-400">
                         {formatearBs(precioCarga)}
                       </td>
 
                       {/* 7. Precio Vigente Sucursal */}
-                      <td className="px-3 py-2 text-right font-mono tabular-nums font-medium text-slate-900">
+                      <td className="px-3 py-2 text-right font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100">
                         {formatearBs(precioActual)}
                         {difReval !== 0 && (
                           <span className={`block text-[10px] ${difReval > 0 ? "text-emerald-700" : "text-red-700"}`}>
@@ -678,7 +678,7 @@ export default function InventarioCamionTab({
                       </td>
 
                       {/* 8. Subtotal Revalorizado (Bs) */}
-                      <td className="px-3 py-2 text-right font-mono tabular-nums font-bold text-slate-900">
+                      <td className="px-3 py-2 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                         {formatearBs(subtotalReval)}
                       </td>
                     </tr>
@@ -687,9 +687,9 @@ export default function InventarioCamionTab({
               </tbody>
 
               {/* PIE DE TABLA CON TOTALES CONSOLIDADOS */}
-              <tfoot className="bg-slate-50 border-t-2 border-slate-300 font-semibold text-slate-900 print:bg-slate-100">
+              <tfoot className="bg-slate-50 dark:bg-slate-800/60 border-t-2 border-slate-300 dark:border-slate-700 font-semibold text-slate-900 dark:text-slate-100 print:bg-slate-100">
                 <tr>
-                  <td colSpan={2} className="px-3 py-2 text-left uppercase text-[11px] tracking-wider text-slate-600">
+                  <td colSpan={2} className="px-3 py-2 text-left uppercase text-[11px] tracking-wider text-slate-600 dark:text-slate-400">
                     Total General en Camión ({itemsFiltrados.length} líneas)
                   </td>
                   <td className="px-3 py-2 text-right font-mono tabular-nums">
@@ -707,8 +707,8 @@ export default function InventarioCamionTab({
                       itemsFiltrados.reduce((acc, i) => acc + Number(i.cantidad_remanente || 0), 0)
                     )}
                   </td>
-                  <td className="px-3 py-2 text-right text-slate-400 font-mono text-[11px]">-</td>
-                  <td className="px-3 py-2 text-right text-slate-400 font-mono text-[11px]">-</td>
+                  <td className="px-3 py-2 text-right text-slate-400 dark:text-slate-500 font-mono text-[11px]">-</td>
+                  <td className="px-3 py-2 text-right text-slate-400 dark:text-slate-500 font-mono text-[11px]">-</td>
                   <td className="px-3 py-2 text-right font-mono tabular-nums font-bold text-emerald-800">
                     Bs. {formatearBs(
                       itemsFiltrados.reduce(
@@ -735,13 +735,13 @@ export default function InventarioCamionTab({
       <div className="hidden print:grid grid-cols-2 gap-12 pt-16 mt-8 text-center text-xs">
         <div className="border-t border-black pt-2">
           <p className="font-bold text-black uppercase">Firma y Sello Chofer</p>
-          <p className="text-[10px] text-slate-600">
+          <p className="text-[10px] text-slate-600 dark:text-slate-400">
             {choferSeleccionadoInfo?.NombreCompleto || "Conformidad Chofer de Reparto"}
           </p>
         </div>
         <div className="border-t border-black pt-2">
           <p className="font-bold text-black uppercase">Firma y Sello Supervisor de Despachos</p>
-          <p className="text-[10px] text-slate-600">Control de Almacén y Rutas — Papelera Blanquita</p>
+          <p className="text-[10px] text-slate-600 dark:text-slate-400">Control de Almacén y Rutas — Papelera Blanquita</p>
         </div>
       </div>
     </div>

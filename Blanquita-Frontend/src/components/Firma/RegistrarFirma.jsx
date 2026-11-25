@@ -312,7 +312,7 @@ export default function RegistrarFirma({ usuario }) {
                 className="max-h-28 object-contain"
               />
             </div>
-            <div className="space-y-2 text-xs text-slate-500">
+            <div className="space-y-2 text-xs text-slate-500 dark:text-slate-400">
               <p>
                 <span className="font-semibold text-slate-700 dark:text-slate-300">Hash SHA-256:</span>{" "}
                 <code className="bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded text-[11px] font-mono break-all">
@@ -348,7 +348,7 @@ export default function RegistrarFirma({ usuario }) {
             {previewUrl ? (
               <div className="p-6 flex flex-col items-center">
                 <img src={previewUrl} alt="Vista previa de firma" className="max-h-48 object-contain" />
-                <span className="text-xs text-slate-500 mt-2">Imagen subida: {archivoSubido?.name}</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400 mt-2">Imagen subida: {archivoSubido?.name}</span>
               </div>
             ) : (
               <canvas
@@ -367,7 +367,7 @@ export default function RegistrarFirma({ usuario }) {
             )}
 
             {!tieneTrazo && !previewUrl && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 select-none">
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 select-none">
                 <PenTool className="w-8 h-8 mb-2 opacity-50" />
                 <span className="text-sm font-medium">Firma aquí con el ratón o lápiz óptico</span>
                 <span className="text-xs opacity-75">Mantén presionado para trazar</span>

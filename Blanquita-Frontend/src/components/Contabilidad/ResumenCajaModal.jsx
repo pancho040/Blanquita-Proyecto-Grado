@@ -28,9 +28,9 @@ export default function ResumenCajaModal({ isOpen, onClose, caja, movimientos = 
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-300 bg-white print:border-none print:p-0">
-        <DialogHeader className="border-b border-slate-200 pb-3 flex flex-row items-center justify-between print:hidden">
-          <DialogTitle className="flex items-center gap-2 text-slate-900 text-base font-bold">
+      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 print:border-none print:p-0">
+        <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3 flex flex-row items-center justify-between print:hidden">
+          <DialogTitle className="flex items-center gap-2 text-slate-900 dark:text-slate-100 text-base font-bold">
             <FileText className="h-5 w-5 text-[#1C96C5]" />
             <span>Informe de Cierre de Caja</span>
           </DialogTitle>
@@ -48,39 +48,39 @@ export default function ResumenCajaModal({ isOpen, onClose, caja, movimientos = 
           {/* MEMBRETE FORMAL */}
           <div className="border-b-2 border-slate-900 pb-3 flex justify-between items-start">
             <div>
-              <h1 className="text-lg font-bold uppercase tracking-wider text-slate-900">
+              <h1 className="text-lg font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100">
                 Papelera Blanquita
               </h1>
-              <p className="text-xs font-semibold text-slate-700 uppercase">
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase">
                 Shema Asociados S.R.L. • Contabilidad y Tesorería
               </p>
-              <p className="text-[11px] text-slate-600 mt-0.5">
+              <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                 Planta Parque Industrial Mz-4 • Resumen Diario de Tesorería para Gerencia
               </p>
             </div>
             <div className="text-right">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
                 ARQUEO / CIERRE N°
               </span>
               <span className="text-base font-bold font-mono text-[#1C96C5]">
                 {caja.NumeroArqueo || `CJ-${caja.IdAperturaCierreCaja || caja.IdCaja}`}
               </span>
-              <span className="text-xs font-medium font-mono text-slate-700 block mt-0.5">
+              <span className="text-xs font-medium font-mono text-slate-700 dark:text-slate-300 block mt-0.5">
                 {caja.FechaApertura ? new Date(caja.FechaApertura).toLocaleDateString("es-BO") : new Date().toLocaleDateString("es-BO")}
               </span>
             </div>
           </div>
 
           {/* DATOS DE LA JORNADA */}
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div>
-              <span className="text-slate-500 block font-medium">Responsable Turno:</span>
-              <span className="font-bold text-slate-900 mt-0.5 block">
+              <span className="text-slate-500 dark:text-slate-400 block font-medium">Responsable Turno:</span>
+              <span className="font-bold text-slate-900 dark:text-slate-100 mt-0.5 block">
                 {caja.NombreUsuarioApertura || "Cajero Central"}
               </span>
             </div>
             <div>
-              <span className="text-slate-500 block font-medium">Estado de Caja:</span>
+              <span className="text-slate-500 dark:text-slate-400 block font-medium">Estado de Caja:</span>
               <div className="mt-0.5">
                 <StatusBadge
                   estado={caja.FechaCierre ? "COMPLETADO" : "PENDIENTE"}
@@ -89,14 +89,14 @@ export default function ResumenCajaModal({ isOpen, onClose, caja, movimientos = 
               </div>
             </div>
             <div>
-              <span className="text-slate-500 block font-medium">Hora de Apertura:</span>
-              <span className="font-bold font-mono text-slate-900 mt-0.5 block">
+              <span className="text-slate-500 dark:text-slate-400 block font-medium">Hora de Apertura:</span>
+              <span className="font-bold font-mono text-slate-900 dark:text-slate-100 mt-0.5 block">
                 {caja.FechaApertura ? new Date(caja.FechaApertura).toLocaleTimeString("es-BO") : "-"}
               </span>
             </div>
             <div>
-              <span className="text-slate-500 block font-medium">Hora de Cierre:</span>
-              <span className="font-bold font-mono text-slate-900 mt-0.5 block">
+              <span className="text-slate-500 dark:text-slate-400 block font-medium">Hora de Cierre:</span>
+              <span className="font-bold font-mono text-slate-900 dark:text-slate-100 mt-0.5 block">
                 {caja.FechaCierre ? new Date(caja.FechaCierre).toLocaleTimeString("es-BO") : "En curso"}
               </span>
             </div>
@@ -104,12 +104,12 @@ export default function ResumenCajaModal({ isOpen, onClose, caja, movimientos = 
 
           {/* RESUMEN FINANCIERO */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3 bg-white border border-slate-200 rounded">
-              <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wide block">Saldo Inicial</span>
-              <span className="text-base font-bold font-mono tabular-nums text-slate-900 mt-1 block">
+            <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded">
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide block">Saldo Inicial</span>
+              <span className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1 block">
                 {formatearMonto(saldoInicial)}
               </span>
-              <span className="text-[11px] text-slate-500 mt-0.5 block">Fondo de apertura</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Fondo de apertura</span>
             </div>
 
             <div className="p-3 bg-[#F0FDF4] border border-[#86EFAC] rounded">
@@ -117,7 +117,7 @@ export default function ResumenCajaModal({ isOpen, onClose, caja, movimientos = 
               <span className="text-base font-bold font-mono tabular-nums text-[#15803D] mt-1 block">
                 +{formatearMonto(totalIngresos)}
               </span>
-              <span className="text-[11px] text-slate-600 mt-0.5 block">{ingresos.length} operaciones</span>
+              <span className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 block">{ingresos.length} operaciones</span>
             </div>
 
             <div className="p-3 bg-[#FEF2F2] border border-[#FCA5A5] rounded">
@@ -125,7 +125,7 @@ export default function ResumenCajaModal({ isOpen, onClose, caja, movimientos = 
               <span className="text-base font-bold font-mono tabular-nums text-[#B91C1C] mt-1 block">
                 -{formatearMonto(totalEgresos)}
               </span>
-              <span className="text-[11px] text-slate-600 mt-0.5 block">{egresos.length} egresos</span>
+              <span className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 block">{egresos.length} egresos</span>
             </div>
 
             <div className="p-3 bg-[#F0F9FF] border border-[#BAE6FD] rounded">
@@ -133,7 +133,7 @@ export default function ResumenCajaModal({ isOpen, onClose, caja, movimientos = 
               <span className="text-base font-bold font-mono tabular-nums text-[#0369A1] mt-1 block">
                 {formatearMonto(saldoReal)}
               </span>
-              <span className="text-[11px] text-slate-600 mt-0.5 block">Efectivo físico</span>
+              <span className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 block">Efectivo físico</span>
             </div>
           </div>
 
@@ -161,14 +161,14 @@ export default function ResumenCajaModal({ isOpen, onClose, caja, movimientos = 
                     ? `Sobrante Detectado: +${formatearMonto(diferencia)}`
                     : `Faltante de Caja: ${formatearMonto(diferencia)}`}
                 </span>
-                <span className="text-[11px] text-slate-600 block font-mono">
+                <span className="text-[11px] text-slate-600 dark:text-slate-400 block font-mono">
                   Saldo Teórico: {formatearMonto(saldoTeorico)} | Físico Recontado: {formatearMonto(saldoReal)}
                 </span>
               </div>
             </div>
 
             <div className="text-right shrink-0">
-              <span className="text-[11px] font-semibold text-slate-600 block uppercase">Diferencia:</span>
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block uppercase">Diferencia:</span>
               <span className={`text-sm font-bold font-mono tabular-nums ${
                 Math.abs(diferencia) < 0.01
                   ? "text-[#15803D]"
@@ -183,23 +183,23 @@ export default function ResumenCajaModal({ isOpen, onClose, caja, movimientos = 
           </div>
 
           {/* FIRMAS FORMALES DE CIERRE */}
-          <div className="pt-8 border-t border-slate-300 grid grid-cols-2 gap-8 text-center text-xs text-slate-700">
+          <div className="pt-8 border-t border-slate-300 dark:border-slate-700 grid grid-cols-2 gap-8 text-center text-xs text-slate-700 dark:text-slate-300">
             <div className="border-t border-slate-400 pt-2">
-              <p className="font-bold text-slate-900">Cajero / Contador Responsable</p>
-              <p className="text-[11px] text-slate-500 mt-0.5">Elaboración y Arqueo Físico</p>
+              <p className="font-bold text-slate-900 dark:text-slate-100">Cajero / Contador Responsable</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Elaboración y Arqueo Físico</p>
             </div>
             <div className="border-t border-slate-400 pt-2">
-              <p className="font-bold text-slate-900">Gerencia General / Auditoría</p>
-              <p className="text-[11px] text-slate-500 mt-0.5">Aprobación y Visto Bueno</p>
+              <p className="font-bold text-slate-900 dark:text-slate-100">Gerencia General / Auditoría</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Aprobación y Visto Bueno</p>
             </div>
           </div>
         </div>
 
-        <DialogFooter className="border-t border-slate-200 pt-3 print:hidden">
+        <DialogFooter className="border-t border-slate-200 dark:border-slate-800 pt-3 print:hidden">
           <Button
             variant="outline"
             onClick={onClose}
-            className="h-8 px-3 rounded text-xs border border-slate-300 text-slate-700 hover:bg-slate-50"
+            className="h-8 px-3 rounded text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             Cerrar Informe
           </Button>

@@ -379,7 +379,7 @@ export default function GestionCuentasCobrar({ usuario }) {
           type="button"
           variant="outline"
           onClick={() => setModalImportarOpen(true)}
-          className="h-8 rounded border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 text-xs font-medium"
+          className="h-8 rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 text-xs font-medium"
           title="Importar cartera de clientes y cuentas por cobrar desde Excel"
         >
           <FileSpreadsheet className="h-3.5 w-3.5 text-[#15803D]" />
@@ -388,7 +388,7 @@ export default function GestionCuentasCobrar({ usuario }) {
         <Button
           variant="outline"
           onClick={() => setModalCrearOpen(true)}
-          className="h-8 rounded flex items-center gap-1.5 border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-medium"
+          className="h-8 rounded flex items-center gap-1.5 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium"
         >
           <PlusCircle className="h-3.5 w-3.5 text-[#1C96C5]" />
           <span>Nueva Cuenta</span>
@@ -408,21 +408,21 @@ export default function GestionCuentasCobrar({ usuario }) {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
           {/* Total Cartera */}
-          <div className="bg-white p-3.5 rounded border border-slate-200 flex flex-col justify-between">
-            <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
+          <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               Total Cartera
             </span>
             <div className="mt-2">
-              <div className="text-xl font-bold font-mono tabular-nums text-slate-900">
+              <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                 Bs. {(resumen?.TotalPorCobrar || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
               </div>
-              <span className="text-[11px] text-slate-500 mt-0.5 block">{resumen?.TotalCuentasActivas || 0} créditos pendientes</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">{resumen?.TotalCuentasActivas || 0} créditos pendientes</span>
             </div>
           </div>
 
           {/* Cartera Vigente */}
-          <div className="bg-white p-3.5 rounded border border-slate-200 flex flex-col justify-between">
-            <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
+          <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               Cartera al Día
             </span>
             <div className="mt-2">
@@ -451,26 +451,26 @@ export default function GestionCuentasCobrar({ usuario }) {
           </div>
 
           {/* Total Abonos del Período */}
-          <div className="bg-white border border-slate-200 p-3.5 rounded flex flex-col justify-between">
-            <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 rounded flex flex-col justify-between">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               Recuperado
             </span>
             <div className="mt-2">
-              <div className="text-xl font-bold font-mono tabular-nums text-slate-900">
+              <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                 Bs. {(resumen?.TotalAbonado || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
               </div>
-              <span className="text-[11px] text-slate-500 mt-0.5 block">Depósitos verificados</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Depósitos verificados</span>
             </div>
           </div>
         </div>
       )}
 
       {/* Tabla de Cuentas por Cobrar */}
-      <div className="bg-white rounded border border-slate-200 overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
         {/* Barra de Filtros */}
-        <div className="p-3 border-b border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="p-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="relative flex-1 sm:w-80 w-full">
-            <Search className="absolute left-2.5 top-2 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-2.5 top-2 h-4 w-4 text-slate-400 dark:text-slate-500" />
             <Input
               placeholder="Buscar cliente, ciudad o nota de venta..."
               value={busqueda}
@@ -478,7 +478,7 @@ export default function GestionCuentasCobrar({ usuario }) {
                 setBusqueda(e.target.value);
                 setPagina(1);
               }}
-              className="pl-8 h-8 rounded border-slate-300 bg-white text-xs w-full"
+              className="pl-8 h-8 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-full"
             />
           </div>
 
@@ -516,8 +516,8 @@ export default function GestionCuentasCobrar({ usuario }) {
 
         {/* Tabla */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-700">
-            <thead className="sticky top-0 bg-slate-50 text-[11px] uppercase font-semibold text-slate-600 border-b border-slate-200">
+          <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+            <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
               <tr>
                 <th className="py-2.5 px-3">Cliente / Razón Social</th>
                 <th className="py-2.5 px-3">Ciudad</th>
@@ -530,14 +530,14 @@ export default function GestionCuentasCobrar({ usuario }) {
                 <th className="py-2.5 px-3 text-center">Acciones</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {cargando ? (
                 Array.from({ length: 6 }).map((_, idx) => (
                   <SkeletonRow key={idx} cols={9} rowIdx={idx} />
                 ))
               ) : cuentasAMostrar.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="py-8 text-center text-slate-400">
+                  <td colSpan="9" className="py-8 text-center text-slate-400 dark:text-slate-500">
                     No se encontraron cuentas que coincidan con la búsqueda.
                   </td>
                 </tr>
@@ -547,20 +547,20 @@ export default function GestionCuentasCobrar({ usuario }) {
                   const esMoraGrave = diasMora > 15;
 
                   return (
-                    <tr key={c.IdCuentaCobrar} className="hover:bg-slate-50 transition-colors">
+                    <tr key={c.IdCuentaCobrar} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                       <td className="py-2 px-3">
-                        <div className="font-semibold text-slate-900 text-xs">
+                        <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs">
                           {c.RazonSocial || c.NombreComercial}
                         </div>
-                        {c.NIT_CI && <div className="text-[11px] font-mono text-slate-400">NIT: {c.NIT_CI}</div>}
+                        {c.NIT_CI && <div className="text-[11px] font-mono text-slate-400 dark:text-slate-500">NIT: {c.NIT_CI}</div>}
                       </td>
-                      <td className="py-2 px-3 text-slate-600 font-medium">
+                      <td className="py-2 px-3 text-slate-600 dark:text-slate-400 font-medium">
                         {c.Ciudad || "Sucre"}
                       </td>
                       <td className="py-2 px-3 font-mono font-medium text-[#1C96C5]">
                         {c.NumeroNota || `NV-${c.IdNotaVenta || c.IdCuentaCobrar}`}
                       </td>
-                      <td className="py-2 px-3 font-mono text-slate-500">
+                      <td className="py-2 px-3 font-mono text-slate-500 dark:text-slate-400">
                         {c.FechaEmision ? new Date(c.FechaEmision).toLocaleDateString("es-BO") : "-"}
                       </td>
                       <td className="py-2 px-3 text-center">
@@ -575,10 +575,10 @@ export default function GestionCuentasCobrar({ usuario }) {
                             {diasMora} d
                           </span>
                         ) : (
-                          <span className="text-[11px] font-mono text-slate-400">0 d</span>
+                          <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">0 d</span>
                         )}
                       </td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700">
+                      <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
                         Bs. {Number(c.MontoTotal || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
                       <td className="py-2 px-3 text-right font-mono tabular-nums font-bold whitespace-nowrap">
@@ -604,7 +604,7 @@ export default function GestionCuentasCobrar({ usuario }) {
                             variant="ghost"
                             size="sm"
                             onClick={() => abrirDetalle(c)}
-                            className="h-7 w-7 p-0 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                            className="h-7 w-7 p-0 rounded text-slate-600 dark:text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800"
                             title="Ver historial de abonos"
                           >
                             <Eye className="h-3.5 w-3.5" />
@@ -665,9 +665,9 @@ export default function GestionCuentasCobrar({ usuario }) {
       {/* MODAL NUEVA CUENTA POR COBRAR (EXCEL / MANUAL) */}
       {modalCrearOpen && (
         <Dialog open={modalCrearOpen} onOpenChange={setModalCrearOpen}>
-          <DialogContent className="w-full sm:max-w-2xl p-5 rounded border border-slate-300 bg-white">
+          <DialogContent className="w-full sm:max-w-2xl p-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-slate-900 text-base font-semibold">
+              <DialogTitle className="flex items-center gap-2 text-slate-900 dark:text-slate-100 text-base font-semibold">
                 <PlusCircle className="h-4 w-4 text-[#1C96C5]" />
                 Registrar Cuenta por Cobrar
               </DialogTitle>
@@ -675,8 +675,8 @@ export default function GestionCuentasCobrar({ usuario }) {
 
             <form onSubmit={handleCrearCuenta} className="space-y-3.5">
               {/* Sucursal de Registro */}
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded">
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+              <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                   Sucursal de Imputación *
                 </label>
                 {esMultisede ? (
@@ -684,7 +684,7 @@ export default function GestionCuentasCobrar({ usuario }) {
                     required
                     value={formCrear.IdSucursal || 1}
                     onChange={(e) => setFormCrear({ ...formCrear, IdSucursal: Number(e.target.value) })}
-                    className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:border-[#1C96C5]"
+                    className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
                   >
                     {(sucursales || sucursalesPermitidas || []).filter((s) => s.id !== "todas").map((s) => (
                       <option key={s.id} value={s.id}>
@@ -693,7 +693,7 @@ export default function GestionCuentasCobrar({ usuario }) {
                     ))}
                   </select>
                 ) : (
-                  <div className="flex items-center gap-1.5 h-8 px-2.5 rounded border border-slate-200 bg-white text-slate-700 text-xs font-semibold">
+                  <div className="flex items-center gap-1.5 h-8 px-2.5 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 text-xs font-semibold">
                     <Building size={13} className="text-[#1C96C5]" />
                     <span>{nombreSucursalActual || "Sucursal Asignada"}</span>
                   </div>
@@ -708,7 +708,7 @@ export default function GestionCuentasCobrar({ usuario }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Cliente */}
                 <div>
-                  <label className="text-xs font-medium text-slate-700 block mb-1">
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                     Cliente *
                   </label>
                   <select
@@ -724,7 +724,7 @@ export default function GestionCuentasCobrar({ usuario }) {
                         destino: cli?.Ciudad || formCrear.destino,
                       });
                     }}
-                    className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:border-[#1C96C5]"
+                    className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
                   >
                     <option value="">Seleccione Cliente...</option>
                     {clientes.map((c) => (
@@ -737,13 +737,13 @@ export default function GestionCuentasCobrar({ usuario }) {
 
                 {/* Destino */}
                 <div>
-                  <label className="text-xs font-medium text-slate-700 block mb-1">
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                     Destino / Ciudad *
                   </label>
                   <select
                     value={formCrear.destino}
                     onChange={(e) => setFormCrear({ ...formCrear, destino: e.target.value })}
-                    className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:border-[#1C96C5]"
+                    className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
                   >
                     <option value="Sucre">Sucre</option>
                     <option value="Cochabamba">Cochabamba</option>
@@ -759,59 +759,59 @@ export default function GestionCuentasCobrar({ usuario }) {
 
                 {/* Celular */}
                 <div>
-                  <label className="text-xs font-medium text-slate-700 block mb-1">
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                     Teléfono / Celular
                   </label>
                   <Input
                     value={formCrear.celular}
                     onChange={(e) => setFormCrear({ ...formCrear, celular: e.target.value })}
                     placeholder="Ej: 71234567"
-                    className="text-xs h-8 rounded border-slate-300"
+                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
                   />
                 </div>
 
                 {/* Línea de Crédito */}
                 <div>
-                  <label className="text-xs font-medium text-slate-700 block mb-1">
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                     Línea de Crédito
                   </label>
                   <Input
                     value={formCrear.linea_credito}
                     onChange={(e) => setFormCrear({ ...formCrear, linea_credito: e.target.value })}
                     placeholder="Ej: 5000 Bs o 15 días"
-                    className="text-xs h-8 rounded border-slate-300"
+                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
                   />
                 </div>
 
                 {/* N° Nota de Venta */}
                 <div>
-                  <label className="text-xs font-medium text-slate-700 block mb-1">
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                     N° Nota de Venta
                   </label>
                   <Input
                     value={formCrear.numero_nota}
                     onChange={(e) => setFormCrear({ ...formCrear, numero_nota: e.target.value })}
                     placeholder="Ej: NV-1045"
-                    className="text-xs h-8 rounded border-slate-300 font-mono"
+                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono"
                   />
                 </div>
 
                 {/* N° Nota de Entrega */}
                 <div>
-                  <label className="text-xs font-medium text-slate-700 block mb-1">
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                     N° Nota de Entrega
                   </label>
                   <Input
                     value={formCrear.numero_entrega}
                     onChange={(e) => setFormCrear({ ...formCrear, numero_entrega: e.target.value })}
                     placeholder="Ej: NE-308"
-                    className="text-xs h-8 rounded border-slate-300 font-mono"
+                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono"
                   />
                 </div>
 
                 {/* Monto Total */}
                 <div>
-                  <label className="text-xs font-medium text-slate-700 block mb-1">
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                     Monto Total (Bs.) *
                   </label>
                   <Input
@@ -822,39 +822,39 @@ export default function GestionCuentasCobrar({ usuario }) {
                     value={formCrear.monto_total}
                     onChange={(e) => setFormCrear({ ...formCrear, monto_total: e.target.value })}
                     placeholder="0.00"
-                    className="text-xs h-8 rounded border-slate-300 font-mono text-right"
+                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono text-right"
                   />
                 </div>
 
                 {/* Fechas */}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs font-medium text-slate-700 block mb-1">
+                    <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                       Fecha Emisión
                     </label>
                     <Input
                       type="date"
                       value={formCrear.fecha_emision}
                       onChange={(e) => setFormCrear({ ...formCrear, fecha_emision: e.target.value })}
-                      className="text-xs h-8 rounded border-slate-300 font-mono"
+                      className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono"
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-slate-700 block mb-1">
+                    <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                       Fecha Vencimiento
                     </label>
                     <Input
                       type="date"
                       value={formCrear.fecha_vencimiento}
                       onChange={(e) => setFormCrear({ ...formCrear, fecha_vencimiento: e.target.value })}
-                      className="text-xs h-8 rounded border-slate-300 font-mono"
+                      className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono"
                     />
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-medium text-slate-700 block mb-1">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                   Observaciones
                 </label>
                 <Textarea
@@ -862,12 +862,12 @@ export default function GestionCuentasCobrar({ usuario }) {
                   value={formCrear.observaciones}
                   onChange={(e) => setFormCrear({ ...formCrear, observaciones: e.target.value })}
                   placeholder="Acuerdo comercial, condiciones de pago..."
-                  className="text-xs rounded border-slate-300"
+                  className="text-xs rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
 
-              <DialogFooter className="gap-2 pt-2 border-t border-slate-200">
-                <Button type="button" variant="outline" onClick={() => setModalCrearOpen(false)} className="h-8 rounded text-xs border-slate-300">
+              <DialogFooter className="gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <Button type="button" variant="outline" onClick={() => setModalCrearOpen(false)} className="h-8 rounded text-xs border-slate-300 dark:border-slate-700">
                   Cancelar
                 </Button>
                 <Button type="submit" disabled={guardandoCrear} className="h-8 rounded bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs font-medium">
@@ -882,9 +882,9 @@ export default function GestionCuentasCobrar({ usuario }) {
       {/* MODAL REGISTRAR ABONO */}
       {modalAbonoOpen && (
       <Dialog open={modalAbonoOpen} onOpenChange={setModalAbonoOpen}>
-        <DialogContent className="w-full sm:max-w-2xl p-5 rounded border border-slate-300 bg-white">
+        <DialogContent className="w-full sm:max-w-2xl p-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-slate-900 text-base font-semibold">
+            <DialogTitle className="flex items-center gap-2 text-slate-900 dark:text-slate-100 text-base font-semibold">
               <PlusCircle className="h-4 w-4 text-[#1C96C5]" />
               Registrar Abono Bancario de Cliente
             </DialogTitle>
@@ -893,7 +893,7 @@ export default function GestionCuentasCobrar({ usuario }) {
           <form onSubmit={handleRegistrarAbono} className="space-y-3.5">
             {/* Cuenta por cobrar */}
             <div>
-              <label className="text-xs font-medium text-slate-700 block mb-1">
+              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Cuenta / Cliente a Abonar *
               </label>
               <select
@@ -909,7 +909,7 @@ export default function GestionCuentasCobrar({ usuario }) {
                     depositante: c ? c.RazonSocial || c.NombreComercial : formAbono.depositante,
                   });
                 }}
-                className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:border-[#1C96C5]"
+                className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
               >
                 <option value="">Seleccionar cliente...</option>
                 {cuentas
@@ -926,7 +926,7 @@ export default function GestionCuentasCobrar({ usuario }) {
             <div className="grid grid-cols-2 gap-3">
               {/* Monto Abono en BOB */}
               <div>
-                <label className="text-xs font-medium text-slate-700 block mb-1">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                   Monto del Abono (Bs.) *
                 </label>
                 <Input
@@ -937,20 +937,20 @@ export default function GestionCuentasCobrar({ usuario }) {
                   value={formAbono.monto_abono}
                   onChange={(e) => setFormAbono({ ...formAbono, monto_abono: e.target.value })}
                   placeholder="0.00"
-                  className="font-mono tabular-nums text-right font-bold text-sm h-8 rounded border-slate-300 text-slate-900"
+                  className="font-mono tabular-nums text-right font-bold text-sm h-8 rounded border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
                 />
               </div>
 
               {/* Cuenta Bancaria de Destino */}
               <div>
-                <label className="text-xs font-medium text-slate-700 block mb-1">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                   Banco de Destino *
                 </label>
                 <select
                   required
                   value={formAbono.id_cuenta_bancaria}
                   onChange={(e) => setFormAbono({ ...formAbono, id_cuenta_bancaria: e.target.value })}
-                  className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:border-[#1C96C5]"
+                  className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
                 >
                   <option value="">Seleccione Banco...</option>
                   {bancos.map((b) => (
@@ -965,62 +965,62 @@ export default function GestionCuentasCobrar({ usuario }) {
             {/* Datos de Boleta / Comprobante */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-medium text-slate-700 block mb-1">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                   N° Boleta / Depósito Bancario
                 </label>
                 <Input
                   value={formAbono.numero_deposito}
                   onChange={(e) => setFormAbono({ ...formAbono, numero_deposito: e.target.value })}
                   placeholder="Ej: DEP-48921"
-                  className="text-xs h-8 rounded border-slate-300 font-mono"
+                  className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-medium text-slate-700 block mb-1">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                   Nombre del Depositante
                 </label>
                 <Input
                   value={formAbono.depositante}
                   onChange={(e) => setFormAbono({ ...formAbono, depositante: e.target.value })}
                   placeholder="Ej: Juan Perez (Chofer)"
-                  className="text-xs h-8 rounded border-slate-300"
+                  className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
             </div>
 
             {/* Conversión Dólares Opcional */}
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded space-y-2">
-              <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded space-y-2">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider block">
                 Equivalente en Dólares ($us) (Opcional)
               </span>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] text-slate-500 block mb-1">Monto en $us</label>
+                  <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Monto en $us</label>
                   <Input
                     type="number"
                     step="0.01"
                     value={formAbono.monto_dolares}
                     onChange={(e) => setFormAbono({ ...formAbono, monto_dolares: e.target.value })}
                     placeholder="0.00"
-                    className="text-xs h-8 rounded border-slate-300 font-mono text-right"
+                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono text-right"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-slate-500 block mb-1">Tipo de Cambio</label>
+                  <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Tipo de Cambio</label>
                   <Input
                     type="number"
                     step="0.01"
                     value={formAbono.tipo_cambio}
                     onChange={(e) => setFormAbono({ ...formAbono, tipo_cambio: e.target.value })}
-                    className="text-xs h-8 rounded border-slate-300 font-mono text-right"
+                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono text-right"
                   />
                 </div>
               </div>
             </div>
 
             <div>
-              <label className="text-xs font-medium text-slate-700 block mb-1">
+              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Observaciones del Abono
               </label>
               <Textarea
@@ -1028,12 +1028,12 @@ export default function GestionCuentasCobrar({ usuario }) {
                 value={formAbono.observaciones}
                 onChange={(e) => setFormAbono({ ...formAbono, observaciones: e.target.value })}
                 placeholder="Detalle de transferencia interbancaria, retención o acuerdo de pago..."
-                className="text-xs rounded border-slate-300"
+                className="text-xs rounded border-slate-300 dark:border-slate-700"
               />
             </div>
 
-            <DialogFooter className="gap-2 pt-2 border-t border-slate-200">
-              <Button type="button" variant="outline" onClick={() => setModalAbonoOpen(false)} className="h-8 rounded text-xs border-slate-300">
+            <DialogFooter className="gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <Button type="button" variant="outline" onClick={() => setModalAbonoOpen(false)} className="h-8 rounded text-xs border-slate-300 dark:border-slate-700">
                 Cancelar
               </Button>
               <Button type="submit" disabled={guardandoAbono} className="h-8 rounded bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs font-medium">
@@ -1061,9 +1061,9 @@ export default function GestionCuentasCobrar({ usuario }) {
       {/* MODAL ESTADO DE CUENTA / HISTORIAL DE ABONOS */}
       {modalDetalleOpen && (
       <Dialog open={modalDetalleOpen} onOpenChange={setModalDetalleOpen}>
-        <DialogContent className="w-full sm:max-w-4xl max-h-[88vh] overflow-y-auto p-5 rounded border border-slate-300 bg-white">
-          <DialogHeader className="border-b border-slate-200 pb-3">
-            <DialogTitle className="flex items-center gap-2 text-slate-900 text-base font-semibold">
+        <DialogContent className="w-full sm:max-w-4xl max-h-[88vh] overflow-y-auto p-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+          <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3">
+            <DialogTitle className="flex items-center gap-2 text-slate-900 dark:text-slate-100 text-base font-semibold">
               <FileText className="h-4 w-4 text-[#1C96C5]" />
               Estado de Cuenta: {detalleCuenta?.Cliente?.RazonSocial || cuentaSeleccionada?.RazonSocial}
             </DialogTitle>
@@ -1072,21 +1072,21 @@ export default function GestionCuentasCobrar({ usuario }) {
           {detalleCuenta && (
             <div className="space-y-4 pt-1">
               {/* Tarjeta de Resumen del Crédito */}
-              <div className="grid grid-cols-3 gap-3 p-3.5 bg-slate-50 border border-slate-200 rounded text-xs">
+              <div className="grid grid-cols-3 gap-3 p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded text-xs">
                 <div>
-                  <span className="text-slate-500 block uppercase text-[11px] font-medium">Monto Total Nota:</span>
-                  <span className="font-bold font-mono tabular-nums text-slate-900 text-sm">
+                  <span className="text-slate-500 dark:text-slate-400 block uppercase text-[11px] font-medium">Monto Total Nota:</span>
+                  <span className="font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 text-sm">
                     Bs. {Number(detalleCuenta.MontoTotal || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block uppercase text-[11px] font-medium">Total Abonado:</span>
+                  <span className="text-slate-500 dark:text-slate-400 block uppercase text-[11px] font-medium">Total Abonado:</span>
                   <span className="font-bold font-mono tabular-nums text-[#15803D] text-sm">
                     Bs. {Number((detalleCuenta.MontoTotal || 0) - (detalleCuenta.SaldoPendiente || 0)).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block uppercase text-[11px] font-medium">Saldo Deudor:</span>
+                  <span className="text-slate-500 dark:text-slate-400 block uppercase text-[11px] font-medium">Saldo Deudor:</span>
                   <span className="font-bold font-mono tabular-nums text-[#B91C1C] text-sm">
                     Bs. {Number(detalleCuenta.SaldoPendiente || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
@@ -1095,12 +1095,12 @@ export default function GestionCuentasCobrar({ usuario }) {
 
               {/* Historial de Abonos */}
               <div>
-                <h4 className="font-semibold text-xs uppercase tracking-wider text-slate-600 mb-2">
+                <h4 className="font-semibold text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
                   Historial de Abonos y Depósitos Registrados
                 </h4>
-                <div className="border border-slate-200 rounded overflow-hidden">
-                  <table className="w-full text-left text-xs text-slate-700">
-                    <thead className="bg-slate-50 text-[11px] uppercase font-semibold text-slate-600 border-b border-slate-200">
+                <div className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+                  <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+                    <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                       <tr>
                         <th className="py-2 px-3">Fecha</th>
                         <th className="py-2 px-3">N° Depósito</th>
@@ -1109,14 +1109,14 @@ export default function GestionCuentasCobrar({ usuario }) {
                         <th className="py-2 px-3 text-right">Monto (Bs.)</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {detalleCuenta.Abonos && detalleCuenta.Abonos.length > 0 ? (
                         detalleCuenta.Abonos.map((ab) => (
-                          <tr key={ab.IdAbono} className="hover:bg-slate-50">
+                          <tr key={ab.IdAbono} className="hover:bg-slate-50 dark:hover:bg-slate-800">
                             <td className="py-2 px-3 font-mono">{ab.FechaAbono ? new Date(ab.FechaAbono).toLocaleDateString("es-BO") : "-"}</td>
-                            <td className="py-2 px-3 font-mono font-medium text-slate-800">{ab.NumeroDeposito || "-"}</td>
-                            <td className="py-2 px-3 font-medium text-slate-700">{ab.NombreBanco || "Efectivo"}</td>
-                            <td className="py-2 px-3 text-slate-600">{ab.Depositante || "-"}</td>
+                            <td className="py-2 px-3 font-mono font-medium text-slate-800 dark:text-slate-200">{ab.NumeroDeposito || "-"}</td>
+                            <td className="py-2 px-3 font-medium text-slate-700 dark:text-slate-300">{ab.NombreBanco || "Efectivo"}</td>
+                            <td className="py-2 px-3 text-slate-600 dark:text-slate-400">{ab.Depositante || "-"}</td>
                             <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#15803D]">
                               Bs. {Number(ab.MontoAbono || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </td>
@@ -1124,7 +1124,7 @@ export default function GestionCuentasCobrar({ usuario }) {
                         ))
                       ) : (
                         <tr>
-                          <td colSpan="5" className="py-6 text-center text-slate-400">
+                          <td colSpan="5" className="py-6 text-center text-slate-400 dark:text-slate-500">
                             No se registran abonos aún para esta cuenta.
                           </td>
                         </tr>
@@ -1136,18 +1136,18 @@ export default function GestionCuentasCobrar({ usuario }) {
             </div>
           )}
 
-          <DialogFooter className="flex justify-between items-center w-full pt-3 border-t border-slate-200 print:hidden">
+          <DialogFooter className="flex justify-between items-center w-full pt-3 border-t border-slate-200 dark:border-slate-800 print:hidden">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => window.print()}
-              className="h-8 rounded gap-1.5 text-xs text-slate-700 hover:text-slate-900 border-slate-300"
+              className="h-8 rounded gap-1.5 text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 border-slate-300 dark:border-slate-700"
             >
               <Printer className="h-3.5 w-3.5 text-[#1C96C5]" />
               <span>Imprimir Estado de Cuenta</span>
             </Button>
-            <Button variant="outline" onClick={() => setModalDetalleOpen(false)} className="h-8 rounded text-xs border-slate-300">
+            <Button variant="outline" onClick={() => setModalDetalleOpen(false)} className="h-8 rounded text-xs border-slate-300 dark:border-slate-700">
               Cerrar
             </Button>
           </DialogFooter>

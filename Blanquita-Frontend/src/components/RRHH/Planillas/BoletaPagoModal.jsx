@@ -58,7 +58,7 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
   const literal = tot.LiquidoPagableLiteral || boleta.TotalLiteral || "Cero 00/100 Bolivianos";
 
   return (
-    <div className="p-5 sm:p-6 bg-white border border-slate-300 rounded text-slate-900 text-xs print:border-black print:p-4 print:m-0 print:break-after-page shadow-xs">
+    <div className="p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-slate-900 dark:text-slate-100 text-xs print:border-black print:p-4 print:m-0 print:break-after-page shadow-xs">
       {/* Encabezado con Logotipo Oficial y Datos de Empresa */}
       <div className="border-b-2 border-slate-900 pb-3 mb-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div className="flex items-center gap-3">
@@ -72,13 +72,13 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
             <h2 className="text-sm sm:text-base font-black tracking-wide uppercase text-slate-950 leading-tight">
               {empLegal.RazonSocial || "SHEMA ASOCIADOS S.R.L."}
             </h2>
-            <p className="text-[10px] text-slate-700 font-medium">
+            <p className="text-[10px] text-slate-700 dark:text-slate-300 font-medium">
               DE: {empLegal.De || "OSVALDO TÉLLEZ UGARTE"}
             </p>
-            <p className="text-[10px] text-slate-600 font-mono">
+            <p className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
               NIT: {empLegal.Nit || "335142029"} &nbsp;|&nbsp; N° EMPLEADOR: {empLegal.NroPatronal || "060-210-348"}
             </p>
-            <p className="text-[10px] text-slate-500">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">
               {empLegal.Direccion || "Zona Lajastambo, Barrio Villa Tunari S/N"} &bull; Sucre - Bolivia &bull; Tel: {empLegal.Telefono || "64-55355"}
             </p>
           </div>
@@ -89,7 +89,7 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
             BOLETA DE PAGO
           </span>
           <div className="mt-1">
-            <span className="text-[11px] font-bold text-slate-800">
+            <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200">
               {per.NombrePeriodo || `Periodo ${per.Mes || ""}/${per.Anio || ""}`}
             </span>
             <span className={`block text-[10px] font-semibold mt-0.5 px-2 py-0.5 rounded border ${
@@ -99,7 +99,7 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
             </span>
           </div>
           {tipoCopia && (
-            <span className="text-[9px] text-slate-400 uppercase tracking-widest block mt-0.5">
+            <span className="text-[9px] text-slate-400 dark:text-slate-500 uppercase tracking-widest block mt-0.5">
               [{tipoCopia}]
             </span>
           )}
@@ -107,40 +107,40 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
       </div>
 
       {/* Ficha de Datos del Trabajador */}
-      <div className="bg-slate-50 p-2.5 rounded border border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3 text-[11px]">
+      <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded border border-slate-200 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3 text-[11px]">
         <div>
-          <span className="text-slate-500 block font-medium text-[10px]">Trabajador:</span>
-          <span className="font-bold text-slate-900">
+          <span className="text-slate-500 dark:text-slate-400 block font-medium text-[10px]">Trabajador:</span>
+          <span className="font-bold text-slate-900 dark:text-slate-100">
             {emp.NombreEmpleado || emp.NombreCompleto || "Sin nombre"}
           </span>
         </div>
         <div>
-          <span className="text-slate-500 block font-medium text-[10px]">Cédula de Identidad:</span>
-          <span className="font-semibold text-slate-900 font-mono">
+          <span className="text-slate-500 dark:text-slate-400 block font-medium text-[10px]">Cédula de Identidad:</span>
+          <span className="font-semibold text-slate-900 dark:text-slate-100 font-mono">
             {emp.Ci || emp.CI || "—"}
           </span>
         </div>
         <div>
-          <span className="text-slate-500 block font-medium text-[10px]">Cargo / Área:</span>
-          <span className="font-semibold text-slate-900">
+          <span className="text-slate-500 dark:text-slate-400 block font-medium text-[10px]">Cargo / Área:</span>
+          <span className="font-semibold text-slate-900 dark:text-slate-100">
             {emp.Cargo || "Operador"} ({emp.Area || "Planta"})
           </span>
         </div>
         <div>
-          <span className="text-slate-500 block font-medium text-[10px]">Fecha de Ingreso:</span>
-          <span className="font-semibold text-slate-900">
+          <span className="text-slate-500 dark:text-slate-400 block font-medium text-[10px]">Fecha de Ingreso:</span>
+          <span className="font-semibold text-slate-900 dark:text-slate-100">
             {emp.FechaIngreso || "No registrada"}
           </span>
         </div>
         <div>
-          <span className="text-slate-500 block font-medium text-[10px]">Días Trabajados:</span>
-          <span className="font-semibold text-slate-900">
+          <span className="text-slate-500 dark:text-slate-400 block font-medium text-[10px]">Días Trabajados:</span>
+          <span className="font-semibold text-slate-900 dark:text-slate-100">
             {emp.DiasTrabajados ?? boleta.DiasTrabajados ?? 30} días
           </span>
         </div>
         <div className="col-span-1 sm:col-span-3">
-          <span className="text-slate-500 block font-medium text-[10px]">Forma de Pago / Cuenta Bancaria:</span>
-          <span className="font-semibold text-slate-900">
+          <span className="text-slate-500 dark:text-slate-400 block font-medium text-[10px]">Forma de Pago / Cuenta Bancaria:</span>
+          <span className="font-semibold text-slate-900 dark:text-slate-100">
             {emp.CuentaBancaria && emp.CuentaBancaria !== "Sin registrar"
               ? `${emp.Banco || "Banco"} — Cta: ${emp.CuentaBancaria}`
               : "Pago en Efectivo / Cheque por Ventanilla"}
@@ -151,24 +151,24 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
       {/* Columnas Paralelas: Haberes vs Descuentos */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
         {/* I. Ingresos y Haberes */}
-        <div className="border border-slate-300 rounded overflow-hidden">
+        <div className="border border-slate-300 dark:border-slate-700 rounded overflow-hidden">
           <div className="bg-emerald-50 px-3 py-1 border-b border-emerald-200 font-bold text-emerald-900 uppercase text-[10px] tracking-wider flex justify-between items-center">
             <span>I. Remuneraciones / Haberes</span>
             <span>Importe Bs.</span>
           </div>
           <table className="w-full text-xs">
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {listaHaberes.map((h, idx) => (
                 <tr key={idx} className="hover:bg-slate-50/50">
-                  <td className="py-1 px-3 text-slate-700">{h.Concepto}</td>
-                  <td className="py-1 px-3 text-right font-mono tabular-nums font-medium text-slate-900">
+                  <td className="py-1 px-3 text-slate-700 dark:text-slate-300">{h.Concepto}</td>
+                  <td className="py-1 px-3 text-right font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100">
                     {Number(h.Monto || 0).toFixed(2)}
                   </td>
                 </tr>
               ))}
               {listaHaberes.length === 0 && (
                 <tr>
-                  <td colSpan="2" className="py-2 text-center text-slate-400 italic">Sin ingresos registrados</td>
+                  <td colSpan="2" className="py-2 text-center text-slate-400 dark:text-slate-500 italic">Sin ingresos registrados</td>
                 </tr>
               )}
             </tbody>
@@ -184,16 +184,16 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
         </div>
 
         {/* II. Descuentos y Retenciones */}
-        <div className="border border-slate-300 rounded overflow-hidden">
+        <div className="border border-slate-300 dark:border-slate-700 rounded overflow-hidden">
           <div className="bg-rose-50 px-3 py-1 border-b border-rose-200 font-bold text-rose-900 uppercase text-[10px] tracking-wider flex justify-between items-center">
             <span>II. Deducciones / Descuentos</span>
             <span>Importe Bs.</span>
           </div>
           <table className="w-full text-xs">
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {listaDescuentos.map((d, idx) => (
                 <tr key={idx} className="hover:bg-slate-50/50">
-                  <td className="py-1 px-3 text-slate-700">{d.Concepto}</td>
+                  <td className="py-1 px-3 text-slate-700 dark:text-slate-300">{d.Concepto}</td>
                   <td className="py-1 px-3 text-right font-mono tabular-nums font-medium text-rose-700">
                     {Number(d.Monto || 0).toFixed(2)}
                   </td>
@@ -201,7 +201,7 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
               ))}
               {listaDescuentos.length === 0 && (
                 <tr>
-                  <td colSpan="2" className="py-2 text-center text-slate-400 italic">Sin descuentos aplicados</td>
+                  <td colSpan="2" className="py-2 text-center text-slate-400 dark:text-slate-500 italic">Sin descuentos aplicados</td>
                 </tr>
               )}
             </tbody>
@@ -218,12 +218,12 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
       </div>
 
       {/* Cuadro Resaltado: Líquido Pagable */}
-      <div className="bg-slate-100 p-3 rounded border border-slate-300 mb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+      <div className="bg-slate-100 dark:bg-slate-800 p-3 rounded border border-slate-300 dark:border-slate-700 mb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
         <div>
-          <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider block">
+          <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block">
             Líquido Pagable Neto a Percibir:
           </span>
-          <span className="text-[11px] text-slate-800 font-medium italic">
+          <span className="text-[11px] text-slate-800 dark:text-slate-200 font-medium italic">
             Son: {literal}
           </span>
         </div>
@@ -237,16 +237,16 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
       {/* Bloque de Firmas Institucionales */}
       <div className="pt-6 pb-2 grid grid-cols-2 gap-8 text-center text-xs">
         <div>
-          <div className="border-t border-slate-500 pt-1.5 w-4/5 mx-auto font-bold text-slate-900">
+          <div className="border-t border-slate-500 pt-1.5 w-4/5 mx-auto font-bold text-slate-900 dark:text-slate-100">
             Por la Empresa
           </div>
-          <span className="text-[10px] text-slate-500">Sello y Firma del Empleador</span>
+          <span className="text-[10px] text-slate-500 dark:text-slate-400">Sello y Firma del Empleador</span>
         </div>
         <div>
-          <div className="border-t border-slate-500 pt-1.5 w-4/5 mx-auto font-bold text-slate-900">
+          <div className="border-t border-slate-500 pt-1.5 w-4/5 mx-auto font-bold text-slate-900 dark:text-slate-100">
             {emp.NombreEmpleado || emp.NombreCompleto || "Trabajador"}
           </div>
-          <span className="text-[10px] text-slate-500">Recibí Conforme (Firma y CI)</span>
+          <span className="text-[10px] text-slate-500 dark:text-slate-400">Recibí Conforme (Firma y CI)</span>
         </div>
       </div>
     </div>
@@ -314,18 +314,18 @@ export default function BoletaPagoModal({
 
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>
-      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 bg-white border border-slate-300 shadow-xl rounded">
+      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 shadow-xl rounded">
         {/* Cabecera del modal */}
-        <DialogHeader className="border-b border-slate-200 pb-3 flex flex-row items-center justify-between print:hidden">
+        <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3 flex flex-row items-center justify-between print:hidden">
           <div className="flex items-center gap-2">
-            <div className="p-2 bg-slate-100 rounded border border-slate-200 text-slate-800">
+            <div className="p-2 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200">
               <FileText className="h-5 w-5" />
             </div>
             <div>
-              <DialogTitle className="text-base font-bold text-slate-900">
+              <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100">
                 {modoBatch ? "Boletas de Pago del Periodo (Impresión Masiva)" : "Boleta Oficial de Pago"}
               </DialogTitle>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 {modoBatch 
                   ? `Se generaron ${listaBoletas.length} boletas listas para entrega` 
                   : "Formato oficial para entrega al personal y archivo de RRHH"}
@@ -347,7 +347,7 @@ export default function BoletaPagoModal({
         </DialogHeader>
 
         {cargando ? (
-          <div className="py-20 text-center text-slate-400">
+          <div className="py-20 text-center text-slate-400 dark:text-slate-500">
             <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2 text-emerald-600" />
             <span className="text-xs font-medium">Generando boletas oficiales con formato institucional...</span>
           </div>
@@ -355,14 +355,14 @@ export default function BoletaPagoModal({
           /* Modo masivo: Muestra todas las boletas una tras otra */
           <div className="space-y-6 print:space-y-0" ref={boletaRef}>
             {listaBoletas.length === 0 ? (
-              <div className="py-12 text-center text-slate-400 text-xs">
+              <div className="py-12 text-center text-slate-400 dark:text-slate-500 text-xs">
                 No hay empleados registrados en esta planilla.
               </div>
             ) : (
               listaBoletas.map((b, idx) => (
                 <div key={idx} className="print:page-break-after">
                   <BoletaFisica boleta={b} tipoCopia="ORIGINAL TRABAJADOR" />
-                  <div className="my-4 border-t-2 border-dashed border-slate-300 print:my-6" />
+                  <div className="my-4 border-t-2 border-dashed border-slate-300 dark:border-slate-700 print:my-6" />
                   <BoletaFisica boleta={b} tipoCopia="COPIA ARCHIVO EMPRESA" />
                 </div>
               ))
@@ -372,16 +372,16 @@ export default function BoletaPagoModal({
           /* Modo individual: 2 copias por hoja (Original Trabajador y Copia Empresa) */
           <div className="space-y-4" ref={boletaRef}>
             <BoletaFisica boleta={boleta} tipoCopia="ORIGINAL TRABAJADOR" />
-            <div className="my-4 border-t-2 border-dashed border-slate-300 print:my-6" />
+            <div className="my-4 border-t-2 border-dashed border-slate-300 dark:border-slate-700 print:my-6" />
             <BoletaFisica boleta={boleta} tipoCopia="COPIA ARCHIVO EMPRESA" />
           </div>
         ) : (
-          <div className="py-12 text-center text-slate-400 text-xs">
+          <div className="py-12 text-center text-slate-400 dark:text-slate-500 text-xs">
             No se encontraron datos para esta boleta.
           </div>
         )}
 
-        <DialogFooter className="border-t border-slate-200 pt-3 print:hidden">
+        <DialogFooter className="border-t border-slate-200 dark:border-slate-800 pt-3 print:hidden">
           <Button
             type="button"
             variant="outline"

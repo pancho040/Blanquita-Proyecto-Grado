@@ -78,26 +78,26 @@ export default function ModalSimuladorGPS({
 
   return (
     <Dialog open={Boolean(abierto)} onOpenChange={onCerrar}>
-      <DialogContent className="w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-200">
-        <DialogHeader className="border-b border-slate-200 pb-2.5">
-          <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+      <DialogContent className="w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-200 dark:border-slate-800">
+        <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-2.5">
+          <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <Radio className="h-4 w-4 text-[#1C96C5]" />
             <span>Actualización Manual de Ubicación GPS</span>
           </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleEmitirPing} className="space-y-4">
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-slate-600 dark:text-slate-400">
             Actualice las coordenadas y estado de movimiento del conductor para pruebas o contingencia en campo.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs font-semibold text-slate-800">Chofer Repartidor</Label>
+              <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Chofer Repartidor</Label>
               <select
                 value={idRepartidor}
                 onChange={(e) => setIdRepartidor(e.target.value)}
-                className="mt-1 w-full h-8 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 focus:border-[#1C96C5] focus:outline-none"
+                className="mt-1 w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs text-slate-900 dark:text-slate-100 focus:border-[#1C96C5] focus:outline-none"
               >
                 {repartidores.map((r) => (
                   <option key={r.IdUsuarioRepartidor} value={r.IdUsuarioRepartidor}>
@@ -108,11 +108,11 @@ export default function ModalSimuladorGPS({
             </div>
 
             <div>
-              <Label className="text-xs font-semibold text-slate-800">Estado de Movimiento</Label>
+              <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Estado de Movimiento</Label>
               <select
                 value={estadoMovimiento}
                 onChange={(e) => setEstadoMovimiento(e.target.value)}
-                className="mt-1 w-full h-8 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 focus:border-[#1C96C5] focus:outline-none"
+                className="mt-1 w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs text-slate-900 dark:text-slate-100 focus:border-[#1C96C5] focus:outline-none"
               >
                 <option value="En Ruta">En Ruta</option>
                 <option value="En Entrega">En Entrega</option>
@@ -124,7 +124,7 @@ export default function ModalSimuladorGPS({
 
           {/* ACCESOS RÁPIDOS DE UBICACIÓN EN SUCRE */}
           <div>
-            <Label className="text-xs font-semibold text-slate-800 block mb-1">
+            <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200 block mb-1">
               Ubicaciones Rápidas en Sucre
             </Label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -133,12 +133,12 @@ export default function ModalSimuladorGPS({
                   key={idx}
                   type="button"
                   onClick={() => handleSeleccionarPunto(pto)}
-                  className="p-2 border border-slate-200 rounded text-left hover:border-[#1C96C5] hover:bg-sky-50 transition-colors"
+                  className="p-2 border border-slate-200 dark:border-slate-800 rounded text-left hover:border-[#1C96C5] hover:bg-sky-50 transition-colors"
                 >
-                  <span className="text-[11px] font-bold text-slate-900 block truncate">
+                  <span className="text-[11px] font-bold text-slate-900 dark:text-slate-100 block truncate">
                     {pto.nombre}
                   </span>
-                  <span className="text-[11px] font-mono text-slate-600 block">
+                  <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400 block">
                     {pto.lat.toFixed(4)}, {pto.lng.toFixed(4)}
                   </span>
                 </button>
@@ -147,9 +147,9 @@ export default function ModalSimuladorGPS({
           </div>
 
           {/* CAMPOS DE COORDENADAS Y SENSORES */}
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 border border-slate-200 rounded">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 dark:bg-slate-800/60 p-3.5 border border-slate-200 dark:border-slate-800 rounded">
             <div>
-              <Label className="text-xs font-medium text-slate-800">Latitud GPS</Label>
+              <Label className="text-xs font-medium text-slate-800 dark:text-slate-200">Latitud GPS</Label>
               <Input
                 type="number"
                 step="0.0001"
@@ -161,7 +161,7 @@ export default function ModalSimuladorGPS({
             </div>
 
             <div>
-              <Label className="text-xs font-medium text-slate-800">Longitud GPS</Label>
+              <Label className="text-xs font-medium text-slate-800 dark:text-slate-200">Longitud GPS</Label>
               <Input
                 type="number"
                 step="0.0001"
@@ -173,7 +173,7 @@ export default function ModalSimuladorGPS({
             </div>
 
             <div>
-              <Label className="text-xs font-medium text-slate-800">Velocidad (km/h)</Label>
+              <Label className="text-xs font-medium text-slate-800 dark:text-slate-200">Velocidad (km/h)</Label>
               <Input
                 type="number"
                 step="0.5"
@@ -186,7 +186,7 @@ export default function ModalSimuladorGPS({
             </div>
 
             <div>
-              <Label className="text-xs font-medium text-slate-800">Batería Móvil (%)</Label>
+              <Label className="text-xs font-medium text-slate-800 dark:text-slate-200">Batería Móvil (%)</Label>
               <Input
                 type="number"
                 min="1"
@@ -198,7 +198,7 @@ export default function ModalSimuladorGPS({
             </div>
 
             <div className="sm:col-span-4">
-              <Label className="text-xs font-medium text-slate-800">Dirección de Referencia</Label>
+              <Label className="text-xs font-medium text-slate-800 dark:text-slate-200">Dirección de Referencia</Label>
               <Input
                 type="text"
                 value={direccion}
@@ -208,7 +208,7 @@ export default function ModalSimuladorGPS({
             </div>
           </div>
 
-          <DialogFooter className="border-t border-slate-200 pt-2.5 gap-2">
+          <DialogFooter className="border-t border-slate-200 dark:border-slate-800 pt-2.5 gap-2">
             <Button type="button" variant="outline" size="sm" onClick={onCerrar} className="rounded h-8 text-xs">
               Cerrar
             </Button>

@@ -430,7 +430,7 @@ export default function GestionNotasVenta({ usuario }) {
           type="button"
           variant="outline"
           onClick={() => setModalImportarOpen(true)}
-          className="h-8 rounded border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 text-xs font-medium"
+          className="h-8 rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 text-xs font-medium"
           title="Importar control de notas de venta y despachos en camión desde Excel"
         >
           <FileSpreadsheet className="h-3.5 w-3.5 text-[#15803D]" />
@@ -480,20 +480,20 @@ export default function GestionNotasVenta({ usuario }) {
 
       {/* Tarjetas Resumen */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="bg-white p-3.5 rounded border border-slate-200 flex flex-col justify-between">
-          <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Total Despachos</span>
-          <div className="text-xl font-bold font-mono tabular-nums text-slate-900 mt-2">{totalRegistros}</div>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Registros consolidados</span>
+        <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Despachos</span>
+          <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-2">{totalRegistros}</div>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Registros consolidados</span>
         </div>
-        <div className="bg-white p-3.5 rounded border border-slate-200 flex flex-col justify-between">
-          <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Contado</span>
+        <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Contado</span>
           <div className="text-xl font-bold font-mono tabular-nums text-[#15803D] mt-2">
             {(notas || []).filter((n) => n.CondicionVenta === "Contado").length}
           </div>
           <span className="text-[11px] text-[#15803D] font-medium mt-0.5 block">Cobro inmediato</span>
         </div>
-        <div className="bg-white p-3.5 rounded border border-slate-200 flex flex-col justify-between">
-          <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Crédito</span>
+        <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Crédito</span>
           <div className="text-xl font-bold font-mono tabular-nums text-[#0369A1] mt-2">
             {(notas || []).filter((n) => n.CondicionVenta === "Crédito").length}
           </div>
@@ -509,10 +509,10 @@ export default function GestionNotasVenta({ usuario }) {
       </div>
 
       {/* Tabla */}
-      <div className="bg-white rounded border border-slate-200 overflow-hidden">
-        <div className="p-3 border-b border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div className="p-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="relative flex-1 sm:w-80 w-full">
-            <Search className="absolute left-2.5 top-2 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-2.5 top-2 h-4 w-4 text-slate-400 dark:text-slate-500" />
             <Input
               placeholder="Buscar por N° nota, cliente, chofer o placa..."
               value={busqueda}
@@ -520,7 +520,7 @@ export default function GestionNotasVenta({ usuario }) {
                 setBusqueda(e.target.value);
                 setPagina(1);
               }}
-              className="pl-8 h-8 rounded border-slate-300 bg-white text-xs w-full"
+              className="pl-8 h-8 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-full"
             />
           </div>
 
@@ -557,8 +557,8 @@ export default function GestionNotasVenta({ usuario }) {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-700">
-            <thead className="sticky top-0 bg-slate-50 text-[11px] uppercase font-semibold text-slate-600 border-b border-slate-200">
+          <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+            <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
               <tr>
                 <th className="py-2.5 px-3">N° Nota</th>
                 <th className="py-2.5 px-3">Fecha</th>
@@ -571,16 +571,16 @@ export default function GestionNotasVenta({ usuario }) {
                 <th className="py-2.5 px-3 text-center">Acciones</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {cargando ? (
                 Array.from({ length: 6 }).map((_, idx) => (
                   <SkeletonRow key={idx} cols={9} rowIdx={idx} />
                 ))
               ) : notas.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="py-10 text-center text-slate-500">
-                    <p className="text-sm font-medium text-slate-700">No se encontraron notas de venta con los filtros seleccionados.</p>
-                    <p className="text-xs text-slate-400 mt-1">Puedes registrar una nueva nota de venta manual o cambiar de sucursal.</p>
+                  <td colSpan="9" className="py-10 text-center text-slate-500 dark:text-slate-400">
+                    <p className="text-sm font-medium text-slate-700 dark:text-slate-300">No se encontraron notas de venta con los filtros seleccionados.</p>
+                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Puedes registrar una nueva nota de venta manual o cambiar de sucursal.</p>
                     <Button
                       onClick={() => {
                         setFormNota((prev) => ({
@@ -598,29 +598,29 @@ export default function GestionNotasVenta({ usuario }) {
                 </tr>
               ) : (
                 notas.map((n, idx) => (
-                  <tr key={n.IdNotaVenta || n.NumeroNota || `nota-${idx}`} className="hover:bg-slate-50 transition-colors">
+                  <tr key={n.IdNotaVenta || n.NumeroNota || `nota-${idx}`} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                     <td className="py-2 px-3 font-mono font-medium text-[#1C96C5]">
                       {n.NumeroNota}
                     </td>
-                    <td className="py-2 px-3 font-mono text-slate-500">
+                    <td className="py-2 px-3 font-mono text-slate-500 dark:text-slate-400">
                       {n.FechaEmision ? new Date(n.FechaEmision).toLocaleDateString("es-BO") : "-"}
                     </td>
                     <td className="py-2 px-3">
-                      <div className="font-semibold text-slate-900 text-xs">
+                      <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs">
                         {n.RazonSocial || n.NombreComercial}
                       </div>
-                      <div className="text-[11px] text-slate-400">{n.Ciudad || "Sucre"}</div>
+                      <div className="text-[11px] text-slate-400 dark:text-slate-500">{n.Ciudad || "Sucre"}</div>
                     </td>
                     <td className="py-2 px-3 text-xs">
                       {n.Chofer ? (
                         <>
-                          <div className="font-medium text-slate-800">{n.Chofer}</div>
-                          <div className="text-[11px] text-slate-500 font-mono">
+                          <div className="font-medium text-slate-800 dark:text-slate-200">{n.Chofer}</div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                             Camión #{n.NumeroCamion || "1"} {n.Placa ? `(${n.Placa})` : ""}
                           </div>
                         </>
                       ) : (
-                        <span className="text-slate-400">Entrega Local</span>
+                        <span className="text-slate-400 dark:text-slate-500">Entrega Local</span>
                       )}
                     </td>
                     <td className="py-2 px-3 text-center">
@@ -634,10 +634,10 @@ export default function GestionNotasVenta({ usuario }) {
                         {n.CondicionVenta}
                       </span>
                     </td>
-                    <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700">
+                    <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
                       {Number(n.FleteChofer || 0) > 0 ? `Bs. ${Number(n.FleteChofer).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-"}
                     </td>
-                    <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-slate-900 whitespace-nowrap">
+                    <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                       Bs. {Number(n.TotalNeto || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
                     <td className="py-2 px-3 text-center">
@@ -657,7 +657,7 @@ export default function GestionNotasVenta({ usuario }) {
                         variant="ghost"
                         size="sm"
                         onClick={() => verDetalle(n)}
-                        className="h-7 w-7 p-0 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                        className="h-7 w-7 p-0 rounded text-slate-600 dark:text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800"
                         title="Ver detalle del despacho"
                       >
                         <Eye className="h-3.5 w-3.5" />
@@ -692,9 +692,9 @@ export default function GestionNotasVenta({ usuario }) {
       {/* MODAL REGISTRAR NOTA */}
       {modalNuevaOpen && (
       <Dialog open={modalNuevaOpen} onOpenChange={setModalNuevaOpen}>
-        <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 rounded border border-slate-300 bg-white">
-          <DialogHeader className="border-b border-slate-200 pb-3">
-            <DialogTitle className="flex items-center gap-2 text-slate-900 text-base font-semibold">
+        <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+          <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3">
+            <DialogTitle className="flex items-center gap-2 text-slate-900 dark:text-slate-100 text-base font-semibold">
               <Truck className="h-4 w-4 text-[#1C96C5]" />
               Registrar Nota de Venta y Despacho Manual
             </DialogTitle>
@@ -702,8 +702,8 @@ export default function GestionNotasVenta({ usuario }) {
 
           <form onSubmit={handleCrearNota} className="space-y-3.5 pt-1">
             {/* Selector de Sucursal para Multisede */}
-            <div className="p-2.5 bg-slate-50 border border-slate-200 rounded">
-              <label className="text-xs font-semibold text-slate-700 block mb-1">
+            <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                 Sucursal de Emisión *
               </label>
               {esMultisede ? (
@@ -711,7 +711,7 @@ export default function GestionNotasVenta({ usuario }) {
                   required
                   value={formNota.id_sucursal || 1}
                   onChange={(e) => setFormNota({ ...formNota, id_sucursal: Number(e.target.value) })}
-                  className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:border-[#1C96C5]"
+                  className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
                 >
                   {(sucursales || sucursalesPermitidas || []).filter((s) => s.id !== "todas").map((s) => (
                     <option key={s.id} value={s.id}>
@@ -720,7 +720,7 @@ export default function GestionNotasVenta({ usuario }) {
                   ))}
                 </select>
               ) : (
-                <div className="flex items-center gap-1.5 h-8 px-2.5 rounded border border-slate-200 bg-white text-slate-700 text-xs font-semibold">
+                <div className="flex items-center gap-1.5 h-8 px-2.5 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 text-xs font-semibold">
                   <Building size={13} className="text-[#1C96C5]" />
                   <span>{nombreSucursalActual || "Sucursal Asignada"}</span>
                 </div>
@@ -736,7 +736,7 @@ export default function GestionNotasVenta({ usuario }) {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-medium text-slate-700">
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
                     N° Nota de Venta *
                   </label>
                   <button
@@ -754,30 +754,30 @@ export default function GestionNotasVenta({ usuario }) {
                   value={formNota.numero_nota}
                   onChange={(e) => setFormNota({ ...formNota, numero_nota: e.target.value })}
                   placeholder="Ej: NV-2611-001"
-                  className="text-xs h-8 rounded border-slate-300 font-mono font-medium"
+                  className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono font-medium"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-medium text-slate-700 block mb-1">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                   N° Nota de Entrega (Opcional)
                 </label>
                 <Input
                   value={formNota.numero_entrega}
                   onChange={(e) => setFormNota({ ...formNota, numero_entrega: e.target.value })}
                   placeholder="Ej: NE-308"
-                  className="text-xs h-8 rounded border-slate-300 font-mono"
+                  className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-medium text-slate-700 block mb-1">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                   Destino / Ciudad
                 </label>
                 <select
                   value={formNota.destino}
                   onChange={(e) => setFormNota({ ...formNota, destino: e.target.value })}
-                  className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:border-[#1C96C5]"
+                  className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
                 >
                   <option value="Sucre">Sucre</option>
                   <option value="Potosí">Potosí</option>
@@ -793,12 +793,12 @@ export default function GestionNotasVenta({ usuario }) {
             </div>
 
             {/* SECCIÓN CLIENTE: REGISTRADO VS OCASIONAL */}
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded space-y-2">
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded space-y-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">
+                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider block">
                   Cliente de la Venta
                 </span>
-                <div className="flex rounded border border-slate-300 bg-white p-0.5 text-xs font-medium text-slate-600 self-start">
+                <div className="flex rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5 text-xs font-medium text-slate-600 dark:text-slate-400 self-start">
                   <button
                     type="button"
                     onClick={() => setFormNota({ ...formNota, tipo_cliente: "registrado" })}
@@ -828,7 +828,7 @@ export default function GestionNotasVenta({ usuario }) {
 
               {formNota.tipo_cliente === "registrado" ? (
                 <div>
-                  <label className="text-[11px] font-medium text-slate-700 block mb-1">
+                  <label className="text-[11px] font-medium text-slate-700 dark:text-slate-300 block mb-1">
                     Seleccione Cliente Registrado *
                   </label>
                   <select
@@ -843,7 +843,7 @@ export default function GestionNotasVenta({ usuario }) {
                         destino: cli?.Ciudad || formNota.destino,
                       });
                     }}
-                    className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:border-[#1C96C5]"
+                    className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
                   >
                     <option value="">Seleccione Cliente...</option>
                     {(clientes || []).map((c) => (
@@ -855,7 +855,7 @@ export default function GestionNotasVenta({ usuario }) {
                 </div>
               ) : (
                 <div>
-                  <label className="text-[11px] font-medium text-slate-700 block mb-1">
+                  <label className="text-[11px] font-medium text-slate-700 dark:text-slate-300 block mb-1">
                     Nombre o Razón Social del Cliente Ocasional *
                   </label>
                   <Input
@@ -863,9 +863,9 @@ export default function GestionNotasVenta({ usuario }) {
                     value={formNota.cliente_nombre_libre}
                     onChange={(e) => setFormNota({ ...formNota, cliente_nombre_libre: e.target.value })}
                     placeholder="Ej: Tienda Don Pepe / Venta de Mostrador"
-                    className="text-xs h-8 rounded border-slate-300 font-medium"
+                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-medium"
                   />
-                  <span className="text-[10px] text-slate-500 mt-0.5 block">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block">
                     No requiere registro previo en base de datos.
                   </span>
                 </div>
@@ -873,17 +873,17 @@ export default function GestionNotasVenta({ usuario }) {
             </div>
 
             {/* CONDICIONES DE VENTA Y PAGO */}
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded space-y-2.5">
-              <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded space-y-2.5">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider block">
                 Condición Comercial & Pago
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="text-[11px] text-slate-500 block mb-1">Condición de Venta</label>
+                  <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Condición de Venta</label>
                   <select
                     value={formNota.condicion_venta}
                     onChange={(e) => setFormNota({ ...formNota, condicion_venta: e.target.value })}
-                    className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:border-[#1C96C5]"
+                    className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
                   >
                     <option value="Contado">Contado (Cobro Inmediato)</option>
                     <option value="Crédito">Crédito (A Plazo)</option>
@@ -892,11 +892,11 @@ export default function GestionNotasVenta({ usuario }) {
 
                 {formNota.condicion_venta === "Contado" ? (
                   <div>
-                    <label className="text-[11px] text-slate-500 block mb-1">Método de Pago</label>
+                    <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Método de Pago</label>
                     <select
                       value={formNota.metodo_pago}
                       onChange={(e) => setFormNota({ ...formNota, metodo_pago: e.target.value })}
-                      className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:border-[#1C96C5]"
+                      className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
                     >
                       <option value="Efectivo">Efectivo</option>
                       <option value="QR">Código QR</option>
@@ -905,20 +905,20 @@ export default function GestionNotasVenta({ usuario }) {
                   </div>
                 ) : (
                   <div>
-                    <label className="text-[11px] text-slate-500 block mb-1">Días de Crédito</label>
+                    <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Días de Crédito</label>
                     <Input
                       type="number"
                       min="1"
                       max="180"
                       value={formNota.dias_credito}
                       onChange={(e) => setFormNota({ ...formNota, dias_credito: e.target.value })}
-                      className="text-xs h-8 rounded border-slate-300 font-mono text-right"
+                      className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono text-right"
                     />
                   </div>
                 )}
 
                 <div>
-                  <label className="text-[11px] text-slate-500 block mb-1">Flete Chofer (Bs.)</label>
+                  <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Flete Chofer (Bs.)</label>
                   <Input
                     type="number"
                     step="0.01"
@@ -926,51 +926,51 @@ export default function GestionNotasVenta({ usuario }) {
                     value={formNota.flete_chofer}
                     onChange={(e) => setFormNota({ ...formNota, flete_chofer: e.target.value })}
                     placeholder="0.00"
-                    className="text-xs h-8 rounded border-slate-300 font-mono text-right"
+                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono text-right"
                   />
                 </div>
               </div>
 
               {/* Transporte y Despacho */}
-              <div className="grid grid-cols-3 gap-3 pt-1 border-t border-slate-200">
+              <div className="grid grid-cols-3 gap-3 pt-1 border-t border-slate-200 dark:border-slate-800">
                 <div>
-                  <label className="text-[11px] text-slate-500 block mb-1">N° Camión</label>
+                  <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">N° Camión</label>
                   <Input
                     value={formNota.numero_camion}
                     onChange={(e) => setFormNota({ ...formNota, numero_camion: e.target.value })}
                     placeholder="Camión 1"
-                    className="text-xs h-8 rounded border-slate-300"
+                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-slate-500 block mb-1">Chofer</label>
+                  <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Chofer</label>
                   <Input
                     value={formNota.chofer}
                     onChange={(e) => setFormNota({ ...formNota, chofer: e.target.value })}
                     placeholder="Ej: Roberto Flores"
-                    className="text-xs h-8 rounded border-slate-300"
+                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-slate-500 block mb-1">Placa Camión</label>
+                  <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Placa Camión</label>
                   <Input
                     value={formNota.placa}
                     onChange={(e) => setFormNota({ ...formNota, placa: e.target.value })}
                     placeholder="Ej: 3021-XRT"
-                    className="text-xs h-8 rounded border-slate-300 font-mono"
+                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono"
                   />
                 </div>
               </div>
             </div>
 
             {/* TABLA DINÁMICA DE PRODUCTOS */}
-            <div className="border border-slate-200 rounded p-3 space-y-2.5">
+            <div className="border border-slate-200 dark:border-slate-800 rounded p-3 space-y-2.5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <span className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider block">
+                  <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
                     Ítems y Productos a Despachar
                   </span>
-                  <span className="text-[10px] text-slate-500">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
                     Agrega, edita presentaciones, ajusta precios unitarios o marca bonificaciones sin cargo.
                   </span>
                 </div>
@@ -979,7 +979,7 @@ export default function GestionNotasVenta({ usuario }) {
                     type="button"
                     variant="outline"
                     onClick={cargarPresentacionesEstandar}
-                    className="h-7 text-[11px] px-2.5 rounded border-slate-300 text-slate-600 hover:bg-slate-50 flex items-center gap-1"
+                    className="h-7 text-[11px] px-2.5 rounded border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1"
                   >
                     <RefreshCw className="w-3 h-3 text-[#1C96C5]" />
                     <span>Cargar Estándar (7)</span>
@@ -995,9 +995,9 @@ export default function GestionNotasVenta({ usuario }) {
                 </div>
               </div>
 
-              <div className="border border-slate-200 rounded overflow-hidden">
+              <div className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-[11px] uppercase font-semibold text-slate-600 border-b border-slate-200">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                     <tr>
                       <th className="py-2 px-3">Presentación / Producto</th>
                       <th className="py-2 px-2 text-center w-28">Cant. Paq.</th>
@@ -1007,7 +1007,7 @@ export default function GestionNotasVenta({ usuario }) {
                       <th className="py-2 px-2 text-center w-10"></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {formNota.items.map((it) => {
                       const cant = parseInt(it.paquetes, 10) || 0;
                       const pu = parseFloat(it.precio_unitario) || 0;
@@ -1018,7 +1018,7 @@ export default function GestionNotasVenta({ usuario }) {
                             <select
                               value={it.presentacion}
                               onChange={(e) => actualizarFilaItem(it.id, "presentacion", e.target.value)}
-                              className="w-full text-xs h-7 rounded border border-slate-300 bg-white px-2 font-medium text-slate-800 focus:outline-none focus:border-[#1C96C5]"
+                              className="w-full text-xs h-7 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#1C96C5]"
                             >
                               {listaPresentacionesDisponibles.map((nom) => (
                                 <option key={nom} value={nom}>
@@ -1033,7 +1033,7 @@ export default function GestionNotasVenta({ usuario }) {
                               min="0"
                               value={it.paquetes}
                               onChange={(e) => actualizarFilaItem(it.id, "paquetes", e.target.value)}
-                              className="text-xs h-7 rounded border-slate-300 font-mono text-center"
+                              className="text-xs h-7 rounded border-slate-300 dark:border-slate-700 font-mono text-center"
                             />
                           </td>
                           <td className="py-1.5 px-2">
@@ -1044,7 +1044,7 @@ export default function GestionNotasVenta({ usuario }) {
                               disabled={it.es_bonificacion}
                               value={it.es_bonificacion ? "0.00" : it.precio_unitario}
                               onChange={(e) => actualizarFilaItem(it.id, "precio_unitario", e.target.value)}
-                              className="text-xs h-7 rounded border-slate-300 font-mono text-right"
+                              className="text-xs h-7 rounded border-slate-300 dark:border-slate-700 font-mono text-right"
                             />
                           </td>
                           <td className="py-1.5 px-2 text-center">
@@ -1055,17 +1055,17 @@ export default function GestionNotasVenta({ usuario }) {
                                 onChange={(e) => actualizarFilaItem(it.id, "es_bonificacion", e.target.checked)}
                                 className="rounded text-[#1C96C5] focus:ring-[#1C96C5] w-3.5 h-3.5"
                               />
-                              <span className="text-[10px] text-slate-500">Gratis</span>
+                              <span className="text-[10px] text-slate-500 dark:text-slate-400">Gratis</span>
                             </label>
                           </td>
-                          <td className="py-1.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900">
+                          <td className="py-1.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                             Bs. {sub.toFixed(2)}
                           </td>
                           <td className="py-1.5 px-2 text-center">
                             <button
                               type="button"
                               onClick={() => eliminarFilaItem(it.id)}
-                              className="text-slate-400 hover:text-red-600 p-1 rounded transition-colors"
+                              className="text-slate-400 dark:text-slate-500 hover:text-red-600 p-1 rounded transition-colors"
                               title="Eliminar fila"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1079,10 +1079,10 @@ export default function GestionNotasVenta({ usuario }) {
               </div>
 
               {/* Resumen de Totales en Tiempo Real */}
-              <div className="bg-slate-50 rounded border border-slate-200 p-2.5 flex flex-col sm:flex-row justify-between items-center text-xs gap-2">
-                <div className="flex items-center gap-4 text-slate-600">
+              <div className="bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800 p-2.5 flex flex-col sm:flex-row justify-between items-center text-xs gap-2">
+                <div className="flex items-center gap-4 text-slate-600 dark:text-slate-400">
                   <span>
-                    Total Paquetes: <strong className="text-slate-900 font-mono">{calculosNota.totalPaquetes}</strong>
+                    Total Paquetes: <strong className="text-slate-900 dark:text-slate-100 font-mono">{calculosNota.totalPaquetes}</strong>
                   </span>
                   {calculosNota.totalBonificacion > 0 && (
                     <span className="text-emerald-700">
@@ -1091,7 +1091,7 @@ export default function GestionNotasVenta({ usuario }) {
                   )}
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-slate-600 font-medium">Total Neto Operación:</span>
+                  <span className="text-slate-600 dark:text-slate-400 font-medium">Total Neto Operación:</span>
                   <span className="font-mono tabular-nums font-bold text-base text-[#1C96C5]">
                     Bs. {calculosNota.totalNeto.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
@@ -1100,7 +1100,7 @@ export default function GestionNotasVenta({ usuario }) {
             </div>
 
             <div>
-              <label className="text-xs font-medium text-slate-700 block mb-1">
+              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                 Observaciones del Despacho
               </label>
               <Textarea
@@ -1108,12 +1108,12 @@ export default function GestionNotasVenta({ usuario }) {
                 value={formNota.observaciones}
                 onChange={(e) => setFormNota({ ...formNota, observaciones: e.target.value })}
                 placeholder="Ruta Sucre-Santa Cruz, entrega directa en almacén..."
-                className="text-xs rounded border-slate-300"
+                className="text-xs rounded border-slate-300 dark:border-slate-700"
               />
             </div>
 
-            <DialogFooter className="gap-2 pt-2 border-t border-slate-200">
-              <Button type="button" variant="outline" onClick={() => setModalNuevaOpen(false)} className="h-8 rounded text-xs border-slate-300">
+            <DialogFooter className="gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <Button type="button" variant="outline" onClick={() => setModalNuevaOpen(false)} className="h-8 rounded text-xs border-slate-300 dark:border-slate-700">
                 Cancelar
               </Button>
               <Button type="submit" disabled={guardandoNota} className="h-8 rounded bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs font-medium">
@@ -1141,9 +1141,9 @@ export default function GestionNotasVenta({ usuario }) {
       {/* MODAL DETALLE DE LA NOTA */}
       {modalDetalleOpen && (
       <Dialog open={modalDetalleOpen} onOpenChange={setModalDetalleOpen}>
-        <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 rounded border border-slate-300 bg-white">
-          <DialogHeader className="border-b border-slate-200 pb-3 flex flex-row items-center justify-between print:hidden">
-            <DialogTitle className="flex items-center gap-2 text-slate-900 text-base font-semibold">
+        <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+          <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3 flex flex-row items-center justify-between print:hidden">
+            <DialogTitle className="flex items-center gap-2 text-slate-900 dark:text-slate-100 text-base font-semibold">
               <FileText className="h-4 w-4 text-[#1C96C5]" />
               <span>Nota Oficial de Venta & Despacho: {detalleNota?.NumeroNota || notaSeleccionada?.NumeroNota}</span>
             </DialogTitle>
@@ -1162,69 +1162,69 @@ export default function GestionNotasVenta({ usuario }) {
               {/* MEMBRETE CORPORATIVO FORMAL */}
               <div className="border-b-2 border-slate-900 pb-3 flex justify-between items-start">
                 <div>
-                  <h1 className="text-base font-bold uppercase tracking-wider text-slate-900">
+                  <h1 className="text-base font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100">
                     Empresa de Papel Blanquita (Shema Asociados S.R.L.)
                   </h1>
-                  <p className="text-[11px] font-medium text-slate-600 uppercase">
+                  <p className="text-[11px] font-medium text-slate-600 dark:text-slate-400 uppercase">
                     División Comercial, Despacho y Facturación • Sucre, Bolivia
                   </p>
-                  <p className="text-[10px] text-slate-500 mt-0.5">
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
                     Calle Regimiento Charcas N° 37 • Tel: (4) 64-51234 • NIT: 1024589028
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
                     NOTA DE VENTA N°
                   </span>
                   <span className="text-base font-mono font-bold text-[#1C96C5]">
                     {detalleNota.NumeroNota || "NV-000"}
                   </span>
-                  <span className="text-xs font-mono text-slate-700 block mt-0.5">
+                  <span className="text-xs font-mono text-slate-700 dark:text-slate-300 block mt-0.5">
                     Fecha: {detalleNota.FechaVenta ? new Date(detalleNota.FechaVenta).toLocaleDateString("es-BO") : new Date().toLocaleDateString("es-BO")}
                   </span>
                 </div>
               </div>
 
               {/* DATOS DE LA OPERACIÓN Y CLIENTE */}
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
                 <div>
-                  <strong className="text-slate-500 block font-medium uppercase text-[10px]">Cliente / Razón Social:</strong>
-                  <span className="font-semibold text-slate-900 mt-0.5 block">{detalleNota.Cliente?.RazonSocial}</span>
+                  <strong className="text-slate-500 dark:text-slate-400 block font-medium uppercase text-[10px]">Cliente / Razón Social:</strong>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 block">{detalleNota.Cliente?.RazonSocial}</span>
                 </div>
                 <div>
-                  <strong className="text-slate-500 block font-medium uppercase text-[10px]">Destino / Ciudad:</strong>
-                  <span className="font-semibold text-slate-900 mt-0.5 block">{detalleNota.Cliente?.Ciudad || "Sucre"}</span>
+                  <strong className="text-slate-500 dark:text-slate-400 block font-medium uppercase text-[10px]">Destino / Ciudad:</strong>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 block">{detalleNota.Cliente?.Ciudad || "Sucre"}</span>
                 </div>
                 <div>
-                  <strong className="text-slate-500 block font-medium uppercase text-[10px]">Transportista / Chofer:</strong>
-                  <span className="font-semibold text-slate-900 mt-0.5 block">{detalleNota.Chofer || "No asignado"}</span>
+                  <strong className="text-slate-500 dark:text-slate-400 block font-medium uppercase text-[10px]">Transportista / Chofer:</strong>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 block">{detalleNota.Chofer || "No asignado"}</span>
                 </div>
                 <div>
-                  <strong className="text-slate-500 block font-medium uppercase text-[10px]">Placa Camión:</strong>
-                  <span className="font-mono text-slate-900 mt-0.5 block">{detalleNota.Placa || "-"}</span>
+                  <strong className="text-slate-500 dark:text-slate-400 block font-medium uppercase text-[10px]">Placa Camión:</strong>
+                  <span className="font-mono text-slate-900 dark:text-slate-100 mt-0.5 block">{detalleNota.Placa || "-"}</span>
                 </div>
                 <div>
-                  <strong className="text-slate-500 block font-medium uppercase text-[10px]">Condición de Venta:</strong>
-                  <span className="font-semibold text-slate-900 mt-0.5 block">{detalleNota.CondicionVenta}</span>
+                  <strong className="text-slate-500 dark:text-slate-400 block font-medium uppercase text-[10px]">Condición de Venta:</strong>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 block">{detalleNota.CondicionVenta}</span>
                 </div>
                 <div>
-                  <strong className="text-slate-500 block font-medium uppercase text-[10px]">Flete de Chofer:</strong>
-                  <span className="font-mono tabular-nums text-slate-900 mt-0.5 block">Bs. {Number(detalleNota.FleteChofer || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  <strong className="text-slate-500 dark:text-slate-400 block font-medium uppercase text-[10px]">Flete de Chofer:</strong>
+                  <span className="font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-0.5 block">Bs. {Number(detalleNota.FleteChofer || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 </div>
                 <div className="sm:col-span-2">
-                  <strong className="text-slate-500 block font-medium uppercase text-[10px]">Observaciones:</strong>
-                  <span className="text-slate-700 mt-0.5 block">{detalleNota.Observacion || "Despacho regular conforme a pedido."}</span>
+                  <strong className="text-slate-500 dark:text-slate-400 block font-medium uppercase text-[10px]">Observaciones:</strong>
+                  <span className="text-slate-700 dark:text-slate-300 mt-0.5 block">{detalleNota.Observacion || "Despacho regular conforme a pedido."}</span>
                 </div>
               </div>
 
               {/* TABLA DE ÍTEMS */}
               <div>
-                <h4 className="font-semibold text-xs uppercase tracking-wider text-slate-700 mb-2">
+                <h4 className="font-semibold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
                   Ítems y Productos Despachados
                 </h4>
-                <div className="border border-slate-200 rounded overflow-hidden">
-                  <table className="w-full text-left text-xs text-slate-700">
-                    <thead className="bg-slate-50 text-[11px] uppercase font-semibold text-slate-600 border-b border-slate-200">
+                <div className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+                  <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+                    <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                       <tr>
                         <th className="py-2 px-3">Presentación / Producto</th>
                         <th className="py-2 px-3 text-center">Cantidad Paquetes</th>
@@ -1232,17 +1232,17 @@ export default function GestionNotasVenta({ usuario }) {
                         <th className="py-2 px-3 text-right">Subtotal</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {(!detalleNota.Detalles || detalleNota.Detalles.length === 0) ? (
                         <tr>
-                          <td colSpan={4} className="py-4 text-center text-slate-400">
+                          <td colSpan={4} className="py-4 text-center text-slate-400 dark:text-slate-500">
                             No se encontraron ítems detallados para esta nota de venta.
                           </td>
                         </tr>
                       ) : (
                         detalleNota.Detalles.map((d, idx) => (
-                          <tr key={d.IdDetalleNotaVenta || d.IdDetalleNota || d.id || `det-${idx}`} className="hover:bg-slate-50">
-                            <td className="py-2 px-3 font-semibold text-slate-900">
+                          <tr key={d.IdDetalleNotaVenta || d.IdDetalleNota || d.id || `det-${idx}`} className="hover:bg-slate-50 dark:hover:bg-slate-800">
+                            <td className="py-2 px-3 font-semibold text-slate-900 dark:text-slate-100">
                               {d.Presentacion || d.NombreProducto || d.presentacion || d.nombre_producto || "Producto"}
                               {d.EsBonificacionBandeo && (
                                 <span className="ml-2 inline-flex px-1.5 py-0.5 rounded text-[10px] bg-emerald-50 text-emerald-800 border border-emerald-300 font-semibold">
@@ -1256,7 +1256,7 @@ export default function GestionNotasVenta({ usuario }) {
                             <td className="py-2 px-3 text-right font-mono tabular-nums">
                               Bs. {Number(d.PrecioUnitario || d.precio_unitario || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </td>
-                            <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-slate-900">
+                            <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                               Bs. {Number(d.Subtotal || d.subtotal || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </td>
                           </tr>
@@ -1268,29 +1268,29 @@ export default function GestionNotasVenta({ usuario }) {
               </div>
 
               {/* TOTALES */}
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-3 bg-slate-50 rounded border border-slate-200 text-xs gap-2">
-                <span className="font-semibold text-slate-700">Total Importe Neto de la Operación:</span>
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-3 bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800 text-xs gap-2">
+                <span className="font-semibold text-slate-700 dark:text-slate-300">Total Importe Neto de la Operación:</span>
                 <span className="font-mono tabular-nums font-bold text-base text-[#1C96C5]">
                   Bs. {Number(detalleNota.TotalNeto || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
 
               {/* SECCIÓN FORMAL DE FIRMAS IMPRIMIBLE */}
-              <div className="pt-6 border-t border-slate-200 grid grid-cols-2 gap-8 text-center text-xs text-slate-600">
+              <div className="pt-6 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-8 text-center text-xs text-slate-600 dark:text-slate-400">
                 <div className="border-t border-slate-400 pt-1.5">
-                  <p className="font-semibold text-slate-800">Entregado Conforme</p>
-                  <p className="text-[10px] text-slate-500 mt-0.5">Firma Transportista / Despacho</p>
+                  <p className="font-semibold text-slate-800 dark:text-slate-200">Entregado Conforme</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Firma Transportista / Despacho</p>
                 </div>
                 <div className="border-t border-slate-400 pt-1.5">
-                  <p className="font-semibold text-slate-800">Recibido Conforme</p>
-                  <p className="text-[10px] text-slate-500 mt-0.5">Firma y Sello del Cliente</p>
+                  <p className="font-semibold text-slate-800 dark:text-slate-200">Recibido Conforme</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Firma y Sello del Cliente</p>
                 </div>
               </div>
             </div>
           )}
 
-          <DialogFooter className="border-t border-slate-200 pt-3 print:hidden">
-            <Button variant="outline" onClick={() => setModalDetalleOpen(false)} className="h-8 rounded text-xs border-slate-300">
+          <DialogFooter className="border-t border-slate-200 dark:border-slate-800 pt-3 print:hidden">
+            <Button variant="outline" onClick={() => setModalDetalleOpen(false)} className="h-8 rounded text-xs border-slate-300 dark:border-slate-700">
               Cerrar
             </Button>
           </DialogFooter>

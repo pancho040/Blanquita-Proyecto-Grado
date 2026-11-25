@@ -29,40 +29,40 @@ export default function StatusBadge({
 
   const styles = {
     success: {
-      bg: "bg-[#F0FDF4]",
-      border: "border-[#86EFAC]",
-      text: "text-[#15803D]",
-      dot: "bg-[#15803D]",
+      bg: "bg-[#F0FDF4] dark:bg-emerald-950/60",
+      border: "border-[#86EFAC] dark:border-emerald-800",
+      text: "text-[#15803D] dark:text-emerald-300",
+      dot: "bg-[#15803D] dark:bg-emerald-400",
     },
     warning: {
-      bg: "bg-[#FFFBEB]",
-      border: "border-[#FDE68A]",
-      text: "text-[#B45309]",
-      dot: "bg-[#B45309]",
+      bg: "bg-[#FFFBEB] dark:bg-amber-950/60",
+      border: "border-[#FDE68A] dark:border-amber-800",
+      text: "text-[#B45309] dark:text-amber-300",
+      dot: "bg-[#B45309] dark:bg-amber-400",
     },
     danger: {
-      bg: "bg-[#FEF2F2]",
-      border: "border-[#FCA5A5]",
-      text: "text-[#B91C1C]",
-      dot: "bg-[#B91C1C]",
+      bg: "bg-[#FEF2F2] dark:bg-rose-950/60",
+      border: "border-[#FCA5A5] dark:border-rose-800",
+      text: "text-[#B91C1C] dark:text-rose-300",
+      dot: "bg-[#B91C1C] dark:bg-rose-400",
     },
     info: {
-      bg: "bg-[#F0F9FF]",
-      border: "border-[#BAE6FD]",
-      text: "text-[#0369A1]",
-      dot: "bg-[#0369A1]",
+      bg: "bg-[#F0F9FF] dark:bg-sky-950/60",
+      border: "border-[#BAE6FD] dark:border-sky-800",
+      text: "text-[#0369A1] dark:text-sky-300",
+      dot: "bg-[#0369A1] dark:bg-sky-400",
     },
     neutral: {
-      bg: "bg-slate-100",
-      border: "border-slate-200",
-      text: "text-slate-700",
-      dot: "bg-slate-500",
+      bg: "bg-slate-100 dark:bg-slate-800",
+      border: "border-slate-200 dark:border-slate-700",
+      text: "text-slate-700 dark:text-slate-300",
+      dot: "bg-slate-500 dark:bg-slate-400",
     }
   }[finalVariant] || {
-    bg: "bg-slate-100",
-    border: "border-slate-200",
-    text: "text-slate-700",
-    dot: "bg-slate-500",
+    bg: "bg-slate-100 dark:bg-slate-800",
+    border: "border-slate-200 dark:border-slate-700",
+    text: "text-slate-700 dark:text-slate-300",
+    dot: "bg-slate-500 dark:bg-slate-400",
   };
 
   const displayText = label || estado;

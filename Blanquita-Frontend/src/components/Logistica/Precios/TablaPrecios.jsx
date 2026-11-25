@@ -188,27 +188,27 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
 
       {/* Tarjetas de Resumen Rápido */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-white p-4 rounded border border-slate-200 flex items-center justify-between">
+        <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div>
-            <span className="text-xs text-slate-600 font-semibold uppercase">Total Presentaciones</span>
-            <p className="text-2xl font-bold font-mono text-slate-900 tabular-nums">{precios.length}</p>
+            <span className="text-xs text-slate-600 dark:text-slate-400 font-semibold uppercase">Total Presentaciones</span>
+            <p className="text-2xl font-bold font-mono text-slate-900 dark:text-slate-100 tabular-nums">{precios.length}</p>
           </div>
-          <div className="p-2 bg-slate-100 text-slate-700 rounded">
+          <div className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded">
             <Package className="h-4 w-4" />
           </div>
         </div>
-        <div className="bg-white p-4 rounded border border-slate-200 flex items-center justify-between">
+        <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div>
-            <span className="text-xs text-slate-600 font-semibold uppercase">Con Tarifa Vigente</span>
+            <span className="text-xs text-slate-600 dark:text-slate-400 font-semibold uppercase">Con Tarifa Vigente</span>
             <p className="text-2xl font-bold font-mono text-emerald-700 tabular-nums">{totalConPrecio}</p>
           </div>
           <div className="p-2 bg-emerald-50 text-emerald-700 rounded border border-emerald-200">
             <CheckCircle2 className="h-4 w-4" />
           </div>
         </div>
-        <div className="bg-white p-4 rounded border border-slate-200 flex items-center justify-between">
+        <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div>
-            <span className="text-xs text-slate-600 font-semibold uppercase">Pendientes de Asignar</span>
+            <span className="text-xs text-slate-600 dark:text-slate-400 font-semibold uppercase">Pendientes de Asignar</span>
             <p className="text-2xl font-bold font-mono text-amber-700 tabular-nums">{totalSinPrecio}</p>
           </div>
           <div className="p-2 bg-amber-50 text-amber-700 rounded border border-amber-200">
@@ -217,27 +217,27 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
         </div>
       </div>
 
-      <div className="border border-slate-200 bg-white rounded overflow-hidden">
-        <div className="p-4 border-b border-slate-200 space-y-3">
+      <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded overflow-hidden">
+        <div className="p-4 border-b border-slate-200 dark:border-slate-800 space-y-3">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Tag className="h-4 w-4 text-[#1C96C5]" />
               <span>Lista de Precios Vigente</span>
             </h3>
-            <span className="text-xs text-slate-600">
-              Mostrando <strong className="text-slate-900 font-mono">{preciosFiltrados.length}</strong> de {precios.length} presentaciones
+            <span className="text-xs text-slate-600 dark:text-slate-400">
+              Mostrando <strong className="text-slate-900 dark:text-slate-100 font-mono">{preciosFiltrados.length}</strong> de {precios.length} presentaciones
             </span>
           </div>
 
           {/* Filtros y Buscador */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 pt-1">
             <div className="relative w-full sm:w-72">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500" />
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
               <Input
                 placeholder="Buscar por producto o código..."
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
-                className="pl-8 text-xs h-8 bg-white border-slate-300 rounded"
+                className="pl-8 text-xs h-8 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded"
               />
             </div>
 
@@ -278,13 +278,13 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
             </div>
           ) : preciosFiltrados.length === 0 ? (
             <div className="text-center py-16 px-4">
-              <Package className="mx-auto h-10 w-10 text-slate-400 mb-2" />
-              <p className="text-slate-700 font-medium text-xs">No se encontraron productos con los filtros seleccionados</p>
+              <Package className="mx-auto h-10 w-10 text-slate-400 dark:text-slate-500 mb-2" />
+              <p className="text-slate-700 dark:text-slate-300 font-medium text-xs">No se encontraron productos con los filtros seleccionados</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left border-collapse">
-                <thead className="sticky top-0 bg-slate-50 text-slate-700 text-xs uppercase font-medium border-b border-slate-200">
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 text-xs uppercase font-medium border-b border-slate-200 dark:border-slate-800">
                   <tr>
                     <th className="px-3 py-2.5 font-semibold">Código</th>
                     <th className="px-3 py-2.5 font-semibold">Producto / Presentación</th>
@@ -297,7 +297,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                     <th className="px-3 py-2.5 font-semibold text-right">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {paginacion.itemsPaginados.map((p, idx) => {
                     const tienePrecio = p.PrecioUnitario !== null && p.PrecioUnitario !== undefined;
                     const esReciente = esModificadoReciente(p);
@@ -307,12 +307,12 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                         key={`${p.IdPrecioProducto || p.IdPresentacion}-${p.IdSucursal || ''}-${idx}`}
                         className={`hover:bg-slate-50 transition-colors ${esReciente ? "bg-amber-50/20" : ""}`}
                       >
-                        <td className="px-3 py-2.5 text-xs font-mono font-semibold text-slate-700">
+                        <td className="px-3 py-2.5 text-xs font-mono font-semibold text-slate-700 dark:text-slate-300">
                           {p.CodigoPresentacion}
                         </td>
                         <td className="px-3 py-2.5">
                           <div className="flex items-center gap-2">
-                            <span className="font-semibold text-slate-900">{p.NombreProducto}</span>
+                            <span className="font-semibold text-slate-900 dark:text-slate-100">{p.NombreProducto}</span>
                             {esReciente && (
                               <span className="bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-medium px-1.5 py-0.2 rounded inline-flex items-center gap-1">
                                 <Sparkles className="h-2.5 w-2.5" />
@@ -321,10 +321,10 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                             )}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5 text-slate-600 text-xs">
+                        <td className="px-3 py-2.5 text-slate-600 dark:text-slate-400 text-xs">
                           {p.TipoContenedor} {p.CantidadRollosUnidades ? `(${p.CantidadRollosUnidades} un.)` : ""}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono tabular-nums font-bold text-slate-900">
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                           {tienePrecio ? `Bs. ${Number(p.PrecioUnitario).toFixed(2)}` : (
                             <span className="text-xs text-amber-700 font-normal italic">Sin tarifa</span>
                           )}
@@ -332,13 +332,13 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                         <td className="px-3 py-2.5 text-right font-mono tabular-nums text-emerald-700 font-semibold">
                           {p.PrecioMayorista ? `Bs. ${Number(p.PrecioMayorista).toFixed(2)}` : "—"}
                         </td>
-                        <td className="px-3 py-2.5 text-center text-slate-600 text-xs font-mono tabular-nums">
+                        <td className="px-3 py-2.5 text-center text-slate-600 dark:text-slate-400 text-xs font-mono tabular-nums">
                           {p.PrecioMayorista ? `≥ ${p.CantidadMinimaMayorista || 10} un.` : "—"}
                         </td>
-                        <td className="px-3 py-2.5 text-center text-xs text-slate-600 font-mono">
+                        <td className="px-3 py-2.5 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">
                           {p.VigenteDesde ? (
                             <div className="flex items-center justify-center gap-1">
-                              <Clock className="h-3 w-3 text-slate-500" />
+                              <Clock className="h-3 w-3 text-slate-500 dark:text-slate-400" />
                               <span>{String(p.VigenteDesde).split("T")[0]}</span>
                             </div>
                           ) : (
@@ -357,10 +357,10 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                               size="sm"
                               variant="ghost"
                               onClick={() => abrirHistorial(p)}
-                              className="h-7 text-xs text-slate-600 hover:text-slate-900 rounded"
+                              className="h-7 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 rounded"
                               title="Ver historial de cambios de precio"
                             >
-                              <History className="h-3.5 w-3.5 text-slate-500" />
+                              <History className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                               <span className="hidden md:inline">Historial</span>
                             </Button>
                             <Button
@@ -388,9 +388,9 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
       {/* Modal Fijar / Modificar Precio */}
       {modalAbierto && (
         <Dialog open={modalAbierto} onOpenChange={setModalAbierto}>
-          <DialogContent className="w-full sm:max-w-2xl p-5 sm:p-6 rounded border border-slate-200">
-            <DialogHeader className="border-b border-slate-200 pb-2">
-              <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+          <DialogContent className="w-full sm:max-w-2xl p-5 sm:p-6 rounded border border-slate-200 dark:border-slate-800">
+            <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-2">
+              <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <Tag className="h-4 w-4 text-[#1C96C5]" />
                 <span>Establecer Precio de Venta Oficial</span>
               </DialogTitle>
@@ -398,15 +398,15 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
 
             {itemEditar && (
               <form onSubmit={handleGuardar} className="space-y-3 pt-2">
-                <div className="p-3 rounded bg-slate-50 border border-slate-200">
-                  <p className="font-semibold text-xs text-slate-900">{itemEditar.NombreProducto}</p>
-                  <p className="text-[11px] text-slate-600">
+                <div className="p-3 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+                  <p className="font-semibold text-xs text-slate-900 dark:text-slate-100">{itemEditar.NombreProducto}</p>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400">
                     {itemEditar.TipoContenedor} - Código: <span className="font-mono">{itemEditar.CodigoPresentacion}</span>
                   </p>
                 </div>
 
                 <div>
-                  <Label htmlFor="PrecioUnitario" className="text-xs font-semibold text-slate-800">Precio Unitario (Bs) *</Label>
+                  <Label htmlFor="PrecioUnitario" className="text-xs font-semibold text-slate-800 dark:text-slate-200">Precio Unitario (Bs) *</Label>
                   <Input
                     id="PrecioUnitario"
                     type="number"
@@ -422,7 +422,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label htmlFor="PrecioMayorista" className="text-xs font-semibold text-slate-800">Precio Mayorista (Bs)</Label>
+                    <Label htmlFor="PrecioMayorista" className="text-xs font-semibold text-slate-800 dark:text-slate-200">Precio Mayorista (Bs)</Label>
                     <Input
                       id="PrecioMayorista"
                       type="number"
@@ -435,7 +435,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                     />
                   </div>
                   <div>
-                    <Label htmlFor="CantidadMinimaMayorista" className="text-xs font-semibold text-slate-800">Cantidad Mínima</Label>
+                    <Label htmlFor="CantidadMinimaMayorista" className="text-xs font-semibold text-slate-800 dark:text-slate-200">Cantidad Mínima</Label>
                     <Input
                       id="CantidadMinimaMayorista"
                       type="number"
@@ -448,7 +448,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                 </div>
 
                 <div>
-                  <Label htmlFor="VigenteDesde" className="text-xs font-semibold text-slate-800">Vigente a partir de</Label>
+                  <Label htmlFor="VigenteDesde" className="text-xs font-semibold text-slate-800 dark:text-slate-200">Vigente a partir de</Label>
                   <Input
                     id="VigenteDesde"
                     type="date"
@@ -459,7 +459,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                   />
                 </div>
 
-                <DialogFooter className="pt-2 border-t border-slate-200">
+                <DialogFooter className="pt-2 border-t border-slate-200 dark:border-slate-800">
                   <Button type="button" variant="outline" size="sm" onClick={() => setModalAbierto(false)} className="rounded h-8 text-xs">
                     Cancelar
                   </Button>
@@ -477,9 +477,9 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
       {/* Modal Historial de Precios */}
       {modalHistorialAbierto && (
         <Dialog open={modalHistorialAbierto} onOpenChange={setModalHistorialAbierto}>
-          <DialogContent className="w-full sm:max-w-2xl p-5 rounded border border-slate-200">
-            <DialogHeader className="border-b border-slate-200 pb-2">
-              <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+          <DialogContent className="w-full sm:max-w-2xl p-5 rounded border border-slate-200 dark:border-slate-800">
+            <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-2">
+              <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <History className="h-4 w-4 text-[#1C96C5]" />
                 <span>Historial Cronológico de Precios</span>
               </DialogTitle>
@@ -487,15 +487,15 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
 
             {itemHistorial && (
               <div className="space-y-3 pt-1">
-                <div className="p-3 bg-slate-50 rounded border border-slate-200">
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800">
                   <div className="flex justify-between items-center">
                     <div>
-                      <p className="font-bold text-xs text-slate-900">{itemHistorial.NombreProducto}</p>
-                      <p className="text-[11px] text-slate-600">
+                      <p className="font-bold text-xs text-slate-900 dark:text-slate-100">{itemHistorial.NombreProducto}</p>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400">
                         {itemHistorial.TipoContenedor} • Código: <span className="font-mono">{itemHistorial.CodigoPresentacion}</span>
                       </p>
                     </div>
-                    <span className="text-[11px] font-mono px-2 py-0.5 rounded border border-slate-200 bg-white text-slate-700">
+                    <span className="text-[11px] font-mono px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300">
                       Presentación #{itemHistorial.IdPresentacion}
                     </span>
                   </div>
@@ -506,13 +506,13 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                     <Loader2 className="h-6 w-6 animate-spin text-[#1C96C5]" />
                   </div>
                 ) : historialItems.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-600 border border-dashed rounded">
+                  <div className="p-6 text-center text-xs text-slate-600 dark:text-slate-400 border border-dashed rounded">
                     No se registran cambios históricos de precio para este producto.
                   </div>
                 ) : (
-                  <div className="border border-slate-200 rounded overflow-hidden">
+                  <div className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
                     <table className="w-full text-xs text-left border-collapse">
-                      <thead className="bg-slate-50 text-slate-700 font-semibold uppercase text-[11px] border-b border-slate-200">
+                      <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 font-semibold uppercase text-[11px] border-b border-slate-200 dark:border-slate-800">
                         <tr>
                           <th className="p-2.5">Fecha de Vigencia</th>
                           <th className="p-2.5 text-right">Precio Unitario</th>
@@ -521,19 +521,19 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                           <th className="p-2.5 text-center">Estado</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                         {historialItems.map((h, i) => (
                           <tr key={`hist-${h.IdPrecioProducto || i}-${i}`} className={`hover:bg-slate-50 ${i === 0 ? "bg-emerald-50/20" : ""}`}>
-                            <td className="p-2.5 font-mono text-slate-700 font-medium">
+                            <td className="p-2.5 font-mono text-slate-700 dark:text-slate-300 font-medium">
                               {h.VigenteDesde ? String(h.VigenteDesde).split("T")[0] : "—"}
                             </td>
-                            <td className="p-2.5 text-right font-mono tabular-nums font-bold text-slate-900">
+                            <td className="p-2.5 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                               Bs. {Number(h.PrecioUnitario || 0).toFixed(2)}
                             </td>
                             <td className="p-2.5 text-right font-mono tabular-nums text-emerald-700 font-semibold">
                               {h.PrecioMayorista ? `Bs. ${Number(h.PrecioMayorista).toFixed(2)}` : "—"}
                             </td>
-                            <td className="p-2.5 text-center text-slate-600 font-mono tabular-nums">
+                            <td className="p-2.5 text-center text-slate-600 dark:text-slate-400 font-mono tabular-nums">
                               {h.CantidadMinimaMayorista ? `≥ ${h.CantidadMinimaMayorista} un.` : "—"}
                             </td>
                             <td className="p-2.5 text-center">
@@ -549,7 +549,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                   </div>
                 )}
 
-                <DialogFooter className="pt-2 border-t border-slate-200">
+                <DialogFooter className="pt-2 border-t border-slate-200 dark:border-slate-800">
                   <Button variant="outline" size="sm" onClick={() => setModalHistorialAbierto(false)} className="rounded h-8 text-xs">
                     Cerrar
                   </Button>

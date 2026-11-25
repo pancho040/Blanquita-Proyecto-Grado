@@ -305,7 +305,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
       />
 
       {/* Pestañas Principales */}
-      <div className="flex flex-wrap gap-1 bg-slate-100 p-1 rounded border border-slate-200 text-xs font-medium">
+      <div className="flex flex-wrap gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded border border-slate-200 dark:border-slate-800 text-xs font-medium">
         <button
           onClick={() => setPestañaActiva("personal")}
           className={`px-3 py-1.5 rounded transition-colors ${
@@ -363,7 +363,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
       {/* ========================================================================= */}
       {pestañaActiva === "personal" && (
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white p-3.5 rounded border border-slate-200">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800">
             {/* Sub-pestañas: Asegurado vs Externo */}
             <div className="flex gap-2">
               <Button
@@ -393,23 +393,23 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
             {/* Búsqueda de Personal */}
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <div className="relative flex-1 sm:w-64">
-                <Search className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+                <Search className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-slate-400 dark:text-slate-500" />
                 <Input
                   placeholder="Buscar por nombre o CI..."
                   value={busquedaPersonal}
                   onChange={(e) => setBusquedaPersonal(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && cargarPersonal()}
-                  className="pl-8 text-xs h-8 rounded border-slate-300"
+                  className="pl-8 text-xs h-8 rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
             </div>
           </div>
 
           {/* Tabla de Empleados */}
-          <div className="bg-white rounded border border-slate-200 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 bg-slate-50 text-slate-700 font-semibold uppercase text-[11px] border-b border-slate-200">
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 font-semibold uppercase text-[11px] border-b border-slate-200 dark:border-slate-800">
                   <tr>
                     <th className="py-2.5 px-3">Empleado</th>
                     <th className="py-2.5 px-3">Cédula</th>
@@ -421,33 +421,33 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                     <th className="py-2.5 px-3 text-center">Estado</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {cargandoPersonal ? (
                     <tr>
-                      <td colSpan="8" className="p-8 text-center text-slate-500">
+                      <td colSpan="8" className="p-8 text-center text-slate-500 dark:text-slate-400">
                         Cargando personal...
                       </td>
                     </tr>
                   ) : empleados.length === 0 ? (
                     <tr>
-                      <td colSpan="8" className="p-8 text-center text-slate-500">
+                      <td colSpan="8" className="p-8 text-center text-slate-500 dark:text-slate-400">
                         No se encontraron empleados para este filtro.
                       </td>
                     </tr>
                   ) : (
                     paginacionPersonal.itemsPaginados.map((emp, idx) => (
                       <tr key={`emp-${emp.IdUsuario || emp.id || idx}`} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="py-2.5 px-3 font-semibold text-slate-900">
+                        <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">
                           {emp.NombreCompleto || `${emp.Nombres || ""} ${emp.Apellidos || ""}`}
                         </td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600">{emp.CI || "-"}</td>
-                        <td className="py-2.5 px-3 text-slate-600">
+                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-400">{emp.CI || "-"}</td>
+                        <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">
                           {emp.Cargo || "Operador"} ({emp.Area || "Planta"})
                         </td>
-                        <td className="py-2.5 px-3 font-medium text-slate-700">
+                        <td className="py-2.5 px-3 font-medium text-slate-700 dark:text-slate-300">
                           {emp.NombreSucursal || (emp.IdSucursal === 2 ? "Potosí" : "Sucre")}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900">
+                        <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                           Bs. {Number(emp.SueldoBase || 0).toFixed(2)}
                         </td>
                         <td className="py-2.5 px-3">
@@ -456,7 +456,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                             label={emp.EsAsegurado ? "Asegurado" : "Externo"}
                           />
                         </td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-500">{emp.FechaIngreso || "-"}</td>
+                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-500 dark:text-slate-400">{emp.FechaIngreso || "-"}</td>
                         <td className="py-2.5 px-3 text-center">
                           <StatusBadge estado={emp.Activo !== false ? "ACTIVO" : "INACTIVO"} />
                         </td>
@@ -485,16 +485,16 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
       {/* ========================================================================= */}
       {pestañaActiva === "excel" && (
         <div className="max-w-2xl mx-auto space-y-6">
-          <div className="bg-white p-5 sm:p-6 rounded border border-slate-200 space-y-4">
+          <div className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded border border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex items-center gap-3">
-              <span className="p-2.5 bg-slate-100 text-slate-700 rounded border border-slate-200">
+              <span className="p-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded border border-slate-200 dark:border-slate-800">
                 <FileSpreadsheet className="h-5 w-5" />
               </span>
               <div>
-                <h3 className="font-bold text-slate-900 text-sm">
+                <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm">
                   Importador de Asistencia Mensual
                 </h3>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   Procesamiento de horas trabajadas y cálculo automático de deducciones por faltas
                 </p>
               </div>
@@ -503,13 +503,13 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
             <form onSubmit={handleSubirExcel} className="space-y-4 pt-2">
               {periodos.length > 0 && (
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                     Periodo Laboral a Aplicar:
                   </label>
                   <select
                     value={periodoSeleccionado || ""}
                     onChange={(e) => setPeriodoSeleccionado(e.target.value)}
-                    className="w-full text-xs h-9 rounded border border-slate-300 bg-white px-2.5 text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-slate-400"
+                    className="w-full text-xs h-9 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-700 dark:text-slate-300 font-medium focus:outline-none focus:ring-1 focus:ring-slate-400"
                   >
                     {periodos.map((p) => (
                       <option key={p.IdPeriodoNomina || p.id} value={p.IdPeriodoNomina || p.id}>
@@ -521,14 +521,14 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
               )}
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                   Seleccionar archivo Excel (.xlsx / .xls):
                 </label>
                 <Input
                   type="file"
                   accept=".xlsx, .xls"
                   onChange={(e) => setArchivoExcel(e.target.files[0])}
-                  className="text-xs cursor-pointer h-9 rounded border-slate-300"
+                  className="text-xs cursor-pointer h-9 rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
 
@@ -543,17 +543,17 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
             </form>
 
             {resultadoExcel && (
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded text-xs space-y-1">
-                <p className="font-bold text-slate-900">
+              <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded text-xs space-y-1">
+                <p className="font-bold text-slate-900 dark:text-slate-100">
                   Procesamiento Exitoso:
                 </p>
-                <p className="text-slate-700 font-mono tabular-nums">
+                <p className="text-slate-700 dark:text-slate-300 font-mono tabular-nums">
                   • Empleados identificados y procesados: {resultadoExcel.empleados_procesados || 0}
                 </p>
-                <p className="text-slate-700 font-mono tabular-nums">
+                <p className="text-slate-700 dark:text-slate-300 font-mono tabular-nums">
                   • Total de horas efectivas leídas: {resultadoExcel.total_horas_leidas || 0} hrs
                 </p>
-                <p className="text-slate-700 font-mono tabular-nums">
+                <p className="text-slate-700 dark:text-slate-300 font-mono tabular-nums">
                   • Faltas (valores negativos) registradas: {resultadoExcel.total_faltas_registradas || 0}
                 </p>
               </div>
@@ -567,12 +567,12 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
       {/* ========================================================================= */}
       {pestañaActiva === "finiquitos" && (
         <div className="space-y-4">
-          <div className="flex justify-between items-center bg-white p-3.5 sm:p-4 rounded border border-slate-200">
+          <div className="flex justify-between items-center bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded border border-slate-200 dark:border-slate-800">
             <div>
-              <h3 className="font-bold text-slate-900 text-sm">
+              <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm">
                 Liquidaciones y Finiquitos Laborales (Ley General del Trabajo)
               </h3>
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 Cálculo exacto por diferencia de fechas calendario. Requiere antigüedad mínima de 3 meses (≥ 90 días).
               </p>
             </div>
@@ -586,9 +586,9 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
           </div>
 
           {/* Listado de Finiquitos */}
-          <div className="bg-white rounded border border-slate-200 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
             <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 bg-slate-50 text-slate-700 uppercase text-[11px] font-semibold border-b border-slate-200">
+              <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 uppercase text-[11px] font-semibold border-b border-slate-200 dark:border-slate-800">
                 <tr>
                   <th className="py-2.5 px-3">Trabajador</th>
                   <th className="py-2.5 px-3">Periodo Laboral</th>
@@ -599,38 +599,38 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                   <th className="py-2.5 px-3 text-center">Estado</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {cargandoFiniquitos ? (
                   <tr>
-                    <td colSpan="7" className="p-8 text-center text-slate-500">
+                    <td colSpan="7" className="p-8 text-center text-slate-500 dark:text-slate-400">
                       Cargando finiquitos...
                     </td>
                   </tr>
                 ) : finiquitosList.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="p-8 text-center text-slate-500">
+                    <td colSpan="7" className="p-8 text-center text-slate-500 dark:text-slate-400">
                       No hay registros de finiquitos procesados.
                     </td>
                   </tr>
                 ) : (
                   finiquitosList.map((f, idx) => (
                     <tr key={`fin-${f.IdFiniquito || f.id || idx}-${idx}`} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-2.5 px-3 font-semibold text-slate-900">
+                      <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">
                         {f.NombreEmpleado || `Empleado #${f.IdUsuario}`}
                       </td>
-                      <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600">
+                      <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-400">
                         {f.FechaIngreso} al {f.FechaRetiro}
                       </td>
-                      <td className="py-2.5 px-3 font-mono tabular-nums text-slate-700">
+                      <td className="py-2.5 px-3 font-mono tabular-nums text-slate-700 dark:text-slate-300">
                         {f.AniosServicio}a {f.MesesServicio}m {f.DiasServicio}d
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-700">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
                         Bs. {Number(f.SueldoPromedio || 0).toFixed(2)}
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums text-emerald-700 font-medium">
                         Bs. {Number(f.IndemnizacionLegal || 0).toFixed(2)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-slate-900">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                         Bs. {Number(f.LiquidoPagable || 0).toFixed(2)}
                       </td>
                       <td className="py-2.5 px-3 text-center">
@@ -650,12 +650,12 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
       {/* ========================================================================= */}
       {pestañaActiva === "noventa" && (
         <div className="space-y-4">
-          <div className="flex justify-between items-center bg-white p-3.5 sm:p-4 rounded border border-slate-200">
+          <div className="flex justify-between items-center bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded border border-slate-200 dark:border-slate-800">
             <div>
-              <h3 className="font-bold text-slate-900 text-sm">
+              <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm">
                 Deducción Compartida de "No Venta"
               </h3>
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 Prorrateo en partes iguales entre los trabajadores involucrados para descontar en la planilla interna
               </p>
             </div>
@@ -669,9 +669,9 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
           </div>
 
           {/* Listado de No Venta */}
-          <div className="bg-white rounded border border-slate-200 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
             <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 bg-slate-50 text-slate-700 uppercase text-[11px] font-semibold border-b border-slate-200">
+              <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 uppercase text-[11px] font-semibold border-b border-slate-200 dark:border-slate-800">
                 <tr>
                   <th className="py-2.5 px-3">Concepto</th>
                   <th className="py-2.5 px-3">Periodo Aplicación</th>
@@ -681,27 +681,27 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                   <th className="py-2.5 px-3 text-center">Estado</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {deudasNoVenta.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="p-8 text-center text-slate-500">
+                    <td colSpan="6" className="p-8 text-center text-slate-500 dark:text-slate-400">
                       No hay registros de "No Venta" pendientes de deducción.
                     </td>
                   </tr>
                 ) : (
                   deudasNoVenta.map((nv, idx) => (
                     <tr key={`nv-${nv.id || idx}-${idx}`} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-2.5 px-3 font-semibold text-slate-900">
+                      <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">
                         {nv.concepto}
                       </td>
-                      <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600">
+                      <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-400">
                         {nv.mes_aplicacion}/{nv.anio_aplicacion}
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums text-red-700 font-medium">
                         Bs. {Number(nv.monto_total || 0).toFixed(2)}
                       </td>
-                      <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600">{nv.cantidad_empleados || 0} personas</td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900">
+                      <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-400">{nv.cantidad_empleados || 0} personas</td>
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                         Bs. {Number(nv.cuota_individual || 0).toFixed(2)} / pers.
                       </td>
                       <td className="py-2.5 px-3 text-center">
@@ -720,10 +720,10 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
       {/* MODAL NUEVO FINIQUITO (MINISTERIAL ART. 13 LGT) */}
       {/* ========================================================================= */}
       <Dialog open={modalNuevoFiniquito} onOpenChange={setModalNuevoFiniquito}>
-        <DialogContent className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 bg-white border border-slate-300 shadow-md rounded">
-          <DialogHeader className="border-b border-slate-200 pb-3">
-            <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Calculator className="h-4 w-4 text-slate-700" />
+        <DialogContent className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 shadow-md rounded">
+          <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3">
+            <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Calculator className="h-4 w-4 text-slate-700 dark:text-slate-300" />
               Cálculo de Finiquito según Art. 13 LGT
             </DialogTitle>
           </DialogHeader>
@@ -731,7 +731,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
           <form onSubmit={handleCalcularFiniquito} className="space-y-4 pt-2">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="font-semibold text-slate-700 block mb-1">
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                   Empleado:
                 </label>
                 <select
@@ -748,7 +748,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                     });
                   }}
                   required
-                  className="w-full px-2.5 h-8 rounded border border-slate-300 bg-white text-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-slate-900"
+                  className="w-full px-2.5 h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-slate-900"
                 >
                   <option value="">Seleccione un empleado...</option>
                   {empleados.map((emp, idx) => (
@@ -760,13 +760,13 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
               </div>
 
               <div>
-                <label className="font-semibold text-slate-700 block mb-1">
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                   Motivo de Retiro:
                 </label>
                 <select
                   value={formFiniquito.motivo}
                   onChange={(e) => setFormFiniquito({ ...formFiniquito, motivo: e.target.value })}
-                  className="w-full px-2.5 h-8 rounded border border-slate-300 bg-white text-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-slate-900"
+                  className="w-full px-2.5 h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-slate-900"
                 >
                   <option value="DESPIDO_INJUSTIFICADO">Despido Intempestivo</option>
                   <option value="RETIRO_VOLUNTARIO">Retiro Voluntario</option>
@@ -775,7 +775,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
               </div>
 
               <div>
-                <label className="font-semibold text-slate-700 block mb-1">
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                   Fecha de Ingreso:
                 </label>
                 <Input
@@ -783,12 +783,12 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                   value={formFiniquito.fecha_ingreso}
                   onChange={(e) => setFormFiniquito({ ...formFiniquito, fecha_ingreso: e.target.value })}
                   required
-                  className="text-xs h-8 rounded border-slate-300"
+                  className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
 
               <div>
-                <label className="font-semibold text-slate-700 block mb-1">
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                   Fecha de Retiro:
                 </label>
                 <Input
@@ -796,47 +796,47 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                   value={formFiniquito.fecha_retiro}
                   onChange={(e) => setFormFiniquito({ ...formFiniquito, fecha_retiro: e.target.value })}
                   required
-                  className="text-xs h-8 rounded border-slate-300"
+                  className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
             </div>
 
-            <div className="border-t border-slate-200 pt-3 space-y-2">
-              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
+            <div className="border-t border-slate-200 dark:border-slate-800 pt-3 space-y-2">
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
                 Últimos 3 Sueldos Percibidos (Base Promedio):
               </span>
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="text-[10px] text-slate-600 block mb-0.5">Mes 1 (Bs):</label>
+                  <label className="text-[10px] text-slate-600 dark:text-slate-400 block mb-0.5">Mes 1 (Bs):</label>
                   <Input
                     type="number"
                     step="0.01"
                     value={formFiniquito.sueldo_mes_1}
                     onChange={(e) => setFormFiniquito({ ...formFiniquito, sueldo_mes_1: e.target.value })}
                     required
-                    className="text-xs h-8 rounded border-slate-300 font-mono tabular-nums text-right"
+                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] text-slate-600 block mb-0.5">Mes 2 (Bs):</label>
+                  <label className="text-[10px] text-slate-600 dark:text-slate-400 block mb-0.5">Mes 2 (Bs):</label>
                   <Input
                     type="number"
                     step="0.01"
                     value={formFiniquito.sueldo_mes_2}
                     onChange={(e) => setFormFiniquito({ ...formFiniquito, sueldo_mes_2: e.target.value })}
                     required
-                    className="text-xs h-8 rounded border-slate-300 font-mono tabular-nums text-right"
+                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] text-slate-600 block mb-0.5">Mes 3 (Bs):</label>
+                  <label className="text-[10px] text-slate-600 dark:text-slate-400 block mb-0.5">Mes 3 (Bs):</label>
                   <Input
                     type="number"
                     step="0.01"
                     value={formFiniquito.sueldo_mes_3}
                     onChange={(e) => setFormFiniquito({ ...formFiniquito, sueldo_mes_3: e.target.value })}
                     required
-                    className="text-xs h-8 rounded border-slate-300 font-mono tabular-nums text-right"
+                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
                   />
                 </div>
               </div>
@@ -852,22 +852,22 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
           </form>
 
           {resultadoCalculoFiniquito && (
-            <div className="p-3.5 bg-slate-50 rounded border border-slate-200 text-xs space-y-2 mt-2">
-              <div className="flex justify-between items-center border-b border-slate-200 pb-2">
-                <span className="font-bold text-slate-900">
+            <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800 text-xs space-y-2 mt-2">
+              <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-2">
+                <span className="font-bold text-slate-900 dark:text-slate-100">
                   Antigüedad Calculada:
                 </span>
-                <span className="font-bold font-mono tabular-nums text-slate-900">
+                <span className="font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                   {resultadoCalculoFiniquito.AniosServicio} años, {resultadoCalculoFiniquito.MesesServicio} meses, {resultadoCalculoFiniquito.DiasServicio} días
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-2 text-slate-700 font-mono tabular-nums">
+              <div className="grid grid-cols-2 gap-2 text-slate-700 dark:text-slate-300 font-mono tabular-nums">
                 <div>• Sueldo Promedio: Bs. {Number(resultadoCalculoFiniquito.SueldoPromedio || 0).toFixed(2)}</div>
                 <div>• Indemnización: Bs. {Number(resultadoCalculoFiniquito.IndemnizacionLegal || 0).toFixed(2)}</div>
                 <div>• Aguinaldo Duodécimas: Bs. {Number(resultadoCalculoFiniquito.AguinaldoDuodecimas || 0).toFixed(2)}</div>
                 <div>• Vacación Pendiente: Bs. {Number(resultadoCalculoFiniquito.VacacionCompensable || 0).toFixed(2)}</div>
               </div>
-              <div className="border-t border-slate-200 pt-2 flex justify-between items-center text-sm font-bold text-slate-900">
+              <div className="border-t border-slate-200 dark:border-slate-800 pt-2 flex justify-between items-center text-sm font-bold text-slate-900 dark:text-slate-100">
                 <span>TOTAL A LIQUIDAR:</span>
                 <span className="font-mono tabular-nums">Bs. {Number(resultadoCalculoFiniquito.LiquidoPagable || 0).toFixed(2)}</span>
               </div>
@@ -880,17 +880,17 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
       {/* MODAL NUEVA NO VENTA COMPARTIDA */}
       {/* ========================================================================= */}
       <Dialog open={modalNuevaNoVenta} onOpenChange={setModalNuevaNoVenta}>
-        <DialogContent className="w-full sm:max-w-md p-5 sm:p-6 bg-white border border-slate-300 shadow-md rounded">
-          <DialogHeader className="border-b border-slate-200 pb-3">
-            <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <DollarSign className="h-4 w-4 text-slate-700" />
+        <DialogContent className="w-full sm:max-w-md p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 shadow-md rounded">
+          <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3">
+            <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <DollarSign className="h-4 w-4 text-slate-700 dark:text-slate-300" />
               Prorrateo de "No Venta" Compartida
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleCrearNoVenta} className="space-y-4 pt-2">
             <div>
-              <label className="text-xs font-semibold text-slate-700 block mb-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                 Monto Total a Descontar (Bs):
               </label>
               <Input
@@ -900,12 +900,12 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                 value={formNoVenta.monto_total}
                 onChange={(e) => setFormNoVenta({ ...formNoVenta, monto_total: e.target.value })}
                 required
-                className="text-xs h-8 rounded border-slate-300 font-mono tabular-nums text-right"
+                className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
               />
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-700 block mb-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                 Concepto / Justificación:
               </label>
               <Input
@@ -913,20 +913,20 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                 value={formNoVenta.concepto}
                 onChange={(e) => setFormNoVenta({ ...formNoVenta, concepto: e.target.value })}
                 required
-                className="text-xs h-8 rounded border-slate-300"
+                className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
               />
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-700 block mb-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                 Seleccionar Trabajadores Responsables:
               </label>
-              <div className="max-h-40 overflow-y-auto border border-slate-300 rounded p-2 space-y-1.5 text-xs">
+              <div className="max-h-40 overflow-y-auto border border-slate-300 dark:border-slate-700 rounded p-2 space-y-1.5 text-xs">
                 {empleados.map((emp, idx) => {
                   const idEmp = emp.IdUsuario || emp.id;
                   const seleccionado = formNoVenta.empleados_seleccionados.includes(idEmp);
                   return (
-                    <label key={`lbl-nv-emp-${idEmp}-${idx}`} className="flex items-center gap-2 cursor-pointer hover:bg-slate-50 p-1 rounded">
+                    <label key={`lbl-nv-emp-${idEmp}-${idx}`} className="flex items-center gap-2 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 p-1 rounded">
                       <input
                         type="checkbox"
                         checked={seleccionado}
@@ -937,7 +937,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                           setFormNoVenta({ ...formNoVenta, empleados_seleccionados: nuevo });
                         }}
                       />
-                      <span className="text-slate-800">{emp.NombreCompleto || `${emp.Nombres} ${emp.Apellidos}`}</span>
+                      <span className="text-slate-800 dark:text-slate-200">{emp.NombreCompleto || `${emp.Nombres} ${emp.Apellidos}`}</span>
                     </label>
                   );
                 })}

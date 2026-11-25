@@ -113,22 +113,22 @@ function Campo({ icono: Icono, etiqueta, valor, copiable = false }) {
   return (
     <div className="flex items-start gap-3 py-2.5">
       {Icono && (
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-50 text-slate-700">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300">
           <Icono size={15} strokeWidth={2} />
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {etiqueta}
         </div>
-        <div className="flex items-center gap-2 break-words text-xs font-medium text-slate-900 mt-0.5">
+        <div className="flex items-center gap-2 break-words text-xs font-medium text-slate-900 dark:text-slate-100 mt-0.5">
           <span>{valor || "—"}</span>
           {copiable && valor && (
             <Button
               variant="ghost"
               size="icon-xs"
               onClick={() => copiar(valor, etiqueta)}
-              className="h-5 w-5 shrink-0 text-slate-400 hover:text-slate-900 cursor-pointer rounded"
+              className="h-5 w-5 shrink-0 text-slate-400 dark:text-slate-500 hover:text-slate-900 cursor-pointer rounded"
             >
               <Copy size={12} strokeWidth={2} />
             </Button>
@@ -141,16 +141,16 @@ function Campo({ icono: Icono, etiqueta, valor, copiable = false }) {
 
 function TarjetaPerfil({ titulo, icono: Icono, children }) {
   return (
-    <section className="overflow-hidden rounded border border-slate-200 bg-white">
-      <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-slate-700">
+    <section className="overflow-hidden rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+      <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
         {Icono && (
-          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-200 bg-white text-slate-700">
+          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300">
             <Icono size={14} strokeWidth={2} />
           </div>
         )}
         <span>{titulo}</span>
       </div>
-      <div className="px-4 py-1 divide-y divide-slate-100">{children}</div>
+      <div className="px-4 py-1 divide-y divide-slate-100 dark:divide-slate-800">{children}</div>
     </section>
   );
 }
@@ -158,7 +158,7 @@ function TarjetaPerfil({ titulo, icono: Icono, children }) {
 function PerfilSkeleton() {
   return (
     <div className="space-y-4">
-      <section className="overflow-hidden rounded border border-slate-200 bg-white">
+      <section className="overflow-hidden rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="flex flex-col items-center gap-4 p-5 sm:flex-row sm:items-center">
           <Skeleton className="h-16 w-16 rounded" />
           <div className="w-full space-y-2">
@@ -172,9 +172,9 @@ function PerfilSkeleton() {
       {[0, 1].map((i) => (
         <section
           key={i}
-          className="overflow-hidden rounded border border-slate-200 bg-white"
+          className="overflow-hidden rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
         >
-          <div className="border-b border-slate-100 bg-slate-50/60 px-4 py-2.5">
+          <div className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 px-4 py-2.5">
             <Skeleton className="h-4 w-28 rounded" />
           </div>
           <div className="space-y-3 p-4">
@@ -234,9 +234,9 @@ function DialogEditarPerfil({ abierto, onOpenChange, perfil, onGuardado }) {
 
   return (
     <Dialog open={abierto} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl rounded border border-slate-200 p-5">
-        <DialogHeader className="border-b border-slate-100 pb-3">
-          <DialogTitle className="text-base font-bold text-slate-900">Editar Perfil de Colaborador</DialogTitle>
+      <DialogContent className="sm:max-w-xl rounded border border-slate-200 dark:border-slate-800 p-5">
+        <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
+          <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100">Editar Perfil de Colaborador</DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-col gap-3 py-2">
@@ -305,7 +305,7 @@ function DialogEditarPerfil({ abierto, onOpenChange, perfil, onGuardado }) {
           />
         </div>
 
-        <DialogFooter className="border-t border-slate-100 pt-3 gap-2">
+        <DialogFooter className="border-t border-slate-100 dark:border-slate-800 pt-3 gap-2">
           <DialogClose
             render={<Button variant="outline" size="sm" disabled={guardando} className="h-8 text-xs rounded" />}
           >
@@ -361,7 +361,7 @@ export default function Perfil() {
   }, []);
 
   return (
-    <div className="contenido-con-sidebar mt-20 md:mt-0 flex min-h-screen flex-col bg-[#F8FAFC] font-sans text-slate-900">
+    <div className="contenido-con-sidebar mt-20 md:mt-0 flex min-h-screen flex-col bg-[#F8FAFC] font-sans text-slate-900 dark:text-slate-100">
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 pb-28 sm:px-6 lg:max-w-5xl">
         {cargando && <PerfilSkeleton />}
 
@@ -373,7 +373,7 @@ export default function Perfil() {
 
         {!cargando && !error && perfil && (
           <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-5 lg:space-y-0">
-            <section className="overflow-hidden rounded border border-slate-200 bg-white">
+            <section className="overflow-hidden rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
               <div className="relative flex h-full flex-col items-center gap-4 bg-slate-900 p-5 text-white sm:flex-row sm:text-left">
                 <Button
                   onClick={() => setEditando(true)}
@@ -393,7 +393,7 @@ export default function Perfil() {
                     {perfil.NombreCompleto}
                   </div>
                   <div className="mt-1 flex items-center justify-center gap-1.5 text-xs text-slate-300 font-mono tabular-nums sm:justify-start">
-                    <IdCard size={14} strokeWidth={2} className="text-slate-400" />
+                    <IdCard size={14} strokeWidth={2} className="text-slate-400 dark:text-slate-500" />
                     <span>CI {perfil.Ci}</span>
                     <Button
                       variant="ghost"

@@ -155,7 +155,7 @@ export default function CierreTurnoChoferComponent({
 
   if (cargando) {
     return (
-      <div className="flex flex-col items-center justify-center p-12 text-slate-500 gap-2">
+      <div className="flex flex-col items-center justify-center p-12 text-slate-500 dark:text-slate-400 gap-2">
         <Loader2 className="w-6 h-6 animate-spin text-[#1C96C5]" />
         <p className="text-xs font-medium">Cargando datos de jornada y repartidores...</p>
       </div>
@@ -171,21 +171,21 @@ export default function CierreTurnoChoferComponent({
   return (
     <div className={`space-y-4 ${enModal ? "p-1" : "w-full max-w-4xl mx-auto"}`}>
       {/* Cabecera Sólida Industrial */}
-      <div className="bg-white border border-slate-200 rounded p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 no-print">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 no-print">
         <div className="flex items-start gap-3">
-          <div className="w-8 h-8 bg-slate-100 border border-slate-200 rounded flex items-center justify-center text-slate-800 shrink-0 mt-0.5">
+          <div className="w-8 h-8 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded flex items-center justify-center text-slate-800 dark:text-slate-200 shrink-0 mt-0.5">
             <Clock className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-sm font-bold text-slate-900 tracking-tight">
+              <h1 className="text-sm font-bold text-slate-900 dark:text-slate-100 tracking-tight">
                 Cierre Diario de Turno & Rendición
               </h1>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-50 border-slate-200 text-slate-700">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
                 Liquidación Oficial
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Conteo físico de existencias devueltas a bodega, reintegro al almacén y arqueo de caja.
             </p>
           </div>
@@ -197,7 +197,7 @@ export default function CierreTurnoChoferComponent({
             variant="outline"
             size="sm"
             onClick={onCerrar}
-            className="h-8 px-2.5 text-xs rounded border-slate-200 text-slate-600 hover:text-slate-900"
+            className="h-8 px-2.5 text-xs rounded border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900"
           >
             <X className="w-3.5 h-3.5 mr-1" /> Cerrar
           </Button>
@@ -205,15 +205,15 @@ export default function CierreTurnoChoferComponent({
       </div>
 
       {!resultadoCierre ? (
-        <form onSubmit={handleCerrarTurno} className="bg-white border border-slate-200 rounded p-4 space-y-4">
+        <form onSubmit={handleCerrarTurno} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4 space-y-4">
           {/* PASO 1: Selección de Repartidor & Estado del Camión */}
-          <div className="bg-slate-50 border border-slate-200 rounded p-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded p-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div className="w-full sm:w-1/2">
-              <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider block mb-1">
+              <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block mb-1">
                 Paso 1: Chofer a Liquidar
               </label>
               {esChofer ? (
-                <div className="h-8 text-xs font-medium text-slate-800 bg-white border border-slate-300 px-2.5 rounded flex items-center gap-2">
+                <div className="h-8 text-xs font-medium text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2.5 rounded flex items-center gap-2">
                   <UserCheck className="w-3.5 h-3.5 text-[#1C96C5]" />
                   <span>{usuario?.NombreCompleto || "Chofer"}</span>
                 </div>
@@ -221,7 +221,7 @@ export default function CierreTurnoChoferComponent({
                 <select
                   value={choferId || ""}
                   onChange={(e) => handleCambioChofer(e.target.value)}
-                  className="w-full h-8 text-xs rounded border border-slate-300 bg-white px-2 text-slate-800 focus:border-slate-900 focus:outline-none"
+                  className="w-full h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-slate-800 dark:text-slate-200 focus:border-slate-900 focus:outline-none"
                   required
                 >
                   {repartidores.map((r) => (
@@ -233,14 +233,14 @@ export default function CierreTurnoChoferComponent({
               )}
             </div>
 
-            <div className="text-xs text-slate-600 flex items-center gap-2">
+            <div className="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-2">
               {cargandoStock ? (
                 <span className="text-[#1C96C5] flex items-center gap-1 font-medium">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" /> Consultando carga...
                 </span>
               ) : (
-                <span className="bg-white border border-slate-200 px-2.5 py-1 rounded text-slate-700 font-mono text-[11px]">
-                  Presentaciones en Camión: <strong className="text-slate-900">{stockCamion.length}</strong>
+                <span className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2.5 py-1 rounded text-slate-700 dark:text-slate-300 font-mono text-[11px]">
+                  Presentaciones en Camión: <strong className="text-slate-900 dark:text-slate-100">{stockCamion.length}</strong>
                 </span>
               )}
             </div>
@@ -249,24 +249,24 @@ export default function CierreTurnoChoferComponent({
           {/* PASO 2: Conteo Físico de Retorno al Almacén */}
           <div className="space-y-1.5">
             <div className="flex justify-between items-center">
-              <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-                <Package className="w-3.5 h-3.5 text-slate-500" />
+              <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                <Package className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                 Paso 2: Conteo Físico de Retorno a Bodega
               </span>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 Verifica las unidades descargadas físicamente del vehículo.
               </span>
             </div>
 
             {stockCamion.length === 0 ? (
-              <div className="p-3 bg-slate-50 rounded border border-slate-200 text-xs text-slate-600">
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
                 El repartidor <strong>{choferActualNombre}</strong> no registra existencias pendientes en su vehículo.
                 Si cobró notas de venta en ruta, ingrese el efectivo a rendir en el Paso 3.
               </div>
             ) : (
-              <div className="border border-slate-200 rounded overflow-hidden">
+              <div className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
                 <table className="w-full text-xs text-left border-collapse">
-                  <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 uppercase tracking-wider border-b border-slate-200">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
                     <tr>
                       <th className="px-3 py-2">Producto / Presentación</th>
                       <th className="px-3 py-2 text-center w-24">Cargado</th>
@@ -276,7 +276,7 @@ export default function CierreTurnoChoferComponent({
                       <th className="px-3 py-2 text-center w-28">Diferencia</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {stockCamion.map((stk) => {
                       const presId = stk.presentacion_id;
                       const devuelto = devolucionFisica[presId] ?? stk.cantidad_remanente;
@@ -288,20 +288,20 @@ export default function CierreTurnoChoferComponent({
                       return (
                         <tr key={presId} className="hover:bg-slate-50/80 transition-colors">
                           <td className="px-3 py-2">
-                            <span className="font-semibold text-slate-900 block">
+                            <span className="font-semibold text-slate-900 dark:text-slate-100 block">
                               {stk.nombre_producto || stk.producto_nombre || "Producto"}
                             </span>
-                            <span className="text-[11px] text-slate-500 font-mono">
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                               {stk.tipo_contenedor || stk.codigo_presentacion || "Presentación"}
                             </span>
                           </td>
-                          <td className="px-3 py-2 text-center font-mono tabular-nums text-slate-700">
+                          <td className="px-3 py-2 text-center font-mono tabular-nums text-slate-700 dark:text-slate-300">
                             {stk.cantidad_cargada}
                           </td>
                           <td className="px-3 py-2 text-center font-mono tabular-nums text-emerald-700 font-semibold">
                             {stk.cantidad_vendida}
                           </td>
-                          <td className="px-3 py-2 text-center font-mono tabular-nums text-slate-900 font-bold">
+                          <td className="px-3 py-2 text-center font-mono tabular-nums text-slate-900 dark:text-slate-100 font-bold">
                             {remanenteTeorico}
                           </td>
                           <td className="px-3 py-2 text-center">
@@ -310,7 +310,7 @@ export default function CierreTurnoChoferComponent({
                               min="0"
                               value={devuelto}
                               onChange={(e) => handleDevolucionChange(presId, e.target.value)}
-                              className="w-20 mx-auto text-center font-mono tabular-nums font-bold text-slate-900 h-8 text-xs bg-white rounded border-slate-300"
+                              className="w-20 mx-auto text-center font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 h-8 text-xs bg-white dark:bg-slate-900 rounded border-slate-300 dark:border-slate-700"
                               required
                             />
                           </td>
@@ -339,14 +339,14 @@ export default function CierreTurnoChoferComponent({
           </div>
 
           {/* PASO 3: Rendición de Efectivo y Cobros en Caja */}
-          <div className="space-y-1.5 pt-2 border-t border-slate-100">
-            <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+          <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
               <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
               Paso 3: Rendición de Valores en Caja
             </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded p-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded p-3">
               <div>
-                <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
                   Monto Efectivo Entregado en Caja (Bs.) *
                 </label>
                 <Input
@@ -356,19 +356,19 @@ export default function CierreTurnoChoferComponent({
                   placeholder="0.00"
                   value={efectivoEntregado}
                   onChange={(e) => setEfectivoEntregado(e.target.value)}
-                  className="h-8 text-xs font-mono tabular-nums text-right bg-white rounded border-slate-300"
+                  className="h-8 text-xs font-mono tabular-nums text-right bg-white dark:bg-slate-900 rounded border-slate-300 dark:border-slate-700"
                   required
                 />
               </div>
               <div>
-                <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
                   Observaciones de Cierre / Reporte de Mermas
                 </label>
                 <Input
                   placeholder="Sin novedades, empaques dañados, etc."
                   value={observaciones}
                   onChange={(e) => setObservaciones(e.target.value)}
-                  className="h-8 text-xs bg-white rounded border-slate-300"
+                  className="h-8 text-xs bg-white dark:bg-slate-900 rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
             </div>
@@ -395,17 +395,17 @@ export default function CierreTurnoChoferComponent({
         </form>
       ) : (
         /* PANTALLA OFICIAL: ACTA DE CIERRE DIARIO Y ARQUEO */
-        <div className="bg-white border border-slate-200 rounded p-6 space-y-6">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-6 space-y-6">
           {/* Encabezado del Acta */}
-          <div className="border-b border-slate-200 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div className="border-b border-slate-200 dark:border-slate-800 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-slate-800" />
-                <h2 className="text-base font-bold text-slate-900 tracking-tight uppercase">
+                <FileText className="w-5 h-5 text-slate-800 dark:text-slate-200" />
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight uppercase">
                   Acta Oficial de Cierre Diario & Rendición de Reparto
                 </h2>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Papelera Blanquita — Sucursal Sucre • Fecha: {hoyFormateado}
               </p>
             </div>
@@ -415,9 +415,9 @@ export default function CierreTurnoChoferComponent({
                 onClick={imprimirActa}
                 variant="outline"
                 size="sm"
-                className="h-8 text-xs px-3 rounded border-slate-300 text-slate-700 hover:bg-slate-50 gap-1.5"
+                className="h-8 text-xs px-3 rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1.5"
               >
-                <Printer className="w-3.5 h-3.5 text-slate-600" /> Imprimir Acta
+                <Printer className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" /> Imprimir Acta
               </Button>
             </div>
           </div>
@@ -440,7 +440,7 @@ export default function CierreTurnoChoferComponent({
                 <span className="font-bold text-xs uppercase tracking-wider">
                   Estado de Conciliación:
                 </span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border bg-white border-current">
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border bg-white dark:bg-slate-900 border-current">
                   {resultadoCierre.EstadoConciliacion}
                 </span>
               </div>
@@ -454,11 +454,11 @@ export default function CierreTurnoChoferComponent({
 
           {/* Tarjetas Métricas de Arqueo */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-3 bg-slate-50 rounded border border-slate-200 text-center">
-              <span className="text-[11px] text-slate-600 font-medium uppercase tracking-wider block">
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800 text-center">
+              <span className="text-[11px] text-slate-600 dark:text-slate-400 font-medium uppercase tracking-wider block">
                 Total Ventas Registradas
               </span>
-              <p className="text-base font-bold font-mono tabular-nums text-slate-900 mt-1">
+              <p className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1">
                 Bs. {Number(resultadoCierre.TotalVentasBs || 0).toFixed(2)}
               </p>
             </div>
@@ -481,16 +481,16 @@ export default function CierreTurnoChoferComponent({
           </div>
 
           {/* Firmas de Conformidad del Acta para Impresión */}
-          <div className="pt-8 border-t border-slate-200 grid grid-cols-2 gap-8 text-center text-xs text-slate-600">
+          <div className="pt-8 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-8 text-center text-xs text-slate-600 dark:text-slate-400">
             <div className="space-y-1">
-              <div className="border-b border-slate-300 w-48 mx-auto h-12" />
-              <p className="font-semibold text-slate-900">{choferActualNombre}</p>
-              <p className="text-[11px] text-slate-500">Chofer Repartidor Responsable</p>
+              <div className="border-b border-slate-300 dark:border-slate-700 w-48 mx-auto h-12" />
+              <p className="font-semibold text-slate-900 dark:text-slate-100">{choferActualNombre}</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Chofer Repartidor Responsable</p>
             </div>
             <div className="space-y-1">
-              <div className="border-b border-slate-300 w-48 mx-auto h-12" />
-              <p className="font-semibold text-slate-900">{usuario?.NombreCompleto || "Administrador / Supervisor"}</p>
-              <p className="text-[11px] text-slate-500">Supervisor de Distribución / Caja</p>
+              <div className="border-b border-slate-300 dark:border-slate-700 w-48 mx-auto h-12" />
+              <p className="font-semibold text-slate-900 dark:text-slate-100">{usuario?.NombreCompleto || "Administrador / Supervisor"}</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Supervisor de Distribución / Caja</p>
             </div>
           </div>
 
@@ -505,7 +505,7 @@ export default function CierreTurnoChoferComponent({
                 if (choferId) cargarStock(choferId);
               }}
               variant="outline"
-              className="flex-1 h-8 text-xs rounded border-slate-300 text-slate-700 hover:bg-slate-50 gap-1.5"
+              className="flex-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1.5"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Realizar Otro Cierre
             </Button>

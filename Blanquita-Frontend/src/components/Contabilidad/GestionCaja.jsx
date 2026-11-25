@@ -277,7 +277,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
           type="button"
           variant="outline"
           onClick={() => setModalImportarOpen(true)}
-          className="border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 font-medium text-xs h-8 px-2.5 rounded shadow-none"
+          className="border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 font-medium text-xs h-8 px-2.5 rounded shadow-none"
           title="Importar libro diario y arqueos desde archivo Excel"
         >
           <FileSpreadsheet className="h-3.5 w-3.5 text-[#15803D]" />
@@ -288,7 +288,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
             type="button"
             variant="outline"
             onClick={() => setModalResumenOpen(true)}
-            className="border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 font-medium text-xs h-8 px-2.5 rounded shadow-none"
+            className="border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 font-medium text-xs h-8 px-2.5 rounded shadow-none"
             title="Visualizar informe consolidado de liquidez para gerencia"
           >
             <FileText className="h-3.5 w-3.5 text-[#1C96C5]" />
@@ -327,9 +327,9 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
       {/* Tarjeta de Estado de Caja Actual */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
         {/* Estado y Responsable */}
-        <div className="bg-white p-4 rounded border border-slate-200 flex flex-col justify-between">
+        <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
           <div className="flex justify-between items-start">
-            <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               Estado de Jornada
             </span>
             {cajaActual ? (
@@ -337,17 +337,17 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                 <CheckCircle2 className="h-3 w-3" /> Abierta
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-100 border-slate-200 text-slate-600">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400">
                 <Lock className="h-3 w-3" /> Cerrada
               </span>
             )}
           </div>
           <div className="mt-3">
-            <div className="text-[11px] text-slate-500">Responsable:</div>
-            <div className="text-sm font-bold text-slate-900 truncate">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">Responsable:</div>
+            <div className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
               {cajaActual?.NombreUsuarioApertura || usuario?.NombreCompleto || "Sin turno activo"}
             </div>
-            <div className="text-[11px] font-mono text-slate-500 mt-0.5">
+            <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
               {cajaActual?.FechaApertura
                 ? new Date(cajaActual.FechaApertura).toLocaleDateString("es-BO", {
                     weekday: "short",
@@ -360,21 +360,21 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
         </div>
 
         {/* Saldo Inicial */}
-        <div className="bg-white p-4 rounded border border-slate-200 flex flex-col justify-between">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+        <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             Saldo Inicial
           </span>
           <div className="mt-2">
-            <div className="text-xl font-bold font-mono tabular-nums text-slate-900">
+            <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
               Bs. {(cajaActual?.SaldoInicial || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
             </div>
-            <span className="text-[11px] text-slate-500 mt-0.5 block">Fondo de caja base</span>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Fondo de caja base</span>
           </div>
         </div>
 
         {/* Ingresos vs Egresos del Día */}
-        <div className="bg-white p-4 rounded border border-slate-200 flex flex-col justify-between">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+        <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             Flujo del Turno
           </span>
           <div className="mt-2 space-y-1">
@@ -398,8 +398,8 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
         </div>
 
         {/* Saldo Teórico Actual */}
-        <div className="bg-white p-4 rounded border border-slate-200 flex flex-col justify-between">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+        <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
             Saldo Teórico en Caja
           </span>
           <div className="mt-2">
@@ -408,7 +408,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                 minimumFractionDigits: 2,
               })}
             </div>
-            <span className="text-[11px] text-slate-500 mt-0.5 block">Arqueo físico requerido al cierre</span>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Arqueo físico requerido al cierre</span>
           </div>
         </div>
       </div>
@@ -431,23 +431,23 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
 
       {/* VISTA 1: LIBRO DIARIO */}
       {vistaActiva === "diario" && (
-        <div className="bg-white rounded border border-slate-200 overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
           {/* Filtros */}
-          <div className="p-3 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="p-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <div className="relative flex-1 sm:w-72">
-                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
                 <Input
                   placeholder="Buscar por glosa, beneficiario o N°..."
                   value={filtroBusqueda}
                   onChange={(e) => setFiltroBusqueda(e.target.value)}
-                  className="pl-8 h-8 bg-white text-xs rounded border-slate-300"
+                  className="pl-8 h-8 bg-white dark:bg-slate-900 text-xs rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-              <div className="flex rounded border border-slate-200 bg-white p-0.5 text-xs font-medium text-slate-600">
+              <div className="flex rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-0.5 text-xs font-medium text-slate-600 dark:text-slate-400">
                 <button
                   onClick={() => setFiltroTipo("TODOS")}
                   className={`px-2.5 py-1 rounded text-xs transition-colors ${
@@ -478,8 +478,8 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
 
           {/* Tabla de Movimientos */}
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-700">
-              <thead className="sticky top-0 bg-slate-50 text-slate-600 text-xs uppercase font-semibold tracking-wider border-b border-slate-200">
+            <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+              <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 text-xs uppercase font-semibold tracking-wider border-b border-slate-200 dark:border-slate-800">
                 <tr>
                   <th className="py-2 px-3 text-center">Fecha / Hora</th>
                   <th className="py-2 px-3">N° Comprobante</th>
@@ -490,21 +490,21 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                   <th className="py-2 px-3 text-right">Monto (Bs.)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {cargandoMovs ? (
                   Array.from({ length: 6 }).map((_, idx) => (
                     <SkeletonRow key={idx} cols={7} rowIdx={idx} />
                   ))
                 ) : movimientosFiltrados.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="py-6 text-center text-xs text-slate-500 font-mono">
+                    <td colSpan="7" className="py-6 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
                       No se encontraron movimientos registrados en este turno.
                     </td>
                   </tr>
                 ) : (
                   paginacion.itemsPaginados.map((m) => (
-                    <tr key={m.IdMovimiento} className="hover:bg-slate-50 transition-colors">
-                      <td className="py-2 px-3 whitespace-nowrap text-center font-mono text-slate-600">
+                    <tr key={m.IdMovimiento} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                      <td className="py-2 px-3 whitespace-nowrap text-center font-mono text-slate-600 dark:text-slate-400">
                         {m.FechaMovimiento
                           ? new Date(m.FechaMovimiento).toLocaleDateString("es-BO", {
                               day: "2-digit",
@@ -515,30 +515,30 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                             })
                           : "-"}
                       </td>
-                      <td className="py-2 px-3 font-mono font-medium text-slate-800">
+                      <td className="py-2 px-3 font-mono font-medium text-slate-800 dark:text-slate-200">
                         {m.NumeroComprobante || `MOV-${m.IdMovimiento}`}
                       </td>
                       <td className="py-2 px-3">
-                        <span className="font-medium text-slate-800 text-[11px] bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">
+                        <span className="font-medium text-slate-800 dark:text-slate-200 text-[11px] bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 px-2 py-0.5 rounded">
                           {m.NombreCategoria || "General"}
                         </span>
                       </td>
                       <td className="py-2 px-3 max-w-xs truncate">
-                        <div className="font-semibold text-slate-900 text-xs">
+                        <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs">
                           {m.Beneficiario || "Sin beneficiario"}
                         </div>
-                        <div className="text-[11px] text-slate-500 truncate" title={m.Glosa}>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate" title={m.Glosa}>
                           {m.Glosa}
                         </div>
                       </td>
-                      <td className="py-2 px-3 text-slate-600">
+                      <td className="py-2 px-3 text-slate-600 dark:text-slate-400">
                         {m.NombreBanco ? (
-                          <span className="flex items-center gap-1 font-medium text-slate-800">
+                          <span className="flex items-center gap-1 font-medium text-slate-800 dark:text-slate-200">
                             <Building2 className="h-3.5 w-3.5 text-[#1C96C5]" />
                             {m.NombreBanco}
                           </span>
                         ) : (
-                          <span className="text-slate-500">Efectivo en Caja</span>
+                          <span className="text-slate-500 dark:text-slate-400">Efectivo en Caja</span>
                         )}
                       </td>
                       <td className="py-2 px-3 text-center">
@@ -571,10 +571,10 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
 
       {/* VISTA 2: HISTORIAL DE TURNOS */}
       {vistaActiva === "historial" && (
-        <div className="bg-white rounded border border-slate-200 overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-700">
-              <thead className="sticky top-0 bg-slate-50 text-slate-600 text-xs uppercase font-semibold tracking-wider border-b border-slate-200">
+            <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+              <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 text-xs uppercase font-semibold tracking-wider border-b border-slate-200 dark:border-slate-800">
                 <tr>
                   <th className="py-2 px-3 text-center">Fecha Apertura</th>
                   <th className="py-2 px-3 text-center">Fecha Cierre</th>
@@ -586,10 +586,10 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                   <th className="py-2 px-3 text-center">Estado</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {cajasHistorial.length === 0 ? (
                   <tr>
-                    <td colSpan="8" className="py-6 text-center text-xs text-slate-500 font-mono">
+                    <td colSpan="8" className="py-6 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
                       No hay historial de turnos registrado aún.
                     </td>
                   </tr>
@@ -597,28 +597,28 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                   cajasHistorial.map((c) => {
                     const dif = c.Diferencia ?? 0;
                     return (
-                      <tr key={c.IdAperturaCierre} className="hover:bg-slate-50 transition-colors">
-                        <td className="py-2 px-3 text-center font-mono text-slate-600">
+                      <tr key={c.IdAperturaCierre} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                        <td className="py-2 px-3 text-center font-mono text-slate-600 dark:text-slate-400">
                           {c.FechaApertura ? new Date(c.FechaApertura).toLocaleDateString("es-BO") : "-"}
                         </td>
-                        <td className="py-2 px-3 text-center font-mono text-slate-500">
+                        <td className="py-2 px-3 text-center font-mono text-slate-500 dark:text-slate-400">
                           {c.FechaCierre ? new Date(c.FechaCierre).toLocaleDateString("es-BO") : "En curso"}
                         </td>
-                        <td className="py-2 px-3 font-semibold text-slate-900">
+                        <td className="py-2 px-3 font-semibold text-slate-900 dark:text-slate-100">
                           {c.NombreUsuarioApertura || "Cajero"}
                         </td>
-                        <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700">
+                        <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
                           Bs. {Number(c.SaldoInicial || 0).toFixed(2)}
                         </td>
-                        <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700">
+                        <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
                           Bs. {Number(c.SaldoFinalTeorico ?? c.SaldoInicial ?? 0).toFixed(2)}
                         </td>
-                        <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-slate-900">
+                        <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                           {c.SaldoFinalReal !== null && c.SaldoFinalReal !== undefined ? `Bs. ${Number(c.SaldoFinalReal).toFixed(2)}` : "-"}
                         </td>
                         <td className="py-2 px-3 text-center">
                           {c.Estado === "Abierta" ? (
-                            <span className="inline-flex px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-100 text-slate-600 border-slate-200">
+                            <span className="inline-flex px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800">
                               Pendiente
                             </span>
                           ) : Math.abs(dif) < 0.01 ? (
@@ -661,17 +661,17 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
 
       {/* VISTA 3: RENDICIÓN Y LIQUIDACIÓN DE RUTAS */}
       {vistaActiva === "rendicion" && (
-        <div className="bg-white rounded border border-slate-200 p-5 space-y-4 shadow-sm">
-          <div className="border-b border-slate-200 pb-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-sm">
+          <div className="border-b border-slate-200 dark:border-slate-800 pb-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div className="h-9 w-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold border border-emerald-200">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-800">
+                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
                   Rendición de Valores y Liquidación Diaria de Choferes
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Seleccione el chofer para conciliar el stock devuelto e ingresar el efectivo recaudado en la caja activa.
                 </p>
               </div>
@@ -700,16 +700,16 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
       {/* MODAL APERTURA DE CAJA */}
       {modalAperturaOpen && (
         <Dialog open={modalAperturaOpen} onOpenChange={setModalAperturaOpen}>
-          <DialogContent className="w-full sm:max-w-2xl p-5 rounded border border-slate-300 bg-white">
-            <DialogHeader className="pb-2 border-b border-slate-200">
-              <DialogTitle className="flex items-center gap-2 text-sm font-bold text-slate-900">
+          <DialogContent className="w-full sm:max-w-2xl p-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+            <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
+              <DialogTitle className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
                 <Unlock className="h-4 w-4 text-[#15803D]" />
                 Apertura de Caja Diaria
               </DialogTitle>
             </DialogHeader>
             <form onSubmit={handleAperturar} className="space-y-3 pt-2">
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                   Saldo Inicial en Efectivo (Bs.) *
                 </label>
                 <Input
@@ -720,12 +720,12 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                   value={saldoInicialApertura}
                   onChange={(e) => setSaldoInicialApertura(e.target.value)}
                   placeholder="0.00"
-                  className="h-8 text-right font-mono tabular-nums text-sm font-bold rounded border-slate-300"
+                  className="h-8 text-right font-mono tabular-nums text-sm font-bold rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                   Observaciones de Apertura
                 </label>
                 <Textarea
@@ -733,16 +733,16 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                   value={obsApertura}
                   onChange={(e) => setObsApertura(e.target.value)}
                   placeholder="Novedades, billetes fraccionados, turno mañana..."
-                  className="text-xs rounded border-slate-300"
+                  className="text-xs rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
 
-              <DialogFooter className="gap-2 pt-3 border-t border-slate-200">
+              <DialogFooter className="gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setModalAperturaOpen(false)}
-                  className="h-8 px-3 rounded text-xs border border-slate-300 text-slate-700"
+                  className="h-8 px-3 rounded text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
                 >
                   Cancelar
                 </Button>
@@ -762,16 +762,16 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
       {/* MODAL REGISTRO DE MOVIMIENTO */}
       {modalMovimientoOpen && (
         <Dialog open={modalMovimientoOpen} onOpenChange={setModalMovimientoOpen}>
-          <DialogContent className="w-full sm:max-w-3xl p-5 rounded border border-slate-300 bg-white">
-            <DialogHeader className="pb-2 border-b border-slate-200">
-              <DialogTitle className="flex items-center gap-2 text-sm font-bold text-slate-900">
+          <DialogContent className="w-full sm:max-w-3xl p-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+            <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
+              <DialogTitle className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
                 <PlusCircle className="h-4 w-4 text-[#1C96C5]" />
                 Registrar Movimiento en Caja
               </DialogTitle>
             </DialogHeader>
             <form onSubmit={handleCrearMovimiento} className="space-y-3 pt-2">
               {/* Switch Tipo */}
-              <div className="flex rounded border border-slate-200 bg-slate-50 p-0.5">
+              <div className="flex rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-0.5">
                 <button
                   type="button"
                   onClick={() => setTipoMov("Ingreso")}
@@ -799,14 +799,14 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
               <div className="grid grid-cols-2 gap-3">
                 {/* Categoría */}
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                     Categoría Contable *
                   </label>
                   <select
                     required
                     value={idCategoriaMov}
                     onChange={(e) => setIdCategoriaMov(e.target.value)}
-                    className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                    className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-slate-900"
                   >
                     <option value="">Seleccione Categoría...</option>
                     {categorias
@@ -821,13 +821,13 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
 
                 {/* Cuenta Bancaria (opcional) */}
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                     Cuenta / Destino (Opcional)
                   </label>
                   <select
                     value={idCuentaMov}
                     onChange={(e) => setIdCuentaMov(e.target.value)}
-                    className="w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                    className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-slate-900"
                   >
                     <option value="">Efectivo en Caja</option>
                     {cuentasBancarias.map((b) => (
@@ -842,7 +842,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
               <div className="grid grid-cols-2 gap-3">
                 {/* Monto */}
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                     Monto (Bs.) *
                   </label>
                   <Input
@@ -853,40 +853,40 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                     value={montoMov}
                     onChange={(e) => setMontoMov(e.target.value)}
                     placeholder="0.00"
-                    className="h-8 font-mono tabular-nums text-right font-bold text-xs rounded border-slate-300"
+                    className="h-8 font-mono tabular-nums text-right font-bold text-xs rounded border-slate-300 dark:border-slate-700"
                   />
                 </div>
 
                 {/* Respaldo / Nro. Comprobante */}
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                     N° Comprobante / Respaldo
                   </label>
                   <Input
                     value={numeroComprobanteMov}
                     onChange={(e) => setNumeroComprobanteMov(e.target.value)}
                     placeholder="Ej: Recibo 1208, Factura 773"
-                    className="h-8 text-xs font-mono rounded border-slate-300"
+                    className="h-8 text-xs font-mono rounded border-slate-300 dark:border-slate-700"
                   />
                 </div>
               </div>
 
               {/* Beneficiario / Solicitante */}
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                   Beneficiario / Solicitante
                 </label>
                 <Input
                   value={beneficiarioMov}
                   onChange={(e) => setBeneficiarioMov(e.target.value)}
                   placeholder="Ej: Juan Perez, Distribuidora Sucre"
-                  className="h-8 text-xs rounded border-slate-300"
+                  className="h-8 text-xs rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
 
               {/* Glosa */}
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                   Concepto / Glosa Detallada *
                 </label>
                 <Textarea
@@ -895,16 +895,16 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                   value={glosaMov}
                   onChange={(e) => setGlosaMov(e.target.value)}
                   placeholder="Detalle la justificación del movimiento..."
-                  className="text-xs rounded border-slate-300"
+                  className="text-xs rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
 
-              <DialogFooter className="gap-2 pt-3 border-t border-slate-200">
+              <DialogFooter className="gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setModalMovimientoOpen(false)}
-                  className="h-8 px-3 rounded text-xs border border-slate-300 text-slate-700"
+                  className="h-8 px-3 rounded text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
                 >
                   Cancelar
                 </Button>

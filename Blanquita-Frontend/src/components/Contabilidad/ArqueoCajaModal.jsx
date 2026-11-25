@@ -105,30 +105,30 @@ export default function ArqueoCajaModal({ isOpen, onClose, cajaActual, onCajaCer
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-300 bg-white">
-        <DialogHeader className="pb-3 border-b border-slate-200">
-          <DialogTitle className="flex items-center gap-2 text-base font-bold text-slate-900">
+      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <DialogHeader className="pb-3 border-b border-slate-200 dark:border-slate-800">
+          <DialogTitle className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-100">
             <Calculator className="h-5 w-5 text-[#1C96C5]" />
             Arqueo y Cierre de Caja
           </DialogTitle>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Conteo de billetes y monedas. Verificación física vs. saldo teórico del sistema.
           </p>
         </DialogHeader>
 
         {/* Comparativa Teórica vs Real */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 my-3 p-3 bg-slate-50 border border-slate-200 rounded">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 my-3 p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded">
           <div className="flex flex-col">
-            <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               Saldo Teórico en Sistema
             </span>
-            <span className="text-lg font-bold font-mono tabular-nums text-slate-800 mt-0.5">
+            <span className="text-lg font-bold font-mono tabular-nums text-slate-800 dark:text-slate-200 mt-0.5">
               Bs. {saldoTeorico.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
 
           <div className="flex flex-col">
-            <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               Total Físico Arqueado
             </span>
             <span className="text-lg font-bold font-mono tabular-nums text-[#1C96C5] mt-0.5">
@@ -137,7 +137,7 @@ export default function ArqueoCajaModal({ isOpen, onClose, cajaActual, onCajaCer
           </div>
 
           <div className="flex flex-col">
-            <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               Diferencia de Caja
             </span>
             <div className="mt-1 flex items-center gap-2">
@@ -161,9 +161,9 @@ export default function ArqueoCajaModal({ isOpen, onClose, cajaActual, onCajaCer
         {/* Tablas de Cortes */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-1">
           {/* Billetes */}
-          <div className="border border-slate-200 rounded p-3 bg-white">
-            <div className="flex items-center justify-between pb-2.5 border-b border-slate-200 mb-2.5">
-              <div className="flex items-center gap-1.5 text-slate-800 font-semibold text-xs">
+          <div className="border border-slate-200 dark:border-slate-800 rounded p-3 bg-white dark:bg-slate-900">
+            <div className="flex items-center justify-between pb-2.5 border-b border-slate-200 dark:border-slate-800 mb-2.5">
+              <div className="flex items-center gap-1.5 text-slate-800 dark:text-slate-200 font-semibold text-xs">
                 <Banknote className="h-4 w-4 text-[#15803D]" />
                 <span className="uppercase tracking-wide">Billetes</span>
               </div>
@@ -175,19 +175,19 @@ export default function ArqueoCajaModal({ isOpen, onClose, cajaActual, onCajaCer
             <div className="space-y-2">
               {CORTES_BILLETES.map((corte) => (
                 <div key={corte} className="flex items-center justify-between gap-3 text-xs">
-                  <span className="font-mono font-medium text-slate-700 w-16">Bs. {corte}</span>
+                  <span className="font-mono font-medium text-slate-700 dark:text-slate-300 w-16">Bs. {corte}</span>
                   <div className="flex items-center gap-1.5 flex-1">
-                    <span className="text-xs text-slate-400">×</span>
+                    <span className="text-xs text-slate-400 dark:text-slate-500">×</span>
                     <Input
                       type="number"
                       min="0"
                       value={cantidades[corte] || ""}
                       onChange={(e) => handleCantidadChange(corte, e.target.value)}
                       placeholder="0"
-                      className="h-7 text-right font-mono tabular-nums font-medium rounded border-slate-300 px-2 text-xs"
+                      className="h-7 text-right font-mono tabular-nums font-medium rounded border-slate-300 dark:border-slate-700 px-2 text-xs"
                     />
                   </div>
-                  <span className="w-24 text-right font-mono tabular-nums font-bold text-slate-800">
+                  <span className="w-24 text-right font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200">
                     Bs. {((cantidades[corte] || 0) * corte).toFixed(2)}
                   </span>
                 </div>
@@ -196,9 +196,9 @@ export default function ArqueoCajaModal({ isOpen, onClose, cajaActual, onCajaCer
           </div>
 
           {/* Monedas */}
-          <div className="border border-slate-200 rounded p-3 bg-white">
-            <div className="flex items-center justify-between pb-2.5 border-b border-slate-200 mb-2.5">
-              <div className="flex items-center gap-1.5 text-slate-800 font-semibold text-xs">
+          <div className="border border-slate-200 dark:border-slate-800 rounded p-3 bg-white dark:bg-slate-900">
+            <div className="flex items-center justify-between pb-2.5 border-b border-slate-200 dark:border-slate-800 mb-2.5">
+              <div className="flex items-center gap-1.5 text-slate-800 dark:text-slate-200 font-semibold text-xs">
                 <Coins className="h-4 w-4 text-[#B45309]" />
                 <span className="uppercase tracking-wide">Monedas</span>
               </div>
@@ -210,19 +210,19 @@ export default function ArqueoCajaModal({ isOpen, onClose, cajaActual, onCajaCer
             <div className="space-y-2">
               {CORTES_MONEDAS.map((corte) => (
                 <div key={corte} className="flex items-center justify-between gap-3 text-xs">
-                  <span className="font-mono font-medium text-slate-700 w-16">Bs. {corte.toFixed(2)}</span>
+                  <span className="font-mono font-medium text-slate-700 dark:text-slate-300 w-16">Bs. {corte.toFixed(2)}</span>
                   <div className="flex items-center gap-1.5 flex-1">
-                    <span className="text-xs text-slate-400">×</span>
+                    <span className="text-xs text-slate-400 dark:text-slate-500">×</span>
                     <Input
                       type="number"
                       min="0"
                       value={cantidades[corte] || ""}
                       onChange={(e) => handleCantidadChange(corte, e.target.value)}
                       placeholder="0"
-                      className="h-7 text-right font-mono tabular-nums font-medium rounded border-slate-300 px-2 text-xs"
+                      className="h-7 text-right font-mono tabular-nums font-medium rounded border-slate-300 dark:border-slate-700 px-2 text-xs"
                     />
                   </div>
-                  <span className="w-24 text-right font-mono tabular-nums font-bold text-slate-800">
+                  <span className="w-24 text-right font-mono tabular-nums font-bold text-slate-800 dark:text-slate-200">
                     Bs. {((cantidades[corte] || 0) * corte).toFixed(2)}
                   </span>
                 </div>
@@ -233,7 +233,7 @@ export default function ArqueoCajaModal({ isOpen, onClose, cajaActual, onCajaCer
 
         {/* Observaciones y Justificación */}
         <div className="mt-3">
-          <label className="text-xs font-semibold text-slate-700 block mb-1">
+          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
             Observaciones y Justificación del Arqueo
             {diferencia !== 0 && (
               <span className="text-[#B91C1C] ml-1 font-bold">
@@ -246,16 +246,16 @@ export default function ArqueoCajaModal({ isOpen, onClose, cajaActual, onCajaCer
             value={observaciones}
             onChange={(e) => setObservaciones(e.target.value)}
             placeholder="Detalle motivos de diferencias, billetes deteriorados o cualquier novedad al cierre..."
-            className="text-xs rounded border-slate-300"
+            className="text-xs rounded border-slate-300 dark:border-slate-700"
           />
         </div>
 
-        <DialogFooter className="mt-4 gap-2 pt-3 border-t border-slate-200">
+        <DialogFooter className="mt-4 gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
           <Button
             variant="outline"
             onClick={onClose}
             disabled={guardando}
-            className="h-8 px-3 rounded text-xs border border-slate-300 text-slate-700 hover:bg-slate-50"
+            className="h-8 px-3 rounded text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             Cancelar
           </Button>

@@ -81,7 +81,7 @@ export default function ModalTurno({ turno, abierto, onCerrar, onGuardado }) {
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>
       <DialogContent className="w-full sm:max-w-2xl p-6 sm:p-8">
-        <DialogHeader className="border-b border-slate-100 pb-3">
+        <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
           <DialogTitle className="text-lg font-bold text-[#1C96C5] flex items-center gap-2">
             <Clock className="h-5 w-5 text-[#1C96C5]" />
             <span>{turno ? "Editar Horario de Turno" : "Configurar Nuevo Turno"}</span>
@@ -90,49 +90,49 @@ export default function ModalTurno({ turno, abierto, onCerrar, onGuardado }) {
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           <div>
-            <Label className="text-xs font-semibold text-slate-700">Nombre del Turno *</Label>
+            <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Nombre del Turno *</Label>
             <Input
               value={formData.NombreTurno}
               onChange={(e) => setFormData({ ...formData, NombreTurno: e.target.value })}
               placeholder="Ej. Rebobinado Mañana (06:00 - 15:00)"
               required
-              className="mt-1 bg-white border-slate-300 text-xs h-8 rounded"
+              className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-xs h-8 rounded"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs font-semibold text-slate-700">Hora de Entrada *</Label>
+              <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Hora de Entrada *</Label>
               <Input
                 type="time"
                 step="1"
                 value={formData.HoraInicio}
                 onChange={(e) => setFormData({ ...formData, HoraInicio: e.target.value })}
                 required
-                className="mt-1 bg-white border-slate-300 text-xs h-8 rounded "
+                className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-xs h-8 rounded"
               />
             </div>
 
             <div>
-              <Label className="text-xs font-semibold text-slate-700">Hora de Salida *</Label>
+              <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Hora de Salida *</Label>
               <Input
                 type="time"
                 step="1"
                 value={formData.HoraFin}
                 onChange={(e) => setFormData({ ...formData, HoraFin: e.target.value })}
                 required
-                className="mt-1 bg-white border-slate-300 text-xs h-8 rounded "
+                className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-xs h-8 rounded"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs font-semibold text-slate-700">Área Destino</Label>
+              <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Área Destino</Label>
               <select
                 value={formData.Area}
                 onChange={(e) => setFormData({ ...formData, Area: e.target.value })}
-                className="mt-1 w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 text-slate-800"
+                className="mt-1 w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-800 dark:text-slate-200"
               >
                 {AREAS_TURNO.map((a) => (
                   <option key={a} value={a}>{a}</option>
@@ -141,7 +141,7 @@ export default function ModalTurno({ turno, abierto, onCerrar, onGuardado }) {
             </div>
 
             <div>
-              <Label className="text-xs font-semibold text-slate-700">Color Identificador</Label>
+              <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Color Identificador</Label>
               <div className="flex items-center gap-1.5 mt-2">
                 {COLORES_TURNO.map((c) => (
                   <button
@@ -159,16 +159,16 @@ export default function ModalTurno({ turno, abierto, onCerrar, onGuardado }) {
           </div>
 
           <div>
-            <Label className="text-xs font-semibold text-slate-700">Descripción u Observación</Label>
+            <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Descripción u Observación</Label>
             <Input
               value={formData.DescripcionTurno}
               onChange={(e) => setFormData({ ...formData, DescripcionTurno: e.target.value })}
               placeholder="Ej. Jornada completa de 8 horas con refrigerio"
-              className="mt-1 bg-white border-slate-300 text-xs h-8 rounded"
+              className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-xs h-8 rounded"
             />
           </div>
 
-          <DialogFooter className="gap-2 pt-3 border-t border-slate-200">
+          <DialogFooter className="gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
             <Button type="button" variant="outline" onClick={onCerrar}>Cancelar</Button>
             <Button type="submit" disabled={loading} className="bg-slate-900 hover:bg-slate-800 text-white px-4 h-8 text-xs font-medium rounded">
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

@@ -27,7 +27,7 @@ export default function EstadoCarga({
       )}
     >
       <Loader2 className="h-6 w-6 animate-spin text-[#1C96C5] mb-2.5" />
-      <p className="text-xs font-medium text-slate-700">{mensaje}</p>
+      <p className="text-xs font-medium text-slate-700 dark:text-slate-300">{mensaje}</p>
     </div>
   );
 }

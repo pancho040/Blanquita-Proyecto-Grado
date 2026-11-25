@@ -330,13 +330,13 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
       {/* SECCIÓN INTERACTIVA WEB (Oculta en impresión) */}
       <div className="space-y-6 print:hidden">
       {/* Cabecera y Acciones Globales */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded border border-slate-200">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 sm:p-5 rounded border border-slate-200 dark:border-slate-800">
         <div>
           <div className="flex items-center gap-2">
-            <span className="p-2 bg-slate-100 text-slate-700 rounded border border-slate-200">
+            <span className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded border border-slate-200 dark:border-slate-800">
               <DollarSign className="h-5 w-5" />
             </span>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
               Planillas
             </h1>
           </div>
@@ -384,14 +384,14 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
             size="sm"
             onClick={() => window.print()}
             disabled={!planillaData?.Detalles?.length}
-            className="text-xs font-medium text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50"
+            className="text-xs font-medium text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             <Printer className="h-3.5 w-3.5 mr-1 text-[#1C96C5]" />
             Imprimir Planilla
           </Button>
 
           {/* Generador con selector de régimen salarial */}
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-md border border-slate-200">
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-md border border-slate-200 dark:border-slate-800">
             <Button
               size="sm"
               onClick={() => handleGenerarPlanilla("INTERNA")}
@@ -406,7 +406,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
               variant="ghost"
               onClick={() => handleGenerarPlanilla("ASEGURADO")}
               disabled={generando || !periodoSeleccionado}
-              className="text-[11px] h-7 px-2 text-slate-700 hover:bg-white"
+              className="text-[11px] h-7 px-2 text-slate-700 dark:text-slate-300 hover:bg-white"
               title="Calcular solo personal en planilla legal (12.71% AFP)"
             >
               Solo Asegurados
@@ -416,7 +416,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
               variant="ghost"
               onClick={() => handleGenerarPlanilla("EXTERNO")}
               disabled={generando || !periodoSeleccionado}
-              className="text-[11px] h-7 px-2 text-slate-700 hover:bg-white"
+              className="text-[11px] h-7 px-2 text-slate-700 dark:text-slate-300 hover:bg-white"
               title="Calcular solo personal externo (0% AFP)"
             >
               Solo Externos
@@ -426,11 +426,11 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
       </div>
 
       {/* Selector de Periodo y Estado de Planilla */}
-      <div className="bg-white p-3.5 sm:p-4 rounded border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-center gap-3 w-full md:w-auto">
-          <Calendar className="h-5 w-5 text-slate-400 shrink-0" />
+          <Calendar className="h-5 w-5 text-slate-400 dark:text-slate-500 shrink-0" />
           <div className="w-full sm:w-72">
-            <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block mb-1">
+            <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
               Periodo de Pago:
             </label>
             <select
@@ -473,55 +473,55 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
       {/* Tarjetas KPI Financieras */}
       {planillaData?.Planilla && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-white p-3.5 rounded border border-slate-200">
+          <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Ganado Bruto</span>
               <DollarSign className="h-4 w-4 text-emerald-500" />
             </div>
-            <div className="mt-2 text-2xl font-bold text-slate-800 dark:text-slate-100 ">
+            <div className="mt-2 text-2xl font-bold text-slate-800 dark:text-slate-100">
               Bs. {Number(planillaData.Planilla.TotalPlanilla || 0).toFixed(2)}
             </div>
-            <span className="text-[11px] text-slate-400">Haberes + Bonos + Extras</span>
+            <span className="text-[11px] text-slate-400 dark:text-slate-500">Haberes + Bonos + Extras</span>
           </div>
 
-          <div className="bg-white p-3.5 rounded border border-slate-200">
+          <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-rose-600 dark:text-rose-400">Aportes Gestora / AFP</span>
               <TrendingDown className="h-4 w-4 text-rose-500" />
             </div>
-            <div className="mt-2 text-2xl font-bold text-rose-600 dark:text-rose-400 ">
+            <div className="mt-2 text-2xl font-bold text-rose-600 dark:text-rose-400">
               Bs. {Number(planillaData.Planilla.TotalDescuentos || 0).toFixed(2)}
             </div>
-            <span className="text-[11px] text-slate-400">12.71% de ley + deducciones</span>
+            <span className="text-[11px] text-slate-400 dark:text-slate-500">12.71% de ley + deducciones</span>
           </div>
 
-          <div className="bg-white p-3.5 rounded border border-slate-200">
+          <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-blue-600 dark:text-blue-400">Líquido Pagable Neto</span>
               <DollarSign className="h-4 w-4 text-blue-500" />
             </div>
-            <div className="mt-2 text-2xl font-bold text-blue-600 dark:text-blue-400 ">
+            <div className="mt-2 text-2xl font-bold text-blue-600 dark:text-blue-400">
               Bs. {Number(planillaData.Planilla.TotalLiquido || 0).toFixed(2)}
             </div>
-            <span className="text-[11px] text-slate-400">Desembolso final a trabajadores</span>
+            <span className="text-[11px] text-slate-400 dark:text-slate-500">Desembolso final a trabajadores</span>
           </div>
 
-          <div className="bg-white p-3.5 rounded border border-slate-200">
+          <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Personal en Nómina</span>
-              <Users className="h-4 w-4 text-slate-500" />
+              <Users className="h-4 w-4 text-slate-500 dark:text-slate-400" />
             </div>
             <div className="mt-2 text-2xl font-bold text-slate-800 dark:text-slate-100">
               {planillaData.Detalles?.length || 0}
             </div>
-            <span className="text-[11px] text-slate-400">Empleados procesados</span>
+            <span className="text-[11px] text-slate-400 dark:text-slate-500">Empleados procesados</span>
           </div>
         </div>
       )}
 
       {/* Pestañas de Vista y Régimen Salarial */}
       {planillaData?.Planilla && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
@@ -581,7 +581,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
               size="sm"
               variant="outline"
               onClick={handleExportarResumenBancosCSV}
-              className="text-xs text-slate-700 border-slate-300"
+              className="text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700"
             >
               <Download className="h-3.5 w-3.5 mr-1" />
               Descargar Resumen Bancos CSV
@@ -594,7 +594,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
       {filtroRegimen === "RESUMEN" ? (
         <div className="space-y-4">
           {cargandoResumen ? (
-            <div className="bg-white rounded border border-slate-200 p-12 text-center text-slate-400">
+            <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 p-12 text-center text-slate-400 dark:text-slate-500">
               <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-emerald-600" />
               <span className="text-xs font-medium">Consolidando transferencias y cuentas bancarias...</span>
             </div>
@@ -603,11 +603,11 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
               {/* Tarjetas de Totales por Banco */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {Object.entries(resumenBancos?.TotalesPorBanco || {}).map(([banco, total]) => (
-                  <div key={banco} className="bg-white p-3 rounded border border-slate-200">
-                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                  <div key={banco} className="bg-white dark:bg-slate-900 p-3 rounded border border-slate-200 dark:border-slate-800">
+                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
                       {banco}
                     </span>
-                    <span className="text-lg font-bold font-mono tabular-nums text-slate-900 block mt-1">
+                    <span className="text-lg font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 block mt-1">
                       Bs. {Number(total).toFixed(2)}
                     </span>
                   </div>
@@ -636,16 +636,16 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
               </div>
 
               {/* Tabla de Cuentas y Desembolsos */}
-              <div className="bg-white rounded border border-slate-200 overflow-hidden">
-                <div className="p-3 border-b border-slate-100 flex justify-between items-center">
-                  <span className="text-xs font-bold text-slate-800">
+              <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
+                <div className="p-3 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     Nómina de Transferencias Bancarias ({resumenBancos?.Detalles?.length || 0} personas)
                   </span>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="bg-slate-50 text-slate-700 border-b border-slate-200 text-[11px] font-semibold uppercase">
+                      <tr className="bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase">
                         <th className="py-2.5 px-3">N°</th>
                         <th className="py-2.5 px-3">Empleado</th>
                         <th className="py-2.5 px-3">CI</th>
@@ -656,15 +656,15 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                         <th className="py-2.5 px-3 text-right">Líquido Pagable</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {resumenBancos?.Detalles?.map((it, idx) => (
                         <tr key={idx} className="hover:bg-slate-50/60">
-                          <td className="py-2 px-3 text-slate-500 font-mono">{idx + 1}</td>
-                          <td className="py-2 px-3 font-semibold text-slate-900">{it.NombreEmpleado}</td>
-                          <td className="py-2 px-3 text-slate-600 font-mono">{it.CI}</td>
-                          <td className="py-2 px-3 text-slate-600">{it.Cargo}</td>
-                          <td className="py-2 px-3 font-medium text-slate-800">{it.Banco}</td>
-                          <td className="py-2 px-3 font-mono text-slate-700">{it.CuentaBancaria}</td>
+                          <td className="py-2 px-3 text-slate-500 dark:text-slate-400 font-mono">{idx + 1}</td>
+                          <td className="py-2 px-3 font-semibold text-slate-900 dark:text-slate-100">{it.NombreEmpleado}</td>
+                          <td className="py-2 px-3 text-slate-600 dark:text-slate-400 font-mono">{it.CI}</td>
+                          <td className="py-2 px-3 text-slate-600 dark:text-slate-400">{it.Cargo}</td>
+                          <td className="py-2 px-3 font-medium text-slate-800 dark:text-slate-200">{it.Banco}</td>
+                          <td className="py-2 px-3 font-mono text-slate-700 dark:text-slate-300">{it.CuentaBancaria}</td>
                           <td className="py-2 px-3 text-center">
                             <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                               it.EsAsegurado ? "bg-blue-50 text-blue-700 border border-blue-200" : "bg-amber-50 text-amber-700 border border-amber-200"
@@ -672,14 +672,14 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                               {it.TipoPersonal}
                             </span>
                           </td>
-                          <td className="py-2 px-3 text-right font-bold font-mono text-slate-900">
+                          <td className="py-2 px-3 text-right font-bold font-mono text-slate-900 dark:text-slate-100">
                             Bs. {Number(it.LiquidoPagable || 0).toFixed(2)}
                           </td>
                         </tr>
                       ))}
                       {(!resumenBancos?.Detalles || resumenBancos.Detalles.length === 0) && (
                         <tr>
-                          <td colSpan="8" className="py-6 text-center text-slate-400 italic">
+                          <td colSpan="8" className="py-6 text-center text-slate-400 dark:text-slate-500 italic">
                             No hay datos para mostrar en este periodo.
                           </td>
                         </tr>
@@ -692,12 +692,12 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
           )}
         </div>
       ) : !planillaData?.Planilla ? (
-        <div className="bg-white rounded border border-slate-200 p-10 text-center space-y-3">
+        <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
           <FileSpreadsheet className="h-12 w-12 text-slate-300 dark:text-slate-600 mx-auto" />
           <h3 className="text-base font-bold text-slate-700 dark:text-slate-200">
             No se ha generado la planilla para este periodo
           </h3>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
             Haz clic en el botón inferior para procesar de forma automática los sueldos básicos, turnos, atrasos registrados por el biométrico y deducciones de ley.
           </p>
           <Button
@@ -710,7 +710,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
           </Button>
         </div>
       ) : (
-        <div className="bg-white rounded border border-slate-200 overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
           {/* Barra superior de la tabla */}
           <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -721,7 +721,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
             </div>
 
             <div className="relative w-full sm:w-64">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
               <Input
                 placeholder="Filtrar por nombre, CI o banco..."
                 value={busqueda}
@@ -734,7 +734,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="sticky top-0 bg-slate-50 text-slate-700 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider">
+                <tr className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider">
                   <th className="py-3 px-3 font-semibold">CI</th>
                   <th className="py-3 px-3 font-semibold">Empleado</th>
                   <th className="py-3 px-3 font-semibold">Área & Cargo</th>
@@ -751,7 +751,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                   <th className="py-3 px-3 font-semibold text-center">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 ">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {paginacion.itemsPaginados.map((d) => (
                   <tr 
                     key={d.IdDetallePlanilla}
@@ -767,7 +767,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
 
                     <td className="py-2.5 px-3 font-sans text-slate-600 dark:text-slate-300">
                       <span className="block">{d.Area}</span>
-                      <span className="text-[10px] text-slate-400">{d.Cargo}</span>
+                      <span className="text-[10px] text-slate-400 dark:text-slate-500">{d.Cargo}</span>
                     </td>
 
                     <td className="py-2.5 px-3 text-center">
@@ -782,35 +782,35 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                       {d.DiasTrabajados ?? 30}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
                       {Number(d.HaberBasico || 0).toFixed(2)}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 font-mono tabular-nums text-slate-600">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200 font-mono tabular-nums text-slate-600 dark:text-slate-400">
                       {Number(d.BonoAntiguedad || 0).toFixed(2)}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 font-mono tabular-nums text-slate-600">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200 font-mono tabular-nums text-slate-600 dark:text-slate-400">
                       {Number(d.HorasExtrasMonto || 0).toFixed(2)}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 font-mono tabular-nums font-bold text-emerald-700">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200 font-mono tabular-nums font-bold text-emerald-700">
                       {Number(d.TotalGanado || 0).toFixed(2)}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 font-mono tabular-nums text-red-700">
-                      {d.EsAsegurado ? Number(d.DescuentoAFP || 0).toFixed(2) : <span className="text-slate-400 text-[10px]">0.00 (Exento)</span>}
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200 font-mono tabular-nums text-red-700">
+                      {d.EsAsegurado ? Number(d.DescuentoAFP || 0).toFixed(2) : <span className="text-slate-400 dark:text-slate-500 text-[10px]">0.00 (Exento)</span>}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 font-mono tabular-nums text-red-700">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200 font-mono tabular-nums text-red-700">
                       {(Number(d.DescuentoAtrasos || 0) + Number(d.DescuentoFaltas || 0)).toFixed(2)}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 font-mono tabular-nums text-red-700">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200 font-mono tabular-nums text-red-700">
                       {Number(d.Anticipos || 0).toFixed(2)}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 font-mono tabular-nums font-bold text-slate-900">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200 font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                       Bs. {Number(d.LiquidoPagable || 0).toFixed(2)}
                     </td>
 
@@ -823,7 +823,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                             setDetalleEditar(d);
                             setModalEditarAbierto(true);
                           }}
-                          className="h-7 px-2 text-[11px] text-slate-600 hover:text-blue-600"
+                          className="h-7 px-2 text-[11px] text-slate-600 dark:text-slate-400 hover:text-blue-600"
                           title="Editar importes"
                         >
                           <Edit3 className="h-3 w-3 mr-1" />
@@ -859,7 +859,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
       </div>
 
       {/* DOCUMENTO FORMAL IMPRESO - PLANILLA DE SUELDOS (Visible solo al imprimir) */}
-      <div className="hidden print:block p-4 bg-white text-black font-sans text-[10px] leading-tight">
+      <div className="hidden print:block p-4 bg-white dark:bg-slate-900 text-black font-sans text-[10px] leading-tight">
         {/* Membrete Oficial */}
         <div className="border-b-2 border-black pb-2 mb-3 flex justify-between items-start">
           <div>
@@ -985,7 +985,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
       {/* Modal Nuevo Periodo */}
       {modalNuevoPeriodo && (
       <Dialog open={modalNuevoPeriodo} onOpenChange={setModalNuevoPeriodo}>
-        <DialogContent className="w-full sm:max-w-2xl p-5 sm:p-6 bg-white border border-slate-300 shadow-md rounded">
+        <DialogContent className="w-full sm:max-w-2xl p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 shadow-md rounded">
           <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
             <DialogTitle className="text-base font-bold text-slate-800 dark:text-slate-100">
               Crear Nuevo Periodo Mensual de Nómina

@@ -89,17 +89,17 @@ export default function ModalImportarExcel({
 
   return (
     <Dialog open={abierto} onOpenChange={handleCerrar}>
-      <DialogContent className="max-w-md sm:max-w-lg bg-white rounded border border-slate-300 shadow-md p-5">
-        <DialogHeader className="space-y-1 pb-3 border-b border-slate-200">
+      <DialogContent className="max-w-md sm:max-w-lg bg-white dark:bg-slate-900 rounded border border-slate-300 dark:border-slate-700 shadow-md p-5">
+        <DialogHeader className="space-y-1 pb-3 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
             <div className="p-2 bg-[#F0FDF4] text-[#15803D] rounded border border-[#86EFAC]">
               <FileSpreadsheet className="h-5 w-5" />
             </div>
             <div>
-              <DialogTitle className="text-base font-bold text-slate-900">
+              <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100">
                 {titulo}
               </DialogTitle>
-              <p className="text-xs text-slate-600 mt-0.5">
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                 {descripcion}
               </p>
             </div>
@@ -134,14 +134,14 @@ export default function ModalImportarExcel({
             />
 
             {archivo ? (
-              <div className="flex items-center justify-between gap-3 bg-white p-2.5 rounded border border-[#86EFAC]">
+              <div className="flex items-center justify-between gap-3 bg-white dark:bg-slate-900 p-2.5 rounded border border-[#86EFAC]">
                 <div className="flex items-center gap-2 overflow-hidden text-left">
                   <FileCheck className="h-5 w-5 text-[#15803D] shrink-0" />
                   <div className="truncate">
-                    <p className="text-xs font-semibold text-slate-900 truncate">
+                    <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                       {archivo.name}
                     </p>
-                    <p className="text-[11px] font-mono text-slate-500">
+                    <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                       {(archivo.size / 1024).toFixed(1)} KB
                     </p>
                   </div>
@@ -152,21 +152,21 @@ export default function ModalImportarExcel({
                     e.stopPropagation();
                     setArchivo(null);
                   }}
-                  className="p-1 hover:bg-slate-100 rounded text-slate-400 hover:text-[#B91C1C] transition-colors"
+                  className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded text-slate-400 dark:text-slate-500 hover:text-[#B91C1C] transition-colors"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             ) : (
               <div className="space-y-1.5 py-1">
-                <div className="mx-auto w-8 h-8 rounded bg-slate-200/70 flex items-center justify-center text-slate-600">
+                <div className="mx-auto w-8 h-8 rounded bg-slate-200/70 flex items-center justify-center text-slate-600 dark:text-slate-400">
                   <UploadCloud className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-slate-800">
+                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                     Haz clic o arrastra tu archivo Excel
                   </p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                     Formatos admitidos: .XLSX o .XLS
                   </p>
                 </div>
@@ -177,23 +177,23 @@ export default function ModalImportarExcel({
           {/* Opción rápida del archivo del servidor */}
           <div className="relative my-2">
             <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-slate-200" />
+              <span className="w-full border-t border-slate-200 dark:border-slate-800" />
             </div>
             <div className="relative flex justify-center text-[11px] uppercase">
-              <span className="bg-white px-2.5 text-slate-500 font-medium">
+              <span className="bg-white dark:bg-slate-900 px-2.5 text-slate-500 dark:text-slate-400 font-medium">
                 o sincronizar archivo predeterminado
               </span>
             </div>
           </div>
 
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded flex items-center justify-between gap-3">
+          <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <Database className="h-4 w-4 text-[#1C96C5] shrink-0" />
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-800 truncate">
+                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
                   {archivoPredeterminadoNombre}
                 </p>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   Archivo oficial precargado
                 </p>
               </div>
@@ -204,7 +204,7 @@ export default function ModalImportarExcel({
               size="sm"
               disabled={procesando}
               onClick={() => ejecutarImportacion(false)}
-              className="text-xs h-8 border-slate-300 hover:bg-white shrink-0 font-medium rounded text-slate-700"
+              className="text-xs h-8 border-slate-300 dark:border-slate-700 hover:bg-white shrink-0 font-medium rounded text-slate-700 dark:text-slate-300"
             >
               Procesar Oficial
             </Button>
@@ -218,13 +218,13 @@ export default function ModalImportarExcel({
                 <span>{resultado.mensaje || "Registros procesados exitosamente"}</span>
               </div>
               {resultado.detalle && (
-                <div className="text-[11px] text-slate-700 space-y-0.5 pl-6 font-mono">
+                <div className="text-[11px] text-slate-700 dark:text-slate-300 space-y-0.5 pl-6 font-mono">
                   {Object.entries(resultado.detalle)
                     .filter(([k]) => k !== "Archivo")
                     .map(([k, v]) => (
                       <div key={k} className="flex justify-between">
-                        <span className="text-slate-600">{k}:</span>
-                        <span className="font-bold tabular-nums text-slate-900">{String(v)}</span>
+                        <span className="text-slate-600 dark:text-slate-400">{k}:</span>
+                        <span className="font-bold tabular-nums text-slate-900 dark:text-slate-100">{String(v)}</span>
                       </div>
                     ))}
                 </div>
@@ -233,13 +233,13 @@ export default function ModalImportarExcel({
           )}
         </div>
 
-        <DialogFooter className="flex flex-col sm:flex-row gap-2 pt-3 border-t border-slate-200">
+        <DialogFooter className="flex flex-col sm:flex-row gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
           <Button
             type="button"
             variant="ghost"
             onClick={handleCerrar}
             disabled={procesando}
-            className="text-slate-700 hover:bg-slate-100 text-xs h-8 rounded"
+            className="text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs h-8 rounded"
           >
             {resultado ? "Cerrar" : "Cancelar"}
           </Button>

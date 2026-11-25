@@ -124,109 +124,109 @@ export default function ModalEmpleado({
 
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>
-      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 bg-white border border-slate-300 shadow-md rounded">
-        <DialogHeader className="border-b border-slate-200 pb-3 flex flex-row items-center justify-between">
+      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 shadow-md rounded">
+        <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3 flex flex-row items-center justify-between">
           <div>
-            <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Users className="h-4 w-4 text-[#1C96C5]" />
               <span>Editar Ficha Laboral del Empleado</span>
             </DialogTitle>
-            <p className="text-xs text-slate-600 mt-0.5">
-              CI: <strong className="text-slate-900 font-mono tabular-nums">{empleado.Ci}</strong> • Rol Sistema: <span className="text-slate-800 font-medium">{empleado.NombreRol}</span>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              CI: <strong className="text-slate-900 dark:text-slate-100 font-mono tabular-nums">{empleado.Ci}</strong> • Rol Sistema: <span className="text-slate-800 dark:text-slate-200 font-medium">{empleado.NombreRol}</span>
             </p>
           </div>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           {/* SECCIÓN 1: DATOS PERSONALES */}
-          <div className="p-3.5 rounded bg-slate-50 border border-slate-200 space-y-3">
-            <div className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-200 pb-1.5">
+          <div className="p-3.5 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-1.5">
               <Users className="h-3.5 w-3.5 text-[#1C96C5]" />
               <span>Datos Personales & Identificación</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Primer Nombre *</Label>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Primer Nombre *</Label>
                 <Input
                   name="PrimerNombre"
                   value={formData.PrimerNombre}
                   onChange={handleChange}
                   required
-                  className="mt-1 bg-white border-slate-300 text-xs h-8 rounded focus:border-slate-900"
+                  className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-xs h-8 rounded focus:border-slate-900"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Segundo Nombre</Label>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Segundo Nombre</Label>
                 <Input
                   name="SegundoNombre"
                   value={formData.SegundoNombre}
                   onChange={handleChange}
-                  className="mt-1 bg-white border-slate-300 text-xs h-8 rounded focus:border-slate-900"
+                  className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-xs h-8 rounded focus:border-slate-900"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Apellido Paterno *</Label>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Apellido Paterno *</Label>
                 <Input
                   name="ApellidoPaterno"
                   value={formData.ApellidoPaterno}
                   onChange={handleChange}
                   required
-                  className="mt-1 bg-white border-slate-300 text-xs h-8 rounded focus:border-slate-900"
+                  className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-xs h-8 rounded focus:border-slate-900"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Apellido Materno</Label>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Apellido Materno</Label>
                 <Input
                   name="ApellidoMaterno"
                   value={formData.ApellidoMaterno}
                   onChange={handleChange}
-                  className="mt-1 bg-white border-slate-300 text-xs h-8 rounded focus:border-slate-900"
+                  className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-xs h-8 rounded focus:border-slate-900"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Teléfono Celular / WhatsApp</Label>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Teléfono Celular / WhatsApp</Label>
                 <Input
                   name="Celular"
                   value={formData.Celular}
                   onChange={handleChange}
                   placeholder="Ej. 71234567"
-                  className="mt-1 bg-white border-slate-300 text-xs h-8 rounded font-mono tabular-nums focus:border-slate-900"
+                  className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-xs h-8 rounded font-mono tabular-nums focus:border-slate-900"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Fecha de Ingreso a la Empresa</Label>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Fecha de Ingreso a la Empresa</Label>
                 <Input
                   type="date"
                   name="FechaIngreso"
                   value={formData.FechaIngreso}
                   onChange={handleChange}
-                  className="mt-1 bg-white border-slate-300 text-xs h-8 rounded font-mono tabular-nums focus:border-slate-900"
+                  className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-xs h-8 rounded font-mono tabular-nums focus:border-slate-900"
                 />
               </div>
             </div>
           </div>
 
           {/* SECCIÓN 2: CARGO, ÁREA & CONDICIONES LABORALES */}
-          <div className="p-3.5 rounded bg-slate-50 border border-slate-200 space-y-3">
-            <div className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-200 pb-1.5">
+          <div className="p-3.5 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-1.5">
               <Briefcase className="h-3.5 w-3.5 text-[#1C96C5]" />
               <span>Cargo, Área de Planta & Remuneración</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Área Operativa / Sección *</Label>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Área Operativa / Sección *</Label>
                 <select
                   name="Area"
                   value={formData.Area}
                   onChange={handleChange}
-                  className="mt-1 w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 text-slate-800 font-medium focus:outline-none focus:ring-1 focus:ring-slate-900"
+                  className="mt-1 w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:ring-1 focus:ring-slate-900"
                 >
                   {AREAS_PLANTA.map((a) => (
                     <option key={a} value={a}>{a}</option>
@@ -235,25 +235,25 @@ export default function ModalEmpleado({
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Cargo Específico *</Label>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Cargo Específico *</Label>
                 <Input
                   name="Cargo"
                   value={formData.Cargo}
                   onChange={handleChange}
                   placeholder="Ej. Operador de Rebobinado"
                   required
-                  className="mt-1 bg-white border-slate-300 text-xs h-8 rounded font-medium focus:border-slate-900"
+                  className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-xs h-8 rounded font-medium focus:border-slate-900"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Sucursal Asignada *</Label>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Sucursal Asignada *</Label>
                 <select
                   name="IdSucursal"
                   value={formData.IdSucursal}
                   onChange={handleChange}
                   required
-                  className="mt-1 w-full text-xs h-8 rounded border border-slate-300 bg-white px-2.5 text-slate-800 font-medium focus:outline-none focus:ring-1 focus:ring-slate-900"
+                  className="mt-1 w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:ring-1 focus:ring-slate-900"
                 >
                   <option value="" disabled>-- Seleccionar sucursal --</option>
                   {(sucursalesPermitidas && sucursalesPermitidas.length > 0 ? sucursalesPermitidas : [
@@ -269,15 +269,15 @@ export default function ModalEmpleado({
             {/* SUELDO BÁSICO CON PRESETS */}
             <div>
               <div className="flex items-center justify-between">
-                <Label className="text-xs font-semibold text-slate-700">
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Sueldo Básico Mensual (Bs.) *
                 </Label>
-                <span className="text-[11px] text-slate-500 font-mono">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                   Base LGT Sucre
                 </span>
               </div>
               <div className="relative mt-1">
-                <DollarSign className="absolute left-2.5 top-2 h-4 w-4 text-slate-500" />
+                <DollarSign className="absolute left-2.5 top-2 h-4 w-4 text-slate-500 dark:text-slate-400" />
                 <Input
                   type="number"
                   step="0.01"
@@ -286,13 +286,13 @@ export default function ModalEmpleado({
                   value={formData.SueldoBasico}
                   onChange={handleChange}
                   required
-                  className="pl-8 bg-white border-slate-300 font-bold font-mono tabular-nums text-sm text-slate-900 h-8 rounded text-right focus:border-slate-900"
+                  className="pl-8 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 font-bold font-mono tabular-nums text-sm text-slate-900 dark:text-slate-100 h-8 rounded text-right focus:border-slate-900"
                 />
               </div>
 
               {/* Botones de Presets de Sueldos */}
               <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                <span className="text-[11px] font-medium text-slate-600 mr-1">Escalas frecuentes:</span>
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400 mr-1">Escalas frecuentes:</span>
                 {PRESETS_SUELDO.map((p) => (
                   <button
                     key={p}
@@ -313,24 +313,24 @@ export default function ModalEmpleado({
             {/* CUENTA BANCARIA */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Entidad Bancaria</Label>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Entidad Bancaria</Label>
                 <Input
                   name="Banco"
                   value={formData.Banco}
                   onChange={handleChange}
                   placeholder="Ej. Banco Unión, BCP, Mercantil Santa Cruz"
-                  className="mt-1 bg-white border-slate-300 text-xs h-8 rounded focus:border-slate-900"
+                  className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-xs h-8 rounded focus:border-slate-900"
                 />
               </div>
 
               <div>
-                <Label className="text-xs font-semibold text-slate-700">Número de Cuenta Bancaria</Label>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Número de Cuenta Bancaria</Label>
                 <Input
                   name="CuentaBancaria"
                   value={formData.CuentaBancaria}
                   onChange={handleChange}
                   placeholder="Ej. 100000458921"
-                  className="mt-1 bg-white border-slate-300 text-xs h-8 rounded font-mono tabular-nums focus:border-slate-900"
+                  className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-xs h-8 rounded font-mono tabular-nums focus:border-slate-900"
                 />
               </div>
             </div>
@@ -343,16 +343,16 @@ export default function ModalEmpleado({
                 name="Activo"
                 checked={formData.Activo}
                 onChange={handleChange}
-                className="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                className="h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:ring-slate-900"
               />
-              <Label htmlFor="checkActivo" className="text-xs font-medium text-slate-800 cursor-pointer">
+              <Label htmlFor="checkActivo" className="text-xs font-medium text-slate-800 dark:text-slate-200 cursor-pointer">
                 Colaborador Activo en Planilla y Cronograma de Planta
               </Label>
             </div>
           </div>
 
-          <DialogFooter className="gap-2 pt-3 border-t border-slate-200">
-            <Button type="button" variant="outline" onClick={onCerrar} className="h-8 rounded text-xs border-slate-300">
+          <DialogFooter className="gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <Button type="button" variant="outline" onClick={onCerrar} className="h-8 rounded text-xs border-slate-300 dark:border-slate-700">
               Cancelar
             </Button>
             <Button

@@ -59,9 +59,9 @@ export default function ModalDetalleParadasGPS({
 
   return (
     <Dialog open={Boolean(abierto && idAsignacion)} onOpenChange={onCerrar}>
-      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-200">
-        <DialogHeader className="border-b border-slate-200 pb-2.5 flex flex-row items-center justify-between">
-          <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-200 dark:border-slate-800">
+        <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-2.5 flex flex-row items-center justify-between">
+          <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <Navigation className="h-4 w-4 text-[#1C96C5]" />
             <span>Paradas y Entregas de la Asignación</span>
           </DialogTitle>
@@ -70,19 +70,19 @@ export default function ModalDetalleParadasGPS({
         {cargando ? (
           <div className="py-20 flex flex-col justify-center items-center gap-3">
             <Loader2 className="h-7 w-7 animate-spin text-[#1C96C5]" />
-            <p className="text-xs text-slate-600 font-medium">Cargando paradas...</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">Cargando paradas...</p>
           </div>
         ) : !data ? (
-          <div className="py-12 text-center text-slate-600 text-xs">
+          <div className="py-12 text-center text-slate-600 dark:text-slate-400 text-xs">
             No se encontró información de la asignación.
           </div>
         ) : (
           <div className="space-y-4">
             {/* ENCABEZADO DE TELEMETRÍA */}
-            <div className="bg-slate-50 border border-slate-200 rounded p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div>
-                <span className="text-slate-600 block font-medium">Repartidor:</span>
-                <span className="font-bold text-slate-900 mt-0.5 block truncate">
+                <span className="text-slate-600 dark:text-slate-400 block font-medium">Repartidor:</span>
+                <span className="font-bold text-slate-900 dark:text-slate-100 mt-0.5 block truncate">
                   {data.NombreRepartidor}
                 </span>
                 {data.CelularRepartidor && (
@@ -97,21 +97,21 @@ export default function ModalDetalleParadasGPS({
               </div>
 
               <div>
-                <span className="text-slate-600 block font-medium">Ruta y Zona:</span>
-                <span className="font-bold text-slate-900 mt-0.5 block truncate">
+                <span className="text-slate-600 dark:text-slate-400 block font-medium">Ruta y Zona:</span>
+                <span className="font-bold text-slate-900 dark:text-slate-100 mt-0.5 block truncate">
                   {data.NombreRuta} ({data.NombreZona})
                 </span>
               </div>
 
               <div>
-                <span className="text-slate-600 block font-medium">Progreso de Paradas:</span>
-                <span className="font-bold font-mono tabular-nums text-slate-900 mt-0.5 block">
+                <span className="text-slate-600 dark:text-slate-400 block font-medium">Progreso de Paradas:</span>
+                <span className="font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-0.5 block">
                   {data.ParadasEntregadas || 0} / {data.TotalParadas || 0} completadas
                 </span>
               </div>
 
               <div>
-                <span className="text-slate-600 block font-medium">Recaudación en Ruta:</span>
+                <span className="text-slate-600 dark:text-slate-400 block font-medium">Recaudación en Ruta:</span>
                 <span className="font-bold font-mono tabular-nums text-emerald-700 text-sm mt-0.5 block">
                   {formatearMonto(data.TotalRecaudado)}
                 </span>
@@ -120,12 +120,12 @@ export default function ModalDetalleParadasGPS({
 
             {/* LISTA SECUENCIAL DE PARADAS (Solo Lectura) */}
             <div className="space-y-2.5">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
                 Itinerario Secuencial de Visita y Estado GPS
               </h4>
 
               {data.Paradas?.length === 0 ? (
-                <div className="py-8 text-center text-slate-500 text-xs border border-dashed border-slate-300 rounded bg-slate-50">
+                <div className="py-8 text-center text-slate-500 dark:text-slate-400 text-xs border border-dashed border-slate-300 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-800/60">
                   No hay puntos de venta configurados para esta ruta.
                 </div>
               ) : (
@@ -159,27 +159,27 @@ export default function ModalDetalleParadasGPS({
 
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="font-bold text-slate-900 text-xs">
+                                <span className="font-bold text-slate-900 dark:text-slate-100 text-xs">
                                   {p.NombrePuntoVenta}
                                 </span>
-                                <span className="text-slate-400">•</span>
-                                <span className="text-xs text-slate-700 font-medium">
+                                <span className="text-slate-400 dark:text-slate-500">•</span>
+                                <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">
                                   {p.NombreCliente}
                                 </span>
                               </div>
 
-                              <p className="text-[11px] text-slate-600 mt-0.5 flex items-center gap-1">
-                                <MapPin className="h-3 w-3 text-slate-500 shrink-0" />
+                              <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 flex items-center gap-1">
+                                <MapPin className="h-3 w-3 text-slate-500 dark:text-slate-400 shrink-0" />
                                 <span>{p.Direccion || "Sin dirección específica"}</span>
                                 {p.Referencia && (
-                                  <span className="text-slate-500">({p.Referencia})</span>
+                                  <span className="text-slate-500 dark:text-slate-400">({p.Referencia})</span>
                                 )}
                               </p>
 
                               {/* AUDITORÍA GPS */}
                               <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px]">
                                 {tieneGPS && (
-                                  <span className="text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded font-mono">
+                                  <span className="text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-mono">
                                     GPS Cliente: {parseFloat(p.Latitud).toFixed(4)},{" "}
                                     {parseFloat(p.Longitud).toFixed(4)}
                                   </span>
@@ -194,7 +194,7 @@ export default function ModalDetalleParadasGPS({
                                 )}
 
                                 {p.MontoPedido && (
-                                  <span className="font-semibold text-slate-800 font-mono tabular-nums">
+                                  <span className="font-semibold text-slate-800 dark:text-slate-200 font-mono tabular-nums">
                                     Pedido: {formatearMonto(p.MontoPedido)}
                                   </span>
                                 )}
@@ -209,8 +209,8 @@ export default function ModalDetalleParadasGPS({
                               {/* INFORMACIÓN ADICIONAL DE INCIDENCIA Y HORA */}
                               <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px]">
                                 {p.FechaEntrega && (
-                                  <span className="text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded flex items-center gap-1 font-mono">
-                                    <Clock className="h-3 w-3 text-slate-500" />
+                                  <span className="text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded flex items-center gap-1 font-mono">
+                                    <Clock className="h-3 w-3 text-slate-500 dark:text-slate-400" />
                                     Hora: {formatearHora(p.FechaEntrega)}
                                   </span>
                                 )}
@@ -245,7 +245,7 @@ export default function ModalDetalleParadasGPS({
               )}
             </div>
 
-            <DialogFooter className="border-t border-slate-200 pt-2.5">
+            <DialogFooter className="border-t border-slate-200 dark:border-slate-800 pt-2.5">
               <Button type="button" variant="outline" size="sm" onClick={onCerrar} className="rounded h-8 text-xs">
                 Cerrar Detalle
               </Button>

@@ -65,7 +65,7 @@ export default function GestionInventarioPreciosContabilidad({ usuario = null, v
       )}
 
       {vistaActiva === "camiones" && (
-        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-2xs">
           <InventarioCamionTab usuario={usuario} />
         </div>
       )}

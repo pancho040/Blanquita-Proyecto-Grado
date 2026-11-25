@@ -179,7 +179,7 @@ export default function GestionAuditoria({ usuario = null }) {
           size="sm"
           onClick={() => cargarLogs()}
           disabled={cargando}
-          className="h-8 text-xs font-semibold rounded hover:bg-slate-50 text-slate-700"
+          className="h-8 text-xs font-semibold rounded hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
         >
           <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${cargando ? "animate-spin text-[#1C96C5]" : ""}`} />
           <span>Actualizar</span>
@@ -190,7 +190,7 @@ export default function GestionAuditoria({ usuario = null }) {
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 text-xs font-semibold rounded hover:bg-slate-50 text-slate-700 gap-1.5"
+            className="h-8 text-xs font-semibold rounded hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 gap-1.5"
           >
             <FileText className="h-3.5 w-3.5 text-[#1C96C5]" />
             <span>Centro de Reportes</span>
@@ -209,16 +209,16 @@ export default function GestionAuditoria({ usuario = null }) {
       </PageHeader>
 
       {/* 2. BARRA DE FILTROS */}
-      <div className="bg-white p-3 rounded border border-slate-200 space-y-2.5">
+      <div className="bg-white dark:bg-slate-900 p-3 rounded border border-slate-200 dark:border-slate-800 space-y-2.5">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5">
           <div className="relative sm:col-span-2">
-            <Search className="absolute left-2.5 top-2 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-2.5 top-2 h-4 w-4 text-slate-400 dark:text-slate-500" />
             <Input
               type="text"
               placeholder="Buscar por detalle, tabla o ID de registro..."
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              className="pl-8 h-8 text-xs rounded border-slate-300"
+              className="pl-8 h-8 text-xs rounded border-slate-300 dark:border-slate-700"
             />
           </div>
 
@@ -229,7 +229,7 @@ export default function GestionAuditoria({ usuario = null }) {
                 setFiltroAccion(e.target.value);
                 setPagina(1);
               }}
-              className="w-full h-8 rounded border border-slate-300 bg-white px-2.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900"
+              className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900"
             >
               <option value="TODAS">Todas las Acciones</option>
               <option value="CREACION">Creación / Inserción</option>
@@ -249,7 +249,7 @@ export default function GestionAuditoria({ usuario = null }) {
                 setPagina(1);
               }}
               title="Fecha inicial"
-              className="h-8 text-xs rounded border-slate-300 font-mono"
+              className="h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono"
             />
           </div>
 
@@ -262,17 +262,17 @@ export default function GestionAuditoria({ usuario = null }) {
                 setPagina(1);
               }}
               title="Fecha final"
-              className="h-8 text-xs rounded border-slate-300 font-mono"
+              className="h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono"
             />
           </div>
         </div>
       </div>
 
       {/* 3. TABLA DE REGISTROS DE AUDITORÍA */}
-      <div className="bg-white rounded border border-slate-200 overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left border-collapse">
-            <thead className="bg-slate-50 text-[11px] uppercase font-semibold text-slate-700 border-b border-slate-200 sticky top-0">
+            <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 sticky top-0">
               <tr>
                 <th className="py-2.5 px-3">Fecha y Hora</th>
                 <th className="py-2.5 px-3">Usuario Responsable</th>
@@ -283,17 +283,17 @@ export default function GestionAuditoria({ usuario = null }) {
                 <th className="py-2.5 px-3 text-center">Acciones</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {cargando ? (
                 <tr>
-                  <td colSpan="7" className="py-12 text-center text-slate-400">
+                  <td colSpan="7" className="py-12 text-center text-slate-400 dark:text-slate-500">
                     <Loader2 className="h-5 w-5 animate-spin mx-auto text-[#1C96C5] mb-2" />
                     <span>Cargando registros...</span>
                   </td>
                 </tr>
               ) : logs.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="py-10 text-center text-slate-400 text-xs">
+                  <td colSpan="7" className="py-10 text-center text-slate-400 dark:text-slate-500 text-xs">
                     No se encontraron eventos registrados con los criterios seleccionados.
                   </td>
                 </tr>
@@ -303,8 +303,8 @@ export default function GestionAuditoria({ usuario = null }) {
                     ACCIONES_COLOR[item.Accion] || "bg-slate-100 text-slate-700 border-slate-200";
 
                   return (
-                    <tr key={item.IdAuditLog} className="hover:bg-slate-50 transition-colors">
-                      <td className="py-2 px-3 text-slate-600 whitespace-nowrap font-mono tabular-nums text-[11px]">
+                    <tr key={item.IdAuditLog} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                      <td className="py-2 px-3 text-slate-600 dark:text-slate-400 whitespace-nowrap font-mono tabular-nums text-[11px]">
                         {item.FechaHora
                           ? new Date(item.FechaHora).toLocaleString("es-BO", {
                               day: "2-digit",
@@ -318,10 +318,10 @@ export default function GestionAuditoria({ usuario = null }) {
                       </td>
 
                       <td className="py-2 px-3">
-                        <span className="font-semibold text-slate-900 block truncate max-w-[170px]">
+                        <span className="font-semibold text-slate-900 dark:text-slate-100 block truncate max-w-[170px]">
                           {item.NombreUsuario || `Usuario #${item.IdUsuario}`}
                         </span>
-                        <span className="text-[10px] text-slate-400 block font-medium">
+                        <span className="text-[10px] text-slate-400 dark:text-slate-500 block font-medium">
                           {item.NombreRol || "Personal Operativo"}
                         </span>
                       </td>
@@ -334,15 +334,15 @@ export default function GestionAuditoria({ usuario = null }) {
                         </span>
                       </td>
 
-                      <td className="py-2 px-3 font-medium text-slate-700">
+                      <td className="py-2 px-3 font-medium text-slate-700 dark:text-slate-300">
                         {item.TablaAfectada}
                       </td>
 
-                      <td className="py-2 px-3 text-slate-600 font-mono tabular-nums">
+                      <td className="py-2 px-3 text-slate-600 dark:text-slate-400 font-mono tabular-nums">
                         {item.IdRegistroAfectado ? `#${item.IdRegistroAfectado}` : "—"}
                       </td>
 
-                      <td className="py-2 px-3 text-slate-600 max-w-[250px] truncate" title={item.Detalle}>
+                      <td className="py-2 px-3 text-slate-600 dark:text-slate-400 max-w-[250px] truncate" title={item.Detalle}>
                         {item.Detalle || "Operación regular"}
                       </td>
 
@@ -352,7 +352,7 @@ export default function GestionAuditoria({ usuario = null }) {
                           variant="ghost"
                           size="icon-xs"
                           onClick={() => handleVerDetalle(item)}
-                          className="h-6 w-6 text-slate-400 hover:text-slate-900 rounded cursor-pointer"
+                          className="h-6 w-6 text-slate-400 dark:text-slate-500 hover:text-slate-900 rounded cursor-pointer"
                           title="Inspeccionar trazabilidad y cambios de datos"
                         >
                           <Eye className="h-3.5 w-3.5 text-[#1C96C5]" />
@@ -382,9 +382,9 @@ export default function GestionAuditoria({ usuario = null }) {
 
       {/* 4. MODAL DETALLE DE TRAZABILIDAD (DATOS ANTERIORES VS NUEVOS) */}
       <Dialog open={modalDetalleAbierto} onOpenChange={setModalDetalleAbierto}>
-        <DialogContent className="w-full sm:max-w-3xl max-h-[90vh] overflow-y-auto p-5 rounded border border-slate-200">
-          <DialogHeader className="border-b border-slate-100 pb-3 flex flex-row items-center justify-between">
-            <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+        <DialogContent className="w-full sm:max-w-3xl max-h-[90vh] overflow-y-auto p-5 rounded border border-slate-200 dark:border-slate-800">
+          <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3 flex flex-row items-center justify-between">
+            <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-[#1C96C5]" />
               <span>Inspección de Auditoría #{logSeleccionado?.IdAuditLog}</span>
             </DialogTitle>
@@ -393,27 +393,27 @@ export default function GestionAuditoria({ usuario = null }) {
           {cargandoDetalle ? (
             <div className="py-16 flex flex-col justify-center items-center gap-2.5">
               <Loader2 className="h-6 w-6 animate-spin text-[#1C96C5]" />
-              <p className="text-xs text-slate-500 font-medium">Recuperando trazabilidad transaccional...</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Recuperando trazabilidad transaccional...</p>
             </div>
           ) : !logSeleccionado ? (
-            <div className="py-8 text-center text-slate-400 text-xs">
+            <div className="py-8 text-center text-slate-400 dark:text-slate-500 text-xs">
               No se pudo obtener el detalle del evento.
             </div>
           ) : (
             <div className="space-y-4">
               {/* FICHA INFORMATIVA */}
-              <div className="bg-slate-50 border border-slate-200 rounded p-3 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded p-3 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
                 <div>
-                  <span className="text-slate-500 block text-[11px] font-medium">Usuario Responsable:</span>
-                  <span className="font-semibold text-slate-900 mt-0.5 block">
+                  <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-medium">Usuario Responsable:</span>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 block">
                     {logSeleccionado.NombreUsuario}
                   </span>
-                  <span className="text-[10px] text-slate-500">{logSeleccionado.NombreRol}</span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400">{logSeleccionado.NombreRol}</span>
                 </div>
 
                 <div>
-                  <span className="text-slate-500 block text-[11px] font-medium">Fecha y Hora Exacta:</span>
-                  <span className="font-semibold text-slate-900 mt-0.5 block font-mono tabular-nums">
+                  <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-medium">Fecha y Hora Exacta:</span>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 block font-mono tabular-nums">
                     {logSeleccionado.FechaHora
                       ? new Date(logSeleccionado.FechaHora).toLocaleString("es-BO")
                       : "—"}
@@ -421,27 +421,27 @@ export default function GestionAuditoria({ usuario = null }) {
                 </div>
 
                 <div>
-                  <span className="text-slate-500 block text-[11px] font-medium">Acción & Entidad:</span>
-                  <div className="flex items-center gap-1.5 mt-0.5 font-semibold text-slate-900">
+                  <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-medium">Acción & Entidad:</span>
+                  <div className="flex items-center gap-1.5 mt-0.5 font-semibold text-slate-900 dark:text-slate-100">
                     <span>{logSeleccionado.Accion}</span>
-                    <span className="text-slate-400">•</span>
-                    <span className="text-slate-700">{logSeleccionado.TablaAfectada}</span>
+                    <span className="text-slate-400 dark:text-slate-500">•</span>
+                    <span className="text-slate-700 dark:text-slate-300">{logSeleccionado.TablaAfectada}</span>
                   </div>
                 </div>
 
                 <div>
-                  <span className="text-slate-500 block text-[11px] font-medium">Registro Afectado:</span>
-                  <span className="font-mono tabular-nums text-slate-800 mt-0.5 block font-medium">
+                  <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-medium">Registro Afectado:</span>
+                  <span className="font-mono tabular-nums text-slate-800 dark:text-slate-200 mt-0.5 block font-medium">
                     {logSeleccionado.IdRegistroAfectado ? `#${logSeleccionado.IdRegistroAfectado}` : "N/A"}
                   </span>
                 </div>
               </div>
 
               <div>
-                <span className="text-xs font-semibold text-slate-700 block mb-1">
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                   Descripción Operativa del Evento:
                 </span>
-                <p className="text-xs text-slate-800 bg-white border border-slate-200 p-2.5 rounded">
+                <p className="text-xs text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5 rounded">
                   {logSeleccionado.Detalle || "Operación registrada automáticamente por el sistema."}
                 </p>
               </div>
@@ -451,9 +451,9 @@ export default function GestionAuditoria({ usuario = null }) {
                 const diffs = calcularDiferencias(logSeleccionado.DatosAnteriores, logSeleccionado.DatosNuevos);
                 if (diffs.length > 0) {
                   return (
-                    <div className="bg-white border border-slate-200 rounded p-3 space-y-2">
+                    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-3 space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                           <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#1C96C5]"></span>
                           Modificaciones Realizadas ({diffs.length} {diffs.length === 1 ? "campo" : "campos"})
                         </span>
@@ -462,19 +462,19 @@ export default function GestionAuditoria({ usuario = null }) {
                         </span>
                       </div>
 
-                      <div className="overflow-x-auto border border-slate-200 rounded">
+                      <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded">
                         <table className="w-full text-left text-xs border-collapse">
-                          <thead className="bg-slate-50 text-[11px] font-semibold text-slate-700 border-b border-slate-200 uppercase">
+                          <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] font-semibold text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 uppercase">
                             <tr>
                               <th className="py-2 px-2.5">Campo / Propiedad</th>
                               <th className="py-2 px-2.5 bg-red-50 text-red-800">Valor Anterior</th>
                               <th className="py-2 px-2.5 bg-emerald-50 text-emerald-800">Valor Modificado / Nuevo</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
+                          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                             {diffs.map((d) => (
-                              <tr key={d.campo} className="hover:bg-slate-50 transition-colors">
-                                <td className="py-2 px-2.5 font-semibold text-slate-800">
+                              <tr key={d.campo} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                                <td className="py-2 px-2.5 font-semibold text-slate-800 dark:text-slate-200">
                                   {d.campo}
                                 </td>
                                 <td className="py-2 px-2.5 text-red-700 bg-red-50/20 font-mono">
@@ -495,9 +495,9 @@ export default function GestionAuditoria({ usuario = null }) {
               })()}
 
               {/* REGISTRO TÉCNICO JSON PLEGABLE */}
-              <div className="pt-1 border-t border-slate-100">
+              <div className="pt-1 border-t border-slate-100 dark:border-slate-800">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-600">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                     Estructura técnica de datos
                   </span>
                   <Button
@@ -505,7 +505,7 @@ export default function GestionAuditoria({ usuario = null }) {
                     variant="outline"
                     size="sm"
                     onClick={() => setMostrarJsonTecnico(!mostrarJsonTecnico)}
-                    className="h-7 text-[11px] text-slate-600 font-medium rounded"
+                    className="h-7 text-[11px] text-slate-600 dark:text-slate-400 font-medium rounded"
                   >
                     {mostrarJsonTecnico ? "Ocultar JSON" : "Ver Datos en Crudo (JSON)"}
                   </Button>
@@ -514,7 +514,7 @@ export default function GestionAuditoria({ usuario = null }) {
                 {mostrarJsonTecnico && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2.5">
                     <div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 block mb-1">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block mb-1">
                         Estado Anterior
                       </span>
                       <div className="bg-slate-950 text-slate-200 rounded border border-slate-800 p-2.5 text-[11px] font-mono max-h-52 overflow-y-auto">
@@ -523,7 +523,7 @@ export default function GestionAuditoria({ usuario = null }) {
                             {JSON.stringify(logSeleccionado.DatosAnteriores, null, 2)}
                           </pre>
                         ) : (
-                          <span className="text-slate-500">
+                          <span className="text-slate-500 dark:text-slate-400">
                             Sin estado previo (Registro nuevo / Creación inicial)
                           </span>
                         )}
@@ -540,7 +540,7 @@ export default function GestionAuditoria({ usuario = null }) {
                             {JSON.stringify(logSeleccionado.DatosNuevos, null, 2)}
                           </pre>
                         ) : (
-                          <span className="text-slate-500">
+                          <span className="text-slate-500 dark:text-slate-400">
                             Sin datos posteriores (Registro eliminado)
                           </span>
                         )}
@@ -550,7 +550,7 @@ export default function GestionAuditoria({ usuario = null }) {
                 )}
               </div>
 
-              <DialogFooter className="border-t border-slate-100 pt-3">
+              <DialogFooter className="border-t border-slate-100 dark:border-slate-800 pt-3">
                 <Button type="button" variant="outline" size="sm" onClick={() => setModalDetalleAbierto(false)} className="h-8 text-xs rounded">
                   Cerrar Inspección
                 </Button>

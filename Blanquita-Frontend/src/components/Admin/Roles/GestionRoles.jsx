@@ -25,6 +25,9 @@ import {
   obtenerUsuarioConPermisosGuardados,
 } from "@/constants/RolesPermisos";
 import ModalPermisosUsuario from "./ModalPermisosUsuario";
+import PageHeader from "@/components/common/PageHeader";
+import TabPills from "@/components/common/TabPills";
+import BarraFiltros, { FilterSelect } from "@/components/common/BarraFiltros";
 import StatusBadge from "@/components/common/StatusBadge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -326,119 +329,79 @@ export default function GestionRoles({ usuario: usuarioActual }) {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      <PageHeader
+        titulo="Gestión de Usuarios y Roles"
+        subtitulo="Administración de cuentas, niveles de acceso y asignación operativa por sucursal."
+        icono={ShieldCheck}
+        mostrarFiltro={false}
+      >
+        {tabActiva === "usuarios" && (
+          <Button
+            variant="brand"
+            onClick={() => setModalCrearAbierto(true)}
+            className="gap-1.5 font-semibold"
+          >
+            <Plus size={14} />
+            <span>Nuevo Colaborador</span>
+          </Button>
+        )}
+      </PageHeader>
 
-      {/* ENCABEZADO */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-            Gestión de Usuarios y Roles
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Administración de cuentas, niveles de acceso y asignación operativa por sucursal.
-          </p>
-        </div>
-
-        {/* ACCIONES Y PESTAÑAS */}
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-          {tabActiva === "usuarios" && (
-            <Button
-              onClick={() => setModalCrearAbierto(true)}
-              className="bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs gap-1.5 h-8 font-semibold rounded cursor-pointer border border-transparent shadow-none"
-            >
-              <Plus size={14} />
-              <span>Nuevo Colaborador</span>
-            </Button>
-          )}
-
-          <div className="flex items-center gap-1 p-0.5 rounded bg-slate-100 border border-slate-200">
-            <button
-              type="button"
-              onClick={() => setTabActiva("usuarios")}
-              className={`px-3 py-1 text-xs font-semibold rounded transition-colors cursor-pointer ${
-                tabActiva === "usuarios"
-                  ? "bg-white text-slate-900 border border-slate-200 shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Usuarios ({usuarios.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setTabActiva("matriz")}
-              className={`px-3 py-1 text-xs font-semibold rounded transition-colors cursor-pointer ${
-                tabActiva === "matriz"
-                  ? "bg-white text-slate-900 border border-slate-200 shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Matriz de Permisos ({roles.length})
-            </button>
-          </div>
-        </div>
-      </div>
+      <TabPills
+        variant="bar"
+        tabActiva={tabActiva}
+        alCambiarTab={setTabActiva}
+        tabs={[
+          { id: "usuarios", label: "Usuarios", count: usuarios.length },
+          { id: "matriz", label: "Matriz de Permisos", count: roles.length },
+        ]}
+      />
 
       {/* VISTA 1: TABLA DE USUARIOS Y ASIGNACIÓN DE ROLES */}
       {tabActiva === "usuarios" && (
         <div className="space-y-3">
-          {/* BARRA DE FILTROS */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 p-2.5 bg-white rounded border border-slate-200">
-            <div className="relative">
-              <Search size={15} className="absolute left-2.5 top-2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Buscar por nombre, usuario o email..."
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-                className="w-full h-8 pl-8 pr-2.5 rounded border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900"
-              />
-            </div>
-
-            <div>
-              <select
-                value={filtroRol}
-                onChange={(e) => setFiltroRol(e.target.value)}
-                className="w-full h-8 px-2.5 rounded border border-slate-300 text-xs text-slate-900 bg-white focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900"
-              >
-                <option value="todos">Todos los Roles del Sistema</option>
-                {roles.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <select
-                value={filtroSucursal}
-                onChange={(e) => setFiltroSucursal(e.target.value)}
-                className="w-full h-8 px-2.5 rounded border border-slate-300 text-xs text-slate-900 bg-white focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900"
-              >
-                <option value="todos">Todas las Sucursales</option>
-                <option value="1">Sucursal Central Sucre</option>
-                <option value="2">Sucursal Potosí</option>
-                <option value="multisede">Multisede / Corporativo</option>
-              </select>
-            </div>
-
-            <div>
-              <select
-                value={filtroEstado}
-                onChange={(e) => setFiltroEstado(e.target.value)}
-                className="w-full h-8 px-2.5 rounded border border-slate-300 text-xs text-slate-900 bg-white focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900"
-              >
-                <option value="todos">Todos los Estados</option>
-                <option value="activos">Sólo Usuarios Activos</option>
-                <option value="inactivos">Sólo Usuarios Inactivos</option>
-              </select>
-            </div>
-          </div>
+          <BarraFiltros
+            busqueda={busqueda}
+            alCambiarBusqueda={setBusqueda}
+            placeholderBusqueda="Buscar por nombre, usuario o email..."
+            filtros={
+              <>
+                <FilterSelect
+                  value={filtroRol}
+                  onChange={setFiltroRol}
+                  options={[
+                    { value: "todos", label: "Todos los Roles del Sistema" },
+                    ...roles.map((r) => ({ value: String(r.id), label: r.nombre })),
+                  ]}
+                />
+                <FilterSelect
+                  value={filtroSucursal}
+                  onChange={setFiltroSucursal}
+                  options={[
+                    { value: "todos", label: "Todas las Sucursales" },
+                    { value: "1", label: "Sucursal Central Sucre" },
+                    { value: "2", label: "Sucursal Potosí" },
+                    { value: "multisede", label: "Multisede / Corporativo" },
+                  ]}
+                />
+                <FilterSelect
+                  value={filtroEstado}
+                  onChange={setFiltroEstado}
+                  options={[
+                    { value: "todos", label: "Todos los Estados" },
+                    { value: "activos", label: "Sólo Usuarios Activos" },
+                    { value: "inactivos", label: "Sólo Usuarios Inactivos" },
+                  ]}
+                />
+              </>
+            }
+          />
 
           {/* TABLA DE USUARIOS */}
-          <div className="bg-white rounded border border-slate-200 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold uppercase tracking-wider sticky top-0">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold uppercase tracking-wider sticky top-0">
                 <tr>
                   <th className="py-2.5 px-3">Usuario / Colaborador</th>
                   <th className="py-2.5 px-3">Rol Asignado</th>
@@ -448,10 +411,10 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                   <th className="py-2.5 px-3 text-right">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {usuariosFiltrados.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-slate-400">
+                    <td colSpan={6} className="py-8 text-center text-slate-400 dark:text-slate-500">
                       No se encontraron usuarios con los filtros seleccionados.
                     </td>
                   </tr>
@@ -460,13 +423,13 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                     const rolInfo = roles.find((r) => r.id === u.idRol);
 
                     return (
-                      <tr key={u.id} className="hover:bg-slate-50 transition-colors">
+                      <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                         <td className="py-2.5 px-3">
                           <div>
-                            <div className="font-semibold text-slate-900 text-xs">
+                            <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs">
                               {u.nombre}
                             </div>
-                            <div className="text-[11px] text-slate-500 font-mono">
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                               @{u.usuario} • {u.correo}
                             </div>
                           </div>
@@ -494,7 +457,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                               Potosí
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-800 border border-slate-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800">
                               <Building size={11} />
                               Multisede / Todas
                             </span>
@@ -507,7 +470,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                               Personalizado
                             </span>
                           ) : (
-                            <span className="text-slate-600 text-[11px]">
+                            <span className="text-slate-600 dark:text-slate-400 text-[11px]">
                               Estándar
                             </span>
                           )}
@@ -542,7 +505,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                               variant="outline"
                               size="sm"
                               onClick={() => handleAbrirEditar(u)}
-                              className="gap-1.5 h-7 text-xs font-medium rounded hover:bg-slate-50 cursor-pointer"
+                              className="gap-1.5 h-7 text-xs font-medium rounded hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                             >
                               <Sliders size={12} />
                               <span>Permisos</span>
@@ -571,7 +534,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
               return (
                 <div
                   key={r.id}
-                  className="bg-white rounded border border-slate-200 p-3.5 flex flex-col justify-between hover:border-slate-300 transition-colors"
+                  className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 p-3.5 flex flex-col justify-between hover:border-slate-300 transition-colors"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
@@ -580,18 +543,18 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                       >
                         {r.nombre}
                       </span>
-                      <span className="text-[11px] font-mono text-slate-500">
+                      <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                         {countUsuarios} {countUsuarios === 1 ? "usuario" : "usuarios"}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
                       {r.descripcion}
                     </p>
                   </div>
 
-                  <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+                  <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
                     <span>Módulos habilitados:</span>
-                    <span className="font-semibold text-slate-900 font-mono">
+                    <span className="font-semibold text-slate-900 dark:text-slate-100 font-mono">
                       {
                         Object.values(r.permisosPorDefecto).filter((mod) =>
                           Object.values(mod).some(Boolean)
@@ -606,18 +569,18 @@ export default function GestionRoles({ usuario: usuarioActual }) {
           </div>
 
           {/* TABLA COMPARATIVA DE PERMISOS POR ROL */}
-          <div className="bg-white rounded border border-slate-200 overflow-hidden p-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 mb-1 flex items-center gap-1.5">
+          <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden p-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 mb-1 flex items-center gap-1.5">
               <Lock size={15} className="text-[#1C96C5]" />
               <span>Matriz Comparativa de Permisos por Rol</span>
             </h3>
-            <p className="text-xs text-slate-500 mb-3">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
               Cada nuevo usuario asignado a un rol hereda automáticamente estos permisos. Los cambios son escalables sin necesidad de crear páginas independientes.
             </p>
 
-            <div className="overflow-x-auto border border-slate-200 rounded">
+            <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-50 text-slate-700 border-b border-slate-200 uppercase font-semibold">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 uppercase font-semibold">
                   <tr>
                     <th className="py-2 px-3">Módulo</th>
                     {roles.map((r) => (
@@ -627,10 +590,10 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {MODULOS_SISTEMA.map((mod) => (
-                    <tr key={mod.id} className="hover:bg-slate-50">
-                      <td className="py-2 px-3 font-medium text-slate-900">
+                    <tr key={mod.id} className="hover:bg-slate-50 dark:hover:bg-slate-800">
+                      <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">
                         {mod.nombre}
                       </td>
                       {roles.map((r) => {
@@ -676,9 +639,9 @@ export default function GestionRoles({ usuario: usuarioActual }) {
 
       {/* MODAL DE REGISTRO DE NUEVO COLABORADOR */}
       <Dialog open={modalCrearAbierto} onOpenChange={setModalCrearAbierto}>
-        <DialogContent className="max-w-xl rounded border border-slate-200 p-5">
-          <DialogHeader className="border-b border-slate-100 pb-3">
-            <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+        <DialogContent className="max-w-xl rounded border border-slate-200 dark:border-slate-800 p-5">
+          <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
+            <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Users size={16} className="text-[#1C96C5]" />
               <span>Registrar Nuevo Colaborador</span>
             </DialogTitle>
@@ -687,7 +650,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
           <form onSubmit={handleCrearUsuario} className="space-y-3.5 pt-2 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nombre Completo *
                 </label>
                 <Input
@@ -702,7 +665,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nombre de Usuario *
                 </label>
                 <Input
@@ -719,7 +682,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Cédula de Identidad (CI)
                 </label>
                 <Input
@@ -733,7 +696,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Teléfono / Celular
                 </label>
                 <Input
@@ -747,7 +710,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Contraseña Inicial
                 </label>
                 <Input
@@ -763,7 +726,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
+              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Correo Electrónico
               </label>
               <Input
@@ -779,7 +742,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Rol en el Sistema *
                 </label>
                 <select
@@ -790,7 +753,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                       idRol: Number(e.target.value),
                     })
                   }
-                  className="w-full h-8 px-2.5 rounded border border-slate-300 text-xs text-slate-900 bg-white focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900"
+                  className="w-full h-8 px-2.5 rounded border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900"
                 >
                   {roles.map((r) => (
                     <option key={r.id} value={r.id}>
@@ -801,7 +764,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
                   <MapPin size={13} className="text-[#1C96C5]" />
                   Sucursal de Operación *
                 </label>
@@ -816,7 +779,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                           : Number(e.target.value),
                     })
                   }
-                  className="w-full h-8 px-2.5 rounded border border-slate-300 text-xs text-slate-900 bg-white focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900"
+                  className="w-full h-8 px-2.5 rounded border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900"
                 >
                   <option value={1}>Sucursal Central Sucre</option>
                   <option value={2}>Sucursal Potosí</option>
@@ -827,8 +790,8 @@ export default function GestionRoles({ usuario: usuarioActual }) {
               </div>
             </div>
 
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded text-xs text-slate-600 space-y-1">
-              <p className="font-semibold text-slate-800">
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded text-xs text-slate-600 dark:text-slate-400 space-y-1">
+              <p className="font-semibold text-slate-800 dark:text-slate-200">
                 Ámbito de Visibilidad y Operación:
               </p>
               <p>
@@ -841,7 +804,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
               </p>
             </div>
 
-            <DialogFooter className="gap-2 pt-2 border-t border-slate-100">
+            <DialogFooter className="gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
               <Button
                 type="button"
                 variant="outline"
@@ -875,23 +838,23 @@ export default function GestionRoles({ usuario: usuarioActual }) {
       <Dialog open={modalPinAbierto} onOpenChange={setModalPinAbierto}>
         <DialogContent className="sm:max-w-md p-4">
           <DialogHeader>
-            <DialogTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Lock size={16} className="text-emerald-600" />
               Configurar PIN Móvil - {usuarioPin?.nombre}
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleGuardarPin} className="space-y-3.5 mt-2">
-            <div className="bg-slate-50 border border-slate-200 rounded p-2.5 text-xs text-slate-700 space-y-1">
+            <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded p-2.5 text-xs text-slate-700 dark:text-slate-300 space-y-1">
               <p><strong>Repartidor:</strong> {usuarioPin?.nombre} ({usuarioPin?.usuario})</p>
               <p><strong>Cédula de Identidad:</strong> {usuarioPin?.ci || "S/CI"}</p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 El PIN debe constar exactamente de <strong>4 a 6 dígitos numéricos</strong> y se almacena con hash Argon2id para autenticación y firma en ruta.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700">Nuevo PIN (4 a 6 dígitos)</label>
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Nuevo PIN (4 a 6 dígitos)</label>
               <Input
                 type="password"
                 inputMode="numeric"
@@ -906,7 +869,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700">Confirmar PIN</label>
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Confirmar PIN</label>
               <Input
                 type="password"
                 inputMode="numeric"
@@ -919,7 +882,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
               />
             </div>
 
-            <DialogFooter className="gap-2 pt-2 border-t border-slate-100">
+            <DialogFooter className="gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
               <Button
                 type="button"
                 variant="outline"

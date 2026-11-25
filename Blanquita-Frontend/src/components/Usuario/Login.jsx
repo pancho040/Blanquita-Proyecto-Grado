@@ -79,13 +79,13 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center p-4 bg-[#F8FAFC] text-slate-900 font-sans selection:bg-[#1C96C5]/20 selection:text-[#157A9E] relative">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center p-4 bg-[#F8FAFC] text-slate-900 dark:text-slate-100 font-sans selection:bg-[#1C96C5]/20 selection:text-[#157A9E] relative">
       {/* Contenedor Central */}
       <div className="w-full max-w-[380px] flex flex-col gap-5 relative z-10">
         
         {/* Identidad de Marca y Logo Oficial */}
         <div className="flex flex-col items-center text-center">
-          <div className="p-2.5 bg-white rounded border border-slate-200 mb-3">
+          <div className="p-2.5 bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 mb-3">
             <img 
               src="/LogoBlanquita.webp" 
               alt="Papel Blanquita" 
@@ -93,23 +93,23 @@ export default function Login() {
               loading="eager"
             />
           </div>
-          <h1 className="text-lg font-bold tracking-tight text-slate-900">
+          <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
             Papelera Blanquita
           </h1>
-          <p className="text-xs font-medium text-slate-500 mt-0.5">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
             Sistema de Gestión y Control ERP
           </p>
         </div>
 
         {/* Tarjeta de Inicio de Sesión */}
-        <div className="bg-white rounded border border-slate-200 p-6 shadow-xs relative">
+        <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 p-6 shadow-xs relative">
           <form onSubmit={handleIngresar} className="flex flex-col gap-4">
             
             {/* Campo CI */}
             <div className="space-y-1.5">
               <Label 
                 htmlFor="ci" 
-                className="text-xs font-semibold tracking-wider uppercase text-slate-600"
+                className="text-xs font-semibold tracking-wider uppercase text-slate-600 dark:text-slate-400"
               >
                 Carnet de Identidad (CI)
               </Label>
@@ -123,7 +123,7 @@ export default function Login() {
                 autoComplete="username"
                 placeholder="Ej. 10000001"
                 disabled={cargando}
-                className="h-9 text-xs font-medium rounded border-slate-300 focus-visible:ring-1 focus-visible:ring-slate-900 focus-visible:border-slate-900"
+                className="h-9 text-xs font-medium rounded border-slate-300 dark:border-slate-700 focus-visible:ring-1 focus-visible:ring-slate-900 focus-visible:border-slate-900"
               />
             </div>
 
@@ -132,7 +132,7 @@ export default function Login() {
               <div className="flex items-center justify-between">
                 <Label 
                   htmlFor="clave" 
-                  className="text-xs font-semibold tracking-wider uppercase text-slate-600"
+                  className="text-xs font-semibold tracking-wider uppercase text-slate-600 dark:text-slate-400"
                 >
                   Contraseña
                 </Label>
@@ -148,13 +148,13 @@ export default function Login() {
                   autoComplete="current-password"
                   disabled={cargando}
                   placeholder="••••••••••••"
-                  className="h-9 pr-9 text-xs font-medium rounded border-slate-300 focus-visible:ring-1 focus-visible:ring-slate-900 focus-visible:border-slate-900"
+                  className="h-9 pr-9 text-xs font-medium rounded border-slate-300 dark:border-slate-700 focus-visible:ring-1 focus-visible:ring-slate-900 focus-visible:border-slate-900"
                 />
                 <button
                   type="button"
                   tabIndex={-1}
                   onClick={() => setMostrarClave(!mostrarClave)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
                 >
                   {mostrarClave ? (
                     <EyeOff className="h-4 w-4" />
@@ -195,11 +195,11 @@ export default function Login() {
 
         {/* Footer Corporativo Sobrio */}
         <div className="flex flex-col items-center gap-1 text-center">
-          <div className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+          <div className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
             <ShieldCheck className="h-3.5 w-3.5 text-[#1C96C5]" />
             <span>Shema Asociados S.R.L. · Acceso Restringido</span>
           </div>
-          <span className="text-[11px] text-slate-400 font-mono">
+          <span className="text-[11px] text-slate-400 dark:text-slate-500 font-mono">
             Versión 2.0 Enterprise
           </span>
         </div>

@@ -39,7 +39,7 @@ export default function SelectForModal({
       {etiqueta && (
         <Label
           htmlFor={id}
-          className="text-xs font-bold uppercase tracking-wide text-slate-600"
+          className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400"
         >
           {etiqueta}
         </Label>
@@ -71,11 +71,11 @@ export default function SelectForModal({
                 className="whitespace-normal py-2.5"
               >
                 <div className="flex flex-col gap-0.5 text-left">
-                  <span className="font-semibold text-slate-900">
+                  <span className="font-semibold text-slate-900 dark:text-slate-100">
                     {o[campoEtiqueta]}
                   </span>
                   {campoDescripcion && o[campoDescripcion] && (
-                    <span className="text-[11.5px] leading-snug text-slate-500">
+                    <span className="text-[11.5px] leading-snug text-slate-500 dark:text-slate-400">
                       {o[campoDescripcion]}
                     </span>
                   )}

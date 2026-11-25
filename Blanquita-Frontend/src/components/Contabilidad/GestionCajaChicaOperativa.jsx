@@ -368,7 +368,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                 permiteTodas={modo === "gerencial"}
               />
             )}
-            <div className="flex gap-1 bg-slate-100 p-1 rounded border border-slate-200 text-xs font-medium">
+            <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded border border-slate-200 dark:border-slate-800 text-xs font-medium">
               <button
                 onClick={() => setVista("solicitudes")}
                 className={`px-3 py-1 rounded transition-colors ${
@@ -400,13 +400,13 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
       {/* ========================================================================= */}
       {vista === "solicitudes" && (
         <div className="space-y-3">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white p-3 rounded border border-slate-200">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white dark:bg-slate-900 p-3 rounded border border-slate-200 dark:border-slate-800">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-600">Filtrar Estado:</span>
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Filtrar Estado:</span>
               <select
                 value={filtroEstado}
                 onChange={(e) => setFiltroEstado(e.target.value)}
-                className="text-xs px-2.5 h-8 rounded border border-slate-300 bg-white font-medium text-slate-700"
+                className="text-xs px-2.5 h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-medium text-slate-700 dark:text-slate-300"
               >
                 <option value="TODOS">Todos</option>
                 <option value="PENDIENTE">Pendiente</option>
@@ -427,10 +427,10 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
           </div>
 
           {/* Tabla de Vales */}
-          <div className="bg-white rounded border border-slate-200 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-700">
-                <thead className="sticky top-0 bg-slate-50 text-slate-600 font-semibold uppercase text-xs border-b border-slate-200">
+              <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 font-semibold uppercase text-xs border-b border-slate-200 dark:border-slate-800">
                   <tr>
                     <th className="py-2 px-3 text-center">Código</th>
                     <th className="py-2 px-3">Solicitante</th>
@@ -444,16 +444,16 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                     <th className="py-2 px-3 text-center">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {cargando ? (
                     <tr>
-                      <td colSpan="10" className="py-6 text-center text-xs text-slate-500 font-mono">
+                      <td colSpan="10" className="py-6 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
                         Cargando vales de caja chica...
                       </td>
                     </tr>
                   ) : solicitudes.length === 0 ? (
                     <tr>
-                      <td colSpan="10" className="py-6 text-center text-xs text-slate-500 font-mono">
+                      <td colSpan="10" className="py-6 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
                         No se encontraron vales con los filtros seleccionados.
                       </td>
                     </tr>
@@ -464,17 +464,17 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                       const estadoGerencia = sol.AprobacionGerencia || "PENDIENTE";
 
                       return (
-                        <tr key={`sol-${idSol}-${idx}`} className="hover:bg-slate-50 transition-colors">
-                          <td className="py-2 px-3 text-center font-mono font-medium text-slate-900">
+                        <tr key={`sol-${idSol}-${idx}`} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                          <td className="py-2 px-3 text-center font-mono font-medium text-slate-900 dark:text-slate-100">
                             {sol.CodigoSolicitud || `VALE-${idSol}`}
-                            <span className="block font-normal text-[11px] text-slate-500">
+                            <span className="block font-normal text-[11px] text-slate-500 dark:text-slate-400">
                               {sol.FechaSolicitud ? sol.FechaSolicitud.split("T")[0] : "-"}
                             </span>
                           </td>
-                          <td className="py-2 px-3 font-semibold text-slate-800">
+                          <td className="py-2 px-3 font-semibold text-slate-800 dark:text-slate-200">
                             {sol.NombreSolicitante || sol.solicitante}
                           </td>
-                          <td className="py-2 px-3 text-slate-600 max-w-xs">
+                          <td className="py-2 px-3 text-slate-600 dark:text-slate-400 max-w-xs">
                             <span className="block truncate" title={sol.DestinoJustificacion || sol.justificacion}>
                               {sol.DestinoJustificacion || sol.justificacion}
                             </span>
@@ -490,7 +490,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                               </a>
                             )}
                           </td>
-                          <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 font-medium">
+                          <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300 font-medium">
                             Bs. {Number(sol.MontoSolicitado || 0).toFixed(2)}
                           </td>
                           <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-[#B45309]">
@@ -527,7 +527,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                                 <XCircle className="h-3 w-3" /> Rechazado
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-100 text-slate-700 border-slate-200">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800">
                                 <Lock className="h-3 w-3 text-[#B45309]" /> Pendiente
                               </span>
                             )}
@@ -547,7 +547,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                                     });
                                     setModalEntregaOpen(true);
                                   }}
-                                  className="h-7 px-2 text-[11px] font-medium text-slate-700 border-slate-300 hover:bg-slate-50 rounded"
+                                  className="h-7 px-2 text-[11px] font-medium text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded"
                                 >
                                   Entregar Fondos
                                 </Button>
@@ -610,16 +610,16 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
       {/* ========================================================================= */}
       {vista === "gerencial" && (
         <div className="space-y-3">
-          <div className="bg-slate-50 p-3 rounded border border-slate-200 flex justify-between items-center">
+          <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded border border-slate-200 dark:border-slate-800 flex justify-between items-center">
             <div className="flex items-center gap-2.5">
-              <span className="p-1.5 bg-slate-100 text-[#1C96C5] border border-slate-200 rounded">
+              <span className="p-1.5 bg-slate-100 dark:bg-slate-800 text-[#1C96C5] border border-slate-200 dark:border-slate-800 rounded">
                 <ShieldCheck className="h-4 w-4" />
               </span>
               <div>
-                <h3 className="font-bold text-xs text-slate-900">
+                <h3 className="font-bold text-xs text-slate-900 dark:text-slate-100">
                   Bandeja de Autorización Gerencial
                 </h3>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">
                   Vales rendidos pendientes de revisión y firma gerencial para su registro contable en caja.
                 </p>
               </div>
@@ -631,26 +631,26 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {cargando ? (
-              <div className="col-span-2 p-8 text-center text-xs text-slate-500 font-mono">
+              <div className="col-span-2 p-8 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
                 Cargando bandeja de gerencia...
               </div>
             ) : pendientesGerencia.length === 0 ? (
-              <div className="col-span-2 p-8 text-center text-xs text-slate-500 bg-white rounded border border-slate-200">
+              <div className="col-span-2 p-8 text-center text-xs text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800">
                 No hay vales de caja chica pendientes de aprobación gerencial.
               </div>
             ) : (
               paginacionGerencia.itemsPaginados.map((sol, idx) => (
                 <div
                   key={`ger-${sol.IdSolicitudCajaChica || idx}`}
-                  className="bg-white p-4 rounded border border-slate-200 space-y-3 hover:border-slate-300 transition-colors"
+                  className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 space-y-3 hover:border-slate-300 transition-colors"
                 >
-                  <div className="flex justify-between items-start border-b border-slate-100 pb-2.5">
+                  <div className="flex justify-between items-start border-b border-slate-100 dark:border-slate-800 pb-2.5">
                     <div>
                       <span className="font-mono font-bold text-[#1C96C5] block text-xs">
                         {sol.CodigoSolicitud}
                       </span>
-                      <p className="text-[11px] text-slate-600 font-medium mt-0.5">
-                        Solicitado por: <span className="text-slate-900">{sol.NombreSolicitante}</span> ({sol.DepartamentoSolicitante})
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium mt-0.5">
+                        Solicitado por: <span className="text-slate-900 dark:text-slate-100">{sol.NombreSolicitante}</span> ({sol.DepartamentoSolicitante})
                       </p>
                     </div>
                     <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD]">
@@ -659,13 +659,13 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                   </div>
 
                   <div className="text-xs space-y-1">
-                    <p className="text-slate-600">
-                      <span className="font-semibold text-slate-800">Justificación inicial:</span>{" "}
+                    <p className="text-slate-600 dark:text-slate-400">
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">Justificación inicial:</span>{" "}
                       {sol.DestinoJustificacion}
                     </p>
-                    <div className="flex items-center justify-between text-slate-600">
+                    <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                       <span>
-                        <span className="font-semibold text-slate-800">Respaldo documental:</span>{" "}
+                        <span className="font-semibold text-slate-800 dark:text-slate-200">Respaldo documental:</span>{" "}
                         {sol.RespaldoDoc || "Facturas y recibos adjuntos"}
                       </span>
                       {sol.UrlComprobante && (
@@ -683,10 +683,10 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                   </div>
 
                   {/* Cifras comparativas */}
-                  <div className="grid grid-cols-3 gap-2 p-2.5 bg-slate-50 rounded border border-slate-200 text-center text-xs">
+                  <div className="grid grid-cols-3 gap-2 p-2.5 bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800 text-center text-xs">
                     <div>
-                      <span className="text-[10px] text-slate-500 block uppercase font-medium">ENTREGADO</span>
-                      <span className="font-bold font-mono tabular-nums text-slate-800">
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block uppercase font-medium">ENTREGADO</span>
+                      <span className="font-bold font-mono tabular-nums text-slate-800 dark:text-slate-200">
                         Bs. {Number(sol.MontoEntregado || 0).toFixed(2)}
                       </span>
                     </div>
@@ -740,9 +740,9 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
       {/* MODAL NUEVA SOLICITUD (KEVIN) */}
       {/* ========================================================================= */}
       <Dialog open={modalNuevaOpen} onOpenChange={setModalNuevaOpen}>
-        <DialogContent className="w-full sm:max-w-md p-5 bg-white rounded border border-slate-300">
-          <DialogHeader className="pb-2 border-b border-slate-200">
-            <DialogTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
+        <DialogContent className="w-full sm:max-w-md p-5 bg-white dark:bg-slate-900 rounded border border-slate-300 dark:border-slate-700">
+          <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
+            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <PlusCircle className="h-4 w-4 text-[#1C96C5]" />
               Solicitud de Vale de Caja Chica
             </DialogTitle>
@@ -750,18 +750,18 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
 
           <form onSubmit={handleCrearSolicitud} className="space-y-3 text-xs pt-2">
             <div>
-              <label className="font-semibold text-slate-700 block mb-1">Solicitante:</label>
+              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Solicitante:</label>
               <Input
                 value={formNueva.solicitante}
                 onChange={(e) => setFormNueva({ ...formNueva, solicitante: e.target.value })}
                 required
-                className="text-xs h-8 rounded border-slate-300"
+                className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="font-semibold text-slate-700 block mb-1">Monto Solicitado (Bs):</label>
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Monto Solicitado (Bs):</label>
                 <Input
                   type="number"
                   step="0.01"
@@ -769,16 +769,16 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                   value={formNueva.monto_solicitado}
                   onChange={(e) => setFormNueva({ ...formNueva, monto_solicitado: e.target.value })}
                   required
-                  className="text-xs h-8 font-mono tabular-nums text-right font-bold rounded border-slate-300"
+                  className="text-xs h-8 font-mono tabular-nums text-right font-bold rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
               <div>
-                <label className="font-semibold text-slate-700 block mb-1">Sucursal:</label>
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Sucursal:</label>
                 {esMultisede ? (
                   <select
                     value={formNueva.IdSucursal}
                     onChange={(e) => setFormNueva({ ...formNueva, IdSucursal: Number(e.target.value) })}
-                    className="w-full h-8 px-2.5 rounded border border-slate-300 bg-white text-xs font-medium text-slate-700"
+                    className="w-full h-8 px-2.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-300"
                   >
                     {(sucursales || []).filter((s) => s.id !== "todas").map((s) => (
                       <option key={s.id} value={s.id}>
@@ -787,7 +787,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                     ))}
                   </select>
                 ) : (
-                  <div className="flex items-center gap-1.5 h-8 px-2.5 rounded border border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold">
+                  <div className="flex items-center gap-1.5 h-8 px-2.5 rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 text-xs font-semibold">
                     <Building size={13} className="text-[#1C96C5]" />
                     <span>{nombreSucursalActual}</span>
                   </div>
@@ -796,22 +796,22 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
             </div>
 
             <div>
-              <label className="font-semibold text-slate-700 block mb-1">Justificación del Gasto:</label>
+              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Justificación del Gasto:</label>
               <Input
                 placeholder="Ej. Compra menor de repuestos para rebobinadora..."
                 value={formNueva.justificacion}
                 onChange={(e) => setFormNueva({ ...formNueva, justificacion: e.target.value })}
                 required
-                className="text-xs h-8 rounded border-slate-300"
+                className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
               />
             </div>
 
-            <DialogFooter className="gap-2 pt-3 border-t border-slate-200">
+            <DialogFooter className="gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setModalNuevaOpen(false)}
-                className="h-8 px-3 rounded text-xs border border-slate-300 text-slate-700"
+                className="h-8 px-3 rounded text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
               >
                 Cancelar
               </Button>
@@ -827,9 +827,9 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
       {/* MODAL ENTREGAR FONDOS */}
       {/* ========================================================================= */}
       <Dialog open={modalEntregaOpen} onOpenChange={setModalEntregaOpen}>
-        <DialogContent className="w-full sm:max-w-sm p-5 bg-white rounded border border-slate-300">
-          <DialogHeader className="pb-2 border-b border-slate-200">
-            <DialogTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
+        <DialogContent className="w-full sm:max-w-sm p-5 bg-white dark:bg-slate-900 rounded border border-slate-300 dark:border-slate-700">
+          <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
+            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Coins className="h-4 w-4 text-[#1C96C5]" />
               Entrega de Fondos en Efectivo
             </DialogTitle>
@@ -837,31 +837,31 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
 
           <form onSubmit={handleEntregarFondos} className="space-y-3 text-xs pt-2">
             <div>
-              <label className="font-semibold text-slate-700 block mb-1">Monto Entregado (Bs):</label>
+              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Monto Entregado (Bs):</label>
               <Input
                 type="number"
                 step="0.01"
                 value={formEntrega.monto_entregado}
                 onChange={(e) => setFormEntrega({ ...formEntrega, monto_entregado: e.target.value })}
                 required
-                className="text-xs h-8 font-mono tabular-nums text-right font-bold rounded border-slate-300"
+                className="text-xs h-8 font-mono tabular-nums text-right font-bold rounded border-slate-300 dark:border-slate-700"
               />
             </div>
             <div>
-              <label className="font-semibold text-slate-700 block mb-1">Entregado Por:</label>
+              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Entregado Por:</label>
               <Input
                 value={formEntrega.entregado_por}
                 onChange={(e) => setFormEntrega({ ...formEntrega, entregado_por: e.target.value })}
                 required
-                className="text-xs h-8 rounded border-slate-300"
+                className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
               />
             </div>
-            <DialogFooter className="gap-2 pt-3 border-t border-slate-200">
+            <DialogFooter className="gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setModalEntregaOpen(false)}
-                className="h-8 px-3 rounded text-xs border border-slate-300 text-slate-700"
+                className="h-8 px-3 rounded text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
               >
                 Cancelar
               </Button>
@@ -877,22 +877,22 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
       {/* MODAL RENDICIÓN DE CUENTAS */}
       {/* ========================================================================= */}
       <Dialog open={modalRendirOpen} onOpenChange={setModalRendirOpen}>
-        <DialogContent className="w-full sm:max-w-xl max-h-[92vh] overflow-y-auto p-5 bg-white rounded border border-slate-300">
-          <DialogHeader className="pb-2 border-b border-slate-200">
-            <DialogTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
+        <DialogContent className="w-full sm:max-w-xl max-h-[92vh] overflow-y-auto p-5 bg-white dark:bg-slate-900 rounded border border-slate-300 dark:border-slate-700">
+          <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
+            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Receipt className="h-4 w-4 text-[#15803D]" />
               Rendición de Cuentas & Facturas (Kevin)
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleRendirGasto} className="space-y-3 text-xs pt-2">
-            <div className="bg-slate-50 border border-slate-200 p-2.5 rounded flex justify-between items-center">
+            <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-2.5 rounded flex justify-between items-center">
               <div>
-                <span className="text-slate-500 block font-semibold text-[10px] uppercase">VALE:</span>
-                <span className="font-mono font-bold text-slate-900">{solicitudSeleccionada?.CodigoSolicitud}</span>
+                <span className="text-slate-500 dark:text-slate-400 block font-semibold text-[10px] uppercase">VALE:</span>
+                <span className="font-mono font-bold text-slate-900 dark:text-slate-100">{solicitudSeleccionada?.CodigoSolicitud}</span>
               </div>
               <div className="text-right">
-                <span className="text-slate-500 block font-semibold text-[10px] uppercase">FONDOS ENTREGADOS:</span>
+                <span className="text-slate-500 dark:text-slate-400 block font-semibold text-[10px] uppercase">FONDOS ENTREGADOS:</span>
                 <span className="font-mono tabular-nums font-bold text-[#0369A1] text-xs">
                   Bs. {Number(solicitudSeleccionada?.MontoEntregado || 0).toFixed(2)}
                 </span>
@@ -902,7 +902,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
             {/* Desglose de Facturas y Recibos */}
             <div className="space-y-2">
               <div className="flex justify-between items-center">
-                <span className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">
+                <span className="font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider text-[11px]">
                   Desglose de Gastos Realizados:
                 </span>
                 <Button
@@ -910,7 +910,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                   size="sm"
                   variant="outline"
                   onClick={agregarItemRendicion}
-                  className="h-6 px-2 text-[10px] font-medium border-slate-300 rounded gap-1"
+                  className="h-6 px-2 text-[10px] font-medium border-slate-300 dark:border-slate-700 rounded gap-1"
                 >
                   <PlusCircle className="h-3 w-3" />
                   + Agregar Fila
@@ -918,7 +918,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
               </div>
 
               {/* Encabezados de columnas */}
-              <div className="grid grid-cols-12 gap-1.5 px-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+              <div className="grid grid-cols-12 gap-1.5 px-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 <span className="col-span-4">Concepto *</span>
                 <span className="col-span-2">N° Factura / Rec.</span>
                 <span className="col-span-3">Proveedor</span>
@@ -927,7 +927,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
               </div>
 
               {itemsRendicion.map((it, idx) => (
-                <div key={idx} className="grid grid-cols-12 gap-1.5 items-center bg-slate-50 border border-slate-200 p-1.5 rounded">
+                <div key={idx} className="grid grid-cols-12 gap-1.5 items-center bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-1.5 rounded">
                   <div className="col-span-4">
                     <Input
                       placeholder="Concepto del gasto"
@@ -937,7 +937,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                         nuevo[idx].Concepto = e.target.value;
                         setItemsRendicion(nuevo);
                       }}
-                      className="text-xs h-7 rounded border-slate-300"
+                      className="text-xs h-7 rounded border-slate-300 dark:border-slate-700"
                     />
                   </div>
                   <div className="col-span-2">
@@ -949,7 +949,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                         nuevo[idx].NroFactura = e.target.value;
                         setItemsRendicion(nuevo);
                       }}
-                      className="text-xs h-7 rounded border-slate-300 font-mono"
+                      className="text-xs h-7 rounded border-slate-300 dark:border-slate-700 font-mono"
                     />
                   </div>
                   <div className="col-span-3">
@@ -961,7 +961,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                         nuevo[idx].Proveedor = e.target.value;
                         setItemsRendicion(nuevo);
                       }}
-                      className="text-xs h-7 rounded border-slate-300"
+                      className="text-xs h-7 rounded border-slate-300 dark:border-slate-700"
                     />
                   </div>
                   <div className="col-span-2">
@@ -975,7 +975,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                         nuevo[idx].Monto = e.target.value;
                         setItemsRendicion(nuevo);
                       }}
-                      className="text-xs h-7 font-mono tabular-nums text-right font-bold rounded border-slate-300"
+                      className="text-xs h-7 font-mono tabular-nums text-right font-bold rounded border-slate-300 dark:border-slate-700"
                     />
                   </div>
                   <div className="col-span-1 flex justify-center">
@@ -985,7 +985,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                       size="sm"
                       onClick={() => eliminarItemRendicion(idx)}
                       title="Eliminar esta fila de gasto"
-                      className="h-7 w-7 p-0 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded"
+                      className="h-7 w-7 p-0 text-slate-400 dark:text-slate-500 hover:text-red-600 hover:bg-red-50 rounded"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
@@ -995,12 +995,12 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
             </div>
 
             {/* Subida Comprobante Digital */}
-            <div className="space-y-1.5 pt-1 border-t border-slate-200">
+            <div className="space-y-1.5 pt-1 border-t border-slate-200 dark:border-slate-800">
               <div className="flex justify-between items-center">
-                <label className="font-semibold text-slate-700 block text-xs">
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block text-xs">
                   Comprobante Digital / Foto de Respaldo:
                 </label>
-                <span className="text-[10px] text-slate-500 font-mono">
+                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                   Máx. 5 MB (JPG, PNG, WEBP, PDF)
                 </span>
               </div>
@@ -1037,7 +1037,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                       }
                     }}
                     disabled={subiendoComprobante}
-                    className="text-xs cursor-pointer h-8 rounded border-slate-300"
+                    className="text-xs cursor-pointer h-8 rounded border-slate-300 dark:border-slate-700"
                   />
                   {subiendoComprobante && (
                     <div className="flex items-center gap-2 text-xs text-[#0369A1] font-medium py-1">
@@ -1052,14 +1052,14 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                     <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-semibold text-xs text-slate-800 truncate max-w-[240px]">
+                        <span className="font-semibold text-xs text-slate-800 dark:text-slate-200 truncate max-w-[240px]">
                           {comprobanteSubido.NombreOriginal}
                         </span>
                         <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
                           Digitalizado
                         </span>
                       </div>
-                      <span className="text-[11px] text-slate-500 font-mono block">
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono block">
                         {(comprobanteSubido.TamanoBytes / 1024).toFixed(1)} KB • Respaldo verificado
                       </span>
                     </div>
@@ -1069,7 +1069,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                       href={comprobanteSubido.UrlArchivo}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                       title="Ver comprobante en pestaña nueva"
                     >
                       <Eye className="h-3.5 w-3.5" />
@@ -1094,25 +1094,25 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
             </div>
 
             {/* Cómputo Automático de Reintegro */}
-            <div className="p-2.5 bg-slate-50 border border-slate-200 rounded space-y-1 text-xs">
+            <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded space-y-1 text-xs">
               <div className="flex justify-between">
-                <span className="text-slate-600">Total Gastado Real:</span>
+                <span className="text-slate-600 dark:text-slate-400">Total Gastado Real:</span>
                 <span className="font-bold font-mono tabular-nums text-[#0369A1]">Bs. {calcularTotalGastoReal().toFixed(2)}</span>
               </div>
-              <div className="flex justify-between border-t border-slate-200 pt-1 font-bold">
-                <span className="text-slate-800">Reintegro en Efectivo a Caja:</span>
+              <div className="flex justify-between border-t border-slate-200 dark:border-slate-800 pt-1 font-bold">
+                <span className="text-slate-800 dark:text-slate-200">Reintegro en Efectivo a Caja:</span>
                 <span className={`font-mono tabular-nums ${calcularReintegro() >= 0 ? "text-[#15803D]" : "text-[#B91C1C]"}`}>
                   Bs. {calcularReintegro().toFixed(2)}
                 </span>
               </div>
             </div>
 
-            <DialogFooter className="gap-2 pt-3 border-t border-slate-200">
+            <DialogFooter className="gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setModalRendirOpen(false)}
-                className="h-8 px-3 rounded text-xs border border-slate-300 text-slate-700"
+                className="h-8 px-3 rounded text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
               >
                 Cancelar
               </Button>
@@ -1139,38 +1139,38 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
       {/* MODAL RESOLUCIÓN GERENCIAL */}
       {/* ========================================================================= */}
       <Dialog open={modalGerenciaOpen} onOpenChange={setModalGerenciaOpen}>
-        <DialogContent className="w-full sm:max-w-md p-5 bg-white rounded border border-slate-300">
-          <DialogHeader className="pb-2 border-b border-slate-200">
-            <DialogTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
+        <DialogContent className="w-full sm:max-w-md p-5 bg-white dark:bg-slate-900 rounded border border-slate-300 dark:border-slate-700">
+          <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
+            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-[#1C96C5]" />
               Aprobación de Gerencia
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-3 text-xs pt-2">
-            <div className="p-2.5 bg-slate-50 border border-slate-200 rounded">
-              <p className="font-bold text-slate-900">
+            <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded">
+              <p className="font-bold text-slate-900 dark:text-slate-100">
                 Al confirmar la aprobación gerencial:
               </p>
-              <ul className="list-disc pl-4 text-slate-600 space-y-0.5 mt-1 text-[11px]">
+              <ul className="list-disc pl-4 text-slate-600 dark:text-slate-400 space-y-0.5 mt-1 text-[11px]">
                 <li>Se registra automáticamente el egreso contable en el Libro de Caja por el monto real de Bs. {Number(solicitudSeleccionada?.MontoGastoReal || 0).toFixed(2)}.</li>
                 <li>Se autoriza y desbloquea la emisión física e impresión formal del vale.</li>
               </ul>
             </div>
 
             <div>
-              <label className="font-semibold text-slate-700 block mb-1">
+              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                 Observaciones de Gerencia (Opcional):
               </label>
               <Input
                 placeholder="Aprobado y verificado conforme por Gerencia General"
                 value={observacionGerencia}
                 onChange={(e) => setObservacionGerencia(e.target.value)}
-                className="text-xs h-8 rounded border-slate-300"
+                className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
               />
             </div>
 
-            <div className="flex gap-2 pt-2 border-t border-slate-200">
+            <div className="flex gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
               <Button
                 onClick={() => handleResolverGerencia(true)}
                 disabled={resolviendoGerencia}
@@ -1195,33 +1195,33 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
       {/* MODAL IMPRESIÓN FORMAL VALE DE CAJA CHICA */}
       {/* ========================================================================= */}
       <Dialog open={modalImprimirOpen} onOpenChange={setModalImprimirOpen}>
-        <DialogContent className="w-full sm:max-w-lg p-5 bg-white rounded border border-slate-300 print:border-none print:p-0">
-          <DialogHeader className="border-b border-slate-200 pb-2 flex justify-between items-center print:hidden">
-            <DialogTitle className="text-xs font-bold text-slate-900">
+        <DialogContent className="w-full sm:max-w-lg p-5 bg-white dark:bg-slate-900 rounded border border-slate-300 dark:border-slate-700 print:border-none print:p-0">
+          <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-2 flex justify-between items-center print:hidden">
+            <DialogTitle className="text-xs font-bold text-slate-900 dark:text-slate-100">
               Vale Oficial de Caja Chica - Comprobante de Egreso
             </DialogTitle>
           </DialogHeader>
 
           {datosImpresion && (
-            <div className="p-4 border border-slate-300 rounded text-xs space-y-3 print:border-none print:p-2">
+            <div className="p-4 border border-slate-300 dark:border-slate-700 rounded text-xs space-y-3 print:border-none print:p-2">
               <div className="text-center border-b border-slate-900 pb-2">
-                <h3 className="font-bold text-sm uppercase text-slate-900">PAPELERA BLANQUITA</h3>
-                <p className="text-[10px] text-slate-600 font-mono">VALE DE EGRESO CAJA CHICA N° {datosImpresion.CodigoSolicitud}</p>
+                <h3 className="font-bold text-sm uppercase text-slate-900 dark:text-slate-100">PAPELERA BLANQUITA</h3>
+                <p className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">VALE DE EGRESO CAJA CHICA N° {datosImpresion.CodigoSolicitud}</p>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-[11px]">
-                <div><span className="text-slate-500">Solicitante:</span> <span className="font-bold text-slate-900">{datosImpresion.NombreSolicitante}</span></div>
-                <div><span className="text-slate-500">Departamento:</span> <span className="font-medium text-slate-800">{datosImpresion.DepartamentoSolicitante}</span></div>
-                <div><span className="text-slate-500">Monto Entregado:</span> <span className="font-mono tabular-nums">Bs. {Number(datosImpresion.MontoEntregado || 0).toFixed(2)}</span></div>
-                <div><span className="text-slate-500">Gasto Real Asentado:</span> <span className="font-bold font-mono tabular-nums text-[#0369A1]">Bs. {Number(datosImpresion.MontoGastoReal || 0).toFixed(2)}</span></div>
-                <div><span className="text-slate-500">Reintegro a Caja:</span> <span className="font-bold font-mono tabular-nums text-[#15803D]">Bs. {Number(datosImpresion.MontoReintegro || 0).toFixed(2)}</span></div>
-                <div><span className="text-slate-500">Aprobado por:</span> <span className="font-bold text-slate-900">GERENCIA GENERAL</span></div>
+                <div><span className="text-slate-500 dark:text-slate-400">Solicitante:</span> <span className="font-bold text-slate-900 dark:text-slate-100">{datosImpresion.NombreSolicitante}</span></div>
+                <div><span className="text-slate-500 dark:text-slate-400">Departamento:</span> <span className="font-medium text-slate-800 dark:text-slate-200">{datosImpresion.DepartamentoSolicitante}</span></div>
+                <div><span className="text-slate-500 dark:text-slate-400">Monto Entregado:</span> <span className="font-mono tabular-nums">Bs. {Number(datosImpresion.MontoEntregado || 0).toFixed(2)}</span></div>
+                <div><span className="text-slate-500 dark:text-slate-400">Gasto Real Asentado:</span> <span className="font-bold font-mono tabular-nums text-[#0369A1]">Bs. {Number(datosImpresion.MontoGastoReal || 0).toFixed(2)}</span></div>
+                <div><span className="text-slate-500 dark:text-slate-400">Reintegro a Caja:</span> <span className="font-bold font-mono tabular-nums text-[#15803D]">Bs. {Number(datosImpresion.MontoReintegro || 0).toFixed(2)}</span></div>
+                <div><span className="text-slate-500 dark:text-slate-400">Aprobado por:</span> <span className="font-bold text-slate-900 dark:text-slate-100">GERENCIA GENERAL</span></div>
               </div>
 
               <div className="pt-6 grid grid-cols-3 gap-2 text-center text-[10px]">
-                <div className="border-t border-slate-400 pt-1 text-slate-700">Firma Solicitante</div>
-                <div className="border-t border-slate-400 pt-1 text-slate-700">Firma Tesorería</div>
-                <div className="border-t border-slate-400 pt-1 font-bold text-slate-900">Firma Gerencia</div>
+                <div className="border-t border-slate-400 pt-1 text-slate-700 dark:text-slate-300">Firma Solicitante</div>
+                <div className="border-t border-slate-400 pt-1 text-slate-700 dark:text-slate-300">Firma Tesorería</div>
+                <div className="border-t border-slate-400 pt-1 font-bold text-slate-900 dark:text-slate-100">Firma Gerencia</div>
               </div>
             </div>
           )}

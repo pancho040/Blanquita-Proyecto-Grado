@@ -170,10 +170,10 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
 
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>
-      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 bg-white border border-slate-300 shadow-md rounded">
+      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 shadow-md rounded">
         <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-slate-100 rounded border border-slate-200 text-slate-700">
+            <div className="p-2 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
               <Fingerprint className="h-6 w-6" />
             </div>
             <div>
@@ -186,7 +186,7 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
 
         <div className="space-y-4 py-2">
           {/* Instrucciones rápidas */}
-          <div className="p-3 bg-slate-50 rounded border border-slate-200 text-xs text-slate-700 flex items-center gap-2">
+          <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 flex items-center gap-2">
             <Info className="h-4 w-4 text-blue-500 shrink-0" />
             <span>Formatos admitidos: <strong>.DAT, .TXT, .CSV, .LOG</strong>. El sistema procesa marcas y horarios automáticamente.</span>
           </div>
@@ -201,7 +201,7 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
                 value={dispositivo}
                 onChange={(e) => setDispositivo(e.target.value)}
                 placeholder="Ej. NGTeco MB20 Planta El Alto"
-                className="mt-1 h-8 text-xs rounded border-slate-300"
+                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700"
               />
             </div>
             <div>
@@ -214,7 +214,7 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
                   setTipoDefecto(e.target.value);
                   parsearTextoMarcas(textoCrudo);
                 }}
-                className="mt-1 w-full h-8 px-2.5 rounded border border-slate-300 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                className="mt-1 w-full h-8 px-2.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-slate-900"
               >
                 <option value="AUTO">Automática</option>
                 <option value="ENTRADA">Entrada</option>
@@ -224,7 +224,7 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
           </div>
 
           {/* Dropzone o Selector de archivo */}
-          <div className="border-2 border-dashed border-slate-300 rounded p-4 text-center hover:bg-slate-50 transition">
+          <div className="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded p-4 text-center hover:bg-slate-50 dark:hover:bg-slate-800 transition">
             <input
               type="file"
               id="fileBiometrico"
@@ -237,7 +237,7 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                 {archivoNombre ? `Archivo: ${archivoNombre}` : "Haz clic para seleccionar el archivo exportado del USB"}
               </span>
-              <span className="text-[11px] text-slate-400 mt-1">
+              <span className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
                 Formatos compatibles: .dat, .txt, .csv, .log (NGTeco, ZKTeco, BioTime)
               </span>
             </label>
@@ -247,7 +247,7 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                <FileText className="h-3.5 w-3.5 text-slate-500" />
+                <FileText className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                 Contenido crudo o pegar directamente:
               </Label>
               <div className="flex gap-2">
@@ -279,34 +279,34 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
               value={textoCrudo}
               onChange={handleTextoChange}
               placeholder="Pega aquí el contenido del archivo si no deseas subirlo..."
-              className="w-full p-2.5 text-xs font-mono rounded border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+              className="w-full p-2.5 text-xs font-mono rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-slate-900"
             />
           </div>
 
           {/* Previsualización de marcas parseadas */}
           {registrosParseados.length > 0 && (
-            <div className="border border-slate-200 rounded overflow-hidden">
+            <div className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
               <div className="bg-slate-100 dark:bg-slate-800 px-3 py-2 flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
                 <span className="flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-emerald-500" />
                   {registrosParseados.length} registros listos para procesar
                 </span>
-                <span className="text-[11px] text-slate-500">Mostrando primeros 5</span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">Mostrando primeros 5</span>
               </div>
               <div className="max-h-40 overflow-y-auto text-xs">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-slate-50 dark:bg-slate-850 text-slate-500 border-b border-slate-200 dark:border-slate-800 text-[11px]">
+                    <tr className="bg-slate-50 dark:bg-slate-850 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 text-[11px]">
                       <th className="py-1.5 px-3">#</th>
                       <th className="py-1.5 px-3">ID / CI</th>
                       <th className="py-1.5 px-3">Fecha y Hora</th>
                       <th className="py-1.5 px-3">Tipo Marca</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 ">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {registrosParseados.slice(0, 5).map((reg, idx) => (
                       <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
-                        <td className="py-1.5 px-3 text-slate-400">{idx + 1}</td>
+                        <td className="py-1.5 px-3 text-slate-400 dark:text-slate-500">{idx + 1}</td>
                         <td className="py-1.5 px-3 font-semibold text-slate-700 dark:text-slate-300">{reg.Identificador}</td>
                         <td className="py-1.5 px-3 text-slate-600 dark:text-slate-400">{reg.FechaHora}</td>
                         <td className="py-1.5 px-3">
@@ -330,7 +330,7 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
 
           {/* Resultado de la última importación */}
           {resumen && (
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded text-xs space-y-1">
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded text-xs space-y-1">
               <p className="font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                 ¡Importación completada con éxito!

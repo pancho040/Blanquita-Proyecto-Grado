@@ -45,7 +45,7 @@ export class PanelErrorBoundary extends React.Component {
               variant="outline"
               size="sm"
               onClick={this.handleReset}
-              className="bg-white hover:bg-rose-100 text-rose-700 border-rose-300 gap-1.5"
+              className="bg-white dark:bg-slate-900 hover:bg-rose-100 text-rose-700 border-rose-300 gap-1.5"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Reintentar
@@ -55,7 +55,7 @@ export class PanelErrorBoundary extends React.Component {
                 variant="ghost"
                 size="sm"
                 onClick={this.props.onClose}
-                className="text-slate-600"
+                className="text-slate-600 dark:text-slate-400"
               >
                 Cerrar
               </Button>

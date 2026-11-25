@@ -208,7 +208,7 @@ const EntradaSimple = React.memo(function EntradaSimple({ item, basePath, prefij
         {!colapsado && mostrarBadge && (
           <span
             data-testid="sidebar-reportes-badge"
-            className="ml-auto px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-400 text-slate-900"
+            className="ml-auto px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-400 text-slate-900 dark:text-slate-100"
           >
             {pendientesFirma}
           </span>

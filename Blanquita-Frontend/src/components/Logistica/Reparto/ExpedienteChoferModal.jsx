@@ -621,9 +621,9 @@ export default function ExpedienteChoferModal({
 
   return (
     <Dialog open={abierto} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="max-w-none sm:max-w-[min(1200px,96vw)] w-[min(1200px,96vw)] max-h-[min(92vh,900px)] h-[min(92vh,900px)] flex flex-col p-0 overflow-hidden bg-white shadow-2xl rounded-2xl border border-slate-200">
+      <DialogContent showCloseButton={false} className="max-w-none sm:max-w-[min(1200px,96vw)] w-[min(1200px,96vw)] max-h-[min(92vh,900px)] h-[min(92vh,900px)] flex flex-col p-0 overflow-hidden bg-white dark:bg-slate-900 shadow-2xl rounded-2xl border border-slate-200 dark:border-slate-800">
         {/* Cabecera Limpia en Modo Claro */}
-        <div className="shrink-0 border-b border-slate-200 px-6 py-4 bg-white text-slate-900">
+        <div className="shrink-0 border-b border-slate-200 dark:border-slate-800 px-6 py-4 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-3 min-w-0">
               <div className="p-2.5 bg-sky-50 border border-sky-200 rounded-xl text-[#1C96C5] shrink-0 mt-0.5 shadow-2xs">
@@ -631,18 +631,18 @@ export default function ExpedienteChoferModal({
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <DialogTitle className="text-lg font-bold leading-tight text-slate-900">
+                  <DialogTitle className="text-lg font-bold leading-tight text-slate-900 dark:text-slate-100">
                     Detalle de Ruta y Despacho
                   </DialogTitle>
                   <Badge variant="outline" className="bg-sky-50 text-[#1C96C5] border-sky-300 text-xs px-2.5 py-0.5 font-bold">
                     {nombreChofer}
                   </Badge>
-                  <Badge variant="outline" className="bg-slate-50 text-slate-700 border-slate-200 text-xs px-2.5 py-0.5 font-mono">
+                  <Badge variant="outline" className="bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 text-xs px-2.5 py-0.5 font-mono">
                     {nombreRuta}
                   </Badge>
                 </div>
-                <div className="flex items-center gap-2 flex-wrap text-xs text-slate-500 mt-1">
-                  <span className="font-mono flex items-center gap-1 text-slate-600">
+                <div className="flex items-center gap-2 flex-wrap text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  <span className="font-mono flex items-center gap-1 text-slate-600 dark:text-slate-400">
                     <Calendar className="h-3.5 w-3.5 text-[#1C96C5]" />
                     {fechaEfectiva}
                   </span>
@@ -670,7 +670,7 @@ export default function ExpedienteChoferModal({
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors ml-2 cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ml-2 cursor-pointer"
                 aria-label="Cerrar modal"
               >
                 <X className="h-5 w-5 shrink-0" />
@@ -679,10 +679,10 @@ export default function ExpedienteChoferModal({
           </div>
 
           {/* Franja Superior de Resumen de KPIs */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3 pt-3 border-t border-slate-100">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
             <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl px-3 py-2 flex flex-col justify-between">
-              <span className="text-[11px] font-semibold text-slate-500">Total entregado</span>
-              <span className="text-sm font-bold text-slate-900 font-mono">Bs. {arqueo.totalEntregado.toFixed(2)}</span>
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total entregado</span>
+              <span className="text-sm font-bold text-slate-900 dark:text-slate-100 font-mono">Bs. {arqueo.totalEntregado.toFixed(2)}</span>
             </div>
             <div className="bg-emerald-50/60 border border-emerald-200/80 rounded-xl px-3 py-2 flex flex-col justify-between">
               <span className="text-[11px] font-semibold text-emerald-800">Efectivo cobrado</span>
@@ -700,7 +700,7 @@ export default function ExpedienteChoferModal({
         </div>
 
         {/* Barra de Pestañas Limpias (Sin Numeraciones ni Nombres Arcaicos) */}
-        <div className="shrink-0 grid grid-cols-2 md:grid-cols-4 border-b border-slate-200 bg-slate-50/70 p-2 gap-2">
+        <div className="shrink-0 grid grid-cols-2 md:grid-cols-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-2 gap-2">
           <button
             type="button"
             onClick={() => setTabActivo("carga")}
@@ -800,7 +800,7 @@ export default function ExpedienteChoferModal({
                     </div>
                   </div>
 
-                  <div className="overflow-x-auto bg-white rounded-xl border border-amber-200 shadow-2xs">
+                  <div className="overflow-x-auto bg-white dark:bg-slate-900 rounded-xl border border-amber-200 shadow-2xs">
                     <table className="w-full text-xs text-left">
                       <thead className="bg-amber-100/60 text-amber-900 font-semibold border-b border-amber-200">
                         <tr>
@@ -812,10 +812,10 @@ export default function ExpedienteChoferModal({
                       <tbody className="divide-y divide-amber-100">
                         {itemsCargaAprobar.map((it, idx) => (
                           <tr key={idx} className="hover:bg-amber-50/40">
-                            <td className="py-2 px-3 font-medium text-slate-800">
+                            <td className="py-2 px-3 font-medium text-slate-800 dark:text-slate-200">
                               {it.nombre_producto}
                             </td>
-                            <td className="py-2 px-3 text-right font-mono font-semibold text-slate-700">
+                            <td className="py-2 px-3 text-right font-mono font-semibold text-slate-700 dark:text-slate-300">
                               {it.cantidad_solicitada} {it.unidad}
                             </td>
                             <td className="py-2 px-3 text-right">
@@ -841,8 +841,8 @@ export default function ExpedienteChoferModal({
                   </div>
 
                   {modoAccionCarga && (
-                    <div className="space-y-1.5 p-3 bg-white rounded-xl border border-amber-200">
-                      <label className="text-xs font-semibold text-slate-700">
+                    <div className="space-y-1.5 p-3 bg-white dark:bg-slate-900 rounded-xl border border-amber-200">
+                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                         Motivo para {modoAccionCarga === "OBSERVAR" ? "observar" : "rechazar"} la carga:
                       </label>
                       <Input
@@ -930,7 +930,7 @@ export default function ExpedienteChoferModal({
               {/* Stock a Bordo del Camión */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                     <Boxes className="h-4 w-4 text-[#1C96C5]" />
                     <span>Stock a Bordo del Camión</span>
                   </h3>
@@ -939,7 +939,7 @@ export default function ExpedienteChoferModal({
                     variant="ghost"
                     onClick={cargarInventarioYCarga}
                     disabled={cargandoInventario}
-                    className="h-7 text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
+                    className="h-7 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 cursor-pointer"
                   >
                     <RotateCcw className={`h-3 w-3 mr-1 ${cargandoInventario ? "animate-spin" : ""}`} />
                     Actualizar
@@ -947,13 +947,13 @@ export default function ExpedienteChoferModal({
                 </div>
 
                 {inventarioCamion.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl bg-white">
+                  <div className="py-8 text-center text-xs text-slate-400 dark:text-slate-500 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900">
                     El chofer no tiene stock registrado a bordo del camión en este momento.
                   </div>
                 ) : (
-                  <div className="overflow-x-auto bg-white rounded-xl border border-slate-200 shadow-2xs">
+                  <div className="overflow-x-auto bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                      <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800">
                         <tr>
                           <th className="py-2.5 px-3">Producto</th>
                           <th className="py-2.5 px-3 text-right">Remanente Anterior</th>
@@ -961,17 +961,17 @@ export default function ExpedienteChoferModal({
                           <th className="py-2.5 px-3 text-right">Total a Bordo</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 text-slate-700">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                         {inventarioCamion.map((stk, idx) => {
                           const rem = Number(stk.cantidad_remanente || 0);
                           const act = Number(stk.cantidad_actual ?? stk.cantidad ?? 0);
                           const tot = act > 0 ? act : rem;
                           return (
-                            <tr key={idx} className="hover:bg-slate-50">
-                              <td className="py-2 px-3 font-medium text-slate-900">
+                            <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800">
+                              <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">
                                 {stk.nombre_producto || stk.producto || `Presentación #${stk.presentacion_id}`}
                               </td>
-                              <td className="py-2 px-3 text-right font-mono text-slate-500">
+                              <td className="py-2 px-3 text-right font-mono text-slate-500 dark:text-slate-400">
                                 {rem} {stk.unidad || "u"}
                               </td>
                               <td className="py-2 px-3 text-right font-mono text-sky-700 font-semibold">
@@ -996,13 +996,13 @@ export default function ExpedienteChoferModal({
           {/* ========================================================================= */}
           {tabActivo === "paradas" && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 border border-slate-200 rounded-xl shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xs">
                 <div>
-                  <h3 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                     <ListOrdered className="h-4 w-4 text-[#1C96C5]" />
                     <span>Paradas Programadas de la Ruta</span>
                   </h3>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                     Lista de comercios programados con sus pedidos habituales y estado de entrega.
                   </p>
                 </div>
@@ -1021,11 +1021,11 @@ export default function ExpedienteChoferModal({
               </div>
 
               {cargandoParadas ? (
-                <div className="py-8 text-center text-xs text-slate-400">
+                <div className="py-8 text-center text-xs text-slate-400 dark:text-slate-500">
                   Cargando paradas de la ruta...
                 </div>
               ) : paradasRuta.length === 0 ? (
-                <div className="py-10 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl bg-white">
+                <div className="py-10 text-center text-xs text-slate-400 dark:text-slate-500 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900">
                   No se encontraron paradas asignadas para esta ruta en el sistema.
                 </div>
               ) : (
@@ -1041,7 +1041,7 @@ export default function ExpedienteChoferModal({
                     return (
                       <div
                         key={idx}
-                        className="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs hover:border-slate-300 transition-all"
+                        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs hover:border-slate-300 transition-all"
                       >
                         <div className="flex items-start gap-3 min-w-0">
                           <div className="w-7 h-7 rounded-lg bg-sky-100 text-[#1C96C5] border border-sky-200 font-bold text-xs flex items-center justify-center shrink-0">
@@ -1049,11 +1049,11 @@ export default function ExpedienteChoferModal({
                           </div>
                           <div className="min-w-0 space-y-0.5">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-bold text-xs text-slate-900 truncate">
+                              <span className="font-bold text-xs text-slate-900 dark:text-slate-100 truncate">
                                 {parada.NombreCliente}
                               </span>
                               {parada.NombrePuntoVenta && (
-                                <span className="text-[11px] text-slate-500 font-medium">
+                                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                                   ({parada.NombrePuntoVenta})
                                 </span>
                               )}
@@ -1061,8 +1061,8 @@ export default function ExpedienteChoferModal({
                                 {parada.estadoVisita}
                               </Badge>
                             </div>
-                            <div className="text-[11px] text-slate-500 flex items-center gap-1 truncate">
-                              <MapPin className="h-3 w-3 text-slate-400 shrink-0" />
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 truncate">
+                              <MapPin className="h-3 w-3 text-slate-400 dark:text-slate-500 shrink-0" />
                               <span>{parada.Direccion || "Sin dirección física registrada"}</span>
                             </div>
                           </div>
@@ -1099,13 +1099,13 @@ export default function ExpedienteChoferModal({
           {/* ========================================================================= */}
           {tabActivo === "aprobaciones" && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 border border-slate-200 rounded-xl shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xs">
                 <div>
-                  <h3 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                     <Receipt className="h-4 w-4 text-[#1C96C5]" />
                     <span>Auditoría de Entregas y Cobros por Pedido</span>
                   </h3>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                     Vista de solo lectura. La aprobación de entregas y cobros corresponde exclusivamente a Contabilidad.
                   </p>
                 </div>
@@ -1127,11 +1127,11 @@ export default function ExpedienteChoferModal({
               </div>
 
               {cargandoOperaciones ? (
-                <div className="py-10 text-center text-xs text-slate-400">
+                <div className="py-10 text-center text-xs text-slate-400 dark:text-slate-500">
                   Cargando entregas y cobros de la asignación...
                 </div>
               ) : listaPedidosRender.length === 0 ? (
-                <div className="py-12 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl bg-white">
+                <div className="py-12 text-center text-xs text-slate-400 dark:text-slate-500 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900">
                   No hay operaciones registradas para esta asignación en la jornada seleccionada.
                 </div>
               ) : (
@@ -1164,19 +1164,19 @@ export default function ExpedienteChoferModal({
                         }`}
                       >
                         {/* Cabecera del Pedido con Datos del Cliente y Resumen */}
-                        <div className="bg-slate-50/80 px-4 py-3 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div className="bg-slate-50/80 px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
                           <div className="space-y-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <Badge className="bg-[#1C96C5] text-white font-mono text-xs font-bold px-2 py-0.5">
                                 #{ped.numero_pedido || ped.id_pedido}
                               </Badge>
 
-                              <span className="font-bold text-xs text-slate-900 truncate">
+                              <span className="font-bold text-xs text-slate-900 dark:text-slate-100 truncate">
                                 {cli.nombre || "Cliente Final"}
                               </span>
 
                               {cli.documento && (
-                                <span className="text-[10px] font-mono text-slate-500 bg-slate-200/60 px-1.5 py-0.5 rounded">
+                                <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 bg-slate-200/60 px-1.5 py-0.5 rounded">
                                   DOC: {cli.documento}
                                 </span>
                               )}
@@ -1194,15 +1194,15 @@ export default function ExpedienteChoferModal({
                               )}
                             </div>
 
-                            <div className="flex items-center gap-3 text-[11px] text-slate-500 flex-wrap">
+                            <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 flex-wrap">
                               {cli.direccion && (
                                 <span className="flex items-center gap-1 truncate max-w-xs">
-                                  <MapPin className="h-3 w-3 text-slate-400 shrink-0" />
+                                  <MapPin className="h-3 w-3 text-slate-400 dark:text-slate-500 shrink-0" />
                                   <span className="truncate">{cli.direccion}</span>
                                 </span>
                               )}
                               {cli.telefono && (
-                                <span className="text-slate-600 font-mono">
+                                <span className="text-slate-600 dark:text-slate-400 font-mono">
                                   Tel: {cli.telefono}
                                 </span>
                               )}
@@ -1211,8 +1211,8 @@ export default function ExpedienteChoferModal({
 
                           <div className="flex items-center gap-3 shrink-0 self-end md:self-center">
                             <div className="text-right">
-                              <div className="text-[10px] text-slate-400 font-semibold uppercase">Total / Saldo</div>
-                              <div className="text-xs font-bold text-slate-900 font-mono">
+                              <div className="text-[10px] text-slate-400 dark:text-slate-500 font-semibold uppercase">Total / Saldo</div>
+                              <div className="text-xs font-bold text-slate-900 dark:text-slate-100 font-mono">
                                 Bs. {Number(ped.monto_total || 0).toFixed(2)}{" "}
                                 <span className={Number(ped.saldo_restante || 0) > 0 ? "text-amber-700 font-bold" : "text-emerald-700"}>
                                   (Saldo: Bs. {Number(ped.saldo_restante || 0).toFixed(2)})
@@ -1225,14 +1225,14 @@ export default function ExpedienteChoferModal({
                         {/* Sub-tarjetas internas: Fila de Entrega + Fila de Cobros */}
                         <div className="p-4 space-y-3">
                           {/* 1. Entrega Física */}
-                          <div className="bg-white border border-slate-200/90 rounded-xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                          <div className="bg-white dark:bg-slate-900 border border-slate-200/90 rounded-xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
                             <div className="flex items-start gap-3 min-w-0">
                               <div className="p-2 bg-sky-50 border border-sky-200 rounded-lg text-[#1C96C5] shrink-0 mt-0.5">
                                 <Truck className="h-4 w-4" />
                               </div>
                               <div className="space-y-0.5 min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="text-xs font-bold text-slate-800">Entrega de mercadería</span>
+                                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Entrega de mercadería</span>
                                   <Badge
                                     variant="outline"
                                     className={`text-[10px] px-1.5 py-0 border ${
@@ -1244,12 +1244,12 @@ export default function ExpedienteChoferModal({
                                     {entrega?.estado_entrega || "PENDIENTE"}
                                   </Badge>
                                   {entrega?.fecha_entrega && (
-                                    <span className="text-[11px] text-slate-500 font-mono">
+                                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                                       {new Date(entrega.fecha_entrega).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-[11px] text-slate-500">
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                                   {entrega?.observaciones_revision || "Verificación física de entrega de productos al cliente"}
                                 </p>
                               </div>
@@ -1289,13 +1289,13 @@ export default function ExpedienteChoferModal({
 
                           {/* 2. Cobros Registrados */}
                           <div className="space-y-2">
-                            <div className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 px-1">
+                            <div className="text-[11px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 px-1">
                               <Receipt className="h-3.5 w-3.5 text-emerald-600" />
                               <span>Cobros registrados para este pedido ({cobros.length}):</span>
                             </div>
 
                             {cobros.length === 0 ? (
-                              <div className="p-3 bg-slate-50/70 border border-dashed border-slate-200 rounded-xl text-center text-xs text-slate-400">
+                              <div className="p-3 bg-slate-50/70 dark:bg-slate-800/70 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl text-center text-xs text-slate-400 dark:text-slate-500">
                                 Sin cobros registrados en ruta para este pedido (posible venta a crédito o saldo pendiente).
                               </div>
                             ) : (
@@ -1308,7 +1308,7 @@ export default function ExpedienteChoferModal({
                                   <div
                                     key={cobro.id_pago || cIdx}
                                     id={`cobro-${cobro.id_pago}`}
-                                    className="bg-slate-50/40 border border-slate-200 rounded-xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-3"
+                                    className="bg-slate-50/40 border border-slate-200 dark:border-slate-800 rounded-xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-3"
                                   >
                                     <div className="flex items-start gap-3 min-w-0">
                                       <div className="p-2 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-700 shrink-0 mt-0.5">
@@ -1320,19 +1320,19 @@ export default function ExpedienteChoferModal({
                                       </div>
                                       <div className="space-y-0.5 min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
-                                          <span className="text-xs font-bold text-slate-900">
+                                          <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
                                             Cobro en {cobro.metodo_pago || "Efectivo"}
                                           </span>
                                           <Badge className="bg-emerald-100 text-emerald-900 border-emerald-300 font-mono text-xs font-bold px-2 py-0">
                                             Bs. {montoCobro.toFixed(2)}
                                           </Badge>
                                           {cobro.numero_referencia && (
-                                            <span className="text-[10px] font-mono text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded">
+                                            <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-1.5 py-0.5 rounded">
                                               Ref: {cobro.numero_referencia}
                                             </span>
                                           )}
                                         </div>
-                                        <div className="text-[11px] text-slate-500 flex items-center gap-2">
+                                        <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2">
                                           <span>Registrado por chofer</span>
                                           {cobro.fecha_pago && (
                                             <span className="font-mono">
@@ -1392,16 +1392,16 @@ export default function ExpedienteChoferModal({
           {/* ========================================================================= */}
           {tabActivo === "cierre" && (
             <div className="space-y-6">
-              <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-4">
-                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-2xs space-y-4">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                   <ShieldCheck className="h-5 w-5 text-[#1C96C5]" />
                   <span>Resumen de Cierre y Conciliación del Chofer</span>
                 </h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-                    <span className="text-[11px] font-semibold text-slate-500">Total ventas y entregas</span>
-                    <p className="text-base font-bold text-slate-900 font-mono mt-0.5">Bs. {arqueo.totalEntregado.toFixed(2)}</p>
+                  <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded-xl">
+                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total ventas y entregas</span>
+                    <p className="text-base font-bold text-slate-900 dark:text-slate-100 font-mono mt-0.5">Bs. {arqueo.totalEntregado.toFixed(2)}</p>
                   </div>
                   <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
                     <span className="text-[11px] font-semibold text-emerald-800">Total cobrado rendido</span>
@@ -1414,7 +1414,7 @@ export default function ExpedienteChoferModal({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Observaciones finales de cierre (opcional):
                   </label>
                   <Input
@@ -1426,7 +1426,7 @@ export default function ExpedienteChoferModal({
                 </div>
 
                 <div className="pt-2 flex items-center justify-between">
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
                     {operacionesPendientesCount > 0 ? (
                       <span className="text-amber-700 font-semibold">
                         Debes aprobar las {operacionesPendientesCount} operaciones antes de cerrar la jornada.
@@ -1456,11 +1456,11 @@ export default function ExpedienteChoferModal({
         {/* Modal de Motivo de Observación */}
         {modalObsOp && (
           <Dialog open={modalObsOp} onOpenChange={setModalObsOp}>
-            <DialogContent className="max-w-md bg-white p-5 rounded-2xl">
-              <DialogTitle className="text-sm font-bold text-slate-900">
+            <DialogContent className="max-w-md bg-white dark:bg-slate-900 p-5 rounded-2xl">
+              <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 Observar Operación
               </DialogTitle>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 Ingresa el motivo por el cual esta operación queda observada:
               </p>
               <Input
@@ -1484,11 +1484,11 @@ export default function ExpedienteChoferModal({
         {/* Modal de Motivo de Rechazo (Obligatorio) */}
         {modalRechazarOp && (
           <Dialog open={modalRechazarOp} onOpenChange={setModalRechazarOp}>
-            <DialogContent className="max-w-md bg-white p-5 rounded-2xl">
+            <DialogContent className="max-w-md bg-white dark:bg-slate-900 p-5 rounded-2xl">
               <DialogTitle className="text-sm font-bold text-rose-900">
                 Rechazar Operación
               </DialogTitle>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 Ingresa obligatoriamente el motivo del rechazo para que el chofer sea notificado:
               </p>
               <Input

@@ -174,7 +174,7 @@ export default function AlertaSolicitudesCargaBanner({ sucursal = null, onAproba
               )}
             </div>
             <p className="text-xs text-amber-900 truncate mt-0.5">
-              <strong className="font-semibold text-amber-950">{nombreChofer}</strong> solicitó carga para la ruta <strong className="font-semibold text-slate-800">{nombreRuta}</strong>.
+              <strong className="font-semibold text-amber-950">{nombreChofer}</strong> solicitó carga para la ruta <strong className="font-semibold text-slate-800 dark:text-slate-200">{nombreRuta}</strong>.
             </p>
           </div>
         </div>

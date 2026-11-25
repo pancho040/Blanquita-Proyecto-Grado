@@ -163,7 +163,7 @@ export default function BandejaDocumentos({ usuario, modulo = null, soloPendient
   }
 
   function renderFirmantes(slots = []) {
-    if (!slots || slots.length === 0) return <span className="text-xs text-slate-400">—</span>;
+    if (!slots || slots.length === 0) return <span className="text-xs text-slate-400 dark:text-slate-500">—</span>;
 
     const tieneNegativa = slots.some((s) => s.estado === "RECHAZADO" || s.motivo_negativa || s.tipo_evento === "NEGATIVA");
 
@@ -212,7 +212,7 @@ export default function BandejaDocumentos({ usuario, modulo = null, soloPendient
               ? `Documentos Firmables — ${modulo}`
               : "Bandeja de Documentos Oficiales"}
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             {soloPendientesMiFirma
               ? "Documentos de todos los módulos que requieren tu firma electrónica"
               : "Generación, flujo de firmas electrónicas, descargas y auditoría forense"}
@@ -392,7 +392,7 @@ export default function BandejaDocumentos({ usuario, modulo = null, soloPendient
           <TableBody>
             {cargando ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center py-10 text-slate-500">
+                <TableCell colSpan={7} className="text-center py-10 text-slate-500 dark:text-slate-400">
                   <div className="flex justify-center items-center gap-2">
                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary" />
                     Cargando bandeja de documentos...
@@ -401,7 +401,7 @@ export default function BandejaDocumentos({ usuario, modulo = null, soloPendient
               </TableRow>
             ) : documentos.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center py-12 text-slate-400">
+                <TableCell colSpan={7} className="text-center py-12 text-slate-400 dark:text-slate-500">
                   No se encontraron documentos firmables con los filtros seleccionados.
                 </TableCell>
               </TableRow>
@@ -416,7 +416,7 @@ export default function BandejaDocumentos({ usuario, modulo = null, soloPendient
                     <TableCell className="text-xs font-medium">
                       {doc.tipo_reporte}
                     </TableCell>
-                    <TableCell className="text-xs text-slate-500">
+                    <TableCell className="text-xs text-slate-500 dark:text-slate-400">
                       {doc.fecha_creacion ? new Date(doc.fecha_creacion).toLocaleDateString("es-BO") : "—"}
                     </TableCell>
                     <TableCell className="text-xs text-slate-600 dark:text-slate-400">

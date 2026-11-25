@@ -134,10 +134,10 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
 
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>
-      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 bg-white border border-slate-300 shadow-md rounded">
+      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 shadow-md rounded">
         <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-slate-100 rounded border border-slate-200 text-slate-700">
+            <div className="p-2 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
               <Calculator className="h-6 w-6" />
             </div>
             <div>
@@ -153,7 +153,7 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
 
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
           {/* Días trabajados y Régimen Salarial */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-slate-50 rounded border border-slate-200">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800">
             <div>
               <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Días Trabajados en el Mes
@@ -165,7 +165,7 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
                 name="DiasTrabajados"
                 value={formData.DiasTrabajados}
                 onChange={handleChange}
-                className="mt-1 h-8 text-xs bg-white border-slate-300 rounded font-mono tabular-nums text-right"
+                className="mt-1 h-8 text-xs bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded font-mono tabular-nums text-right"
               />
             </div>
 
@@ -173,13 +173,13 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
               <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Régimen Laboral
               </Label>
-              <label className="flex items-center gap-2 text-xs cursor-pointer font-medium text-slate-800">
+              <label className="flex items-center gap-2 text-xs cursor-pointer font-medium text-slate-800 dark:text-slate-200">
                 <input
                   type="checkbox"
                   name="EsAsegurado"
                   checked={formData.EsAsegurado}
                   onChange={handleChange}
-                  className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                  className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 h-4 w-4"
                 />
                 <span>
                   {formData.EsAsegurado ? "Personal Asegurado (Aplica Gestora 12.71%)" : "Personal Externo (0% Gestora / AFP)"}
@@ -191,7 +191,7 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
           {/* Dos columnas: Haberes vs Descuentos */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Columna Ingresos */}
-            <div className="p-3.5 bg-slate-50 rounded border border-slate-200 space-y-2">
+            <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800 space-y-2">
               <h3 className="text-xs font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider flex items-center justify-between">
                 <span>Ingresos / Haberes</span>
                 <span className="text-emerald-700 dark:text-emerald-400">
@@ -207,7 +207,7 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
                   name="HaberBasico"
                   value={formData.HaberBasico}
                   onChange={handleChange}
-                  className="mt-1 h-8 text-xs bg-white border-slate-300 rounded font-mono tabular-nums text-right"
+                  className="mt-1 h-8 text-xs bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded font-mono tabular-nums text-right"
                 />
               </div>
 
@@ -219,7 +219,7 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
                   name="BonoAntiguedad"
                   value={formData.BonoAntiguedad}
                   onChange={handleChange}
-                  className="mt-1 h-8 text-xs bg-white border-slate-300 rounded font-mono tabular-nums text-right"
+                  className="mt-1 h-8 text-xs bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded font-mono tabular-nums text-right"
                 />
               </div>
 
@@ -231,7 +231,7 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
                   name="HorasExtrasMonto"
                   value={formData.HorasExtrasMonto}
                   onChange={handleChange}
-                  className="mt-1 h-8 text-xs bg-white border-slate-300 rounded font-mono tabular-nums text-right"
+                  className="mt-1 h-8 text-xs bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded font-mono tabular-nums text-right"
                 />
               </div>
 
@@ -243,13 +243,13 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
                   name="OtrosBonos"
                   value={formData.OtrosBonos}
                   onChange={handleChange}
-                  className="mt-1 h-8 text-xs bg-white border-slate-300 rounded font-mono tabular-nums text-right"
+                  className="mt-1 h-8 text-xs bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded font-mono tabular-nums text-right"
                 />
               </div>
             </div>
 
             {/* Columna Descuentos */}
-            <div className="p-3.5 bg-slate-50 rounded border border-slate-200 space-y-2">
+            <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800 space-y-2">
               <h3 className="text-xs font-bold text-rose-800 dark:text-rose-300 uppercase tracking-wider flex items-center justify-between">
                 <span>Descuentos y Deducciones</span>
                 <span className="text-rose-700 dark:text-rose-400">
@@ -265,7 +265,7 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
                   name="DescuentoAFP"
                   value={formData.DescuentoAFP}
                   onChange={handleChange}
-                  className="mt-1 h-8 text-xs bg-white border-slate-300 rounded font-mono tabular-nums text-right"
+                  className="mt-1 h-8 text-xs bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded font-mono tabular-nums text-right"
                 />
               </div>
 
@@ -277,7 +277,7 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
                   name="DescuentoAtrasos"
                   value={formData.DescuentoAtrasos}
                   onChange={handleChange}
-                  className="mt-1 h-8 text-xs bg-white border-slate-300 rounded font-mono tabular-nums text-right"
+                  className="mt-1 h-8 text-xs bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded font-mono tabular-nums text-right"
                 />
               </div>
 
@@ -289,7 +289,7 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
                   name="DescuentoFaltas"
                   value={formData.DescuentoFaltas}
                   onChange={handleChange}
-                  className="mt-1 h-8 text-xs bg-white border-slate-300 rounded font-mono tabular-nums text-right"
+                  className="mt-1 h-8 text-xs bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded font-mono tabular-nums text-right"
                 />
               </div>
 
@@ -301,7 +301,7 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
                   name="Anticipos"
                   value={formData.Anticipos}
                   onChange={handleChange}
-                  className="mt-1 h-8 text-xs bg-white border-slate-300 rounded font-mono tabular-nums text-right"
+                  className="mt-1 h-8 text-xs bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded font-mono tabular-nums text-right"
                 />
               </div>
 
@@ -313,7 +313,7 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
                   name="FaltantesVentas"
                   value={formData.FaltantesVentas}
                   onChange={handleChange}
-                  className="mt-1 h-8 text-xs bg-white border-slate-300 rounded font-mono tabular-nums text-right"
+                  className="mt-1 h-8 text-xs bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded font-mono tabular-nums text-right"
                 />
               </div>
 
@@ -325,23 +325,23 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
                   name="OtrosDescuentos"
                   value={formData.OtrosDescuentos}
                   onChange={handleChange}
-                  className="mt-1 h-8 text-xs bg-white border-slate-300 rounded font-mono tabular-nums text-right"
+                  className="mt-1 h-8 text-xs bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded font-mono tabular-nums text-right"
                 />
               </div>
             </div>
           </div>
 
           {/* Resultado Líquido Pagable */}
-          <div className="p-3.5 bg-slate-50 rounded border border-slate-300 flex items-center justify-between">
+          <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-300 dark:border-slate-700 flex items-center justify-between">
             <div>
               <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block">
                 Líquido Pagable Calculado:
               </span>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 Total Ganado ({totalGanado.toFixed(2)}) - Total Descuentos ({totalDescuentos.toFixed(2)})
               </span>
             </div>
-            <div className="text-xl font-bold font-mono tabular-nums text-slate-900 ">
+            <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
               Bs. {liquidoPagable.toFixed(2)}
             </div>
           </div>

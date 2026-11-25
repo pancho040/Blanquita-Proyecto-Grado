@@ -85,7 +85,7 @@ export default function DoubleDatePicker({
     <div className={cn("flex flex-col gap-1.5", className)}>
       <Label
         htmlFor={id}
-        className="text-xs font-bold uppercase tracking-wide text-slate-600"
+        className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400"
       >
         {label}
       </Label>

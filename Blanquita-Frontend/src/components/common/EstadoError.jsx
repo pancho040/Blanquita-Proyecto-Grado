@@ -19,7 +19,7 @@ export default function EstadoError({
         className
       )}
     >
-      <div className="p-2.5 bg-white border border-[#FECACA] rounded text-[#B91C1C] mb-2.5">
+      <div className="p-2.5 bg-white dark:bg-slate-900 border border-[#FECACA] rounded text-[#B91C1C] mb-2.5">
         <AlertCircle className="h-5 w-5" />
       </div>
       <h3 className="text-sm font-semibold text-[#B91C1C]">
@@ -35,7 +35,7 @@ export default function EstadoError({
           onClick={onReintentar}
           variant="outline"
           size="sm"
-          className="mt-3.5 border-[#FECACA] bg-white text-[#B91C1C] hover:bg-red-50 gap-1.5 rounded"
+          className="mt-3.5 border-[#FECACA] bg-white dark:bg-slate-900 text-[#B91C1C] hover:bg-red-50 gap-1.5 rounded"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           <span>Reintentar</span>
