@@ -17,8 +17,11 @@ import {
 import { SubirArchivoComprobante } from "@/services/Logistica/EnvioService";
 import { usePaginacion } from "@/hooks/usePaginacion";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
+import { esUsuarioGeneral } from "@/lib/sucursalContext";
+import AvisoAccesoCorporativo from "@/components/common/AvisoAccesoCorporativo";
 
 export default function GestionDistribuidoresMayoristas({ usuario }) {
+  const esMulti = esUsuarioGeneral(usuario) || Boolean(usuario?.IsAdmin || usuario?.is_admin);
   const [tabActiva, setTabActiva] = useState("pedidos"); // 'pedidos' | 'nuevo_pedido' | 'catalogo'
   const [distribuidores, setDistribuidores] = useState([]);
   const [catalogo, setCatalogo] = useState([]);
@@ -48,8 +51,16 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
   const esSupervisorOAdmin = usuario?.IsAdmin || usuario?.IdRol === 1 || usuario?.IdRol === 2;
 
   useEffect(() => {
+    if (!esMulti) {
+      setCargando(false);
+      return;
+    }
     cargarDatos();
-  }, []);
+  }, [esMulti]);
+
+  if (!esMulti) {
+    return <AvisoAccesoCorporativo modulo="Distribuidores Mayoristas" usuario={usuario} />;
+  }
 
   const cargarDatos = async () => {
     try {
@@ -196,7 +207,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
               className={`h-8 px-3 rounded text-xs font-medium transition-colors ${
                 tabActiva === tab.id
                   ? "bg-slate-900 text-white"
-                  : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+                  : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800/70"
               }`}
             >
               {tab.label}
@@ -269,7 +280,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
                       size="sm"
                       variant="outline"
                       onClick={() => setModalBoleta(ped)}
-                      className="h-8 text-xs font-medium rounded border-slate-200 text-slate-700 hover:bg-slate-50 gap-1"
+                      className="h-8 text-xs font-medium rounded border-slate-200 text-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/70 gap-1"
                     >
                       <UploadCloud className="w-3.5 h-3.5 text-slate-500" /> Adjuntar Boleta de Depósito
                     </Button>
@@ -330,7 +341,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
                 <span className="col-span-3 text-center">Cantidad Solicitada</span>
               </div>
               {catalogo.map((c) => (
-                <div key={c.presentacion_id} className="p-2.5 grid grid-cols-12 items-center hover:bg-slate-50">
+                <div key={c.presentacion_id} className="p-2.5 grid grid-cols-12 items-center hover:bg-slate-50 dark:hover:bg-slate-800/70">
                   <div className="col-span-6">
                     <p className="font-medium text-slate-900">{c.producto_nombre}</p>
                     <p className="text-xs text-slate-500">{c.codigo_presentacion} • {c.tipo_contenedor}</p>

@@ -969,7 +969,7 @@ export default function GestorRutas({ usuario = null }) {
                               setRutaSeleccionada(r);
                               setModalEditorParadas(true);
                             }}
-                            className="h-6 px-1.5 text-[10px] text-[#1C96C5] border-sky-300 hover:bg-sky-50 rounded font-semibold"
+                            className="h-6 px-1.5 text-[10px] text-[#1C96C5] border-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/50 rounded font-semibold"
                             title="Editar paradas de la ruta"
                           >
                             <ListOrdered className="h-3 w-3 mr-0.5" />

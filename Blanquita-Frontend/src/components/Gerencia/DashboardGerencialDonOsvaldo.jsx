@@ -270,7 +270,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
             className={`px-3 py-1.5 rounded text-xs font-semibold border transition-colors ${
               seccion === "resumen"
                 ? "bg-slate-900 text-white border-slate-900"
-                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-slate-900"
             }`}
           >
             Resumen
@@ -281,7 +281,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
             className={`px-3 py-1.5 rounded text-xs font-semibold border transition-colors ${
               seccion === "bancos"
                 ? "bg-slate-900 text-white border-slate-900"
-                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-slate-900"
             }`}
           >
             Bancos
@@ -295,7 +295,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
             className={`px-3 py-1.5 rounded text-xs font-semibold border transition-colors ${
               seccion === "planta"
                 ? "bg-slate-900 text-white border-slate-900"
-                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-slate-900"
             }`}
           >
             Planta
@@ -309,7 +309,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
             className={`px-3 py-1.5 rounded text-xs font-semibold border transition-colors ${
               seccion === "firmas"
                 ? "bg-slate-900 text-white border-slate-900"
-                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-slate-900"
             }`}
           >
             Firmas
@@ -341,7 +341,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                   {alt.codigo_referencia === "CAJA_CHICA" && (
                     <a
                       href="/contador/aprobacion-caja-chica"
-                      className="px-2.5 py-1 bg-white border border-slate-300 text-slate-800 rounded text-xs font-medium hover:bg-slate-50 shrink-0"
+                      className="px-2.5 py-1 bg-white border border-slate-300 text-slate-800 rounded text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800/70 shrink-0"
                     >
                       Revisar Vales
                     </a>
@@ -632,7 +632,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {reportePlanta.materias_primas?.map((mp, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50 transition-colors">
+                        <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
                           <td className="px-3 py-2 font-medium text-slate-900">{mp.categoria}</td>
                           <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-800">{mp.cantidad_unidades}</td>
                           <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-600">{mp.peso_o_medida}</td>
@@ -666,7 +666,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {reportePlanta.producto_terminado?.map((pt, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50 transition-colors">
+                        <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
                           <td className="px-3 py-2 font-medium text-slate-900">{pt.producto_nombre}</td>
                           <td className="px-3 py-2 font-mono text-slate-600">{pt.presentacion_codigo}</td>
                           <td className="px-3 py-2 text-slate-700">{pt.tipo_contenedor}</td>
@@ -740,7 +740,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                     </tr>
                   ) : (
                     firmas.map((f) => (
-                      <tr key={f.IdFirma} className="hover:bg-slate-50 transition-colors">
+                      <tr key={f.IdFirma} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
                         <td className="px-3 py-2 font-mono tabular-nums text-slate-600">
                           {f.FechaFirma?.replace("T", " ").split(".")[0]}
                         </td>
@@ -837,7 +837,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                       href={doc.ruta_acceso}
                       target="_blank"
                       rel="noreferrer"
-                      className="h-8 px-3 bg-white border border-slate-300 hover:bg-slate-50 rounded text-xs font-medium inline-flex items-center gap-1 text-slate-800"
+                      className="h-8 px-3 bg-white border border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70 rounded text-xs font-medium inline-flex items-center gap-1 text-slate-800"
                     >
                       <ExternalLink className="h-3.5 w-3.5 text-slate-500" />
                       Ver Detalle

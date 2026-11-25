@@ -367,7 +367,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                               size="sm"
                               variant="outline"
                               onClick={() => abrirEditar(p)}
-                              className="h-7 text-xs gap-1 text-[#1C96C5] border-sky-300 hover:bg-sky-50 rounded"
+                              className="h-7 text-xs gap-1 text-[#1C96C5] border-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/50 rounded"
                             >
                               <Edit2 className="h-3.5 w-3.5" />
                               <span>{tienePrecio ? "Modificar" : "Asignar"}</span>

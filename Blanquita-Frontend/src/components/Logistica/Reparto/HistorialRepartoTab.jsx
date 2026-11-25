@@ -901,7 +901,7 @@ export default function HistorialRepartoTab({
                       metodo.toLowerCase().includes("qr") && (n.ComprobanteQRArchivoId || saldo > 0);
 
                     return (
-                      <tr key={n.IdNotaVenta || n.id || numero} className="hover:bg-slate-50/80 transition-colors">
+                      <tr key={n.IdNotaVenta || n.id || numero} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
                         {/* 1. Número de Nota */}
                         <td className="px-3 py-2 font-mono font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                           {numero}
@@ -1068,7 +1068,7 @@ export default function HistorialRepartoTab({
                               <button
                                 type="button"
                                 onClick={() => handleVerComprobanteQR(n)}
-                                className="p-1 text-sky-700 hover:text-sky-900 hover:bg-sky-50 border border-sky-200 rounded transition-colors cursor-pointer"
+                                className="p-1 text-sky-700 hover:text-sky-900 hover:bg-sky-50 dark:hover:bg-sky-950/50 border border-sky-200 rounded transition-colors cursor-pointer"
                                 title="Ver comprobante de transferencia / QR"
                               >
                                 <QrCode className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -1136,7 +1136,7 @@ export default function HistorialRepartoTab({
                   {asignacionesTurno.map((asig) => {
                     const finalizada = asig.Estado === "Finalizada" || asig.IdEstadoAsignacion === 3;
                     return (
-                      <tr key={asig.IdAsignacionRuta} className="hover:bg-slate-50/80 transition-colors">
+                      <tr key={asig.IdAsignacionRuta} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
                         <td className="px-3 py-2 font-mono font-bold text-slate-900 dark:text-slate-100">
                           {asig.NombreRuta || `Ruta #${asig.IdRuta}`}
                         </td>
@@ -1255,7 +1255,7 @@ export default function HistorialRepartoTab({
                         </tr>
                       ) : (
                         (notaDetalle.Detalles || notaDetalle.detalles).map((it, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50/50">
+                          <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/70">
                             <td className="px-2.5 py-1.5">
                               <span className="font-medium text-slate-900 dark:text-slate-100">
                                 {it.NombreProducto || it.presentacion || "Papelera Blanquita"}

@@ -739,7 +739,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
               className={`text-xs px-2.5 py-1 rounded border font-medium transition-colors ${
                 mostrarPruebas
                   ? "bg-amber-100 text-amber-900 border-amber-300"
-                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70"
               }`}
               title="Mostrar u ocultar choferes de prueba (TEST_*)"
             >

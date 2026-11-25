@@ -127,7 +127,7 @@ export default function ModalStockCamion({
                     const unidad = item.tipo_contenedor || item.unidad || "u";
 
                     return (
-                      <tr key={idx} className="hover:bg-slate-50/50">
+                      <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/70">
                         <td className="py-2.5 px-3 font-medium">
                           {item.nombre_producto || `Presentación #${item.presentacion_id}`}
                         </td>

@@ -131,6 +131,8 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
     }
   }, [sucursal]);
 
+  const puedeAprobarGerencia = Boolean(usuario?.IsAdmin || usuario?.is_admin || Number(usuario?.IdRol) === 3);
+
   // Carga de Cobros QR
   const cargarAbonosQR = useCallback(async (manual = false) => {
     try {
@@ -139,7 +141,10 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
       setAbonosQR(Array.isArray(res) ? res : res?.items || []);
       setUltimaActualizacion(new Date());
     } catch (err) {
-      if (manual) toast.error("Error al cargar cobros QR: " + err.message);
+      const msg = String(err?.message || "").toLowerCase();
+      if (manual && !msg.includes("403") && !msg.includes("denegado") && !msg.includes("restringido") && !msg.includes("permiso")) {
+        toast.error("Error al cargar cobros QR: " + err.message);
+      }
     } finally {
       setCargandoQR(false);
     }
@@ -147,17 +152,25 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
 
   // Carga de Vales de Caja Chica
   const cargarValesCaja = useCallback(async (manual = false) => {
+    if (!puedeAprobarGerencia) {
+      setValesCaja([]);
+      setCargandoCaja(false);
+      return;
+    }
     try {
       if (manual) setCargandoCaja(true);
       const res = await ListarPendientesGerencia(sucursal);
       setValesCaja(Array.isArray(res) ? res : res?.items || []);
       setUltimaActualizacion(new Date());
     } catch (err) {
-      if (manual) toast.error("Error al cargar vales de caja chica: " + err.message);
+      const msg = String(err?.message || "").toLowerCase();
+      if (manual && !msg.includes("403") && !msg.includes("denegado") && !msg.includes("restringido") && !msg.includes("permiso")) {
+        toast.error("Error al cargar vales de caja chica: " + err.message);
+      }
     } finally {
       setCargandoCaja(false);
     }
-  }, [sucursal]);
+  }, [sucursal, puedeAprobarGerencia]);
 
   const cargarTodo = useCallback(async (manual = false) => {
     await Promise.all([cargarOperacionesRuta(manual), cargarAbonosQR(manual), cargarValesCaja(manual)]);
@@ -386,17 +399,17 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
           onClick={() => setTabActiva("cobros_ruta")}
           className={`p-3.5 rounded border transition-all cursor-pointer ${
             tabActiva === "cobros_ruta"
-              ? "bg-[#F0FDF4] border-[#BBF7D0] shadow-xs"
-              : "bg-white border-slate-200 hover:border-slate-300"
+              ? "bg-[#F0FDF4] dark:bg-emerald-950/40 border-[#BBF7D0] dark:border-emerald-800 shadow-xs"
+              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
           }`}
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-              <DollarSign className="w-3.5 h-3.5 text-[#15803D]" />
+              <DollarSign className="w-3.5 h-3.5 text-[#15803D] dark:text-emerald-400" />
               Cobros Efectivo Ruta
             </span>
             <span className={`px-2 py-0.5 rounded text-xs font-bold font-mono ${
-              cobrosRuta.length > 0 ? "bg-[#15803D] text-white" : "bg-slate-100 text-slate-500"
+              cobrosRuta.length > 0 ? "bg-[#15803D] text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
             }`}>
               {cobrosRuta.length}
             </span>
@@ -412,17 +425,17 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
           onClick={() => setTabActiva("qr")}
           className={`p-3.5 rounded border transition-all cursor-pointer ${
             tabActiva === "qr"
-              ? "bg-[#F0F9FF] border-[#BAE6FD] shadow-xs"
-              : "bg-white border-slate-200 hover:border-slate-300"
+              ? "bg-[#F0F9FF] dark:bg-sky-950/40 border-[#BAE6FD] dark:border-sky-800 shadow-xs"
+              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
           }`}
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-              <QrCode className="w-3.5 h-3.5 text-[#0369A1]" />
+              <QrCode className="w-3.5 h-3.5 text-[#0369A1] dark:text-sky-400" />
               Cobros QR & Transf.
             </span>
             <span className={`px-2 py-0.5 rounded text-xs font-bold font-mono ${
-              abonosQR.length > 0 ? "bg-[#0369A1] text-white" : "bg-slate-100 text-slate-500"
+              abonosQR.length > 0 ? "bg-[#0369A1] text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
             }`}>
               {abonosQR.length}
             </span>
@@ -438,17 +451,17 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
           onClick={() => setTabActiva("rendiciones")}
           className={`p-3.5 rounded border transition-all cursor-pointer ${
             tabActiva === "rendiciones"
-              ? "bg-[#FAF5FF] border-[#E9D5FF] shadow-xs"
-              : "bg-white border-slate-200 hover:border-slate-300"
+              ? "bg-[#FAF5FF] dark:bg-purple-950/40 border-[#E9D5FF] dark:border-purple-800 shadow-xs"
+              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
           }`}
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-              <Truck className="w-3.5 h-3.5 text-[#7E22CE]" />
+              <Truck className="w-3.5 h-3.5 text-[#7E22CE] dark:text-purple-400" />
               Rendiciones Chofer
             </span>
             <span className={`px-2 py-0.5 rounded text-xs font-bold font-mono ${
-              rendicionesChoferes.length > 0 ? "bg-[#7E22CE] text-white" : "bg-slate-100 text-slate-500"
+              rendicionesChoferes.length > 0 ? "bg-[#7E22CE] text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
             }`}>
               {rendicionesChoferes.length}
             </span>
@@ -464,17 +477,17 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
           onClick={() => setTabActiva("cajachica")}
           className={`p-3.5 rounded border transition-all cursor-pointer ${
             tabActiva === "cajachica"
-              ? "bg-[#FEFCE8] border-[#FEF08A] shadow-xs"
-              : "bg-white border-slate-200 hover:border-slate-300"
+              ? "bg-[#FEFCE8] dark:bg-amber-950/40 border-[#FEF08A] dark:border-amber-800 shadow-xs"
+              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
           }`}
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-              <Receipt className="w-3.5 h-3.5 text-[#B45309]" />
+              <Receipt className="w-3.5 h-3.5 text-[#B45309] dark:text-amber-400" />
               Vales Caja Chica
             </span>
             <span className={`px-2 py-0.5 rounded text-xs font-bold font-mono ${
-              valesCaja.length > 0 ? "bg-[#B45309] text-white" : "bg-slate-100 text-slate-500"
+              valesCaja.length > 0 ? "bg-[#B45309] text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
             }`}>
               {valesCaja.length}
             </span>

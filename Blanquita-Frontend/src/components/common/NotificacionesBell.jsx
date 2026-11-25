@@ -386,7 +386,7 @@ export default function NotificacionesBell({
         aria-label="Campana de notificaciones de logística"
         aria-expanded={abierto}
         title="Notificaciones en tiempo real"
-        className="rounded-xl bg-white/90 hover:bg-white border border-white/40 transition-all duration-150 cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-white/40"
+        className="rounded-xl bg-white/90 dark:bg-slate-800 hover:bg-white dark:hover:bg-slate-700 border border-white/40 dark:border-slate-700 transition-all duration-150 cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-white/40"
         style={{
           position: "relative",
           display: "inline-flex",

@@ -282,7 +282,7 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
                     {repartidores.map((c) => (
-                      <tr key={c.IdUsuario} className="hover:bg-slate-50/70 transition-colors">
+                      <tr key={c.IdUsuario} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors">
                         <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">
                           {c.NombreCompleto}
                         </td>

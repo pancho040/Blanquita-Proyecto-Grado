@@ -693,7 +693,7 @@ export default function BandejaSolicitudCargaModal({
                     </tr>
                   ) : (
                     stockRemanente.map((rem, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50/50">
+                      <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/70">
                         <td className="py-2.5 px-3 font-medium">
                           {rem.nombre_producto || `Presentación #${rem.presentacion_id}`}
                         </td>
@@ -724,7 +724,7 @@ export default function BandejaSolicitudCargaModal({
                   setMostrarAgregar(nuevo);
                   if (nuevo) cargarCatalogoSiEsNecesario();
                 }}
-                className="h-7 text-xs border-sky-300 text-[#1C96C5] hover:bg-sky-50 gap-1 px-2 cursor-pointer"
+                className="h-7 text-xs border-sky-300 text-[#1C96C5] hover:bg-sky-50 dark:hover:bg-sky-950/50 gap-1 px-2 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Agregar producto</span>
@@ -814,7 +814,7 @@ export default function BandejaSolicitudCargaModal({
                       const stockFinal = cantRemanente + cantAprobada;
 
                       return (
-                        <tr key={idx} className="hover:bg-slate-50/50">
+                        <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/70">
                           <td className="py-2.5 px-3 font-medium">
                             {item.nombre_producto || `Presentación #${item.presentacion_id}`}
                           </td>

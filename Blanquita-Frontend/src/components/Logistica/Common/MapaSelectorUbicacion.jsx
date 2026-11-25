@@ -199,7 +199,7 @@ export default function MapaSelectorUbicacion({
             key={idx}
             type="button"
             onClick={() => aplicarPreset(p)}
-            className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-slate-50 dark:bg-slate-800/60 hover:bg-sky-50 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-sky-300 transition-colors font-medium"
+            className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-slate-50 dark:bg-slate-800/60 hover:bg-sky-50 dark:hover:bg-sky-950/50 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-sky-300 transition-colors font-medium"
           >
             <MapPin className="h-3 w-3 text-[#1C96C5]" />
             <span>{p.nombre}</span>

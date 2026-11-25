@@ -515,7 +515,7 @@ export default function EntregaChoferMovil({
                     const subtotal = Number(linea.cantidad || 0) * Number(linea.precio_unitario || 0);
 
                     return (
-                      <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
+                      <tr key={idx} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
                         <td className="px-3 py-1.5">
                           <select
                             value={linea.presentacion_id}
@@ -614,7 +614,7 @@ export default function EntregaChoferMovil({
                   className={`h-8 text-xs font-medium rounded border transition-colors flex items-center justify-center gap-1.5 ${
                     activo
                       ? "bg-[#1C96C5] text-white border-[#1C96C5]"
-                      : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                      : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70"
                   }`}
                 >
                   {m.id === "QR" && <QrCode className="w-3.5 h-3.5" />}

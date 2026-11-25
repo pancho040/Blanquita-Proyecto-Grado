@@ -195,7 +195,7 @@ export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
                   size="sm"
                   variant="outline"
                   onClick={() => setMostrandoFormPV(!mostrandoFormPV)}
-                  className="gap-1.5 border-[#1C96C5] text-[#1C96C5] hover:bg-sky-50 font-medium rounded text-xs h-8"
+                  className="gap-1.5 border-[#1C96C5] text-[#1C96C5] hover:bg-sky-50 dark:hover:bg-sky-950/50 font-medium rounded text-xs h-8"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>{mostrandoFormPV ? "Ocultar Formulario" : "Nueva Sucursal con Mapa"}</span>

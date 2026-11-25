@@ -561,7 +561,7 @@ export default function InventarioProductoTerminado({ usuario }) {
                     "rounded-lg px-3 py-1.5 text-[12.5px] font-bold transition-colors",
                     estadoFiltro === f.id
                       ? "bg-c4/10 text-c3"
-                      : "text-slate-500 hover:bg-slate-50",
+                      : "text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/70",
                   )}
                 >
                   {f.texto}
@@ -619,7 +619,7 @@ export default function InventarioProductoTerminado({ usuario }) {
                         <TableRow
                           key={p.IdPresentacion}
                           className={cn(
-                            "hover:bg-slate-50",
+                            "hover:bg-slate-50 dark:hover:bg-slate-800/70",
                             enCarrito && "bg-c4/5 hover:bg-c4/5",
                           )}
                         >

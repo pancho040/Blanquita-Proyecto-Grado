@@ -1013,7 +1013,7 @@ export default function GestionNotasVenta({ usuario }) {
                       const pu = parseFloat(it.precio_unitario) || 0;
                       const sub = it.es_bonificacion ? 0 : cant * pu;
                       return (
-                        <tr key={it.id} className="hover:bg-slate-50/50">
+                        <tr key={it.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/70">
                           <td className="py-1.5 px-3">
                             <select
                               value={it.presentacion}

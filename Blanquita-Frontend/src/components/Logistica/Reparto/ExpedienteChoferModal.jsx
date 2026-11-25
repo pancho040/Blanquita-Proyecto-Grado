@@ -1012,7 +1012,7 @@ export default function ExpedienteChoferModal({
                     size="sm"
                     variant="outline"
                     onClick={() => onAbrirEditorParadas(asignacion)}
-                    className="h-8 text-xs border-sky-300 text-sky-800 hover:bg-sky-50 gap-1.5 cursor-pointer"
+                    className="h-8 text-xs border-sky-300 text-sky-800 hover:bg-sky-50 dark:hover:bg-sky-950/50 gap-1.5 cursor-pointer"
                   >
                     <Route className="h-3.5 w-3.5 text-[#1C96C5]" />
                     <span>Abrir Editor de Paradas</span>

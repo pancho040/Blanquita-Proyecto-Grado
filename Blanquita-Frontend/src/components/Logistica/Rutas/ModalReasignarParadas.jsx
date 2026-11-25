@@ -189,7 +189,7 @@ export default function ModalReasignarParadas({
                       className={`flex items-center gap-2.5 p-2.5 rounded-lg cursor-pointer transition-all border ${
                         seleccionado
                           ? "bg-sky-50 border-sky-300 text-slate-800"
-                          : "bg-white border-transparent text-slate-600 hover:bg-slate-50"
+                          : "bg-white border-transparent text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800/70"
                       }`}
                     >
                       {seleccionado ? (

@@ -222,7 +222,7 @@ export default function GestionEmpleados({ usuario = null }) {
                   {paginacion.itemsPaginados.map((emp, idx) => (
                     <tr 
                       key={emp.IdEmpleado || emp.IdUsuario || emp.Ci || `emp-${idx}`}
-                      className="hover:bg-slate-50/80 transition-colors group"
+                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors group"
                     >
                       {/* Empleado */}
                       <td className="px-3 py-2.5">

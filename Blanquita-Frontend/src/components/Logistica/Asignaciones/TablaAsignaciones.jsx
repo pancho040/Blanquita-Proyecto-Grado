@@ -1044,7 +1044,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
             <>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm text-left border-collapse">
-                  <thead className="bg-slate-50/90 text-xs text-slate-600 dark:text-slate-400 uppercase font-semibold border-b border-slate-200 dark:border-slate-800">
+                  <thead className="bg-slate-50/90 dark:bg-slate-800/90 text-xs text-slate-600 dark:text-slate-300 uppercase font-semibold border-b border-slate-200 dark:border-slate-800">
                     <tr>
                       <th className="px-4 py-3.5 min-w-[260px]">Ruta</th>
                       <th className="px-4 py-3.5">Repartidor</th>
@@ -1069,7 +1069,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                       const esKebabAbierto = menuKebabAsignacion?.IdAsignacionRuta === a.IdAsignacionRuta;
 
                       return (
-                        <tr key={a.IdAsignacionRuta} className="hover:bg-sky-50/40 transition-colors">
+                        <tr key={a.IdAsignacionRuta} className="hover:bg-sky-50/40 dark:hover:bg-slate-800/70 transition-colors">
                           <td className="px-4 py-3.5 min-w-[260px] max-w-[320px]">
                             <div className="space-y-0.5 whitespace-normal">
                               <div className="font-bold text-sm text-slate-900 dark:text-slate-100 leading-snug">
@@ -1346,7 +1346,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                             setMenuKebabAnchor(null);
                             cambiarEstadoRapido(asig, "En Ruta");
                           }}
-                          className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-sky-50 text-[#1C96C5] font-bold cursor-pointer"
+                          className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-sky-50 dark:hover:bg-sky-950/50 text-[#1C96C5] font-bold cursor-pointer"
                         >
                           <PlayCircle className="h-4 w-4 text-[#1C96C5] shrink-0" />
                           <span>Marcar como En Ruta</span>

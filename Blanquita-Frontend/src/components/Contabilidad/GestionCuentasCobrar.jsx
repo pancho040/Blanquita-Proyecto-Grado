@@ -491,7 +491,7 @@ export default function GestionCuentasCobrar({ usuario }) {
               className={`h-8 px-2.5 text-xs font-medium rounded border transition-colors flex items-center gap-1.5 ${
                 filtroSoloVencidas
                   ? "bg-[#B91C1C] text-white border-[#B91C1C]"
-                  : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                  : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
               }`}
             >
               <AlertTriangle className="h-3.5 w-3.5" />

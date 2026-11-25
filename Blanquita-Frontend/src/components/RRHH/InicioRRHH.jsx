@@ -350,7 +350,7 @@ export default function InicioRRHH({ usuario = null }) {
                       {asistenciaHoy.slice(0, 7).map((asis, idx) => {
                         const esAtraso = asis.Estado === "ATRASO" || (asis.MinutosAtraso && asis.MinutosAtraso > 0);
                         return (
-                          <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
+                          <tr key={idx} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
                             <td className="py-2.5 px-3">
                               <div className="font-semibold text-slate-900 dark:text-slate-100">
                                 {asis.PrimerNombre ? `${asis.PrimerNombre} ${asis.ApellidoPaterno || ""}` : asis.NombreCompleto || "Empleado"}

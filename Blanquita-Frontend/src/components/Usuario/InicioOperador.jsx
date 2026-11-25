@@ -59,7 +59,7 @@ function TileAcceso({ subruta, href, destacado }) {
   return (
     <a
       href={href}
-      className="group flex flex-col gap-3 rounded p-4 transition-colors border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 hover:bg-slate-50/70"
+      className="group flex flex-col gap-3 rounded p-4 transition-colors border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 hover:bg-slate-50/70 dark:hover:bg-slate-800/70"
     >
       <div className="flex items-center justify-between">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300">

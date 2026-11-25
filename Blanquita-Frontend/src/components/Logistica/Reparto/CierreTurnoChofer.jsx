@@ -286,7 +286,7 @@ export default function CierreTurnoChoferComponent({
                       const sobrante = Math.max(0, devueltoNum - remanenteTeorico);
 
                       return (
-                        <tr key={presId} className="hover:bg-slate-50/80 transition-colors">
+                        <tr key={presId} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
                           <td className="px-3 py-2">
                             <span className="font-semibold text-slate-900 dark:text-slate-100 block">
                               {stk.nombre_producto || stk.producto_nombre || "Producto"}

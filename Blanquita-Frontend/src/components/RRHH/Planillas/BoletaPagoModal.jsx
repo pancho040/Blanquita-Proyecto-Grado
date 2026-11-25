@@ -159,7 +159,7 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
           <table className="w-full text-xs">
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {listaHaberes.map((h, idx) => (
-                <tr key={idx} className="hover:bg-slate-50/50">
+                <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/70">
                   <td className="py-1 px-3 text-slate-700 dark:text-slate-300">{h.Concepto}</td>
                   <td className="py-1 px-3 text-right font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100">
                     {Number(h.Monto || 0).toFixed(2)}
@@ -192,7 +192,7 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
           <table className="w-full text-xs">
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {listaDescuentos.map((d, idx) => (
-                <tr key={idx} className="hover:bg-slate-50/50">
+                <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/70">
                   <td className="py-1 px-3 text-slate-700 dark:text-slate-300">{d.Concepto}</td>
                   <td className="py-1 px-3 text-right font-mono tabular-nums font-medium text-rose-700">
                     {Number(d.Monto || 0).toFixed(2)}

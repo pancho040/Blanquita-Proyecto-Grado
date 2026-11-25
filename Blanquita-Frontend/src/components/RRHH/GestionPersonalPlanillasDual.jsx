@@ -436,7 +436,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                     </tr>
                   ) : (
                     paginacionPersonal.itemsPaginados.map((emp, idx) => (
-                      <tr key={`emp-${emp.IdUsuario || emp.id || idx}`} className="hover:bg-slate-50/80 transition-colors">
+                      <tr key={`emp-${emp.IdUsuario || emp.id || idx}`} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
                         <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">
                           {emp.NombreCompleto || `${emp.Nombres || ""} ${emp.Apellidos || ""}`}
                         </td>
@@ -614,7 +614,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                   </tr>
                 ) : (
                   finiquitosList.map((f, idx) => (
-                    <tr key={`fin-${f.IdFiniquito || f.id || idx}-${idx}`} className="hover:bg-slate-50/80 transition-colors">
+                    <tr key={`fin-${f.IdFiniquito || f.id || idx}-${idx}`} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
                       <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">
                         {f.NombreEmpleado || `Empleado #${f.IdUsuario}`}
                       </td>
@@ -690,7 +690,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                   </tr>
                 ) : (
                   deudasNoVenta.map((nv, idx) => (
-                    <tr key={`nv-${nv.id || idx}-${idx}`} className="hover:bg-slate-50/80 transition-colors">
+                    <tr key={`nv-${nv.id || idx}-${idx}`} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
                       <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">
                         {nv.concepto}
                       </td>

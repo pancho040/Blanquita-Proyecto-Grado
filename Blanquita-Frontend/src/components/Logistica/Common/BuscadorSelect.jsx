@@ -148,7 +148,7 @@ export default function BuscadorSelect({
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-xs rounded transition-colors ${
                       esActivo
                         ? "bg-sky-50 text-sky-950 font-semibold"
-                        : "hover:bg-slate-50 text-slate-700"
+                        : "hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700"
                     }`}
                   >
                     <div className="flex items-center gap-2 truncate">

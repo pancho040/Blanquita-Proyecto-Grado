@@ -310,7 +310,7 @@ export default function InventarioCamionTab({
               className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
                 filtroStock === "TODOS"
                   ? "bg-slate-900 text-white border-slate-900"
-                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70"
               }`}
             >
               Todos ({metricas.totalItems})
@@ -321,7 +321,7 @@ export default function InventarioCamionTab({
               className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
                 filtroStock === "CON_STOCK"
                   ? "bg-emerald-700 text-white border-emerald-700"
-                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70"
               }`}
             >
               Con Remanente ({metricas.totalItems - metricas.itemsAgotados})
@@ -332,7 +332,7 @@ export default function InventarioCamionTab({
               className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
                 filtroStock === "AGOTADOS"
                   ? "bg-amber-700 text-white border-amber-700"
-                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70"
               }`}
             >
               Agotados ({metricas.itemsAgotados})
@@ -399,7 +399,7 @@ export default function InventarioCamionTab({
                     <tr
                       key={rc.chofer_id}
                       onClick={() => setChoferId(Number(rc.chofer_id))}
-                      className={`cursor-pointer hover:bg-sky-50/60 ${sel ? "bg-sky-50 font-semibold" : ""}`}
+                      className={`cursor-pointer hover:bg-sky-50/60 dark:hover:bg-sky-950/50 ${sel ? "bg-sky-50 font-semibold" : ""}`}
                     >
                       <td className="px-3 py-2 text-slate-900 dark:text-slate-100">{rc.chofer_nombre}</td>
                       <td className="px-3 py-2 text-right font-mono">{rc.carga_por_unidad || formatearEntero(rc.carga_inicial)}</td>

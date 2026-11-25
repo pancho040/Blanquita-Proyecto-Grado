@@ -388,7 +388,7 @@ export default function CronogramaTurnos({ usuario = null }) {
                       return (
                         <td 
                           key={dia.fechaStr} 
-                          className="border border-slate-800 p-2 align-top bg-white dark:bg-slate-900 hover:bg-sky-50/30 transition-colors min-h-[90px]"
+                          className="border border-slate-800 p-2 align-top bg-white dark:bg-slate-900 hover:bg-sky-50/30 dark:hover:bg-sky-950/50 transition-colors min-h-[90px]"
                         >
                           <div className="space-y-1.5 flex flex-col justify-between h-full">
                             {/* Lista de colaboradores asignados */}
@@ -438,7 +438,7 @@ export default function CronogramaTurnos({ usuario = null }) {
                                 size="sm"
                                 variant="ghost"
                                 onClick={() => abrirModalAsignar(dia, area)}
-                                className="w-full h-6 text-[10px] font-semibold text-slate-500 dark:text-slate-400 hover:text-[#1C96C5] hover:bg-sky-50 border border-dashed border-slate-200 dark:border-slate-800 gap-1 rounded"
+                                className="w-full h-6 text-[10px] font-semibold text-slate-500 dark:text-slate-400 hover:text-[#1C96C5] hover:bg-sky-50 dark:hover:bg-sky-950/50 border border-dashed border-slate-200 dark:border-slate-800 gap-1 rounded"
                               >
                                 <Plus className="h-2.5 w-2.5" />
                                 <span>Asignar</span>

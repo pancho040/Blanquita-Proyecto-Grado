@@ -133,7 +133,7 @@ export default function ModalSimuladorGPS({
                   key={idx}
                   type="button"
                   onClick={() => handleSeleccionarPunto(pto)}
-                  className="p-2 border border-slate-200 dark:border-slate-800 rounded text-left hover:border-[#1C96C5] hover:bg-sky-50 transition-colors"
+                  className="p-2 border border-slate-200 dark:border-slate-800 rounded text-left hover:border-[#1C96C5] hover:bg-sky-50 dark:hover:bg-sky-950/50 transition-colors"
                 >
                   <span className="text-[11px] font-bold text-slate-900 dark:text-slate-100 block truncate">
                     {pto.nombre}

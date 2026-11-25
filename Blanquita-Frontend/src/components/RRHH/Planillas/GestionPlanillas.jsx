@@ -658,7 +658,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {resumenBancos?.Detalles?.map((it, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50/60">
+                        <tr key={idx} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/70">
                           <td className="py-2 px-3 text-slate-500 dark:text-slate-400 font-mono">{idx + 1}</td>
                           <td className="py-2 px-3 font-semibold text-slate-900 dark:text-slate-100">{it.NombreEmpleado}</td>
                           <td className="py-2 px-3 text-slate-600 dark:text-slate-400 font-mono">{it.CI}</td>
