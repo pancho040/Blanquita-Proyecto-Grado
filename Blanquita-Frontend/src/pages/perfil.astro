@@ -1,9 +1,8 @@
 ---
 import Layout from '@/layouts/Layout.astro';
 import PerfilUnificado from '@/components/Usuario/PerfilUnificado';
-import { obtenerSesionSSR } from '@/lib/auth-server';
 
-const usuario = await obtenerSesionSSR(Astro.cookies);
+const { usuario } = Astro.locals;
 if (!usuario) {
   return Astro.redirect('/');
 }
