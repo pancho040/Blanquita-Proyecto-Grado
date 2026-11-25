@@ -7,6 +7,7 @@ import * as firmaService from '@/services/Firma/firmaService';
 vi.mock('@/services/Firma/firmaService', () => ({
   obtenerMiFirma: vi.fn(),
   registrarMiFirma: vi.fn(),
+  obtenerMfaEstado: vi.fn(),
 }));
 
 describe('RegistrarFirma Component', () => {
@@ -98,5 +99,68 @@ describe('RegistrarFirma Component', () => {
     expect(btnLimpiar.disabled).toBe(true);
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
+  });
+
+  it('muestra aviso de Seguridad MFA y NO abre modal step-up si MFA no está activo', async () => {
+    firmaService.obtenerMiFirma.mockResolvedValue({
+      tiene_firma: false,
+      estado_certificado: 'vigente',
+      requiere_mfa: true,
+    });
+    firmaService.obtenerMfaEstado.mockResolvedValue({
+      activo: false,
+      factores: [],
+      total_factores: 0,
+    });
+
+    render(<RegistrarFirma usuario={usuarioMock} />);
+    await waitFor(() => {
+      expect(screen.getByText(/Registrar Nueva Firma/i)).toBeTruthy();
+    });
+
+    const fileInput = document.querySelector('input[type="file"]');
+    const validFile = new File(['\x89PNG\r\n\x1a\nmock'], 'firma.png', { type: 'image/png' });
+    fireEvent.change(fileInput, { target: { files: [validFile] } });
+
+    const btnGuardar = screen.getByRole('button', { name: /Registrar Firma/i });
+    fireEvent.click(btnGuardar);
+
+    await waitFor(() => {
+      expect(firmaService.obtenerMfaEstado).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(/Primero configura tu autenticador en Seguridad MFA/i)).toBeTruthy();
+      expect(screen.queryByText(/Re-autenticación Requerida/i)).toBeNull();
+    });
+    const linkMfa = screen.getByRole('link', { name: /Ir a Seguridad MFA/i });
+    expect(linkMfa.getAttribute('href')).toBe('/contador/seguridad/mfa');
+  });
+
+  it('abre modal step-up si MFA está activo', async () => {
+    firmaService.obtenerMiFirma.mockResolvedValue({
+      tiene_firma: false,
+      estado_certificado: 'vigente',
+      requiere_mfa: true,
+    });
+    firmaService.obtenerMfaEstado.mockResolvedValue({
+      activo: true,
+      factores: [{ id: 'f1', status: 'verified' }],
+      total_factores: 1,
+    });
+
+    render(<RegistrarFirma usuario={usuarioMock} />);
+    await waitFor(() => {
+      expect(screen.getByText(/Registrar Nueva Firma/i)).toBeTruthy();
+    });
+
+    const fileInput = document.querySelector('input[type="file"]');
+    const validFile = new File(['\x89PNG\r\n\x1a\nmock'], 'firma.png', { type: 'image/png' });
+    fireEvent.change(fileInput, { target: { files: [validFile] } });
+
+    const btnGuardar = screen.getByRole('button', { name: /Registrar Firma/i });
+    fireEvent.click(btnGuardar);
+
+    await waitFor(() => {
+      expect(firmaService.obtenerMfaEstado).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(/Re-autenticación Requerida/i)).toBeTruthy();
+    });
   });
 });

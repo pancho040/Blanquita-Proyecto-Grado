@@ -39,9 +39,9 @@ class TicketFirmaService:
     def emitir_ticket(
         cls,
         db: Session,
-        id_reporte: str,
-        sha256_esperado: str,
-        id_usuario: Optional[int],
+        id_reporte: Optional[str] = None,
+        sha256_esperado: Optional[str] = None,
+        id_usuario: Optional[int] = None,
         clave_slot: Optional[str] = None,
         tipo_ticket: str = "USUARIO",
         id_usuario_emisor: Optional[int] = None,
@@ -61,6 +61,8 @@ class TicketFirmaService:
                 id_usuario_emisor = id_usuario or 1
             id_usuario = None
 
+        sha_esp_val = sha256_esperado.lower().strip() if sha256_esperado else None
+
         sql = text("""
             INSERT INTO public."FirmaTicket" (
                 "IdUsuario", "IdReporteFirmable", "Sha256Esperado",
@@ -78,7 +80,7 @@ class TicketFirmaService:
         db.execute(sql, {
             "id_usr": id_usuario,
             "id_rep": id_reporte,
-            "sha_esp": sha256_esperado.lower().strip(),
+            "sha_esp": sha_esp_val,
             "thash": token_hash,
             "expira": expira,
             "slot": clave_slot.upper().strip() if clave_slot else None,
@@ -190,7 +192,8 @@ class TicketFirmaService:
         cls,
         db: Session,
         raw_token: str,
-        id_usuario: int
+        id_usuario: int,
+        clave_slot: Optional[str] = None
     ) -> Dict[str, Any]:
         """Verifica y consume un ticket emitido tras elevación de privilegios Step-Up AAL2."""
         if not raw_token or not raw_token.strip():
@@ -220,8 +223,17 @@ class TicketFirmaService:
         if ahora > expira_dt:
             raise TicketExpiradoException("El ticket step-up ha expirado.")
 
+        if fila["TipoTicket"] != "USUARIO":
+            raise TicketInvalidoException("El ticket no corresponde a un ticket de usuario.")
+
         if fila["IdUsuario"] != id_usuario:
             raise TicketInvalidoException("El ticket step-up pertenece a otro usuario.")
+
+        if clave_slot and fila["ClaveSlot"]:
+            if fila["ClaveSlot"].upper() != clave_slot.upper():
+                raise TicketInvalidoException(
+                    f"El ticket fue emitido para el slot '{fila['ClaveSlot']}', no para '{clave_slot}'."
+                )
 
         # Consumir atómicamente
         db.execute(text("""

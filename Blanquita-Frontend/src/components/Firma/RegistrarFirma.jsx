@@ -32,7 +32,8 @@ import {
 } from "lucide-react";
 import {
   obtenerMiFirma,
-  registrarMiFirma
+  registrarMiFirma,
+  obtenerMfaEstado
 } from "@/services/Firma/firmaService";
 
 export default function RegistrarFirma({ usuario }) {
@@ -47,9 +48,15 @@ export default function RegistrarFirma({ usuario }) {
 
   // Modal Step-Up AAL2 (si el usuario requiere MFA o actualiza)
   const [modalStepUp, setModalStepUp] = useState(false);
+  const [mfaRequeridoAviso, setMfaRequeridoAviso] = useState(false);
   const [contrasena, setContrasena] = useState("");
   const [codigoTotp, setCodigoTotp] = useState("");
   const [stepUpTicket, setStepUpTicket] = useState(null);
+
+  const rutaSeguridadMfa =
+    usuario?.IdRol === 4 || (typeof window !== "undefined" && window.location.pathname.startsWith("/contador"))
+      ? "/contador/seguridad/mfa"
+      : "/seguridad/mfa";
 
   useEffect(() => {
     cargarEstadoFirma();
@@ -165,6 +172,18 @@ export default function RegistrarFirma({ usuario }) {
 
     // Si ya tiene firma previa o su rol requiere MFA para registrar
     if (infoFirma?.requiere_mfa || infoFirma?.tiene_firma) {
+      try {
+        const estadoMfa = await obtenerMfaEstado();
+        if (!estadoMfa?.activo) {
+          setMfaRequeridoAviso(true);
+          toast.error("Primero configura tu autenticador en Seguridad MFA.");
+          return;
+        }
+        setMfaRequeridoAviso(false);
+      } catch (err) {
+        toast.error(err.message || "No se pudo verificar el estado MFA.");
+        return;
+      }
       setModalStepUp(true);
       return;
     }
@@ -214,6 +233,11 @@ export default function RegistrarFirma({ usuario }) {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
+        const codigo = typeof err.detail === "object" && err.detail ? err.detail.codigo : null;
+        if (codigo === "MFA_REQUERIDO") {
+          setModalStepUp(false);
+          setMfaRequeridoAviso(true);
+        }
         const msgError = typeof err.detail === "object" && err.detail
           ? (err.detail.mensaje || err.detail.detail || err.detail.msg || err.detail.message || err.detail.codigo)
           : (err.detail || "Fallo en la re-autenticación");
@@ -243,6 +267,31 @@ export default function RegistrarFirma({ usuario }) {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
+      {mfaRequeridoAviso && (
+        <Card className="border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800">
+          <CardContent className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5 shrink-0" />
+              <div>
+                <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+                  Primero configura tu autenticador en Seguridad MFA
+                </p>
+                <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5">
+                  Para registrar o actualizar tu firma manuscrita necesitas tener un factor TOTP activo.
+                </p>
+              </div>
+            </div>
+            <a
+              href={rutaSeguridadMfa}
+              className="inline-flex items-center justify-center rounded-md bg-amber-600 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-700 shrink-0"
+            >
+              <ShieldCheck className="w-4 h-4 mr-1.5" />
+              Ir a Seguridad MFA
+            </a>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Firma Actual Si Existe */}
       {infoFirma?.tiene_firma && (
         <Card className="border border-slate-200 dark:border-slate-800 shadow-sm">

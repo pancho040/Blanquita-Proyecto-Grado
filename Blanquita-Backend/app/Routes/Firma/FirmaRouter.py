@@ -39,7 +39,7 @@ from app.Services.Firma.PinFirmaService import (
     PinBloqueadoException,
     PinInvalidoException
 )
-from app.Services.Firma.TicketFirmaService import TicketFirmaService
+from app.Services.Firma.TicketFirmaService import TicketFirmaService, TicketException
 from app.Services.Firma.StorageReportesService import StorageReportesService, STORAGE_BUCKET_FIRMAS
 from app.Services.Firma.AutorizacionFirmaService import AutorizacionFirmaService, AutorizacionFirmaException
 from app.Services.Firma.CertificadoService import CertificadoService
@@ -152,13 +152,8 @@ def step_up_aal2(
             from app.Auth.Jwt import verificar_token
             payload = verificar_token(auth_header.split(" ")[1])
             correo_limpio = (payload.get("email") or payload.get("correo") or "").strip().lower()
-            if not correo_limpio and payload.get("sub"):
-                row_sub = db.execute(
-                    text('SELECT "Correo" FROM public."Usuario" WHERE "AuthUserId" = :sub LIMIT 1;'),
-                    {"sub": payload["sub"]}
-                ).mappings().first()
-                if row_sub:
-                    correo_limpio = (row_sub["Correo"] or "").strip().lower()
+            if not correo_limpio:
+                correo_limpio = (payload.get("sub") or "").strip().lower()
         except Exception:
             pass
 
@@ -180,17 +175,17 @@ def step_up_aal2(
 
     id_usr_potencial = None
     try:
-        row_pre = db.execute(
-            text("""
-                SELECT u."IdUsuario"
-                FROM public."Usuario" u
-                WHERE LOWER(u."Correo") = :ident OR u."AuthUserId"::text = :ident
-                LIMIT 1;
-            """),
-            {"ident": correo_limpio}
-        ).fetchone()
-        if row_pre:
-            id_usr_potencial = row_pre[0]
+        if auth_header and auth_header.startswith("Bearer "):
+            from app.Auth.Jwt import verificar_token
+            pl = verificar_token(auth_header.split(" ")[1])
+            id_usr_potencial = pl.get("IdUsuario") or (pl.get("app_metadata") or {}).get("IdUsuario")
+        if not id_usr_potencial:
+            row_pre = db.execute(
+                text('SELECT u."IdUsuario" FROM public."Usuario" u WHERE u."AuthUserId"::text = :ident LIMIT 1;'),
+                {"ident": correo_limpio}
+            ).fetchone()
+            if row_pre:
+                id_usr_potencial = row_pre[0]
     except Exception:
         db.rollback()
 
@@ -249,10 +244,10 @@ def step_up_aal2(
     # 2. Registrar éxito de re-autenticación
     registrar_intento_stepup(db, id_usuario, True, ip_cliente, "TOTP")
 
-    # 3. Emitir FirmaTicket vinculado a AAL2
-    id_rep = datos.id_reporte or "00000000-0000-0000-0000-000000000000"
-    sha_esp = datos.sha256_esperado or ("0" * 64)
-    clave_slot = datos.clave_slot or "REGISTRO_FIRMA"
+    # 3. Emitir FirmaTicket vinculado a AAL2 (NULL en documento/hash cuando es REGISTRO_FIRMA)
+    clave_slot = (datos.clave_slot or "REGISTRO_FIRMA").upper().strip()
+    id_rep = datos.id_reporte if (datos.id_reporte and datos.id_reporte != "00000000-0000-0000-0000-000000000000") else None
+    sha_esp = datos.sha256_esperado if id_rep else None
 
     ticket_info = TicketFirmaService.emitir_ticket(
         db=db,
@@ -530,25 +525,22 @@ async def registrar_firma_personal(
     """
     id_usuario = int(usuario_actual["IdUsuario"])
 
-    # 1. Validar elevación AAL2 o Ticket
+    # 1. Validar elevación AAL2 o Ticket Step-Up
     es_aal2 = (usuario_actual.get("aal") == "aal2")
     if ticket:
-        thash = hashlib.sha256(ticket.strip().encode("utf-8")).hexdigest()
-        sql_t = text("""
-            SELECT id, "Expira", "Usado", "IdUsuario"
-            FROM public."FirmaTicket"
-            WHERE "TokenHash" = :thash AND "IdUsuario" = :uid
-            FOR UPDATE;
-        """)
-        t_row = db.execute(sql_t, {"thash": thash, "uid": id_usuario}).mappings().first()
-        if t_row and not t_row["Usado"]:
-            ahora = datetime.now(timezone.utc)
-            exp = t_row["Expira"]
-            if exp.tzinfo is None:
-                exp = exp.replace(tzinfo=timezone.utc)
-            if ahora <= exp:
-                db.execute(text('UPDATE public."FirmaTicket" SET "Usado" = TRUE WHERE id = :tid;'), {"tid": t_row["id"]})
-                es_aal2 = True
+        try:
+            TicketFirmaService.validar_y_consumir_ticket_stepup(
+                db=db,
+                raw_token=ticket,
+                id_usuario=id_usuario,
+                clave_slot="REGISTRO_FIRMA"
+            )
+            es_aal2 = True
+        except TicketException as te:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"codigo": "TICKET_INVALIDO", "mensaje": str(te)}
+            )
 
     if not es_aal2:
         raise HTTPException(
