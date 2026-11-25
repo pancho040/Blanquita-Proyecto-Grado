@@ -80,15 +80,18 @@ export async function desactivarMfa(contrasena, codigoTotp) {
   return await res.json();
 }
 
-export async function obtenerTiposReporte() {
-  const res = await fetch("/api/documentos-firmables/tipos");
+export async function obtenerTiposReporte(modulo = null) {
+  const qs = modulo ? `?modulo=${encodeURIComponent(modulo)}` : "";
+  const res = await fetch(`/api/documentos-firmables/tipos${qs}`);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
 
 export async function obtenerDocumentos(filtros = {}) {
   const params = new URLSearchParams();
-  if (filtros.tipo_reporte) params.set("tipo_reporte", filtros.tipo_reporte);
+  if (filtros.modulo) params.set("modulo", filtros.modulo);
+  if (filtros.solo_pendientes_mi_firma) params.set("solo_pendientes_mi_firma", "true");
+  if (filtros.tipo_reporte) params.set("tipo", filtros.tipo_reporte);
   if (filtros.estado) params.set("estado", filtros.estado);
   if (filtros.sucursal) params.set("id_sucursal", filtros.sucursal);
   if (filtros.fecha_desde) params.set("fecha_desde", filtros.fecha_desde);

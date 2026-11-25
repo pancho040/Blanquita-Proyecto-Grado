@@ -16,7 +16,9 @@ import {
   TrendingUp,
   FileSpreadsheet,
   Award,
+  FileText,
 } from "lucide-react";
+import BandejaDocumentos from "@/components/Firma/BandejaDocumentos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,6 +39,7 @@ import { usePaginaSucursal } from "@/stores/branchStore";
 const TABS = [
   { id: "asistencia", label: "Asistencia y Puntualidad", icon: Clock },
   { id: "nomina", label: "Nómina Histórica y Haberes", icon: FileSpreadsheet },
+  { id: "documentos_firmables", label: "Documentos Firmables", icon: FileText },
 ];
 
 const MESES = [
@@ -351,8 +354,14 @@ export default function CentroReportesRRHH({ usuario = null }) {
           })}
         </div>
 
-      {/* KPIs superiores */}
-      {renderKpis()}
+      {tabActiva === "documentos_firmables" ? (
+        <div className="mt-4">
+          <BandejaDocumentos usuario={usuario} modulo="RRHH" />
+        </div>
+      ) : (
+        <>
+          {/* KPIs superiores */}
+          {renderKpis()}
 
       {/* Barra de Filtros */}
       <div className="no-print bg-white rounded border border-slate-200 p-4">
@@ -677,6 +686,8 @@ export default function CentroReportesRRHH({ usuario = null }) {
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

@@ -168,7 +168,7 @@ REGISTRO_REPORTES: Dict[str, Dict[str, Any]] = {
         "modelo_parametros": VentaEntregaParametros,
         "roles_creadores": [ROL_CHOFER, ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR],
         "layout_tipo": "PIE_CORTO",
-        "modulo": "Logistica",
+        "modulo": "Contabilidad",
         "descripcion": "Nota de entrega de mercadería y remisión en ruta",
     },
     "SALIDA_CARGA": {
@@ -184,7 +184,7 @@ REGISTRO_REPORTES: Dict[str, Dict[str, Any]] = {
         "modelo_parametros": CobroParametros,
         "roles_creadores": [ROL_CHOFER, ROL_SUPERVISOR, ROL_CONTADOR, ROL_GERENTE_GENERAL],
         "layout_tipo": "PIE_CORTO",
-        "modulo": "Logistica",
+        "modulo": "Contabilidad",
         "descripcion": "Recibo oficial de cobranza en ruta",
     },
     "CIERRE_RUTA": {
@@ -282,7 +282,7 @@ REGISTRO_REPORTES: Dict[str, Dict[str, Any]] = {
     "REPORTE_RRHH": {
         "generador": _crear_generador_provisional("REPORTE_RRHH", "Reporte de Asistencia y Personal RRHH", "HOJA_FIRMAS"),
         "modelo_parametros": ReporteRrhhParametros,
-        "roles_creadores": [ROL_CONTADOR, ROL_GERENTE_GENERAL],
+        "roles_creadores": [ROL_OPERADOR, ROL_CONTADOR, ROL_GERENTE_GENERAL],
         "layout_tipo": "HOJA_FIRMAS",
         "modulo": "RRHH",
         "descripcion": "Reportes y métricas de personal y asistencia",
@@ -298,6 +298,47 @@ REGISTRO_REPORTES: Dict[str, Dict[str, Any]] = {
         "descripcion": "Reporte histórico de stock de bobinas de papel",
     },
 }
+
+
+MODULOS_ROLES_PERMITIDOS: Dict[str, List[int]] = {
+    "Contabilidad": [ROL_CONTADOR, ROL_GERENTE_GENERAL],
+    "RRHH": [ROL_OPERADOR, ROL_CONTADOR, ROL_GERENTE_GENERAL],
+    "Logistica": [ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CHOFER],
+    "Planta": [ROL_LIDER_INVENTARIO_PRODUCCION, ROL_GERENTE_GENERAL],
+}
+
+
+def normalizar_nombre_modulo(modulo: str) -> str:
+    mod_norm = (modulo or "").strip().lower()
+    for nombre in MODULOS_ROLES_PERMITIDOS:
+        if nombre.lower() == mod_norm:
+            return nombre
+    validos = ", ".join(MODULOS_ROLES_PERMITIDOS.keys())
+    raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail={"codigo": "MODULO_INVALIDO", "mensaje": f"Módulo '{modulo}' no válido. Módulos permitidos: {validos}"}
+    )
+
+
+def validar_acceso_modulo_reporte(modulo: str, id_rol: int, is_admin: bool = False) -> str:
+    modulo_norm = normalizar_nombre_modulo(modulo)
+    if is_admin:
+        return modulo_norm
+    roles_ok = MODULOS_ROLES_PERMITIDOS.get(modulo_norm, [])
+    if int(id_rol) not in roles_ok:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "codigo": "MODULO_NO_PERMITIDO",
+                "mensaje": f"El rol actual no tiene permisos para acceder a los documentos del módulo '{modulo_norm}'."
+            }
+        )
+    return modulo_norm
+
+
+def obtener_tipos_por_modulo(modulo: str) -> List[str]:
+    modulo_norm = normalizar_nombre_modulo(modulo)
+    return [k for k, v in REGISTRO_REPORTES.items() if str(v.get("modulo", "")).lower() == modulo_norm.lower()]
 
 
 def obtener_configuracion_reporte(tipo_reporte: str) -> Dict[str, Any]:

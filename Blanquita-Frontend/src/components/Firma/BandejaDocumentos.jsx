@@ -46,7 +46,7 @@ import {
   obtenerTiposReporte
 } from "@/services/Firma/firmaService";
 
-export default function BandejaDocumentos({ usuario }) {
+export default function BandejaDocumentos({ usuario, modulo = null, soloPendientesMiFirma = false }) {
   const [documentos, setDocumentos] = useState([]);
   const [tiposDisponibles, setTiposDisponibles] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -72,38 +72,42 @@ export default function BandejaDocumentos({ usuario }) {
   const [creando, setCreando] = useState(false);
 
   const esAdminOGerente = usuario?.IsAdmin || [3, 4].includes(usuario?.IdRol);
-  const puedeCrear = [3, 4, 5].includes(usuario?.IdRol) || usuario?.IsAdmin;
+  const puedeCrear = !soloPendientesMiFirma && ([1, 2, 3, 4, 5].includes(usuario?.IdRol) || usuario?.IsAdmin) && tiposDisponibles.length > 0;
 
   useEffect(() => {
-    obtenerTiposReporte()
+    obtenerTiposReporte(modulo)
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
           setTiposDisponibles(data);
           setNuevoTipo(data[0].tipo);
+        } else {
+          setTiposDisponibles([]);
         }
       })
       .catch((err) => {
         console.error("Error al cargar tipos de reporte:", err);
       });
-  }, []);
+  }, [modulo]);
 
   useEffect(() => {
-    if (esAdminOGerente) {
+    if (esAdminOGerente && !soloPendientesMiFirma && (!modulo || modulo === "Contabilidad")) {
       fetch("/api/documentos-firmables/control-entregas")
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => setControlEntregas(d))
         .catch(() => {});
     }
-  }, [esAdminOGerente]);
+  }, [esAdminOGerente, soloPendientesMiFirma, modulo]);
 
   useEffect(() => {
     cargarDocumentos();
-  }, [tipoReporte, estado, sucursal, fechaDesde, fechaHasta]);
+  }, [tipoReporte, estado, sucursal, fechaDesde, fechaHasta, modulo, soloPendientesMiFirma]);
 
   async function cargarDocumentos() {
     try {
       setCargando(true);
       const data = await obtenerDocumentos({
+        modulo: modulo || undefined,
+        solo_pendientes_mi_firma: soloPendientesMiFirma || undefined,
         tipo_reporte: tipoReporte || undefined,
         estado: estado || undefined,
         sucursal: sucursal || undefined,
@@ -200,10 +204,16 @@ export default function BandejaDocumentos({ usuario }) {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <FileText className="w-6 h-6 text-indigo-600" />
-            Bandeja de Documentos Oficiales
+            {soloPendientesMiFirma
+              ? "Pendientes de mi Firma"
+              : modulo
+              ? `Documentos Firmables — ${modulo}`
+              : "Bandeja de Documentos Oficiales"}
           </h1>
           <p className="text-sm text-slate-500">
-            Seguimiento de flujo de firmas electrónicas, descargas y auditoría forense
+            {soloPendientesMiFirma
+              ? "Documentos de todos los módulos que requieren tu firma electrónica"
+              : "Generación, flujo de firmas electrónicas, descargas y auditoría forense"}
           </p>
         </div>
 

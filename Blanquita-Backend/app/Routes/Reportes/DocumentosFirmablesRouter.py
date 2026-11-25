@@ -43,7 +43,9 @@ from app.Reportes.Registro import (
     REGISTRO_REPORTES,
     obtener_configuracion_reporte,
     resolver_slots_dinamicos,
-    construir_slots_geometria
+    construir_slots_geometria,
+    validar_acceso_modulo_reporte,
+    obtener_tipos_por_modulo,
 )
 from app.Reportes.LayoutFirmas import SlotFirma, serializar_slots
 from app.Services.Firma.PdfFirmaService import PdfFirmaService, PdfFirmaException, CampoYaFirmadoError
@@ -438,10 +440,12 @@ def crear_documento_firmable(
 
 @DocumentosFirmablesRouter.get(
     "",
-    summary="Lista documentos firmables con filtros y restricción de visibilidad para planillas y RRHH (D1)"
+    summary="Lista documentos firmables con filtros por módulo, pendientes de firma y visibilidad (D1)"
 )
 def listar_documentos_firmables(
     tipo: Optional[str] = Query(None, description="Filtrar por tipo de reporte"),
+    modulo: Optional[str] = Query(None, description="Filtrar por módulo (Contabilidad, RRHH, Logistica, Planta)"),
+    solo_pendientes_mi_firma: bool = Query(False, description="Solo documentos con slot pendiente para el usuario actual"),
     estado: Optional[str] = Query(None, description="Filtrar por estado del documento"),
     id_sucursal: Optional[int] = Query(None, description="Filtrar por sucursal"),
     db: Session = Depends(get_db),
@@ -450,10 +454,19 @@ def listar_documentos_firmables(
 ):
     id_usuario = int(usuario.get("id_usuario") or usuario.get("IdUsuario") or 0)
     id_rol = int(usuario.get("id_rol") or usuario.get("IdRol") or 0)
+    es_admin = bool(usuario.get("IsAdmin"))
     sucursal_usuario = usuario.get("IdSucursal") or alcance.sucursal_efectiva
 
     condiciones = []
     params = {}
+
+    if modulo:
+        modulo_norm = validar_acceso_modulo_reporte(modulo, id_rol, es_admin)
+        tipos_mod = obtener_tipos_por_modulo(modulo_norm)
+        if not tipos_mod:
+            return []
+        condiciones.append('rf."TipoReporte" = ANY(:tipos_modulo)')
+        params["tipos_modulo"] = tipos_mod
 
     if tipo:
         condiciones.append('rf."TipoReporte" = :tipo')
@@ -462,6 +475,9 @@ def listar_documentos_firmables(
     if estado:
         condiciones.append('rf."Estado" = :estado')
         params["estado"] = estado.upper().strip()
+
+    if solo_pendientes_mi_firma:
+        condiciones.append('rf."Estado" NOT IN (\'FIRMADO\', \'RECHAZADO\', \'ANULADO\')')
 
     if not alcance.puede_ver_todas:
         condiciones.append('rf."IdSucursal" = :sucursal')
@@ -487,7 +503,12 @@ def listar_documentos_firmables(
                 FROM public."FirmaReporteAuditoria" fa
                 WHERE fa."IdReporteFirmable" = rf.id AND fa."TipoEvento" IN ('FIRMA', 'NEGATIVA')
             ) AS "FirmasCompletadas",
-            rf."SlotsSnapshot"
+            rf."SlotsSnapshot",
+            ARRAY(
+                SELECT fa."OrdenFirma"
+                FROM public."FirmaReporteAuditoria" fa
+                WHERE fa."IdReporteFirmable" = rf.id AND fa."TipoEvento" IN ('FIRMA', 'NEGATIVA')
+            ) AS "OrdenesFirmados"
         FROM public."ReporteFirmable" rf
         {where_clause}
         ORDER BY rf."FechaCreacion" DESC
@@ -503,7 +524,7 @@ def listar_documentos_firmables(
         creador_id = f["IdUsuarioCreador"]
 
         # D1: Visibilidad restringida para PLANILLA, REPORTE_RRHH, PLANILLA_SUELDOS
-        if t_rep in ("PLANILLA", "REPORTE_RRHH", "PLANILLA_SUELDOS"):
+        if t_rep in ("PLANILLA", "REPORTE_RRHH", "PLANILLA_SUELDOS") and not (modulo and modulo.lower() == "rrhh" and id_rol == 1):
             if not AutorizacionFirmaService.puede_ver_reporte(
                 db=db,
                 id_usuario=id_usuario,
@@ -515,9 +536,23 @@ def listar_documentos_firmables(
             ):
                 continue
 
+        slots_snap = f["SlotsSnapshot"] if isinstance(f["SlotsSnapshot"], list) else []
+        ordenes_firmados = set(f["OrdenesFirmados"] or [])
+
+        if solo_pendientes_mi_firma:
+            tiene_pendiente = any(
+                (s.get("orden", 1) not in ordenes_firmados)
+                and (es_admin or id_rol in (s.get("roles_permitidos") or []))
+                for s in slots_snap
+            )
+            if not tiene_pendiente:
+                continue
+
+        cfg_rep = REGISTRO_REPORTES.get(t_rep, {})
         resultado.append({
             "id": str(f["id"]),
             "tipo_reporte": t_rep,
+            "modulo": cfg_rep.get("modulo", "General"),
             "estado": f["Estado"],
             "id_sucursal": s_doc,
             "creado_por": creador_id,
@@ -525,7 +560,7 @@ def listar_documentos_firmables(
             "codigo_verificacion": f["CodigoVerificacion"],
             "total_firmas": f["TotalFirmas"],
             "firmas_completadas": f["FirmasCompletadas"],
-            "slots": f["SlotsSnapshot"]
+            "slots": slots_snap
         })
 
     return resultado
@@ -558,10 +593,13 @@ def control_entregas_firmables(
     summary="Lista los tipos de reporte que el usuario autenticado tiene autorización de emitir"
 )
 def listar_tipos_reporte(
+    modulo: Optional[str] = Query(None, description="Filtrar tipos por módulo (Contabilidad, RRHH, Logistica, Planta)"),
     db: Session = Depends(get_db),
     usuario: dict = Depends(get_current_user)
 ):
     id_rol_usuario = int(usuario.get("id_rol") or usuario.get("IdRol") or 0)
+    es_admin = bool(usuario.get("IsAdmin"))
+    modulo_norm = validar_acceso_modulo_reporte(modulo, id_rol_usuario, es_admin) if modulo else None
     tipos_autorizados = []
 
     sql_activos = text('SELECT "TipoReporte" FROM public."ReporteTipo" WHERE "Activo" = true;')
@@ -570,14 +608,18 @@ def listar_tipos_reporte(
     for tipo, conf in REGISTRO_REPORTES.items():
         if tipo not in tipos_activos_db:
             continue
+        if modulo_norm and str(conf.get("modulo", "")).lower() != modulo_norm.lower():
+            continue
         roles = conf.get("roles_creadores", [])
-        if id_rol_usuario in roles:
+        if es_admin or id_rol_usuario in roles:
             # Obtener cantidad de firmantes configurados en la matriz si existe
             try:
                 firmantes = resolver_slots_dinamicos(db, tipo)
                 conteo_firmantes = len(firmantes)
+                roles_firmantes = sorted({r for f in firmantes for r in (f.get("roles_permitidos") or [])})
             except Exception:
                 conteo_firmantes = 0
+                roles_firmantes = []
 
             modelo_p = conf.get("modelo_parametros")
             schema_params = modelo_p.model_json_schema() if modelo_p else {}
@@ -588,6 +630,7 @@ def listar_tipos_reporte(
                 "descripcion": conf.get("descripcion", ""),
                 "layout_tipo": conf.get("layout_tipo", "HOJA_FIRMAS"),
                 "roles_creadores": roles,
+                "roles_firmantes": roles_firmantes,
                 "total_firmantes_configurados": conteo_firmantes,
                 "parametros_schema": schema_params
             })

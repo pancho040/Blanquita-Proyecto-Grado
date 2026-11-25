@@ -14,8 +14,10 @@ import {
   CheckCircle2,
   Navigation,
   DollarSign,
-  History
+  History,
+  FileText
 } from "lucide-react";
+import BandejaDocumentos from "@/components/Firma/BandejaDocumentos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,6 +38,7 @@ const TABS = [
   { id: "desempeno_rutas", label: "Desempeño de Rutas y Choferes", icon: Truck },
   { id: "reparto_chofer", label: "Reparto por Chofer y Liquidación", icon: History },
   { id: "cobertura_clientes", label: "Cobertura y Cartera de Clientes", icon: Users },
+  { id: "documentos_firmables", label: "Documentos Firmables", icon: FileText },
 ];
 
 export default function CentroReportesLogistica({ usuario = null }) {
@@ -327,7 +330,11 @@ export default function CentroReportesLogistica({ usuario = null }) {
           })}
         </div>
 
-      {tabActiva === "reparto_chofer" ? (
+      {tabActiva === "documentos_firmables" ? (
+        <div className="mt-4">
+          <BandejaDocumentos usuario={usuario} modulo="Logistica" />
+        </div>
+      ) : tabActiva === "reparto_chofer" ? (
         <div className="mt-4">
           <HistorialRepartoTab usuario={usuario} />
         </div>

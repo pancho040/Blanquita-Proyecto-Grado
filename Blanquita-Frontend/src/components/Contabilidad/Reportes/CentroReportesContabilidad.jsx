@@ -15,7 +15,9 @@ import {
   Clock,
   ArrowUpRight,
   ArrowDownLeft,
+  FileText,
 } from "lucide-react";
+import BandejaDocumentos from "@/components/Firma/BandejaDocumentos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,6 +43,7 @@ const TABS = [
   { id: "cuentas_cobrar", label: "Cuentas por Cobrar", icon: HandCoins },
   { id: "cuentas_pagar", label: "Cuentas por Pagar", icon: Layers },
   { id: "notas_venta", label: "Notas de Venta", icon: Truck },
+  { id: "documentos_firmables", label: "Documentos Firmables", icon: FileText },
 ];
 
 export default function CentroReportesContabilidad({ usuario }) {
@@ -328,8 +331,14 @@ export default function CentroReportesContabilidad({ usuario }) {
         />
       </div>
 
-      {/* Cards de Métricas Superiores */}
-      <ReporteKpisGrid items={getKpis()} loading={loading} />
+      {tabActiva === "documentos_firmables" ? (
+        <div className="mt-4">
+          <BandejaDocumentos usuario={usuario} modulo="Contabilidad" />
+        </div>
+      ) : (
+        <>
+          {/* Cards de Métricas Superiores */}
+          <ReporteKpisGrid items={getKpis()} loading={loading} />
 
       {/* Barra de Filtros */}
       <div className="no-print bg-white rounded border border-slate-200 p-3.5">
@@ -826,6 +835,8 @@ export default function CentroReportesContabilidad({ usuario }) {
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }
