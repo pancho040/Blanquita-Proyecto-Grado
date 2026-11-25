@@ -67,10 +67,13 @@ export function normalizarProductoCamion(item) {
     0
   );
   const producto_nombre = String(
+    item.nombre_producto ??
     item.producto_nombre ??
+    item.NombreProducto ??
     item.nombre_presentacion ??
     item.nombre ??
     item.NombrePresentacion ??
+    item.presentacion?.nombre ??
     item.descripcion ??
     (presentacion_id > 0 ? `Producto #${presentacion_id}` : 'Producto')
   );
@@ -85,11 +88,13 @@ export function normalizarProductoCamion(item) {
     0
   );
   const precio_unitario = Number(
+    item.precio_vigente_actual ??
+    item.precio_vigente_carga ??
     item.precio_vigente ??
     item.precio_salida ??
     item.precio_unitario ??
     item.precio ??
-    25
+    0
   );
 
   return {
@@ -143,6 +148,8 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
 
   // Modal para agregar productos desde el inventario del camión
   const [modalAgregarCamionVisible, setModalAgregarCamionVisible] = useState(false);
+  const [busquedaModalCamion, setBusquedaModalCamion] = useState('');
+  const [cantidadesModalCamion, setCantidadesModalCamion] = useState({});
 
   // 1. Productos a entregar: cantidades 100% editables
   const [items, setItems] = useState(() => {
@@ -335,6 +342,8 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
   };
 
   const handleAbrirModalAgregarCamion = async () => {
+    setBusquedaModalCamion('');
+    setCantidadesModalCamion({});
     await refrescarStockCamion();
     setModalAgregarCamionVisible(true);
   };
@@ -346,35 +355,28 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
       if (!activo) return;
 
       if (itemsCargados && itemsCargados.length > 0) {
-        // Precargar productos del inventario del camión respetando regla a/b/c de cantidad esperada
+        // Solo enriquecer nombres/precios/stock de productos ya pedidos por el cliente;
+        // si el cliente no tiene productos registrados/pedidos, la lista debe quedar vacía.
         setItems((prevItems) => {
-          if (esNuevoClienteEnRuta || prevItems.length === 0) {
-            return itemsCargados.map((c, idx) => {
-              const saldo = Number(c.saldo_camion ?? c.cantidad_remanente ?? c.cantidad_disponible ?? c.cantidad ?? 0);
-              const precio = Number(c.precio_unitario || c.precio || 0);
-              const { cantidadEsperada, fuente, etiqueta } = resolverCantidadEsperada(c, parada, pedido);
-              // "A entregar ahora" debe precargar cantidad esperada y el stock del camión solo es tope:
-              const precarga = Math.min(cantidadEsperada, saldo);
-
-              return {
-                id: idx,
-                presentacion_id: c.presentacion_id || c.IdPresentacion || c.id || idx + 1,
-                producto_nombre: c.producto_nombre || c.nombre_producto || c.nombre || `Producto #${idx + 1}`,
-                cantidadPedida: cantidadEsperada,
-                cantidadEsperada,
-                fuenteEsperada: fuente,
-                etiquetaEsperada: etiqueta,
-                cantidadYaEntregada: 0,
-                cantidadPendiente: cantidadEsperada,
-                cantidadAEntregar: precarga, // Precarga cantidad esperada topeada por stock
-                precio_unitario: precio,
-                es_bandeo: false,
-                valor_bandeo: 0,
-                es_agregado_camion: false,
-              };
-            });
-          }
-          return prevItems;
+          if (prevItems.length === 0) return prevItems;
+          return prevItems.map((it) => {
+            const presId = Number(it.presentacion_id || it.id_presentacion || it.id);
+            const match = itemsCargados.find(
+              (c) => Number(c.presentacion_id || c.IdPresentacion || c.id) === presId
+            );
+            if (!match) return it;
+            const nombreActual = String(it.producto_nombre || '');
+            const nombreResuelto = (!nombreActual || nombreActual.startsWith('Producto #'))
+              ? (match.producto_nombre || match.nombre_producto || nombreActual)
+              : nombreActual;
+            return {
+              ...it,
+              producto_nombre: nombreResuelto,
+              nombre_producto: nombreResuelto,
+              precio_unitario: it.precio_unitario > 0 ? it.precio_unitario : Number(match.precio_unitario || 0),
+              stock_camion: match.saldo_camion ?? it.stock_camion,
+            };
+          });
         });
       }
     }
@@ -489,14 +491,15 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
     });
   };
 
-  // Agregar producto desde el inventario del camión
-  const handleAgregarProductoDelCamion = (prodCamion) => {
+  // Agregar producto desde el inventario del camión con cantidad explícita
+  const handleAgregarProductoDelCamion = (prodCamion, cantidadSolicitada = 1) => {
     const presId = prodCamion.presentacion_id || prodCamion.IdPresentacion || prodCamion.id;
     const nombreProd = prodCamion.producto_nombre || prodCamion.nombre_producto || prodCamion.nombre || `Producto #${presId}`;
-    const precioProd = Number(prodCamion.precio_unitario || prodCamion.precio || 25);
+    const precioProd = Number(prodCamion.precio_vigente_actual ?? prodCamion.precio_vigente_carga ?? prodCamion.precio_unitario ?? prodCamion.precio ?? 0);
     const saldo = Number(
       prodCamion.saldo_camion ?? prodCamion.cantidad_remanente ?? prodCamion.cantidad_disponible ?? prodCamion.cantidad ?? 0
     );
+    const qty = Math.max(1, Math.floor(Number(cantidadSolicitada) || 1));
 
     if (saldo <= 0) {
       Alert.alert('Sin Stock', `No queda stock disponible en el camión para "${nombreProd}".`);
@@ -510,32 +513,38 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
 
       if (indexExistente >= 0) {
         const itemExistente = prev[indexExistente];
-        if (itemExistente.cantidadAEntregar >= saldo) {
+        const disponibleRestante = Math.max(0, saldo - Number(itemExistente.cantidadAEntregar || 0));
+        if (disponibleRestante <= 0) {
           Alert.alert(
             'Límite de Stock',
             `Ya tienes todos los ${saldo} bultos disponibles de "${nombreProd}" agregados a la entrega.`
           );
           return prev;
         }
+        const incremento = Math.min(qty, disponibleRestante);
         const actualizados = prev.map((it, idx) =>
-          idx === indexExistente ? { ...it, cantidadAEntregar: it.cantidadAEntregar + 1 } : it
+          idx === indexExistente ? { ...it, cantidadAEntregar: Number(it.cantidadAEntregar || 0) + incremento } : it
         );
         autoSugerirSituacion(actualizados);
         return actualizados;
       }
 
-      // No estaba en la lista: insertarlo con cantidad a entregar = 1
+      const cantidadFinal = Math.min(qty, saldo);
       const nuevoItem = {
         id: `camion-${presId}-${Date.now()}`,
         presentacion_id: presId,
+        id_presentacion: presId,
         producto_nombre: nombreProd,
+        nombre_producto: nombreProd,
+        codigo_presentacion: prodCamion.codigo_presentacion || '',
         cantidadPedida: 0,
         cantidadYaEntregada: 0,
         cantidadPendiente: 0,
-        cantidadAEntregar: 1,
+        cantidadAEntregar: cantidadFinal,
         precio_unitario: precioProd,
-        es_bandeo: false,
-        valor_bandeo: 0,
+        stock_camion: saldo,
+        es_bandeo: Boolean(prodCamion.es_bandeo),
+        valor_bandeo: Number(prodCamion.valor_bandeo || 0),
         es_agregado_camion: true,
       };
 
@@ -1172,7 +1181,13 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
               Ajuste las cantidades entregadas en el acto. Puede escribir el número directamente o usar los botones.
             </Text>
 
-            {items.map((item, index) => {
+            {items.length === 0 ? (
+              <View style={styles.modalSinStockCaja}>
+                <Text style={styles.modalSinStockTexto}>
+                  Este cliente no tiene productos registrados/pedidos. Agrega los productos desde el stock del camión.
+                </Text>
+              </View>
+            ) : items.map((item, index) => {
               const itemCamion = inventarioCamion.find(
                 (s) => (s.presentacion_id || s.IdPresentacion || s.id) === item.presentacion_id
               );
@@ -1857,19 +1872,48 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
 
             <ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalScrollContent}>
               <Text style={styles.modalSubtitulo}>
-                Seleccione un producto disponible en el camión para sumarlo a la entrega de este cliente:
+                Busque un producto en stock del camión, elija la cantidad y agréguelo a la entrega:
               </Text>
 
-              {productosDisponiblesCamion.length === 0 ? (
-                <View style={styles.modalSinStockCaja}>
-                  <Text style={styles.modalSinStockTexto}>
-                    No hay otros productos con stock disponible en el camión.
-                  </Text>
-                </View>
-              ) : (
-                productosDisponiblesCamion.map((prod) => {
+              <TextInput
+                style={styles.modalBuscadorInput}
+                placeholder="Buscar producto por nombre o código..."
+                placeholderTextColor="#94A3B8"
+                value={busquedaModalCamion}
+                onChangeText={setBusquedaModalCamion}
+                autoCorrect={false}
+              />
+
+              {(() => {
+                const termino = busquedaModalCamion.trim().toLowerCase();
+                const listaFiltrada = termino
+                  ? productosDisponiblesCamion.filter((p) => {
+                      const n = String(p.producto_nombre || p.nombre_producto || p.nombre || '').toLowerCase();
+                      const c = String(p.codigo_presentacion || '').toLowerCase();
+                      return n.includes(termino) || c.includes(termino);
+                    })
+                  : productosDisponiblesCamion;
+
+                if (listaFiltrada.length === 0) {
+                  return (
+                    <View style={styles.modalSinStockCaja}>
+                      <Text style={styles.modalSinStockTexto}>
+                        {termino
+                          ? `No se encontraron productos para "${busquedaModalCamion}".`
+                          : 'No hay otros productos con stock disponible en el camión.'}
+                      </Text>
+                    </View>
+                  );
+                }
+
+                return listaFiltrada.map((prod) => {
                   const presId = prod.presentacion_id || prod.IdPresentacion || prod.id;
-                  const nombre = prod.producto_nombre || prod.nombre_producto || prod.nombre || `Presentación #${presId}`;
+                  const nombre =
+                    prod.producto_nombre ||
+                    prod.nombre_producto ||
+                    prod.NombreProducto ||
+                    prod.nombre ||
+                    `Presentación #${presId}`;
                   const stockTotal = Number(
                     prod.saldo_camion ??
                     prod.cantidad_remanente ??
@@ -1878,7 +1922,13 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                     prod.cantidad ??
                     0
                   );
-                  const precio = Number(prod.precio_unitario || prod.precio || 25);
+                  const precio = Number(
+                    prod.precio_vigente_actual ??
+                    prod.precio_vigente_carga ??
+                    prod.precio_unitario ??
+                    prod.precio ??
+                    0
+                  );
                   const itemEnLista = items.find(
                     (it) => (it.presentacion_id || it.IdPresentacion || it.id) === presId
                   );
@@ -1886,6 +1936,10 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                   const saldoRestanteReal = Math.max(0, stockTotal - cantidadYaEnEntrega);
                   const yaEnLista = Boolean(itemEnLista);
                   const sinSaldoRestante = saldoRestanteReal <= 0;
+                  const qtySel = Math.min(
+                    Math.max(1, Number(cantidadesModalCamion[presId] ?? 1)),
+                    Math.max(1, saldoRestanteReal)
+                  );
 
                   return (
                     <View key={presId} style={styles.modalProductoFila}>
@@ -1894,6 +1948,43 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                         <Text style={styles.modalProductoMeta}>
                           Disponible: <Text style={styles.modalProductoMetaBold}>{saldoRestanteReal} bultos</Text> (de {stockTotal} en camión) | Bs. {precio.toFixed(2)} c/u
                         </Text>
+
+                        {!sinSaldoRestante && (
+                          <View style={styles.modalCantidadRow}>
+                            <TouchableOpacity
+                              style={styles.modalQtyBtn}
+                              onPress={() =>
+                                setCantidadesModalCamion((prev) => ({
+                                  ...prev,
+                                  [presId]: Math.max(1, qtySel - 1),
+                                }))
+                              }
+                            >
+                              <Minus size={14} color="#0F172A" />
+                            </TouchableOpacity>
+                            <TextInput
+                              style={styles.modalQtyInput}
+                              keyboardType="numeric"
+                              value={String(cantidadesModalCamion[presId] ?? 1)}
+                              onChangeText={(txt) => {
+                                const limpio = txt.replace(/[^0-9]/g, '');
+                                const num = limpio === '' ? '' : Math.min(saldoRestanteReal, Math.max(1, Number(limpio)));
+                                setCantidadesModalCamion((prev) => ({ ...prev, [presId]: num }));
+                              }}
+                            />
+                            <TouchableOpacity
+                              style={styles.modalQtyBtn}
+                              onPress={() =>
+                                setCantidadesModalCamion((prev) => ({
+                                  ...prev,
+                                  [presId]: Math.min(saldoRestanteReal, qtySel + 1),
+                                }))
+                              }
+                            >
+                              <Plus size={14} color="#0F172A" />
+                            </TouchableOpacity>
+                          </View>
+                        )}
                       </View>
 
                       <TouchableOpacity
@@ -1903,18 +1994,18 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                           sinSaldoRestante && styles.modalBtnDeshabilitado,
                         ]}
                         disabled={sinSaldoRestante}
-                        onPress={() => handleAgregarProductoDelCamion(prod)}
+                        onPress={() => handleAgregarProductoDelCamion(prod, qtySel)}
                         activeOpacity={0.8}
                       >
                         <Plus size={16} color="#FFFFFF" style={{ marginRight: 4 }} />
                         <Text style={styles.modalBtnSumarTexto}>
-                          {sinSaldoRestante ? 'Agotado' : (yaEnLista ? '+1 Sumar' : '+ Agregar')}
+                          {sinSaldoRestante ? 'Agotado' : (yaEnLista ? `+${qtySel} Sumar` : `+ Agregar`)}
                         </Text>
                       </TouchableOpacity>
                     </View>
                   );
-                })
-              )}
+                });
+              })()}
 
               <TouchableOpacity
                 style={styles.modalBtnCerrar}
@@ -2617,6 +2708,45 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  modalBuscadorInput: {
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 6,
+    backgroundColor: '#F8FAFC',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 13,
+    color: '#0F172A',
+    marginBottom: 10,
+  },
+  modalCantidadRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 6,
+    gap: 6,
+  },
+  modalQtyBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalQtyInput: {
+    width: 46,
+    height: 28,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 4,
+    textAlign: 'center',
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0F172A',
+    paddingVertical: 0,
   },
   modalBtnCerrar: {
     minHeight: 48,
