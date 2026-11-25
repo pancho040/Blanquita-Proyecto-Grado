@@ -408,82 +408,47 @@ export default function SideBar({
     const tieneLogistica = Boolean(permisosEfectivos?.logistica?.accesoTotal || Object.values(permisosEfectivos?.logistica?.partes || {}).some(Boolean));
     const tieneContabilidad = Boolean(permisosEfectivos?.contabilidad?.accesoTotal || Object.values(permisosEfectivos?.contabilidad?.partes || {}).some(Boolean));
 
-    // Si el usuario es Supervisor estándar o tiene rol Supervisor
-    if (idRol === Roles.Supervisor) {
-      // Filtrar rutas de supervisor según permisos efectivos
-      const rutasLog = RutasSupervisor.filter((item) => {
-        if (item.ruta === "inicio" || item.ruta === "perfil") return true;
+    // Si el usuario es Supervisor o Contador: agrupar siempre cada módulo en su acordeón correspondiente
+    if (idRol === Roles.Supervisor || idRol === Roles.Contador) {
+      const esMulti = esUsuarioGeneral(usuarioActivo) || usuarioActivo?.IsAdmin;
+      const inicioItem =
+        (idRol === Roles.Supervisor ? RutasSupervisor : RutasContador).find((r) => r.ruta === "inicio") || {
+          titulo: "Inicio",
+          icono: idRol === Roles.Supervisor ? Truck : Wallet,
+          ruta: "inicio",
+        };
+
+      const subrutasLog = RutasSupervisor.filter((item) => {
+        if (item.ruta === "inicio" || item.ruta === "perfil") return false;
         return usuarioTieneAccesoRuta(usuarioActivo, "/supervisor/" + item.ruta);
       });
 
-      // Si además tiene acceso a partes de Contabilidad (ejemplo exacto del requerimiento):
-      if (tieneContabilidad) {
-        const subrutasConta = RutasContador.filter((item) => {
-          if (item.ruta === "inicio" || item.ruta === "perfil") return false;
-          return usuarioTieneAccesoRuta(usuarioActivo, "/contador/" + item.ruta);
-        });
-
-        if (subrutasConta.length > 0) {
-          const sinPerfil = rutasLog.filter((r) => r.ruta !== "perfil");
-          return [
-            ...sinPerfil,
-            {
-              titulo: "Contabilidad",
-              icono: Wallet,
-              ruta: "contador",
-              subrutas: subrutasConta,
-            },
-            {
-              titulo: "Perfil",
-              icono: CircleUserRound,
-              ruta: "perfil",
-            },
-          ];
-        }
-      }
-
-      return rutasLog;
-    }
-
-    // Si el usuario es Contador estándar o tiene rol Contador
-    if (idRol === Roles.Contador) {
-      const esMulti = esUsuarioGeneral(usuarioActivo) || usuarioActivo?.IsAdmin;
-      const rutasConta = RutasContador.filter((item) => {
-        if (item.ruta === "inicio" || item.ruta === "perfil") return true;
-        // Ocultar módulos corporativos centrales (tesorería/bancos y CxP) si el usuario es mono-sede
+      const subrutasConta = RutasContador.filter((item) => {
+        if (item.ruta === "inicio" || item.ruta === "perfil") return false;
         if (!esMulti && (item.ruta === "bancos" || item.ruta === "cuentas-pagar")) {
           return false;
         }
         return usuarioTieneAccesoRuta(usuarioActivo, "/contador/" + item.ruta);
       });
 
-      // Si además tiene acceso a partes de Logística:
-      if (tieneLogistica) {
-        const subrutasLog = RutasSupervisor.filter((item) => {
-          if (item.ruta === "inicio" || item.ruta === "perfil") return false;
-          return usuarioTieneAccesoRuta(usuarioActivo, "/supervisor/" + item.ruta);
+      const agrupadas = [inicioItem];
+      if (subrutasLog.length > 0) {
+        agrupadas.push({
+          titulo: "Logística",
+          icono: Truck,
+          ruta: "supervisor",
+          subrutas: subrutasLog,
         });
-
-        if (subrutasLog.length > 0) {
-          const sinPerfil = rutasConta.filter((r) => r.ruta !== "perfil");
-          return [
-            ...sinPerfil,
-            {
-              titulo: "Logística",
-              icono: Truck,
-              ruta: "supervisor",
-              subrutas: subrutasLog,
-            },
-            {
-              titulo: "Perfil",
-              icono: CircleUserRound,
-              ruta: "perfil",
-            },
-          ];
-        }
       }
-
-      return rutasConta;
+      if (subrutasConta.length > 0) {
+        agrupadas.push({
+          titulo: "Contabilidad",
+          icono: Wallet,
+          ruta: "contador",
+          subrutas: subrutasConta,
+        });
+      }
+      return agrupadas;
     }
 
     // Si es Encargado u Operador de Planta

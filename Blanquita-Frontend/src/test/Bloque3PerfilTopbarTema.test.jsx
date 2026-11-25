@@ -66,6 +66,13 @@ describe('Bloque 3: Topbar, Sidebar, ThemeToggle y PerfilUnificado', () => {
     expect(linkPerfil.textContent).not.toContain('Contador');
   });
 
+  it('SideBar agrupa siempre opciones de Logística y Contabilidad dentro de su módulo correspondiente', () => {
+    const supervisor = { PrimerNombre: 'Marco', ApellidoPaterno: 'Lopez', IdRol: 5, IsAdmin: false };
+    render(<SideBar usuario={supervisor} idRol={5} esAdmin={false} rutaInicial="/supervisor/inicio" abiertoInicial={true} />);
+    expect(screen.getByText('Logística')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /^Perfil$/i })).toBeNull();
+  });
+
   it('PerfilUnificado renderiza los 5 tabs y permite navegar entre ellos', () => {
     const usuario = { PrimerNombre: 'Lucia', ApellidoPaterno: 'Vargas', IdRol: 4 };
     render(<PerfilUnificado usuario={usuario} />);
