@@ -706,3 +706,102 @@ def obtener_resumen_gerencial_caja(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Apertura de caja no encontrada")
     alcance.validar_recurso(r_c[0], nombre_recurso="caja", responder_404=True)
     return TesoreriaService(db).ObtenerResumenGerencial(id_apertura)
+
+
+@TesoreriaRouter.get("/inicio-resumen")
+def obtener_inicio_contable_resumen(
+    id_caja: int = Query(1, ge=1),
+    limit_movs: int = Query(7, ge=1, le=50),
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_TESORERIA)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
+):
+    """Consolida KPIs, caja actual, bancos, movimientos recientes, cartera CxC y resumen CxP en 1 petición."""
+    from app.Services.Contabilidad.CuentasCobrarService import CuentasCobrarService
+    from app.Services.Contabilidad.CuentasPagarService import CuentasPagarService
+
+    tesoreria = TesoreriaService(db)
+    repo = tesoreria.repo
+    filtro_cxc = 'AND "IdSucursal" = :id_s' if alcance.sucursal_efectiva else ""
+    params = {"id_s": alcance.sucursal_efectiva} if alcance.sucursal_efectiva else {}
+    sql_kpis = f"""
+        SELECT 
+            COALESCE(SUM(CASE WHEN "Moneda" = 'BOB' AND "Activa" = true THEN "SaldoActual" ELSE 0 END), 0) as "TotalBancosBOB",
+            COALESCE(SUM(CASE WHEN "Moneda" = 'USD' AND "Activa" = true THEN "SaldoActual" ELSE 0 END), 0) as "TotalBancosUSD",
+            (SELECT COALESCE(SUM("SaldoPendiente"), 0) FROM "CuentaPagarProveedor" WHERE "SaldoPendiente" > 0) as "TotalCuentasPagar",
+            (SELECT COALESCE(SUM("SaldoPendiente"), 0) FROM "CuentaCobrar" WHERE "SaldoPendiente" > 0 {filtro_cxc}) as "TotalCuentasCobrar"
+        FROM "CuentaBancariaEmpresa";
+    """
+    row = repo.caller.LlamarUnRegistro(sql_kpis, params) or {}
+    kpis = {
+        "TotalBancosBOB": float(row.get("TotalBancosBOB", 0.0)),
+        "TotalBancosUSD": float(row.get("TotalBancosUSD", 0.0)),
+        "TotalCuentasPagar": float(row.get("TotalCuentasPagar", 0.0)),
+        "TotalCuentasCobrar": float(row.get("TotalCuentasCobrar", 0.0)),
+    }
+
+    try:
+        id_caja_efectiva = obtener_caja_para_alcance(alcance, id_caja)
+        caja_actual = tesoreria.ObtenerEstadoCajaActual(id_caja_efectiva)
+    except Exception:
+        caja_actual = None
+
+    bancos = []
+    if alcance.puede_ver_todas:
+        try:
+            cuentas = [c for c in tesoreria.ListarCuentasBancarias() if c.get("Activa", True)]
+            for c in cuentas:
+                c["SaldoActual"] = float(c.get("SaldoActual") or 0.0)
+                c["TipoMoneda"] = c.get("Moneda", "BOB")
+                c["Activo"] = c.get("Activa", True)
+                if not c.get("Titular"):
+                    c["Titular"] = "Shema Asociados S.R.L."
+            bancos = cuentas
+        except Exception:
+            bancos = []
+
+    try:
+        movs = tesoreria.ListarMovimientosCaja(id_sucursal=alcance.sucursal_efectiva) or []
+        movimientos_recientes = movs[:limit_movs]
+    except Exception:
+        movimientos_recientes = []
+
+    try:
+        cartera = CuentasCobrarService(db).ObtenerResumenCartera(alcance.sucursal_efectiva)
+    except Exception:
+        cartera = None
+
+    cxp = None
+    if alcance.puede_ver_todas:
+        try:
+            sql_cxp = """
+                SELECT 
+                    COALESCE(SUM("SaldoPendiente"), 0) as "TotalDeuda",
+                    COUNT(*) as "TotalCuentas",
+                    COUNT(CASE WHEN "SaldoPendiente" > 0 THEN 1 END) as "FacturasPendientes",
+                    COUNT(CASE WHEN "SaldoPendiente" > 0 AND "FechaRecepcion" < CURRENT_DATE - INTERVAL '30 days' THEN 1 END) as "FacturasVencidas",
+                    COUNT(DISTINCT CASE WHEN "SaldoPendiente" > 0 THEN "IdProveedor" END) as "ProveedoresConDeuda",
+                    (SELECT COUNT(*) FROM "Proveedor") as "TotalProveedores"
+                FROM "CuentaPagarProveedor";
+            """
+            res_cxp = CuentasPagarService(db).repo.caller.LlamarUnRegistro(sql_cxp)
+            if res_cxp:
+                cxp = {
+                    "TotalDeuda": float(res_cxp.get("TotalDeuda", 0.0)),
+                    "TotalCuentas": int(res_cxp.get("TotalCuentas", 0)),
+                    "FacturasPendientes": int(res_cxp.get("FacturasPendientes", 0)),
+                    "FacturasVencidas": int(res_cxp.get("FacturasVencidas", 0)),
+                    "ProveedoresConDeuda": int(res_cxp.get("ProveedoresConDeuda", 0)),
+                    "TotalProveedores": int(res_cxp.get("TotalProveedores", 0)),
+                }
+        except Exception:
+            cxp = None
+
+    return {
+        "kpis": kpis,
+        "caja_actual": caja_actual,
+        "bancos": bancos,
+        "movimientos_recientes": movimientos_recientes,
+        "cartera": cartera,
+        "cxp": cxp,
+    }

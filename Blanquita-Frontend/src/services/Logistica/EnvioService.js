@@ -1,3 +1,4 @@
+import { fetchConCache } from "@/lib/api-cache";
 import { manejarErrorBackend } from "@/utils/validators";
 
 export async function ListarEnvios(estado = null, idSucursal = null) {
@@ -6,7 +7,7 @@ export async function ListarEnvios(estado = null, idSucursal = null) {
   if (idSucursal && idSucursal !== "todas") params.append("id_sucursal", idSucursal);
   const q = params.toString();
   const url = `/api/logistica/envios${q ? `?${q}` : ""}`;
-  const response = await fetch(url);
+  const response = await fetchConCache(url, {}, 45000);
   if (!response.ok) {
     await manejarErrorBackend(response);
   }
@@ -14,7 +15,7 @@ export async function ListarEnvios(estado = null, idSucursal = null) {
 }
 
 export async function ObtenerEnvio(id) {
-  const response = await fetch(`/api/logistica/envios/${id}`);
+  const response = await fetchConCache(`/api/logistica/envios/${id}`, {}, 45000);
   if (!response.ok) {
     await manejarErrorBackend(response);
   }

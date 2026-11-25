@@ -29,13 +29,8 @@ import { toast } from "sonner";
 import { invalidarCache } from "@/lib/api-cache";
 
 import {
-  ObtenerDashboardKPIs,
-  ObtenerCajaActual,
-  ObtenerMovimientosCaja,
-  ObtenerCuentasBancarias,
+  ObtenerInicioContableResumen,
 } from "@/services/Contabilidad/tesoreriaService";
-import { ObtenerCarteraResumen } from "@/services/Contabilidad/cuentasCobrarService";
-import { ObtenerKpisCxP } from "@/services/Contabilidad/cuentasPagarService";
 
 export default function InicioContador({ usuario }) {
   const { sucursal, setSucursal, sucursalesPermitidas, esMultisede, cargando: cargandoAlcance } = usePaginaSucursal({
@@ -67,21 +62,18 @@ export default function InicioContador({ usuario }) {
       const sidFiltro = sucursal === "todas" ? null : sucursal;
       const sidCaja = sucursal && sucursal !== "todas" ? sucursal : "1";
 
-      const [kpisRes, cajaRes, bancosRes, movsRes, carteraRes, cxpRes] = await Promise.all([
-        ObtenerDashboardKPIs(sidFiltro).catch(() => null),
-        ObtenerCajaActual(sidCaja).catch(() => null),
-        ObtenerCuentasBancarias(true).catch(() => []),
-        ObtenerMovimientosCaja({ limit: 7, idSucursal: sidFiltro }).catch(() => []),
-        ObtenerCarteraResumen(sidFiltro).catch(() => null),
-        ObtenerKpisCxP().catch(() => null),
-      ]);
+      const data = await ObtenerInicioContableResumen({
+        idSucursal: sidFiltro,
+        idCaja: sidCaja,
+        limitMovs: 7,
+      });
 
-      setKpis(kpisRes);
-      setCajaActual(cajaRes);
-      setBancos(Array.isArray(bancosRes) ? bancosRes : (bancosRes?.items || []));
-      setMovimientosRecientes(Array.isArray(movsRes) ? movsRes : (movsRes?.items || []));
-      setCartera(carteraRes);
-      setCxp(cxpRes);
+      setKpis(data?.kpis || null);
+      setCajaActual(data?.caja_actual || null);
+      setBancos(Array.isArray(data?.bancos) ? data.bancos : []);
+      setMovimientosRecientes(Array.isArray(data?.movimientos_recientes) ? data.movimientos_recientes : []);
+      setCartera(data?.cartera || null);
+      setCxp(data?.cxp || null);
     } catch (err) {
       console.error("Error al cargar dashboard contable:", err);
       toast.error("Error al sincronizar datos contables.");

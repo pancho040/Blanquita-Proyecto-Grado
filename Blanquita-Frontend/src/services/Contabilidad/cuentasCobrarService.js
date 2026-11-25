@@ -122,7 +122,7 @@ export async function RegistrarAbonoChofer(datos) {
 
 export async function ObtenerAbonosPendientes(idSucursal = null) {
   const url = idSucursal && idSucursal !== "todas" ? `/api/cxc/abonos/pendientes?id_sucursal=${idSucursal}` : "/api/cxc/abonos/pendientes";
-  const res = await fetch(url);
+  const res = await fetchConCache(url, {}, 45000);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }

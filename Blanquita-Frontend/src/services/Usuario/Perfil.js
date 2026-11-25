@@ -1,8 +1,9 @@
+import { fetchConCache } from "@/lib/api-cache";
 import { PerfilResponse, PerfilUpdateRequest } from "../../models/Usuario/Perfil";
 import { manejarErrorBackend } from "@/utils/validators";
 
 export async function obtenerPerfil() {
-  const response = await fetch("/api/Usuario/ver");
+  const response = await fetchConCache("/api/Usuario/ver", {}, 45000);
 
   if (!response.ok) {
     await manejarErrorBackend(response);

@@ -22,16 +22,7 @@ import BranchFilter from "@/components/common/BranchFilter";
 import { usePaginaSucursal } from "@/stores/branchStore";
 
 // Servicios
-import {
-  ObtenerDashboardKPIs,
-  ObtenerCuentasBancarias,
-  ObtenerCajaActual
-} from "@/services/Contabilidad/tesoreriaService";
-import { ObtenerCarteraResumen } from "@/services/Contabilidad/cuentasCobrarService";
-import { ObtenerKpisCxP } from "@/services/Contabilidad/cuentasPagarService";
-import { ObtenerResumenRRHH } from "@/services/RRHH/RRHHService";
-import { ObtenerAsignaciones, ObtenerRepartidores } from "@/services/Logistica/RutaService";
-import { ObtenerLogsAuditoria } from "@/services/Admin/AuditService";
+import { ObtenerAdminDashboardResumen } from "@/services/Gerencia/gerenciaService";
 
 export default function DashboardGerencial({ usuario = null }) {
   const {
@@ -80,41 +71,18 @@ export default function DashboardGerencial({ usuario = null }) {
     }
 
     try {
-      const hoyStr = new Date().toISOString().split("T")[0];
       const sid = sucursal === "todas" ? null : Number(sucursal);
-      const sidCaja = sid || 1;
+      const data = await ObtenerAdminDashboardResumen(sid);
 
-      const [
-        kpisRes,
-        bancosRes,
-        cajaRes,
-        carteraRes,
-        cxpRes,
-        rrhhRes,
-        asigRes,
-        repartRes,
-        auditRes
-      ] = await Promise.all([
-        ObtenerDashboardKPIs(sid).catch(() => null),
-        ObtenerCuentasBancarias(true).catch(() => []),
-        ObtenerCajaActual(sidCaja).catch(() => null),
-        ObtenerCarteraResumen(sid).catch(() => null),
-        ObtenerKpisCxP().catch(() => null),
-        ObtenerResumenRRHH(sid).catch(() => null),
-        ObtenerAsignaciones(hoyStr, sid).catch(() => []),
-        ObtenerRepartidores().catch(() => []),
-        ObtenerLogsAuditoria({ limit: 6, id_sucursal: sid }).catch(() => ({ logs: [] }))
-      ]);
-
-      setKpisTesoreria(kpisRes);
-      setBancos(Array.isArray(bancosRes) ? bancosRes : (bancosRes?.items || []));
-      setCaja(cajaRes);
-      setCartera(carteraRes);
-      setKpisCxP(cxpRes);
-      setRrhh(rrhhRes);
-      setAsignaciones(Array.isArray(asigRes) ? asigRes : (asigRes?.items || []));
-      setRepartidores(Array.isArray(repartRes) ? repartRes : (repartRes?.items || []));
-      setAuditorias(Array.isArray(auditRes?.logs) ? auditRes.logs : (Array.isArray(auditRes) ? auditRes : []));
+      setKpisTesoreria(data?.kpis_tesoreria || null);
+      setBancos(Array.isArray(data?.bancos) ? data.bancos : []);
+      setCaja(data?.caja || null);
+      setCartera(data?.cartera || null);
+      setKpisCxP(data?.kpis_cxp || null);
+      setRrhh(data?.rrhh || null);
+      setAsignaciones(Array.isArray(data?.asignaciones) ? data.asignaciones : []);
+      setRepartidores(Array.isArray(data?.repartidores) ? data.repartidores : []);
+      setAuditorias(Array.isArray(data?.auditorias) ? data.auditorias : []);
     } catch (err) {
       console.error("Error al consolidar métricas gerenciales:", err);
       toast.error("Hubo un inconveniente al cargar algunas métricas generales.");

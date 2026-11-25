@@ -26,12 +26,8 @@ import { toast } from "sonner";
 import { invalidarCache } from "@/lib/api-cache";
 
 import {
-  ObtenerAsignaciones,
-  ObtenerRepartidores,
-  ObtenerZonas,
-  ObtenerRutas,
+  ObtenerInicioLogisticaResumen,
 } from "@/services/Logistica/RutaService";
-import { ObtenerClientesSimple } from "@/services/Logistica/ClienteService";
 import AlertaSolicitudesCargaBanner from "./Reparto/AlertaSolicitudesCargaBanner";
 
 export default function InicioSupervisor({ usuario }) {
@@ -71,19 +67,13 @@ export default function InicioSupervisor({ usuario }) {
       const hoyStr = new Date().toISOString().split("T")[0];
       const sid = (!sucursal || sucursal === "todas") ? null : sucursal;
 
-      const [asigRes, repartRes, zonasRes, rutasRes, clientesRes] = await Promise.all([
-        ObtenerAsignaciones(hoyStr, null, sid).catch(() => []),
-        ObtenerRepartidores(sid).catch(() => []),
-        ObtenerZonas(sid).catch(() => []),
-        ObtenerRutas(null, sid).catch(() => []),
-        ObtenerClientesSimple(sid).catch(() => []),
-      ]);
+      const data = await ObtenerInicioLogisticaResumen(hoyStr, sid);
 
-      setAsignaciones(Array.isArray(asigRes) ? asigRes : (asigRes?.items || []));
-      setRepartidores(Array.isArray(repartRes) ? repartRes : (repartRes?.items || []));
-      setZonas(Array.isArray(zonasRes) ? zonasRes : (zonasRes?.items || []));
-      setRutas(Array.isArray(rutasRes) ? rutasRes : (rutasRes?.items || []));
-      setClientesCount(Array.isArray(clientesRes) ? clientesRes.length : 0);
+      setAsignaciones(Array.isArray(data?.asignaciones) ? data.asignaciones : []);
+      setRepartidores(Array.isArray(data?.repartidores) ? data.repartidores : []);
+      setZonas(Array.isArray(data?.zonas) ? data.zonas : []);
+      setRutas(Array.isArray(data?.rutas) ? data.rutas : []);
+      setClientesCount(Number(data?.clientes_count) || 0);
     } catch (err) {
       console.error("Error al cargar dashboard logístico:", err);
       toast.error("Error al sincronizar operaciones de logística.");

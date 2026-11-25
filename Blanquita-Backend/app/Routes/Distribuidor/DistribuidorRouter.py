@@ -17,6 +17,26 @@ DistribuidorRouter = APIRouter(prefix="/distribuidores", tags=["Distribuidores M
 PERMISOS_INTERNOS = [ROL_CONTADOR, ROL_GERENTE_GENERAL, ROL_SUPERVISOR]
 PERMISOS_PORTAL = [ROL_CONTADOR, ROL_GERENTE_GENERAL, ROL_SUPERVISOR, ROL_DISTRIBUIDOR]
 
+@DistribuidorRouter.get("/portal-resumen")
+def obtener_portal_resumen(
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_INTERNOS)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
+):
+    """Endpoint consolidado para cargar en 1 sola petición distribuidores, catálogo en planta y pedidos."""
+    if not alcance.puede_ver_todas:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acceso restringido: El portal de distribuidores mayoristas es de alcance corporativo y requiere permisos multisede."
+        )
+    servicio = DistribuidorService(db)
+    return {
+        "distribuidores": servicio.ListarDistribuidores(True),
+        "catalogo": servicio.ConsultarStockDisponibleMayorista(),
+        "pedidos": servicio.ListarPedidos(),
+    }
+
+
 @DistribuidorRouter.get("/catalogo-stock")
 def consultar_catalogo_stock_disponible(
     db: Session = Depends(get_db),

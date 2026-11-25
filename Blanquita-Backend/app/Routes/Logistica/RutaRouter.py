@@ -29,6 +29,39 @@ RutaRouter = APIRouter(prefix="/logistica", tags=["Logística - Rutas y Asignaci
 PERMISOS_LOGISTICA = [ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR]
 PERMISOS_CONTABILIDAD = [ROL_CONTADOR, ROL_GERENTE_GENERAL]
 
+
+@RutaRouter.get("/inicio-resumen")
+def obtener_inicio_logistica_resumen(
+    fecha: Optional[date] = Query(None),
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_LOGISTICA)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
+):
+    """Consolida asignaciones del día, repartidores, zonas, rutas y conteo de clientes en 1 petición."""
+    from app.Services.Logistica.ClienteService import ClienteService
+
+    fecha_ef = fecha or fecha_actual_bolivia()
+    sid = alcance.sucursal_efectiva
+    servicio = RutaService(db)
+
+    asignaciones = servicio.ListarAsignaciones(fecha=fecha_ef, id_sucursal=sid) or []
+    repartidores = servicio.ListarRepartidores(id_sucursal=sid) or []
+    zonas = servicio.ListarZonas(id_sucursal=sid) or []
+    rutas = servicio.ListarRutas(id_sucursal=sid) or []
+    try:
+        clientes_simple = ClienteService(db).ListarClientes(busqueda="", limit=200, offset=0, id_sucursal=sid) or []
+        clientes_count = len(clientes_simple)
+    except Exception:
+        clientes_count = 0
+
+    return {
+        "asignaciones": asignaciones,
+        "repartidores": repartidores,
+        "zonas": zonas,
+        "rutas": rutas,
+        "clientes_count": clientes_count,
+    }
+
 # -------------------------------------------------------------
 # ZONAS
 # -------------------------------------------------------------

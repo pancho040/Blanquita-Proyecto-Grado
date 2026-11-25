@@ -1,24 +1,28 @@
-import React, { useState, useEffect } from "react";
-import { Factory, UploadCloud, MapPin, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import React, { useState, useEffect, useCallback } from "react";
+import { Factory, UploadCloud, MapPin, Check, Plus, Package, ClipboardList, RefreshCw } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import StatusBadge from "@/components/common/StatusBadge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import {
-  ObtenerCatalogoStock,
-  ListarDistribuidores,
-  ListarPedidos,
+  PageHeader,
+  SectionCard,
+  TabPills,
+  ActionButton,
+  StatusBadge,
+  PaginacionTabla,
+} from "@/components/common";
+import AvisoAccesoCorporativo from "@/components/common/AvisoAccesoCorporativo";
+import {
+  ObtenerPortalDistribuidores,
   CrearPedidoDistribuidor,
   AjustarPedidoKevin,
   SubirBoletaPago,
-  AprobarDespachoKevin
+  AprobarDespachoKevin,
 } from "@/services/Distribuidor/distribuidorService";
 import { SubirArchivoComprobante } from "@/services/Logistica/EnvioService";
 import { usePaginacion } from "@/hooks/usePaginacion";
-import PaginacionTabla from "@/components/common/PaginacionTabla";
 import { esUsuarioGeneral } from "@/lib/sucursalContext";
-import AvisoAccesoCorporativo from "@/components/common/AvisoAccesoCorporativo";
+import { invalidarCache } from "@/lib/api-cache";
 
 export default function GestionDistribuidoresMayoristas({ usuario }) {
   const esMulti = esUsuarioGeneral(usuario) || Boolean(usuario?.IsAdmin || usuario?.is_admin);
@@ -27,14 +31,14 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
   const [catalogo, setCatalogo] = useState([]);
   const [pedidos, setPedidos] = useState([]);
   const [cargando, setCargando] = useState(true);
+  const [refrescando, setRefrescando] = useState(false);
 
-  // Paginación
   const paginacionPedidos = usePaginacion(pedidos, 8);
   const paginacionCatalogo = usePaginacion(catalogo, 9);
 
   // Formulario nuevo pedido
   const [distribuidorId, setDistribuidorId] = useState("");
-  const [carrito, setCarrito] = useState({}); // presentacion_id -> cantidad
+  const [carrito, setCarrito] = useState({});
   const [observacionDist, setObservacionDist] = useState("");
   const [enviandoPedido, setEnviandoPedido] = useState(false);
 
@@ -50,43 +54,46 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
 
   const esSupervisorOAdmin = usuario?.IsAdmin || usuario?.IdRol === 1 || usuario?.IdRol === 2;
 
-  useEffect(() => {
+  const cargarDatos = useCallback(async (forzar = false) => {
     if (!esMulti) {
       setCargando(false);
       return;
     }
-    cargarDatos();
-  }, [esMulti]);
-
-  if (!esMulti) {
-    return <AvisoAccesoCorporativo modulo="Distribuidores Mayoristas" usuario={usuario} />;
-  }
-
-  const cargarDatos = async () => {
     try {
-      setCargando(true);
-      const [dists, cat, peds] = await Promise.all([
-        ListarDistribuidores(true),
-        ObtenerCatalogoStock(),
-        ListarPedidos()
-      ]);
-      setDistribuidores(dists || []);
-      setCatalogo(cat || []);
-      setPedidos(peds || []);
-      if (dists && dists.length > 0) {
+      if (forzar) {
+        setRefrescando(true);
+        invalidarCache("/api/distribuidores");
+      } else {
+        setCargando(true);
+      }
+      const data = await ObtenerPortalDistribuidores();
+      const dists = data?.distribuidores || [];
+      setDistribuidores(dists);
+      setCatalogo(data?.catalogo || []);
+      setPedidos(data?.pedidos || []);
+      if (dists.length > 0 && !distribuidorId) {
         setDistribuidorId(dists[0].id);
       }
     } catch (err) {
       toast.error("Error al cargar módulo de distribuidores mayoristas");
     } finally {
       setCargando(false);
+      setRefrescando(false);
     }
-  };
+  }, [esMulti, distribuidorId]);
+
+  useEffect(() => {
+    cargarDatos(false);
+  }, [esMulti]);
+
+  if (!esMulti) {
+    return <AvisoAccesoCorporativo modulo="Distribuidores Mayoristas" usuario={usuario} />;
+  }
 
   const handleCantidadCarrito = (presId, cant) => {
     setCarrito({
       ...carrito,
-      [presId]: Number(cant) || 0
+      [presId]: Number(cant) || 0,
     });
   };
 
@@ -96,7 +103,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
       .filter(([_, cant]) => cant > 0)
       .map(([presId, cant]) => ({
         presentacion_id: Number(presId),
-        cantidad_solicitada: cant
+        cantidad_solicitada: cant,
       }));
 
     if (items.length === 0) {
@@ -109,13 +116,13 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
       await CrearPedidoDistribuidor({
         distribuidor_id: Number(distribuidorId),
         observacion_distribuidor: observacionDist,
-        detalles: items
+        detalles: items,
       });
       toast.success("Pedido mayorista enviado correctamente");
       setCarrito({});
       setObservacionDist("");
       setTabActiva("pedidos");
-      cargarDatos();
+      cargarDatos(true);
     } catch (err) {
       toast.error(err.message || "Error al crear pedido");
     } finally {
@@ -138,16 +145,16 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
       setGuardandoAjuste(true);
       const itemsAjuste = Object.entries(cantidadesAjustadas).map(([detId, cant]) => ({
         detalle_id: Number(detId),
-        cantidad_aprobada: Number(cant)
+        cantidad_aprobada: Number(cant),
       }));
 
       await AjustarPedidoKevin(modalAjuste.id, {
         detalles_ajuste: itemsAjuste,
-        observacion_kevin: obsSupervision
+        observacion_kevin: obsSupervision,
       });
       toast.success("Proforma y cantidades ajustadas con éxito");
       setModalAjuste(null);
-      cargarDatos();
+      cargarDatos(true);
     } catch (err) {
       toast.error("Error ajustando pedido: " + err.message);
     } finally {
@@ -164,7 +171,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
       await SubirBoletaPago(modalBoleta.id, res.comprobante_id);
       toast.success("Boleta de depósito adjuntada con éxito");
       setModalBoleta(null);
-      cargarDatos();
+      cargarDatos(true);
     } catch (err) {
       toast.error("Error subiendo boleta: " + err.message);
     } finally {
@@ -176,260 +183,282 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
     try {
       await AprobarDespachoKevin(pedidoId, { observacion: "Depósito confirmado. Despacho autorizado a transporte." });
       toast.success("Despacho mayorista autorizado");
-      cargarDatos();
+      cargarDatos(true);
     } catch (err) {
       toast.error("Error aprobando despacho: " + err.message);
     }
   };
 
+  const tabs = [
+    { id: "pedidos", label: "Bandeja de Pedidos", icon: ClipboardList, count: pedidos.length },
+    { id: "nuevo_pedido", label: "Crear Pedido", icon: Plus },
+    { id: "catalogo", label: "Stock en Planta", icon: Package, count: catalogo.length },
+  ];
+
   return (
-    <div className="w-full space-y-4">
-      {/* CABECERA INDUSTRIAL MODO OPERATE */}
-      <div className="bg-white border border-slate-200 rounded p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-        <div>
-          <h1 className="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <Factory className="w-5 h-5 text-slate-700" /> Portal de Distribuidores Externos
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Gestión mayorista para Oruro, Tarija, La Paz y Tupiza con validación estricta en planta
-          </p>
-        </div>
-        <div className="flex items-center gap-1.5 self-stretch sm:self-auto">
-          {[
-            { id: "pedidos", label: "Bandeja de Pedidos" },
-            { id: "nuevo_pedido", label: "+ Crear Pedido" },
-            { id: "catalogo", label: "Stock en Planta" }
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setTabActiva(tab.id)}
-              className={`h-8 px-3 rounded text-xs font-medium transition-colors ${
-                tabActiva === tab.id
-                  ? "bg-slate-900 text-white"
-                  : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
+    <div className="w-full space-y-5">
+      <PageHeader
+        icon={Factory}
+        title="Portal de Distribuidores Externos"
+        subtitle="Gestión mayorista para Oruro, Tarija, La Paz y Tupiza con validación estricta en planta"
+        actions={
+          <ActionButton
+            variant="secondary"
+            size="sm"
+            icon={RefreshCw}
+            loading={refrescando}
+            onClick={() => cargarDatos(true)}
+          >
+            Actualizar
+          </ActionButton>
+        }
+      />
+
+      <TabPills tabs={tabs} activeTab={tabActiva} onChange={setTabActiva} />
 
       {cargando ? (
-        <div className="bg-white border border-slate-200 rounded p-8 text-center text-xs text-slate-500">
-          Cargando datos mayoristas...
-        </div>
+        <SectionCard>
+          <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+            Cargando datos mayoristas...
+          </div>
+        </SectionCard>
       ) : tabActiva === "pedidos" ? (
         <div className="space-y-3">
           {pedidos.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded p-8 text-center text-xs text-slate-500">
-              No hay pedidos mayoristas registrados.
-            </div>
+            <SectionCard>
+              <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+                No hay pedidos mayoristas registrados.
+              </div>
+            </SectionCard>
           ) : (
             paginacionPedidos.itemsPaginados.map((ped, idx) => (
-              <div key={`ped-${ped.id || idx}`} className="bg-white border border-slate-200 rounded p-4 space-y-3">
+              <SectionCard key={`ped-${ped.id || idx}`} className="space-y-3">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-slate-900 text-sm font-mono">{ped.codigo_pedido}</span>
+                      <span className="font-semibold text-slate-900 dark:text-slate-100 text-sm font-mono">
+                        {ped.codigo_pedido}
+                      </span>
                       <StatusBadge status={ped.estado} />
                     </div>
-                    <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{ped.nombre_distribuidor} ({ped.ciudad}) • {new Date(ped.fecha_pedido).toLocaleDateString()}</span>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                      <span>
+                        {ped.nombre_distribuidor} ({ped.ciudad}) • {new Date(ped.fecha_pedido).toLocaleDateString()}
+                      </span>
                     </p>
                   </div>
                   <div className="text-left sm:text-right">
-                    <span className="text-xs text-slate-500 block">Monto Total</span>
-                    <p className="text-base font-semibold font-mono tabular-nums text-slate-900">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block">Monto Total</span>
+                    <p className="text-base font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                       Bs. {Number(ped.monto_total).toFixed(2)}
                     </p>
                   </div>
                 </div>
 
-                <div className="border border-slate-200 rounded p-2.5 bg-slate-50 dark:bg-slate-800/70 divide-y divide-slate-200 text-xs">
+                <div className="border border-slate-200 dark:border-slate-700 rounded-lg p-3 bg-slate-50 dark:bg-slate-800/70 divide-y divide-slate-200 dark:divide-slate-700 text-xs">
                   {ped.detalles.map((d) => (
-                    <div key={d.id} className="py-1.5 flex justify-between items-center">
-                      <span className="font-medium text-slate-800">
+                    <div key={d.id} className="py-1.5 flex justify-between items-center gap-2">
+                      <span className="font-medium text-slate-800 dark:text-slate-200">
                         {d.nombre_producto || `Presentación #${d.presentacion_id}`}
                       </span>
-                      <div className="flex items-center gap-4 text-slate-600 font-mono tabular-nums">
+                      <div className="flex items-center gap-4 text-slate-600 dark:text-slate-300 font-mono tabular-nums">
                         <span>Sol: {d.cantidad_solicitada}</span>
                         {d.cantidad_aprobada !== null && (
-                          <span className="text-slate-900 font-medium">Aprob: {d.cantidad_aprobada}</span>
+                          <span className="text-slate-900 dark:text-slate-100 font-semibold">
+                            Aprob: {d.cantidad_aprobada}
+                          </span>
                         )}
-                        <span className="font-semibold">Bs. {d.subtotal.toFixed(2)}</span>
+                        <span className="font-semibold text-slate-900 dark:text-slate-100">
+                          Bs. {Number(d.subtotal || 0).toFixed(2)}
+                        </span>
                       </div>
                     </div>
                   ))}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                   {esSupervisorOAdmin && ped.estado === "PENDIENTE_REVISION" && (
-                    <Button
+                    <ActionButton
                       size="sm"
+                      variant="warning"
                       onClick={() => abrirModalAjuste(ped)}
-                      className="h-8 text-xs font-medium rounded bg-amber-600 hover:bg-amber-700 text-white"
                     >
                       Revisar y Ajustar Cantidades
-                    </Button>
+                    </ActionButton>
                   )}
                   {ped.estado === "PROFORMA_AJUSTADA" && (
-                    <Button
+                    <ActionButton
                       size="sm"
-                      variant="outline"
+                      variant="secondary"
+                      icon={UploadCloud}
                       onClick={() => setModalBoleta(ped)}
-                      className="h-8 text-xs font-medium rounded border-slate-200 text-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 gap-1"
                     >
-                      <UploadCloud className="w-3.5 h-3.5 text-slate-500" /> Adjuntar Boleta de Depósito
-                    </Button>
+                      Adjuntar Boleta de Depósito
+                    </ActionButton>
                   )}
                   {ped.url_comprobante && (
                     <a
                       href={ped.url_comprobante}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-xs text-[#0369A1] hover:underline font-medium self-center px-1"
+                      className="text-xs text-[#0369A1] dark:text-[#38BDF8] hover:underline font-medium self-center px-1"
                     >
                       Ver Boleta
                     </a>
                   )}
                   {esSupervisorOAdmin && ped.estado === "COMPROBANTE_SUBIDO" && (
-                    <Button
+                    <ActionButton
                       size="sm"
+                      variant="success"
+                      icon={Check}
                       onClick={() => handleAprobarDespacho(ped.id)}
-                      className="h-8 text-xs font-medium rounded bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
                     >
-                      <Check className="w-3.5 h-3.5" /> Autorizar Despacho
-                    </Button>
+                      Autorizar Despacho
+                    </ActionButton>
                   )}
                 </div>
-              </div>
+              </SectionCard>
             ))
           )}
           {pedidos.length > 0 && <PaginacionTabla {...paginacionPedidos} />}
         </div>
       ) : tabActiva === "nuevo_pedido" ? (
-        <form onSubmit={handleCrearPedido} className="bg-white border border-slate-200 rounded p-4 space-y-4">
-          <div>
-            <label className="text-xs font-semibold text-slate-700 uppercase block mb-1">
-              Distribuidor Destino
-            </label>
-            <select
-              value={distribuidorId}
-              onChange={(e) => setDistribuidorId(e.target.value)}
-              className="w-full h-8 px-2.5 rounded border border-slate-200 text-xs bg-white text-slate-800"
-              required
-            >
-              {distribuidores.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.nombre_comercial} ({d.ciudad}) - Contacto: {d.contacto_nombre}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <h2 className="text-xs font-semibold text-slate-700 uppercase mb-2">
-              Catálogo Mayorista y Stock en Planta (Planta Sucre)
-            </h2>
-            <div className="border border-slate-200 rounded overflow-hidden divide-y divide-slate-100 text-xs">
-              <div className="bg-slate-50 dark:bg-slate-800/70 p-2.5 font-medium grid grid-cols-12 text-slate-700 uppercase text-xs">
-                <span className="col-span-6">Producto</span>
-                <span className="col-span-3 text-center">Stock Disponible</span>
-                <span className="col-span-3 text-center">Cantidad Solicitada</span>
-              </div>
-              {catalogo.map((c) => (
-                <div key={c.presentacion_id} className="p-2.5 grid grid-cols-12 items-center hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70">
-                  <div className="col-span-6">
-                    <p className="font-medium text-slate-900">{c.producto_nombre}</p>
-                    <p className="text-xs text-slate-500">{c.codigo_presentacion} • {c.tipo_contenedor}</p>
-                  </div>
-                  <span className="col-span-3 text-center font-mono tabular-nums font-semibold text-slate-800">
-                    {c.stock_disponible} paq.
-                  </span>
-                  <div className="col-span-3 flex justify-center">
-                    <Input
-                      type="number"
-                      min="0"
-                      max={c.stock_disponible}
-                      value={carrito[c.presentacion_id] || ""}
-                      onChange={(e) => handleCantidadCarrito(c.presentacion_id, e.target.value)}
-                      placeholder="0"
-                      className="w-24 text-center text-xs h-7 rounded border-slate-200 font-mono tabular-nums"
-                    />
-                  </div>
-                </div>
-              ))}
+        <SectionCard>
+          <form onSubmit={handleCrearPedido} className="space-y-4">
+            <div>
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase block mb-1.5">
+                Distribuidor Destino
+              </label>
+              <select
+                value={distribuidorId}
+                onChange={(e) => setDistribuidorId(e.target.value)}
+                className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
+                required
+              >
+                {distribuidores.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.nombre_comercial} ({d.ciudad}) - Contacto: {d.contacto_nombre}
+                  </option>
+                ))}
+              </select>
             </div>
-          </div>
 
-          <div>
-            <label className="text-xs font-semibold text-slate-700 uppercase block mb-1">
-              Observaciones Adicionales
-            </label>
-            <Input
-              type="text"
-              placeholder="Notas opcionales de entrega o transporte..."
-              value={observacionDist}
-              onChange={(e) => setObservacionDist(e.target.value)}
-              className="text-xs h-8 rounded border-slate-200"
-            />
-          </div>
+            <div>
+              <h2 className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-2">
+                Catálogo Mayorista y Stock en Planta (Planta Sucre)
+              </h2>
+              <div className="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                <div className="bg-slate-50 dark:bg-slate-800 p-2.5 font-semibold grid grid-cols-12 text-slate-700 dark:text-slate-200 uppercase text-xs">
+                  <span className="col-span-6">Producto</span>
+                  <span className="col-span-3 text-center">Stock Disponible</span>
+                  <span className="col-span-3 text-center">Cantidad Solicitada</span>
+                </div>
+                {catalogo.map((c) => (
+                  <div
+                    key={c.presentacion_id}
+                    className="p-2.5 grid grid-cols-12 items-center hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+                  >
+                    <div className="col-span-6">
+                      <p className="font-medium text-slate-900 dark:text-slate-100">{c.producto_nombre}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {c.codigo_presentacion} • {c.tipo_contenedor}
+                      </p>
+                    </div>
+                    <span className="col-span-3 text-center font-mono tabular-nums font-semibold text-slate-800 dark:text-slate-200">
+                      {c.stock_disponible} paq.
+                    </span>
+                    <div className="col-span-3 flex justify-center">
+                      <Input
+                        type="number"
+                        min="0"
+                        max={c.stock_disponible}
+                        value={carrito[c.presentacion_id] || ""}
+                        onChange={(e) => handleCantidadCarrito(c.presentacion_id, e.target.value)}
+                        placeholder="0"
+                        className="w-24 text-center text-xs h-8 rounded border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-mono tabular-nums"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
 
-          <Button
-            type="submit"
-            disabled={enviandoPedido}
-            className="w-full bg-[#1C96C5] hover:bg-[#157A9E] text-white font-medium h-9 text-xs rounded"
-          >
-            {enviandoPedido ? "Enviando Pedido..." : "Enviar Pedido a Revisión"}
-          </Button>
-        </form>
+            <div>
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase block mb-1.5">
+                Observaciones Adicionales
+              </label>
+              <Input
+                type="text"
+                placeholder="Notas opcionales de entrega o transporte..."
+                value={observacionDist}
+                onChange={(e) => setObservacionDist(e.target.value)}
+                className="text-xs h-9 rounded-lg border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+              />
+            </div>
+
+            <ActionButton
+              type="submit"
+              variant="primary"
+              loading={enviandoPedido}
+              className="w-full justify-center h-9"
+            >
+              {enviandoPedido ? "Enviando Pedido..." : "Enviar Pedido a Revisión"}
+            </ActionButton>
+          </form>
+        </SectionCard>
       ) : (
-        <div className="bg-white border border-slate-200 rounded p-4 space-y-3">
-          <h2 className="text-xs font-bold text-slate-900 uppercase">
-            Stock Físico de Planta Sucre (Solo Lectura)
-          </h2>
+        <SectionCard title="Stock Físico de Planta Sucre (Solo Lectura)">
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             {paginacionCatalogo.itemsPaginados.map((c, idx) => (
-              <div key={`cat-${c.presentacion_id || idx}`} className="p-3 bg-white border border-slate-200 rounded">
-                <p className="font-medium text-slate-900 text-xs">{c.producto_nombre}</p>
-                <p className="text-xs text-slate-500 mt-0.5">{c.tipo_contenedor}</p>
-                <p className="text-base font-semibold font-mono tabular-nums text-slate-900 mt-2">
+              <div
+                key={`cat-${c.presentacion_id || idx}`}
+                className="p-3.5 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg"
+              >
+                <p className="font-medium text-slate-900 dark:text-slate-100 text-xs">{c.producto_nombre}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{c.tipo_contenedor}</p>
+                <p className="text-base font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-2">
                   {c.stock_disponible} paq.
                 </p>
               </div>
             ))}
           </div>
-          {catalogo.length > 0 && <PaginacionTabla {...paginacionCatalogo} />}
-        </div>
+          {catalogo.length > 0 && (
+            <div className="mt-4">
+              <PaginacionTabla {...paginacionCatalogo} />
+            </div>
+          )}
+        </SectionCard>
       )}
 
       {/* Modal Ajuste Supervisión */}
       <Dialog open={!!modalAjuste} onOpenChange={() => setModalAjuste(null)}>
-        <DialogContent className="max-w-lg rounded border border-slate-200">
+        <DialogContent className="max-w-lg rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
           <DialogHeader>
-            <DialogTitle className="text-sm font-bold text-slate-900">Ajustar Proforma de Pedido</DialogTitle>
+            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              Ajustar Proforma de Pedido
+            </DialogTitle>
           </DialogHeader>
           {modalAjuste && (
             <div className="space-y-3 pt-2 text-xs">
-              <div className="divide-y divide-slate-100 border border-slate-200 rounded p-2.5 bg-slate-50 dark:bg-slate-800/70">
+              <div className="divide-y divide-slate-200 dark:divide-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 bg-slate-50 dark:bg-slate-800/70">
                 {modalAjuste.detalles.map((d) => (
-                  <div key={d.id} className="py-2 flex justify-between items-center">
-                    <span className="font-medium text-slate-800">{d.nombre_producto}</span>
+                  <div key={d.id} className="py-2 flex justify-between items-center gap-2">
+                    <span className="font-medium text-slate-800 dark:text-slate-200">{d.nombre_producto}</span>
                     <div className="flex items-center gap-2 font-mono tabular-nums">
-                      <span className="text-slate-500 text-xs">Sol: {d.cantidad_solicitada}</span>
+                      <span className="text-slate-500 dark:text-slate-400 text-xs">
+                        Sol: {d.cantidad_solicitada}
+                      </span>
                       <Input
                         type="number"
                         value={cantidadesAjustadas[d.id] ?? d.cantidad_solicitada}
                         onChange={(e) =>
                           setCantidadesAjustadas({
                             ...cantidadesAjustadas,
-                            [d.id]: e.target.value
+                            [d.id]: e.target.value,
                           })
                         }
-                        className="w-20 text-center text-xs h-7 rounded border-slate-200 font-mono tabular-nums"
+                        className="w-20 text-center text-xs h-7 rounded border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-mono tabular-nums"
                       />
                     </div>
                   </div>
@@ -439,15 +468,16 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
                 placeholder="Observación de ajuste para el distribuidor"
                 value={obsSupervision}
                 onChange={(e) => setObsSupervision(e.target.value)}
-                className="text-xs h-8 rounded border-slate-200"
+                className="text-xs h-8 rounded border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
               />
-              <Button
+              <ActionButton
                 onClick={handleGuardarAjuste}
-                disabled={guardandoAjuste}
-                className="w-full bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs font-medium h-8 rounded"
+                loading={guardandoAjuste}
+                variant="primary"
+                className="w-full justify-center h-8"
               >
                 {guardandoAjuste ? "Guardando..." : "Confirmar Ajuste de Proforma"}
-              </Button>
+              </ActionButton>
             </div>
           )}
         </DialogContent>
@@ -455,21 +485,29 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
 
       {/* Modal Subir Boleta */}
       <Dialog open={!!modalBoleta} onOpenChange={() => setModalBoleta(null)}>
-        <DialogContent className="max-w-md rounded border border-slate-200">
+        <DialogContent className="max-w-md rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
           <DialogHeader>
-            <DialogTitle className="text-sm font-bold text-slate-900">Adjuntar Boleta de Depósito Bancario</DialogTitle>
+            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              Adjuntar Boleta de Depósito Bancario
+            </DialogTitle>
           </DialogHeader>
           <div className="space-y-3 pt-2 text-xs">
-            <p className="text-slate-600">
-              Adjunte la fotografía o comprobante de transferencia a Banco Unión por el pedido {modalBoleta?.codigo_pedido}:
+            <p className="text-slate-600 dark:text-slate-300">
+              Adjunte la fotografía o comprobante de transferencia a Banco Unión por el pedido{" "}
+              <strong className="text-slate-900 dark:text-slate-100">{modalBoleta?.codigo_pedido}</strong>:
             </p>
             <input
               type="file"
-              accept="image/*,application/pdf"
+              accept="image/*"
               onChange={handleSubirBoleta}
-              className="text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-medium file:bg-slate-100 dark:bg-slate-800 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer"
+              disabled={subiendoBoleta}
+              className="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-sky-50 dark:file:bg-sky-950 file:text-[#1C96C5] dark:file:text-sky-300 file:font-semibold hover:file:bg-sky-100 dark:hover:file:bg-sky-900 cursor-pointer"
             />
-            {subiendoBoleta && <p className="text-slate-700 font-medium">Subiendo archivo a storage...</p>}
+            {subiendoBoleta && (
+              <p className="text-xs text-[#1C96C5] dark:text-sky-400 font-medium">
+                Subiendo comprobante...
+              </p>
+            )}
           </div>
         </DialogContent>
       </Dialog>

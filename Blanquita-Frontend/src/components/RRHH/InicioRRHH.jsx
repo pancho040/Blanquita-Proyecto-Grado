@@ -28,10 +28,7 @@ import BranchFilter from "@/components/common/BranchFilter";
 import { usePaginaSucursal } from "@/stores/branchStore";
 
 import {
-  ObtenerResumenRRHH,
-  ObtenerEmpleados,
-  ObtenerAsistencia,
-  ObtenerTurnos
+  ObtenerInicioRRHHResumen,
 } from "@/services/RRHH/RRHHService";
 
 export default function InicioRRHH({ usuario = null }) {
@@ -77,17 +74,12 @@ export default function InicioRRHH({ usuario = null }) {
       const hoyStr = new Date().toISOString().split("T")[0];
       const sid = sucursal === "todas" ? null : Number(sucursal);
 
-      const [resumenData, empData, asisData, turnosData] = await Promise.all([
-        ObtenerResumenRRHH(sid).catch(() => null),
-        ObtenerEmpleados("", "TODAS", true, sid).catch(() => []),
-        ObtenerAsistencia({ FechaInicio: hoyStr, FechaFin: hoyStr, id_sucursal: sid }).catch(() => []),
-        ObtenerTurnos().catch(() => [])
-      ]);
+      const data = await ObtenerInicioRRHHResumen(sid, hoyStr);
 
-      setResumen(resumenData);
-      setEmpleados(Array.isArray(empData) ? empData : (empData?.items || []));
-      setAsistenciaHoy(Array.isArray(asisData) ? asisData : (asisData?.items || []));
-      setTurnos(Array.isArray(turnosData) ? turnosData : (turnosData?.items || []));
+      setResumen(data?.resumen || null);
+      setEmpleados(Array.isArray(data?.empleados) ? data.empleados : []);
+      setAsistenciaHoy(Array.isArray(data?.asistencia_hoy) ? data.asistencia_hoy : []);
+      setTurnos(Array.isArray(data?.turnos) ? data.turnos : []);
     } catch (err) {
       console.error("Error al cargar dashboard de RRHH:", err);
       toast.error("No se pudieron cargar todos los indicadores de RRHH.");

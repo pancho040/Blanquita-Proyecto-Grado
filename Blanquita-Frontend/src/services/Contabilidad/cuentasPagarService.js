@@ -5,7 +5,7 @@ import { fetchConCache } from "@/lib/api-cache";
 // PROVEEDORES CONTABLES
 // ==========================================
 export async function ObtenerProveedoresContabilidad(soloActivos = true) {
-  const res = await fetch(`/api/cxp/proveedores?solo_activos=${soloActivos}`);
+  const res = await fetchConCache(`/api/cxp/proveedores?solo_activos=${soloActivos}`, {}, 180000);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
@@ -30,7 +30,7 @@ export async function CrearProveedorContabilidad(datos) {
 // CUENTAS POR PAGAR (FACTURAS DE COMPRA)
 // ==========================================
 export async function ObtenerKpisCxP() {
-  const res = await fetch("/api/cxp/kpis-resumen");
+  const res = await fetchConCache("/api/cxp/kpis-resumen", {}, 45000);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
@@ -59,7 +59,7 @@ export async function ObtenerCuentasPagar({
 }
 
 export async function ObtenerCuentaPagarDetalle(idCuentaPagar) {
-  const res = await fetch(`/api/cxp/cuentas/${idCuentaPagar}`);
+  const res = await fetchConCache(`/api/cxp/cuentas/${idCuentaPagar}`, {}, 45000);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
@@ -104,7 +104,7 @@ export async function RegistrarDevolucionCxP(datos) {
 // BALANCE Y ESTADOS DE CUENTA PROVEEDORES
 // ==========================================
 export async function ObtenerBalanceProveedores() {
-  const res = await fetch("/api/cxp/balance-proveedores");
+  const res = await fetchConCache("/api/cxp/balance-proveedores", {}, 180000);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }

@@ -32,7 +32,7 @@ export async function ObtenerLogsAuditoria({
 }
 
 export async function ObtenerDetalleAuditoria(idAudit) {
-  const response = await fetch(`/api/admin/auditoria/${idAudit}`);
+  const response = await fetchConCache(`/api/admin/auditoria/${idAudit}`, {}, 45000);
   if (!response.ok) {
     await manejarErrorBackend(response);
   }

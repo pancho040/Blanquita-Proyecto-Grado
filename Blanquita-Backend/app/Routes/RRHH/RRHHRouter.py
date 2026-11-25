@@ -44,6 +44,27 @@ def ObtenerResumen(
     service = RRHHService(db)
     return service.ObtenerResumenKPIs(alcance.sucursal_efectiva)
 
+
+@RRHHRouter.get("/inicio-resumen")
+def ObtenerInicioRRHHResumen(
+    fecha: Optional[date] = Query(None),
+    db: Session = Depends(get_db),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
+):
+    """Consolida KPIs RRHH, empleados activos, asistencia del día y turnos en 1 petición."""
+    from app.utils.fechas import fecha_actual_bolivia
+
+    service = RRHHService(db)
+    sid = alcance.sucursal_efectiva
+    hoy = fecha or fecha_actual_bolivia()
+
+    return {
+        "resumen": service.ObtenerResumenKPIs(sid),
+        "empleados": service.ListarEmpleados("", "TODAS", True, None, sid),
+        "asistencia_hoy": service.ListarAsistencias(fecha_inicio=hoy, fecha_fin=hoy, id_sucursal=sid),
+        "turnos": service.ListarTurnos(),
+    }
+
 # =============================================================================
 # EMPLEADOS & DATOS LABORALES
 # =============================================================================

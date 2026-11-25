@@ -1,3 +1,4 @@
+import { fetchConCache } from "@/lib/api-cache";
 import {
   IngresoProductoTerminadoRequest,
   IngresoProductoTerminadoResponseList,
@@ -101,7 +102,7 @@ export async function verInventarioProductoTerminado(idProducto) {
     ? `/api/productofinal/inventario/ver?${query}`
     : "/api/productofinal/inventario/ver";
 
-  const response = await fetch(url);
+  const response = await fetchConCache(url, {}, 45000);
 
   if (!response.ok) {
     await manejarErrorBackend(response);

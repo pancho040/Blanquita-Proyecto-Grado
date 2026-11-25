@@ -17,6 +17,13 @@ export async function BuscarReporteGlobal(codigo, idSucursal = null, options = {
   return await res.json();
 }
 
+export async function ObtenerAdminDashboardResumen(idSucursal = null) {
+  const query = idSucursal && idSucursal !== "todas" ? `?id_sucursal=${idSucursal}` : "";
+  const res = await fetchConCache(`/api/gerencia/admin-resumen${query}`, {}, 45000);
+  if (!res.ok) await manejarErrorBackend(res);
+  return await res.json();
+}
+
 export async function ObtenerKPIsEjecutivos(idSucursal = null) {
   const query = idSucursal && idSucursal !== "todas" ? `?id_sucursal=${idSucursal}` : "";
   const res = await fetchConCache(`/api/gerencia/kpis-ejecutivos${query}`, {}, 10000);

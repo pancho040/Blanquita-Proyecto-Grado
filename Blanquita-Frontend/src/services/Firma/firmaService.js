@@ -1,3 +1,4 @@
+import { fetchConCache } from "@/lib/api-cache";
 import { manejarErrorBackend } from "@/utils/validators";
 
 const FALLBACK_CONSENTIMIENTO = {
@@ -19,7 +20,7 @@ export async function obtenerConsentimiento(tipo = "USUARIO") {
 }
 
 export async function obtenerMiFirma() {
-  const res = await fetch("/api/firma/mi-firma");
+  const res = await fetchConCache("/api/firma/mi-firma", {}, 45000);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
@@ -53,7 +54,7 @@ export async function restablecerMfa(contrasena, codigoTotp) {
 }
 
 export async function obtenerMfaEstado() {
-  const res = await fetch("/api/mfa/estado");
+  const res = await fetchConCache("/api/mfa/estado", {}, 45000);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
@@ -95,7 +96,7 @@ export async function desactivarMfa(contrasena, codigoTotp) {
 
 export async function obtenerTiposReporte(modulo = null) {
   const qs = modulo ? `?modulo=${encodeURIComponent(modulo)}` : "";
-  const res = await fetch(`/api/documentos-firmables/tipos${qs}`);
+  const res = await fetchConCache(`/api/documentos-firmables/tipos${qs}`, {}, 45000);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
@@ -113,13 +114,13 @@ export async function obtenerDocumentos(filtros = {}) {
   if (filtros.offset) params.set("offset", filtros.offset);
 
   const query = params.toString() ? `?${params.toString()}` : "";
-  const res = await fetch(`/api/documentos-firmables${query}`);
+  const res = await fetchConCache(`/api/documentos-firmables${query}`, {}, 45000);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
 
 export async function obtenerDocumentoDetalle(id) {
-  const res = await fetch(`/api/documentos-firmables/${id}`);
+  const res = await fetchConCache(`/api/documentos-firmables/${id}`, {}, 45000);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
@@ -173,7 +174,7 @@ export async function rechazarDocumento(idReporte, payload) {
 
 export async function obtenerPermisosFirma(idUsuario = null) {
   const query = idUsuario ? `?id_usuario=${idUsuario}` : "";
-  const res = await fetch(`/api/firma/permisos${query}`);
+  const res = await fetchConCache(`/api/firma/permisos${query}`, {}, 45000);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }

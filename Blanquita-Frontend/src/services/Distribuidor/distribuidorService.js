@@ -1,14 +1,21 @@
 import { manejarErrorBackend } from "@/utils/validators";
+import { fetchConCache, invalidarCache } from "@/lib/api-cache";
+
+export async function ObtenerPortalDistribuidores() {
+  const res = await fetchConCache("/api/distribuidores/portal-resumen", {}, 45000);
+  if (!res.ok) await manejarErrorBackend(res);
+  return await res.json();
+}
 
 export async function ObtenerCatalogoStock() {
-  const res = await fetch("/api/distribuidores/catalogo-stock");
+  const res = await fetchConCache("/api/distribuidores/catalogo-stock", {}, 60000);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
 
 export async function ListarDistribuidores(activo = null) {
   const url = activo !== null ? `/api/distribuidores?activo=${activo}` : "/api/distribuidores";
-  const res = await fetch(url);
+  const res = await fetchConCache(url, {}, 180000);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
@@ -18,13 +25,13 @@ export async function ListarPedidos(distribuidorId = null, estado = null) {
   if (distribuidorId) params.append("distribuidor_id", distribuidorId);
   if (estado) params.append("estado", estado);
 
-  const res = await fetch(`/api/distribuidores/pedidos?${params.toString()}`);
+  const res = await fetchConCache(`/api/distribuidores/pedidos?${params.toString()}`, {}, 45000);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
 
 export async function ObtenerPedidoDetalle(pedidoId) {
-  const res = await fetch(`/api/distribuidores/pedidos/${pedidoId}`);
+  const res = await fetchConCache(`/api/distribuidores/pedidos/${pedidoId}`, {}, 45000);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
@@ -37,6 +44,7 @@ export async function CrearPedidoDistribuidor(datos) {
     body: JSON.stringify({ ...datos, IdSucursal: sid, id_sucursal: sid }),
   });
   if (!res.ok) await manejarErrorBackend(res);
+  invalidarCache("/api/distribuidores");
   return await res.json();
 }
 
@@ -47,6 +55,7 @@ export async function AjustarPedidoKevin(pedidoId, datosAjuste) {
     body: JSON.stringify(datosAjuste),
   });
   if (!res.ok) await manejarErrorBackend(res);
+  invalidarCache("/api/distribuidores");
   return await res.json();
 }
 
@@ -57,6 +66,7 @@ export async function SubirBoletaPago(pedidoId, idComprobanteArchivo) {
     body: JSON.stringify({ id_comprobante_archivo: idComprobanteArchivo }),
   });
   if (!res.ok) await manejarErrorBackend(res);
+  invalidarCache("/api/distribuidores");
   return await res.json();
 }
 
@@ -67,5 +77,6 @@ export async function AprobarDespachoKevin(pedidoId, { observacion = "" } = {}) 
     body: JSON.stringify({ observacion }),
   });
   if (!res.ok) await manejarErrorBackend(res);
+  invalidarCache("/api/distribuidores");
   return await res.json();
 }

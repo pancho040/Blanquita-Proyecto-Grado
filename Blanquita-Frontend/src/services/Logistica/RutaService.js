@@ -1,6 +1,18 @@
 import { manejarErrorBackend } from "@/utils/validators";
 import { fetchConCache, invalidarCache } from "@/lib/api-cache";
 
+export async function ObtenerInicioLogisticaResumen(fecha = null, idSucursal = null) {
+  const params = new URLSearchParams();
+  if (fecha) params.append("fecha", fecha);
+  if (idSucursal && idSucursal !== "todas") params.append("id_sucursal", idSucursal);
+  const q = params.toString();
+  const response = await fetchConCache(`/api/logistica/inicio-resumen${q ? `?${q}` : ""}`, {}, 45000);
+  if (!response.ok) {
+    await manejarErrorBackend(response);
+  }
+  return await response.json();
+}
+
 export async function ObtenerZonas(idSucursal = null) {
   let url = "/api/logistica/zonas";
   if (idSucursal && idSucursal !== "todas") {
@@ -498,7 +510,7 @@ export async function FinalizarRutaAdmin(idAsignacion, observacionGeneral = "", 
 }
 
 export async function ObtenerOperacionesAsignacion(idAsignacion) {
-  const response = await fetch(`/api/logistica/asignaciones/${idAsignacion}/operaciones`);
+  const response = await fetchConCache(`/api/logistica/asignaciones/${idAsignacion}/operaciones`, {}, 45000);
   if (!response.ok) {
     await manejarErrorBackend(response);
   }
@@ -509,7 +521,7 @@ export async function ListarOperacionesPendientesGlobales(sucursal = null) {
   const url = sucursal && sucursal !== "todas"
     ? `/api/logistica/operaciones/pendientes?sucursal=${sucursal}`
     : `/api/logistica/operaciones/pendientes`;
-  const response = await fetch(url);
+  const response = await fetchConCache(url, {}, 45000);
   if (!response.ok) {
     await manejarErrorBackend(response);
   }
