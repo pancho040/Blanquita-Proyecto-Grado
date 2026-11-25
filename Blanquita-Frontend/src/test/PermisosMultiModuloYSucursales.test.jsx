@@ -6,6 +6,11 @@ import * as authServer from '../lib/auth-server';
 import { validarRolServidor } from '../lib/auth-server';
 import SideBar from '@/components/layout/SideBar';
 import NotificacionesBell from '@/components/common/NotificacionesBell';
+import ModalPermisosUsuario from '@/components/Admin/Roles/ModalPermisosUsuario';
+import {
+  guardarPermisosUsuarioEnCliente,
+  obtenerUsuarioConPermisosGuardados,
+} from '@/constants/RolesPermisos';
 
 const mockBranchState = vi.hoisted(() => ({
   sucursalActiva: 1,
@@ -163,5 +168,38 @@ describe('Permisos Multi-Módulo y Aislamiento por Sucursales', () => {
     expect(screen.getByText('Carga Sucre Permitida')).toBeTruthy();
     expect(screen.queryByText('Carga Potosí Bloqueada')).toBeNull();
     expect(screen.queryByText('Planilla RRHH Bloqueada para Supervisor')).toBeNull();
+  });
+
+  it('guardarPermisosUsuarioEnCliente persiste usuarios nuevos en localStorage y ModalPermisosUsuario oculta botones CRUD', () => {
+    const permisosCustom = {
+      contabilidad: { ver: true, crear: true, editar: true, eliminar: true, aprobar: true, partes: { caja: true } },
+    };
+    guardarPermisosUsuarioEnCliente(999, permisosCustom, true);
+    const recuperado = obtenerUsuarioConPermisosGuardados({ IdUsuario: 999, IdRol: 5 });
+    expect(recuperado.personalizado).toBe(true);
+    expect(recuperado.permisosPersonalizados?.contabilidad?.partes?.caja).toBe(true);
+
+    render(
+      <ModalPermisosUsuario
+        abierto={true}
+        onCerrar={vi.fn()}
+        onGuardar={vi.fn()}
+        usuario={{
+          id: 999,
+          nombre: 'Usuario Prueba',
+          usuario: 'user_999',
+          idRol: 5,
+          idSucursal: 1,
+          puedeVerTodas: false,
+          sucursalesPermitidas: [1],
+          personalizado: true,
+          permisosPersonalizados: permisosCustom,
+        }}
+      />
+    );
+
+    expect(screen.queryByText('Lectura / Ver')).toBeNull();
+    expect(screen.queryByText('Aprobar / Cerrar')).toBeNull();
+    expect(screen.getByText('Sucre (Central)')).toBeTruthy();
   });
 });

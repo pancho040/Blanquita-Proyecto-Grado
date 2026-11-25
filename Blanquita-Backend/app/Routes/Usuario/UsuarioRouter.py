@@ -97,10 +97,38 @@ def ListarUsuarios(
     if not alcance.puede_ver_todas:
         # Sede fija: aislamiento estricto
         sucursal_efectiva = alcance.sucursal_asignada_defecto or (alcance.sucursales_permitidas[0] if alcance.sucursales_permitidas else None)
-        return service.ListarUsuarios(sucursal_id=sucursal_efectiva)
+        usuarios_lista = service.ListarUsuarios(sucursal_id=sucursal_efectiva)
+    else:
+        # Multisede: puede ver todas o filtrar por la sucursal solicitada
+        usuarios_lista = service.ListarUsuarios(sucursal_id=id_sucursal)
 
-    # Multisede: puede ver todas o filtrar por la sucursal solicitada
-    return service.ListarUsuarios(sucursal_id=id_sucursal)
+    # Enriquecer cada usuario con su alcance territorial real desde usuario_sucursal_permiso
+    permisos_filas = db.execute(text("""
+        SELECT id_usuario, id_sucursal, puede_ver_todas
+        FROM usuario_sucursal_permiso
+    """)).fetchall()
+    mapa_permisos_suc = {}
+    for uid_row, sid_row, ver_todas_row in permisos_filas:
+        entry = mapa_permisos_suc.setdefault(int(uid_row), {"puede_ver_todas": False, "sucursales": set()})
+        if ver_todas_row:
+            entry["puede_ver_todas"] = True
+        if sid_row is not None:
+            entry["sucursales"].add(int(sid_row))
+
+    for u in usuarios_lista:
+        uid = int(u.get("IdUsuario") or u.get("id") or 0)
+        info_suc = mapa_permisos_suc.get(uid)
+        if info_suc:
+            puede_todas = bool(info_suc["puede_ver_todas"])
+            sucs = sorted(info_suc["sucursales"]) if not puede_todas else [1, 2]
+        else:
+            id_suc_u = u.get("IdSucursal")
+            puede_todas = id_suc_u is None
+            sucs = [1, 2] if puede_todas else [int(id_suc_u)]
+        u["puede_ver_todas"] = puede_todas
+        u["sucursales_permitidas"] = sucs
+
+    return usuarios_lista
 
 
 @UsuarioRouter.get(

@@ -22,6 +22,7 @@ import {
   MODULOS_SISTEMA,
   ACCIONES_PERMISO,
   USUARIOS_INICIALES,
+  obtenerUsuarioConPermisosGuardados,
 } from "@/constants/RolesPermisos";
 import ModalPermisosUsuario from "./ModalPermisosUsuario";
 import StatusBadge from "@/components/common/StatusBadge";
@@ -96,6 +97,30 @@ export default function GestionRoles({ usuario: usuarioActual }) {
               const mapa = new Map(prev.map((u) => [Number(u.id || u.IdUsuario), u]));
               data.forEach((u) => {
                 const uid = Number(u.IdUsuario || u.id);
+                const prevUser = mapa.get(uid);
+                const guardado = obtenerUsuarioConPermisosGuardados({
+                  id: uid,
+                  IdUsuario: uid,
+                  IdRol: Number(u.IdRol),
+                  IdSucursal: u.IdSucursal,
+                });
+                const esPersonalizado = Boolean(
+                  guardado?.personalizado ?? prevUser?.personalizado ?? false
+                );
+                const permsPers = esPersonalizado
+                  ? (guardado?.permisosPersonalizados ?? prevUser?.permisosPersonalizados ?? null)
+                  : null;
+                const puedeVerTodas =
+                  u.puede_ver_todas !== undefined
+                    ? Boolean(u.puede_ver_todas)
+                    : Boolean(prevUser?.puedeVerTodas ?? (u.IdSucursal == null));
+                const sucursalesPermitidas =
+                  Array.isArray(u.sucursales_permitidas) && u.sucursales_permitidas.length > 0
+                    ? u.sucursales_permitidas.map(Number)
+                    : (Array.isArray(prevUser?.sucursalesPermitidas) && prevUser.sucursalesPermitidas.length > 0
+                        ? prevUser.sucursalesPermitidas.map(Number)
+                        : (u.IdSucursal ? [Number(u.IdSucursal)] : [1, 2]));
+
                 mapa.set(uid, {
                   id: uid,
                   nombre: u.NombreCompleto || `${u.PrimerNombre} ${u.ApellidoPaterno}`,
@@ -104,10 +129,12 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                   ci: u.Ci,
                   celular: u.Celular || "",
                   idRol: Number(u.IdRol),
-                  idSucursal: u.IdSucursal,
+                  idSucursal: puedeVerTodas ? null : (u.IdSucursal ?? sucursalesPermitidas[0] ?? null),
+                  puedeVerTodas,
+                  sucursalesPermitidas,
                   activo: Boolean(u.Activo),
-                  personalizado: false,
-                  permisosPersonalizados: null,
+                  personalizado: esPersonalizado,
+                  permisosPersonalizados: permsPers,
                 });
               });
               return Array.from(mapa.values());

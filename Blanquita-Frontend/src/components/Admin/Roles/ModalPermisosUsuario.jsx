@@ -127,6 +127,10 @@ export default function ModalPermisosUsuario({
           ...actual,
           accesoTotal: nuevoTotal,
           ver: nuevoTotal,
+          crear: nuevoTotal,
+          editar: nuevoTotal,
+          eliminar: nuevoTotal,
+          aprobar: nuevoTotal,
           partes: nuevasPartes,
         },
       };
@@ -160,6 +164,10 @@ export default function ModalPermisosUsuario({
           ...actualMod,
           accesoTotal: todasActivas,
           ver: algunaActiva,
+          crear: algunaActiva,
+          editar: algunaActiva,
+          eliminar: algunaActiva,
+          aprobar: algunaActiva,
           partes: partesActualizadas,
         },
       };
@@ -456,36 +464,9 @@ export default function ModalPermisosUsuario({
                       </div>
                     </div>
 
-                    {/* Contenido Expandible: Submódulos y Acciones */}
+                    {/* Contenido Expandible: Submódulos */}
                     {estaExpandido && (
                       <div className="p-4 space-y-3.5 bg-white">
-                        {/* ACCIONES CRUD DEL MÓDULO */}
-                        <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-150">
-                          <span className="text-xs font-semibold text-slate-700">
-                            Acciones autorizadas en este módulo:
-                          </span>
-                          <div className="flex items-center gap-1.5">
-                            {ACCIONES_PERMISO.map((act) => {
-                              const activo = Boolean(confMod[act.id]);
-                              return (
-                                <button
-                                  key={act.id}
-                                  type="button"
-                                  disabled={!personalizado}
-                                  onClick={() => handleToggleAccion(mod.id, act.id)}
-                                  className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
-                                    activo
-                                      ? "bg-[#1C96C5] text-white border-[#1C96C5]"
-                                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                                  } ${!personalizado ? "opacity-75 cursor-default" : "cursor-pointer"}`}
-                                >
-                                  {act.label}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
                         {/* LISTA INDIVIDUAL DE FUNCIONES */}
                         <div>
                           <div className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2.5">

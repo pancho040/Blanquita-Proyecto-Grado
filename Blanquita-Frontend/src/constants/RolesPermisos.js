@@ -723,8 +723,10 @@ export function guardarPermisosUsuarioEnCliente(usuarioId, permisosPersonalizado
     let lista = raw ? JSON.parse(raw) : USUARIOS_INICIALES;
     const uid = Number(usuarioId);
 
+    let encontrado = false;
     lista = lista.map((u) => {
       if (Number(u.id) === uid) {
+        encontrado = true;
         return {
           ...u,
           personalizado,
@@ -733,6 +735,13 @@ export function guardarPermisosUsuarioEnCliente(usuarioId, permisosPersonalizado
       }
       return u;
     });
+    if (!encontrado && uid > 0) {
+      lista.push({
+        id: uid,
+        personalizado,
+        permisosPersonalizados: personalizado ? permisosPersonalizados : null,
+      });
+    }
 
     window.localStorage.setItem(CLAVE_STORAGE_USERS, JSON.stringify(lista));
 

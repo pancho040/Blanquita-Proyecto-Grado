@@ -35,5 +35,12 @@ def test_actualizar_sucursal_multisede_persiste_varias_sucursales(db_session_rol
             {"uid": target_id},
         ).fetchall()
         assert [(int(r[0]), bool(r[1])) for r in filas] == [(1, False), (2, False)]
+
+        resp_list = client.get("/Usuario/listar")
+        assert resp_list.status_code == 200, resp_list.text
+        encontrado = next((u for u in resp_list.json() if int(u.get("IdUsuario")) == target_id), None)
+        assert encontrado is not None
+        assert encontrado["puede_ver_todas"] is False
+        assert encontrado["sucursales_permitidas"] == [1, 2]
     finally:
         app.dependency_overrides.pop(require_admin_db, None)
