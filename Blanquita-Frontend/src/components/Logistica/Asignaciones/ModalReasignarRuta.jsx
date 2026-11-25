@@ -79,7 +79,7 @@ export default function ModalReasignarRuta({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="p-1 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="p-1 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800"
           >
             <X className="h-4 w-4" />
           </button>

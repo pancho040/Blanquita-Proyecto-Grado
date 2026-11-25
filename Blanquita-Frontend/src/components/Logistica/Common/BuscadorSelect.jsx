@@ -75,7 +75,7 @@ export default function BuscadorSelect({
         onClick={() => setAbierto(!abierto)}
         className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded border text-xs text-left transition-colors ${
           disabled
-            ? "bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed"
+            ? "bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200 cursor-not-allowed"
             : abierto
             ? "border-[#1C96C5] ring-1 ring-[#1C96C5] bg-white"
             : "border-slate-300 hover:border-slate-400 bg-white text-slate-800"
@@ -148,7 +148,7 @@ export default function BuscadorSelect({
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-xs rounded transition-colors ${
                       esActivo
                         ? "bg-sky-50 text-sky-950 font-semibold"
-                        : "hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700"
+                        : "hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 text-slate-700"
                     }`}
                   >
                     <div className="flex items-center gap-2 truncate">

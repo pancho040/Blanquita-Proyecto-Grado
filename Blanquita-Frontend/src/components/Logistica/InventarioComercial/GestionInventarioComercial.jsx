@@ -232,7 +232,7 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
                     </tr>
                   ) : (
                     paginacion.itemsPaginados.map((it, idx) => (
-                      <tr key={`${it.id}-${it.presentacion_id || idx}`} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                      <tr key={`${it.id}-${it.presentacion_id || idx}`} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                         <td className="py-2.5 px-3 font-mono font-semibold text-slate-800 dark:text-slate-200">{it.codigo_presentacion}</td>
                         <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-slate-100">{it.nombre_producto}</td>
                         <td className="py-2.5 px-3">

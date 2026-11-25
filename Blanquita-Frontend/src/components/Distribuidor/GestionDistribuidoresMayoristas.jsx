@@ -207,7 +207,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
               className={`h-8 px-3 rounded text-xs font-medium transition-colors ${
                 tabActiva === tab.id
                   ? "bg-slate-900 text-white"
-                  : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                  : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70"
               }`}
             >
               {tab.label}
@@ -248,7 +248,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
                   </div>
                 </div>
 
-                <div className="border border-slate-200 rounded p-2.5 bg-slate-50 divide-y divide-slate-200 text-xs">
+                <div className="border border-slate-200 rounded p-2.5 bg-slate-50 dark:bg-slate-800/70 divide-y divide-slate-200 text-xs">
                   {ped.detalles.map((d) => (
                     <div key={d.id} className="py-1.5 flex justify-between items-center">
                       <span className="font-medium text-slate-800">
@@ -280,7 +280,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
                       size="sm"
                       variant="outline"
                       onClick={() => setModalBoleta(ped)}
-                      className="h-8 text-xs font-medium rounded border-slate-200 text-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/70 gap-1"
+                      className="h-8 text-xs font-medium rounded border-slate-200 text-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 gap-1"
                     >
                       <UploadCloud className="w-3.5 h-3.5 text-slate-500" /> Adjuntar Boleta de Depósito
                     </Button>
@@ -335,13 +335,13 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
               Catálogo Mayorista y Stock en Planta (Planta Sucre)
             </h2>
             <div className="border border-slate-200 rounded overflow-hidden divide-y divide-slate-100 text-xs">
-              <div className="bg-slate-50 p-2.5 font-medium grid grid-cols-12 text-slate-700 uppercase text-xs">
+              <div className="bg-slate-50 dark:bg-slate-800/70 p-2.5 font-medium grid grid-cols-12 text-slate-700 uppercase text-xs">
                 <span className="col-span-6">Producto</span>
                 <span className="col-span-3 text-center">Stock Disponible</span>
                 <span className="col-span-3 text-center">Cantidad Solicitada</span>
               </div>
               {catalogo.map((c) => (
-                <div key={c.presentacion_id} className="p-2.5 grid grid-cols-12 items-center hover:bg-slate-50 dark:hover:bg-slate-800/70">
+                <div key={c.presentacion_id} className="p-2.5 grid grid-cols-12 items-center hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70">
                   <div className="col-span-6">
                     <p className="font-medium text-slate-900">{c.producto_nombre}</p>
                     <p className="text-xs text-slate-500">{c.codigo_presentacion} • {c.tipo_contenedor}</p>
@@ -414,7 +414,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
           </DialogHeader>
           {modalAjuste && (
             <div className="space-y-3 pt-2 text-xs">
-              <div className="divide-y divide-slate-100 border border-slate-200 rounded p-2.5 bg-slate-50">
+              <div className="divide-y divide-slate-100 border border-slate-200 rounded p-2.5 bg-slate-50 dark:bg-slate-800/70">
                 {modalAjuste.detalles.map((d) => (
                   <div key={d.id} className="py-2 flex justify-between items-center">
                     <span className="font-medium text-slate-800">{d.nombre_producto}</span>
@@ -467,7 +467,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
               type="file"
               accept="image/*,application/pdf"
               onChange={handleSubirBoleta}
-              className="text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-medium file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer"
+              className="text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-medium file:bg-slate-100 dark:bg-slate-800 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer"
             />
             {subiendoBoleta && <p className="text-slate-700 font-medium">Subiendo archivo a storage...</p>}
           </div>

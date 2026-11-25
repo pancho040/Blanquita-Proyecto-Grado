@@ -286,7 +286,7 @@ export default function CierreTurnoChoferComponent({
                       const sobrante = Math.max(0, devueltoNum - remanenteTeorico);
 
                       return (
-                        <tr key={presId} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
+                        <tr key={presId} className="hover:bg-slate-50/80 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors">
                           <td className="px-3 py-2">
                             <span className="font-semibold text-slate-900 dark:text-slate-100 block">
                               {stk.nombre_producto || stk.producto_nombre || "Producto"}
@@ -415,7 +415,7 @@ export default function CierreTurnoChoferComponent({
                 onClick={imprimirActa}
                 variant="outline"
                 size="sm"
-                className="h-8 text-xs px-3 rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1.5"
+                className="h-8 text-xs px-3 rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 gap-1.5"
               >
                 <Printer className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" /> Imprimir Acta
               </Button>
@@ -505,7 +505,7 @@ export default function CierreTurnoChoferComponent({
                 if (choferId) cargarStock(choferId);
               }}
               variant="outline"
-              className="flex-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1.5"
+              className="flex-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 gap-1.5"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Realizar Otro Cierre
             </Button>

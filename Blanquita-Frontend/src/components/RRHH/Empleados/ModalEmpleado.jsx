@@ -301,7 +301,7 @@ export default function ModalEmpleado({
                     className={`text-xs px-2 py-0.5 rounded font-mono tabular-nums transition-colors border ${
                       Number(formData.SueldoBasico) === p
                         ? "bg-slate-900 text-white border-slate-900 font-semibold"
-                        : "bg-white hover:bg-slate-100 text-slate-700 border-slate-300"
+                        : "bg-white hover:bg-slate-100 dark:bg-slate-800 text-slate-700 border-slate-300"
                     }`}
                   >
                     Bs. {p}

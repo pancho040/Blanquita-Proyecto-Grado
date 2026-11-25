@@ -470,7 +470,7 @@ export default function CentroReportesLogistica({ usuario = null }) {
                   {paginacion.itemsPaginados.map((item, idx) => {
                     const efectividad = Number(item.porcentaje_efectividad || 0);
                     return (
-                      <tr key={item.id || idx} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                      <tr key={item.id || idx} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                         <td className="py-2.5 px-3 font-semibold font-mono text-[#1C96C5]">
                           {`DSP-${item.id}`}
                         </td>
@@ -568,7 +568,7 @@ export default function CentroReportesLogistica({ usuario = null }) {
                 {/* Cuerpo pantalla con paginación */}
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 print:hidden">
                   {paginacion.itemsPaginados.map((item, idx) => (
-                    <tr key={item.id || idx} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                    <tr key={item.id || idx} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                       <td className="py-2.5 px-3 font-semibold font-mono text-[#1C96C5]">
                         {`CLI-${item.id}`}
                       </td>

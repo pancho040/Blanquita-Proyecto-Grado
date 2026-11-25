@@ -381,7 +381,7 @@ export default function GestionBancos({ usuario }) {
                   </tr>
                 ) : (
                   movimientosBanco.map((m) => (
-                    <tr key={m.IdMovimiento} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                    <tr key={m.IdMovimiento} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                       <td className="py-2 px-3 text-center font-mono text-slate-600 dark:text-slate-400">
                         {m.FechaMovimiento ? new Date(m.FechaMovimiento).toLocaleDateString("es-BO") : "-"}
                       </td>

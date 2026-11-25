@@ -255,7 +255,7 @@ export default function ArqueoCajaModal({ isOpen, onClose, cajaActual, onCajaCer
             variant="outline"
             onClick={onClose}
             disabled={guardando}
-            className="h-8 px-3 rounded text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="h-8 px-3 rounded text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800"
           >
             Cancelar
           </Button>

@@ -260,7 +260,7 @@ export default function CronogramaTurnos({ usuario = null }) {
               setTurnoEditar(null);
               setModalTurnoAbierto(true);
             }}
-            className="border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs h-8 gap-1.5 rounded font-medium"
+            className="border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-xs h-8 gap-1.5 rounded font-medium"
           >
             <Clock className="h-4 w-4 text-[#1C96C5]" />
             <span>Horarios</span>
@@ -286,7 +286,7 @@ export default function CronogramaTurnos({ usuario = null }) {
               size="sm"
               variant="outline"
               onClick={() => moverSemana(-7)}
-              className="h-9 px-2.5 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="h-9 px-2.5 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800"
               title="Semana anterior"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -296,7 +296,7 @@ export default function CronogramaTurnos({ usuario = null }) {
               size="sm"
               variant="outline"
               onClick={irSemanaActual}
-              className="h-9 px-3 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="h-9 px-3 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800"
             >
               Esta Semana
             </Button>
@@ -305,7 +305,7 @@ export default function CronogramaTurnos({ usuario = null }) {
               size="sm"
               variant="outline"
               onClick={() => moverSemana(7)}
-              className="h-9 px-2.5 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="h-9 px-2.5 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800"
               title="Semana siguiente"
             >
               <ChevronRight className="h-4 w-4" />

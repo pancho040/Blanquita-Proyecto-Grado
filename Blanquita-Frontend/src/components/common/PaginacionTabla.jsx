@@ -125,7 +125,7 @@ export default function PaginacionTabla({
                 className={`h-7 w-7 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                   esActiva
                     ? "bg-[#20A7DB] text-white shadow-xs"
-                    : "text-slate-700 hover:bg-slate-100 border border-slate-200"
+                    : "text-slate-700 hover:bg-slate-100 dark:bg-slate-800 border border-slate-200"
                 }`}
               >
                 {p}

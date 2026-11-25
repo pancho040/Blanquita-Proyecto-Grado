@@ -259,7 +259,7 @@ export default function GestionEnviosInventario({ usuario = null }) {
                 </tr>
               ) : (
                 envios.map((env) => (
-                  <tr key={env.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                  <tr key={env.id} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                     <td className="py-2.5 px-3 font-mono font-bold text-slate-900 dark:text-slate-100">{env.numero_guia}</td>
                     <td className="py-2.5 px-3">
                       <span className="font-medium text-slate-900 dark:text-slate-100">{env.origen_nombre || `${env.origen_tipo} #${env.origen_id}`}</span>
@@ -522,7 +522,7 @@ export default function GestionEnviosInventario({ usuario = null }) {
                             readOnly
                             value={merma > 0 ? `${merma} bultos` : "0"}
                             className={`w-full px-2.5 py-1 text-xs border rounded font-mono font-bold ${
-                              merma > 0 ? "bg-rose-50 border-rose-300 text-rose-700" : "bg-slate-100 text-slate-600"
+                              merma > 0 ? "bg-rose-50 border-rose-300 text-rose-700" : "bg-slate-100 dark:bg-slate-800 text-slate-600"
                             }`}
                           />
                         </div>

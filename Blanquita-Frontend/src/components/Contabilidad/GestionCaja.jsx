@@ -277,7 +277,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
           type="button"
           variant="outline"
           onClick={() => setModalImportarOpen(true)}
-          className="border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 font-medium text-xs h-8 px-2.5 rounded shadow-none"
+          className="border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 flex items-center gap-1.5 font-medium text-xs h-8 px-2.5 rounded shadow-none"
           title="Importar libro diario y arqueos desde archivo Excel"
         >
           <FileSpreadsheet className="h-3.5 w-3.5 text-[#15803D]" />
@@ -288,7 +288,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
             type="button"
             variant="outline"
             onClick={() => setModalResumenOpen(true)}
-            className="border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 font-medium text-xs h-8 px-2.5 rounded shadow-none"
+            className="border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 flex items-center gap-1.5 font-medium text-xs h-8 px-2.5 rounded shadow-none"
             title="Visualizar informe consolidado de liquidez para gerencia"
           >
             <FileText className="h-3.5 w-3.5 text-[#1C96C5]" />
@@ -503,7 +503,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                   </tr>
                 ) : (
                   paginacion.itemsPaginados.map((m) => (
-                    <tr key={m.IdMovimiento} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                    <tr key={m.IdMovimiento} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                       <td className="py-2 px-3 whitespace-nowrap text-center font-mono text-slate-600 dark:text-slate-400">
                         {m.FechaMovimiento
                           ? new Date(m.FechaMovimiento).toLocaleDateString("es-BO", {
@@ -597,7 +597,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                   cajasHistorial.map((c) => {
                     const dif = c.Diferencia ?? 0;
                     return (
-                      <tr key={c.IdAperturaCierre} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                      <tr key={c.IdAperturaCierre} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                         <td className="py-2 px-3 text-center font-mono text-slate-600 dark:text-slate-400">
                           {c.FechaApertura ? new Date(c.FechaApertura).toLocaleDateString("es-BO") : "-"}
                         </td>
@@ -640,7 +640,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                             className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
                               c.Estado === "Abierta"
                                 ? "bg-[#F0FDF4] text-[#15803D] border-[#86EFAC]"
-                                : "bg-slate-100 text-slate-700 border-slate-200"
+                                : "bg-slate-100 dark:bg-slate-800 text-slate-700 border-slate-200"
                             }`}
                           >
                             {c.Estado}

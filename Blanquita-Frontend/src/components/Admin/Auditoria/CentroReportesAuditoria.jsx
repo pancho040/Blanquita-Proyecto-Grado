@@ -150,7 +150,7 @@ export default function CentroReportesAuditoria({ usuario = null }) {
             size="sm"
             onClick={cargarReporte}
             disabled={loading}
-            className="gap-1.5 h-8 text-xs font-semibold rounded text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-700"
+            className="gap-1.5 h-8 text-xs font-semibold rounded text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-700"
           >
             <RotateCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-[#1C96C5]" : ""}`} />
             <span>Actualizar</span>
@@ -159,7 +159,7 @@ export default function CentroReportesAuditoria({ usuario = null }) {
             variant="outline"
             size="sm"
             onClick={handlePrint}
-            className="gap-1.5 h-8 text-xs font-semibold rounded text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-700"
+            className="gap-1.5 h-8 text-xs font-semibold rounded text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-700"
           >
             <Printer className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
             <span>Imprimir</span>
@@ -318,7 +318,7 @@ export default function CentroReportesAuditoria({ usuario = null }) {
               {/* Cuerpo pantalla con paginación */}
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 print:hidden">
                 {paginacion.itemsPaginados.map((item, idx) => (
-                  <tr key={item.id || idx} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                  <tr key={item.id || idx} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                     <td className="py-2 px-3 whitespace-nowrap font-mono tabular-nums text-[11px]">
                       <div className="font-medium text-slate-800 dark:text-slate-200">
                         {item.fecha_hora ? new Date(item.fecha_hora).toLocaleDateString("es-BO") : "—"}

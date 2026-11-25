@@ -336,7 +336,7 @@ export default function GestionSolicitudesCajaChica({ usuario }) {
                 </tr>
               ) : (
                 solicitudes.map((s) => (
-                  <tr key={s.IdSolicitud} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                  <tr key={s.IdSolicitud} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                     <td className="py-2 px-3 text-center font-mono font-bold text-xs text-[#1C96C5]">
                       {s.NumeroSolicitud}
                     </td>

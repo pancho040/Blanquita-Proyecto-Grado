@@ -384,7 +384,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
             size="sm"
             onClick={() => window.print()}
             disabled={!planillaData?.Detalles?.length}
-            className="text-xs font-medium text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="text-xs font-medium text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800"
           >
             <Printer className="h-3.5 w-3.5 mr-1 text-[#1C96C5]" />
             Imprimir Planilla
@@ -529,7 +529,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
               className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center gap-1.5 ${
                 filtroRegimen === "TODOS"
                   ? "bg-slate-900 text-white shadow-xs"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 hover:bg-slate-200"
               }`}
             >
               <Layers className="h-3.5 w-3.5" />
@@ -658,7 +658,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {resumenBancos?.Detalles?.map((it, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/70">
+                        <tr key={idx} className="hover:bg-slate-50/60 dark:bg-slate-800/70 dark:hover:bg-slate-800/70">
                           <td className="py-2 px-3 text-slate-500 dark:text-slate-400 font-mono">{idx + 1}</td>
                           <td className="py-2 px-3 font-semibold text-slate-900 dark:text-slate-100">{it.NombreEmpleado}</td>
                           <td className="py-2 px-3 text-slate-600 dark:text-slate-400 font-mono">{it.CI}</td>
@@ -755,7 +755,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                 {paginacion.itemsPaginados.map((d) => (
                   <tr 
                     key={d.IdDetallePlanilla}
-                    className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                    className="hover:bg-slate-50/70 dark:bg-slate-800/70 dark:hover:bg-slate-800/40 transition-colors"
                   >
                     <td className="py-2.5 px-3 font-medium text-slate-600 dark:text-slate-300">
                       {d.CI || d.Ci}
@@ -889,7 +889,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
         {/* Tabla Formal de Planilla */}
         <table className="w-full border-collapse border border-black text-[9px] mb-4">
           <thead>
-            <tr className="bg-gray-100 text-center font-bold">
+            <tr className="bg-gray-100 dark:bg-slate-800 text-center font-bold">
               <th className="border border-black p-1">N°</th>
               <th className="border border-black p-1 text-left">Empleado / Cargo</th>
               <th className="border border-black p-1">CI</th>
@@ -919,11 +919,11 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                   <td className="border border-black p-1 text-right">{Number(det.SueldoBasico || 0).toFixed(2)}</td>
                   <td className="border border-black p-1 text-right">{Number(det.MontoHorasExtra || 0).toFixed(2)}</td>
                   <td className="border border-black p-1 text-right">{Number(det.MontoComisiones || 0).toFixed(2)}</td>
-                  <td className="border border-black p-1 text-right font-bold bg-gray-50">{Number(det.TotalGanado || 0).toFixed(2)}</td>
+                  <td className="border border-black p-1 text-right font-bold bg-gray-50 dark:bg-slate-800/70">{Number(det.TotalGanado || 0).toFixed(2)}</td>
                   <td className="border border-black p-1 text-right">{Number(det.AporteAFP || 0).toFixed(2)}</td>
                   <td className="border border-black p-1 text-right">{atrasosFaltas.toFixed(2)}</td>
                   <td className="border border-black p-1 text-right">{Number(det.OtrasDeducciones || 0).toFixed(2)}</td>
-                  <td className="border border-black p-1 text-right font-bold bg-gray-50">{Number(det.TotalDescuento || 0).toFixed(2)}</td>
+                  <td className="border border-black p-1 text-right font-bold bg-gray-50 dark:bg-slate-800/70">{Number(det.TotalDescuento || 0).toFixed(2)}</td>
                   <td className="border border-black p-1 text-right font-black bg-emerald-50 text-[10px]">{Number(det.LiquidoPagable || 0).toFixed(2)}</td>
                   <td className="border border-black p-1"></td>
                 </tr>

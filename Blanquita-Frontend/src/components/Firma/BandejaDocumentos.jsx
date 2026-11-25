@@ -409,7 +409,7 @@ export default function BandejaDocumentos({ usuario, modulo = null, soloPendient
               documentos.map((doc) => {
                 const leTocaFirmar = doc.slot_pendiente_usuario;
                 return (
-                  <TableRow key={doc.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50">
+                  <TableRow key={doc.id} className="hover:bg-slate-50/50 dark:bg-slate-800/70 dark:hover:bg-slate-900/50">
                     <TableCell className="font-mono text-xs font-medium text-slate-900 dark:text-slate-100">
                       {doc.codigo_verificacion || `#${doc.id}`}
                     </TableCell>
@@ -439,7 +439,7 @@ export default function BandejaDocumentos({ usuario, modulo = null, soloPendient
                         <a
                           href={obtenerRutaVisorDocumento({ id: doc.id, tipoReporte: doc.tipo_reporte, modulo, usuario })}
                           title="Ver Detalle y Visor PDF"
-                          className="inline-flex items-center justify-center rounded h-7 px-2 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          className="inline-flex items-center justify-center rounded h-7 px-2 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800"
                         >
                           <Eye className="w-3.5 h-3.5" />
                         </a>
@@ -449,7 +449,7 @@ export default function BandejaDocumentos({ usuario, modulo = null, soloPendient
                           target="_blank"
                           rel="noopener noreferrer"
                           title="Descargar PDF"
-                          className="inline-flex items-center justify-center rounded h-7 px-2 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          className="inline-flex items-center justify-center rounded h-7 px-2 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800"
                         >
                           <Download className="w-3.5 h-3.5" />
                         </a>

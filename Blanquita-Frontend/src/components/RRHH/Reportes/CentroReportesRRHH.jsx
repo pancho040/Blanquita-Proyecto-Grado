@@ -499,7 +499,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
                   {paginacion.itemsPaginados.map((item, idx) => {
                     const atraso = Number(item.minutos_atraso || 0);
                     return (
-                      <tr key={item.id || idx} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors">
+                      <tr key={item.id || idx} className="hover:bg-slate-50/70 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors">
                         <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400 whitespace-nowrap font-medium">{item.fecha}</td>
                         <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">{item.empleado_nombre}</td>
                         <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400">{item.ci}</td>
@@ -554,7 +554,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="bg-slate-100/80 font-semibold text-slate-800 dark:text-slate-200 border-t-2 border-slate-300 dark:border-slate-700">
+                  <tr className="bg-slate-100/80 dark:bg-slate-800 font-semibold text-slate-800 dark:text-slate-200 border-t-2 border-slate-300 dark:border-slate-700">
                     <td colSpan={7} className="py-2.5 px-3 text-right font-mono tabular-nums">
                       Totales del Período ({reporteData.metricas?.total_registros || 0} registros):
                     </td>
@@ -593,7 +593,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
                 {/* Cuerpo pantalla con paginación */}
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 print:hidden">
                   {paginacion.itemsPaginados.map((item, idx) => (
-                    <tr key={item.id || idx} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors">
+                    <tr key={item.id || idx} className="hover:bg-slate-50/70 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors">
                       <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">{item.empleado_nombre}</td>
                       <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400">{item.ci}</td>
                       <td className="py-2.5 px-3 font-medium text-slate-800 dark:text-slate-200">{item.cargo}</td>
@@ -645,7 +645,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="bg-slate-100/80 font-semibold text-slate-800 dark:text-slate-200 border-t-2 border-slate-300 dark:border-slate-700">
+                  <tr className="bg-slate-100/80 dark:bg-slate-800 font-semibold text-slate-800 dark:text-slate-200 border-t-2 border-slate-300 dark:border-slate-700">
                     <td colSpan={3} className="py-2.5 px-3 text-right font-mono tabular-nums">
                       Totales Nómina ({reporteData.metricas?.cantidad_boletas || 0} boletas):
                     </td>

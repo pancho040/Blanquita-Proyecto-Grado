@@ -117,7 +117,7 @@ export default function ModalReasignarParadas({
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="p-1 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="p-1 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 transition-colors"
               aria-label="Cerrar modal"
             >
               <X className="h-4 w-4 shrink-0" />
@@ -126,7 +126,7 @@ export default function ModalReasignarParadas({
         </div>
 
         {/* Body Impecable */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 text-xs bg-slate-50/40">
+        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 text-xs bg-slate-50/40 dark:bg-slate-800/70">
           {/* Tarjeta de origen */}
           <div className="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-2xs">
             <div>
@@ -189,7 +189,7 @@ export default function ModalReasignarParadas({
                       className={`flex items-center gap-2.5 p-2.5 rounded-lg cursor-pointer transition-all border ${
                         seleccionado
                           ? "bg-sky-50 border-sky-300 text-slate-800"
-                          : "bg-white border-transparent text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                          : "bg-white border-transparent text-slate-600 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70"
                       }`}
                     >
                       {seleccionado ? (

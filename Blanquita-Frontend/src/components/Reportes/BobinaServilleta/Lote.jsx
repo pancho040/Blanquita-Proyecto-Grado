@@ -314,7 +314,7 @@ export default function LoteReporteServilleta() {
               {catalogo.Lotes.map((l) => (
                 <div
                   key={l.IdLoteBobinaServilleta}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 dark:bg-slate-800/70 p-4"
                 >
                   <div className="flex flex-col gap-0.5">
                     <span className="text-[15px] font-bold text-slate-900">

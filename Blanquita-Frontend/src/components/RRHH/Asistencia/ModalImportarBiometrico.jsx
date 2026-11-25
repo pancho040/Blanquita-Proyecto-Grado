@@ -224,7 +224,7 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
           </div>
 
           {/* Dropzone o Selector de archivo */}
-          <div className="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded p-4 text-center hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+          <div className="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded p-4 text-center hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition">
             <input
               type="file"
               id="fileBiometrico"
@@ -305,7 +305,7 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {registrosParseados.slice(0, 5).map((reg, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
+                      <tr key={idx} className="hover:bg-slate-50/50 dark:bg-slate-800/70 dark:hover:bg-slate-800/50">
                         <td className="py-1.5 px-3 text-slate-400 dark:text-slate-500">{idx + 1}</td>
                         <td className="py-1.5 px-3 font-semibold text-slate-700 dark:text-slate-300">{reg.Identificador}</td>
                         <td className="py-1.5 px-3 text-slate-600 dark:text-slate-400">{reg.FechaHora}</td>

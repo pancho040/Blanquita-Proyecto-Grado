@@ -310,7 +310,7 @@ export default function InventarioCamionTab({
               className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
                 filtroStock === "TODOS"
                   ? "bg-slate-900 text-white border-slate-900"
-                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70"
               }`}
             >
               Todos ({metricas.totalItems})
@@ -321,7 +321,7 @@ export default function InventarioCamionTab({
               className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
                 filtroStock === "CON_STOCK"
                   ? "bg-emerald-700 text-white border-emerald-700"
-                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70"
               }`}
             >
               Con Remanente ({metricas.totalItems - metricas.itemsAgotados})
@@ -332,7 +332,7 @@ export default function InventarioCamionTab({
               className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
                 filtroStock === "AGOTADOS"
                   ? "bg-amber-700 text-white border-amber-700"
-                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70"
               }`}
             >
               Agotados ({metricas.itemsAgotados})
@@ -605,7 +605,7 @@ export default function InventarioCamionTab({
                   return (
                     <tr
                       key={item.id || item.presentacion_id}
-                      className={`hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors ${
+                      className={`hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/80 transition-colors ${
                         agotado ? "bg-amber-50/30" : ""
                       }`}
                     >

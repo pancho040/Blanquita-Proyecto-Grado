@@ -352,7 +352,7 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
                       </tr>
                     ) : (
                       data.DetallePedidos?.map((p, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800">
+                        <tr key={idx} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800">
                           <td className="py-2 px-3 font-mono font-medium text-slate-900 dark:text-slate-100">
                             {p.NumeroPedido || `PED-${p.IdPedido}`}
                           </td>

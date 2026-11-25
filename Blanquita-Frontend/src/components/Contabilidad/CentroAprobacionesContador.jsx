@@ -132,9 +132,22 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
   }, [sucursal]);
 
   const puedeAprobarGerencia = Boolean(usuario?.IsAdmin || usuario?.is_admin || Number(usuario?.IdRol) === 3);
+  const tienePermisoPersonalizadoCxC = Boolean(
+    usuario?.permisos_personalizados?.personalizado &&
+    Array.isArray(usuario?.permisos_personalizados?.modulos) &&
+    usuario.permisos_personalizados.modulos.includes("cuentas_cobrar")
+  );
+  const puedeVerAbonosCxC = Boolean(
+    usuario?.IsAdmin || usuario?.is_admin || Number(usuario?.IdRol) === 3 || Number(usuario?.IdRol) === 4 || tienePermisoPersonalizadoCxC
+  );
 
   // Carga de Cobros QR
   const cargarAbonosQR = useCallback(async (manual = false) => {
+    if (!puedeVerAbonosCxC) {
+      setAbonosQR([]);
+      setCargandoQR(false);
+      return;
+    }
     try {
       if (manual) setCargandoQR(true);
       const res = await ObtenerAbonosPendientes(sucursal);
@@ -148,7 +161,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
     } finally {
       setCargandoQR(false);
     }
-  }, [sucursal]);
+  }, [sucursal, puedeVerAbonosCxC]);
 
   // Carga de Vales de Caja Chica
   const cargarValesCaja = useCallback(async (manual = false) => {
@@ -380,7 +393,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
             size="sm"
             onClick={() => cargarTodo(true)}
             disabled={cargandoRuta || cargandoQR || cargandoCaja}
-            className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800"
             title="Actualizar listados de aprobaciones"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-slate-600 dark:text-slate-400 ${cargandoRuta || cargandoQR || cargandoCaja ? "animate-spin" : ""}`} />
@@ -633,7 +646,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
                             setObservacionCobro(`Verificado y aprobado conforme por ${usuario?.NombreCompleto || "Contador"}`);
                             setModalCobroOpen(true);
                           }}
-                          className="h-8 gap-1 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
+                          className="h-8 gap-1 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800"
                         >
                           <Eye className="w-3.5 h-3.5 text-[#1C96C5]" /> Ver Detalle
                         </Button>
@@ -744,7 +757,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
                           variant="outline"
                           size="sm"
                           onClick={() => setFotoModal(abono.UrlComprobante)}
-                          className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
+                          className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800"
                         >
                           <ZoomIn className="w-3.5 h-3.5 text-[#1C96C5]" /> Ver Comprobante
                         </Button>
@@ -1076,7 +1089,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {reintegrosStock.map((r) => (
-                    <tr key={r.id_operacion} className="hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <tr key={r.id_operacion} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800">
                       <td className="px-3 py-2">
                         <div className="font-semibold text-slate-900 dark:text-slate-100">{r.chofer || "Chofer"}</div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400">{r.ruta_nombre || "Ruta"}</div>

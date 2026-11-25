@@ -248,7 +248,7 @@ export default function ModalActaDespachoCarga({
                         const unidad = it.TipoContenedor || it.unidad || "Paquetes";
 
                         return (
-                          <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800">
+                          <tr key={idx} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800">
                             <td className="py-2 px-3 text-center font-mono text-slate-400 dark:text-slate-500">
                               {idx + 1}
                             </td>

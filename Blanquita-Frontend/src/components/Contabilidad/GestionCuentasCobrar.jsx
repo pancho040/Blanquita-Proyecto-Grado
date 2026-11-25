@@ -379,7 +379,7 @@ export default function GestionCuentasCobrar({ usuario }) {
           type="button"
           variant="outline"
           onClick={() => setModalImportarOpen(true)}
-          className="h-8 rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 text-xs font-medium"
+          className="h-8 rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 flex items-center gap-1.5 text-xs font-medium"
           title="Importar cartera de clientes y cuentas por cobrar desde Excel"
         >
           <FileSpreadsheet className="h-3.5 w-3.5 text-[#15803D]" />
@@ -388,7 +388,7 @@ export default function GestionCuentasCobrar({ usuario }) {
         <Button
           variant="outline"
           onClick={() => setModalCrearOpen(true)}
-          className="h-8 rounded flex items-center gap-1.5 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium"
+          className="h-8 rounded flex items-center gap-1.5 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-xs font-medium"
         >
           <PlusCircle className="h-3.5 w-3.5 text-[#1C96C5]" />
           <span>Nueva Cuenta</span>
@@ -491,7 +491,7 @@ export default function GestionCuentasCobrar({ usuario }) {
               className={`h-8 px-2.5 text-xs font-medium rounded border transition-colors flex items-center gap-1.5 ${
                 filtroSoloVencidas
                   ? "bg-[#B91C1C] text-white border-[#B91C1C]"
-                  : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                  : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70"
               }`}
             >
               <AlertTriangle className="h-3.5 w-3.5" />
@@ -547,7 +547,7 @@ export default function GestionCuentasCobrar({ usuario }) {
                   const esMoraGrave = diasMora > 15;
 
                   return (
-                    <tr key={c.IdCuentaCobrar} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                    <tr key={c.IdCuentaCobrar} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                       <td className="py-2 px-3">
                         <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs">
                           {c.RazonSocial || c.NombreComercial}
@@ -604,7 +604,7 @@ export default function GestionCuentasCobrar({ usuario }) {
                             variant="ghost"
                             size="sm"
                             onClick={() => abrirDetalle(c)}
-                            className="h-7 w-7 p-0 rounded text-slate-600 dark:text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800"
+                            className="h-7 w-7 p-0 rounded text-slate-600 dark:text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800"
                             title="Ver historial de abonos"
                           >
                             <Eye className="h-3.5 w-3.5" />
@@ -1112,7 +1112,7 @@ export default function GestionCuentasCobrar({ usuario }) {
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {detalleCuenta.Abonos && detalleCuenta.Abonos.length > 0 ? (
                         detalleCuenta.Abonos.map((ab) => (
-                          <tr key={ab.IdAbono} className="hover:bg-slate-50 dark:hover:bg-slate-800">
+                          <tr key={ab.IdAbono} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800">
                             <td className="py-2 px-3 font-mono">{ab.FechaAbono ? new Date(ab.FechaAbono).toLocaleDateString("es-BO") : "-"}</td>
                             <td className="py-2 px-3 font-mono font-medium text-slate-800 dark:text-slate-200">{ab.NumeroDeposito || "-"}</td>
                             <td className="py-2 px-3 font-medium text-slate-700 dark:text-slate-300">{ab.NombreBanco || "Efectivo"}</td>

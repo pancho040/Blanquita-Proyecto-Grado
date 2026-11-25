@@ -341,7 +341,7 @@ export default function TablaClientes({ usuario = null }) {
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {paginacion.itemsPaginados.map((c) => (
-                      <tr key={c.IdCliente} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                      <tr key={c.IdCliente} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                         <td className="px-3 py-2.5">
                           <div className="font-semibold text-slate-900 dark:text-slate-100">{c.RazonSocial}</div>
                           {c.NombreComercial && (

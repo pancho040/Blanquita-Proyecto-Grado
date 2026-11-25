@@ -487,7 +487,7 @@ export default function EntregaChoferMovil({
               variant="outline"
               size="sm"
               onClick={agregarLinea}
-              className="h-7 text-xs px-2.5 rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1"
+              className="h-7 text-xs px-2.5 rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 gap-1"
             >
               <Plus className="w-3.5 h-3.5 text-[#1C96C5]" /> Agregar Ítem
             </Button>
@@ -515,7 +515,7 @@ export default function EntregaChoferMovil({
                     const subtotal = Number(linea.cantidad || 0) * Number(linea.precio_unitario || 0);
 
                     return (
-                      <tr key={idx} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
+                      <tr key={idx} className="hover:bg-slate-50/80 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors">
                         <td className="px-3 py-1.5">
                           <select
                             value={linea.presentacion_id}
@@ -614,7 +614,7 @@ export default function EntregaChoferMovil({
                   className={`h-8 text-xs font-medium rounded border transition-colors flex items-center justify-center gap-1.5 ${
                     activo
                       ? "bg-[#1C96C5] text-white border-[#1C96C5]"
-                      : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                      : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70"
                   }`}
                 >
                   {m.id === "QR" && <QrCode className="w-3.5 h-3.5" />}
@@ -634,7 +634,7 @@ export default function EntregaChoferMovil({
                 type="file"
                 accept="image/*"
                 onChange={handleSubirQR}
-                className="text-xs text-slate-600 dark:text-slate-400 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border file:border-slate-300 file:text-xs file:bg-white file:text-slate-700 hover:file:bg-slate-50"
+                className="text-xs text-slate-600 dark:text-slate-400 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border file:border-slate-300 file:text-xs file:bg-white file:text-slate-700 hover:file:bg-slate-50 dark:bg-slate-800/70"
               />
               {subiendoQR && <p className="text-xs text-[#1C96C5] animate-pulse">Subiendo comprobante QR...</p>}
               {archivoQR && (

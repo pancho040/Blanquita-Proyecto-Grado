@@ -168,7 +168,7 @@ export default function InicioSupervisor({ usuario }) {
           size="sm"
           onClick={() => cargarLogistica(true)}
           disabled={refrescando || cargando}
-          className="text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 h-8 font-medium rounded"
+          className="text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 h-8 font-medium rounded"
         >
           <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-600 dark:text-slate-400 ${refrescando ? "animate-spin" : ""}`} />
           {refrescando ? "Sincronizando..." : "Actualizar"}
@@ -348,7 +348,7 @@ export default function InicioSupervisor({ usuario }) {
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {asignaciones.map((asig, idx) => (
-                        <tr key={asig.IdAsignacionRuta || idx} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                        <tr key={asig.IdAsignacionRuta || idx} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                           <td className="py-2.5 px-3">
                             <div className="font-medium text-slate-900 dark:text-slate-100">
                               {asig.Repartidor || asig.NombreRepartidor || "Repartidor"}

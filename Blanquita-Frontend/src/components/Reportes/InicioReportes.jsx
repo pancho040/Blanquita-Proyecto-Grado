@@ -46,7 +46,7 @@ export default function InicioReportes({ usuario }) {
   const secciones = RutasReportes.filter((item) => item.subrutas);
 
   return (
-    <div className="contenido-con-sidebar mt-20 flex min-h-screen flex-col bg-slate-50 font-sans text-slate-900 md:mt-0">
+    <div className="contenido-con-sidebar mt-20 flex min-h-screen flex-col bg-slate-50 dark:bg-slate-800/70 font-sans text-slate-900 md:mt-0">
       <header className="bg-gradient-to-r from-c3 to-c4 px-5 py-5 text-white sm:px-7">
         <div className="mx-auto w-full max-w-5xl">
           <div className="text-xs font-semibold uppercase tracking-[0.14em] text-white/80">

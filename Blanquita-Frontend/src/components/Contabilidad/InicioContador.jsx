@@ -140,7 +140,7 @@ export default function InicioContador({ usuario }) {
           size="sm"
           onClick={() => cargarDashboard(true)}
           disabled={refrescando || cargando}
-          className="text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 h-8 px-2.5 rounded font-medium text-slate-700 dark:text-slate-300"
+          className="text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 h-8 px-2.5 rounded font-medium text-slate-700 dark:text-slate-300"
         >
           <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-500 dark:text-slate-400 ${refrescando ? "animate-spin" : ""}`} />
           {refrescando ? "Sincronizando..." : "Actualizar"}
@@ -297,7 +297,7 @@ export default function InicioContador({ usuario }) {
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {bancos.map((b) => (
-                  <div key={b.IdCuentaBancaria || b.NumeroCuenta} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                  <div key={b.IdCuentaBancaria || b.NumeroCuenta} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                     <div className="space-y-0.5">
                       <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                         <span>{b.NombreBanco}</span>
@@ -348,7 +348,7 @@ export default function InicioContador({ usuario }) {
                 {movimientosRecientes.map((m) => {
                   const esIngreso = m.TipoMovimiento === "Ingreso";
                   return (
-                    <div key={m.IdMovimientoCaja || Math.random()} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                    <div key={m.IdMovimientoCaja || Math.random()} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                       <div className="space-y-0.5 min-w-0 pr-3">
                         <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                           {m.Descripcion || m.Glosa || "Movimiento de tesorería"}

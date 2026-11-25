@@ -436,7 +436,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                     </tr>
                   ) : (
                     paginacionPersonal.itemsPaginados.map((emp, idx) => (
-                      <tr key={`emp-${emp.IdUsuario || emp.id || idx}`} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
+                      <tr key={`emp-${emp.IdUsuario || emp.id || idx}`} className="hover:bg-slate-50/80 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors">
                         <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">
                           {emp.NombreCompleto || `${emp.Nombres || ""} ${emp.Apellidos || ""}`}
                         </td>
@@ -614,7 +614,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                   </tr>
                 ) : (
                   finiquitosList.map((f, idx) => (
-                    <tr key={`fin-${f.IdFiniquito || f.id || idx}-${idx}`} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
+                    <tr key={`fin-${f.IdFiniquito || f.id || idx}-${idx}`} className="hover:bg-slate-50/80 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors">
                       <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">
                         {f.NombreEmpleado || `Empleado #${f.IdUsuario}`}
                       </td>
@@ -690,7 +690,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                   </tr>
                 ) : (
                   deudasNoVenta.map((nv, idx) => (
-                    <tr key={`nv-${nv.id || idx}-${idx}`} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
+                    <tr key={`nv-${nv.id || idx}-${idx}`} className="hover:bg-slate-50/80 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors">
                       <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">
                         {nv.concepto}
                       </td>
@@ -926,7 +926,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                   const idEmp = emp.IdUsuario || emp.id;
                   const seleccionado = formNoVenta.empleados_seleccionados.includes(idEmp);
                   return (
-                    <label key={`lbl-nv-emp-${idEmp}-${idx}`} className="flex items-center gap-2 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 p-1 rounded">
+                    <label key={`lbl-nv-emp-${idEmp}-${idx}`} className="flex items-center gap-2 cursor-pointer hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 p-1 rounded">
                       <input
                         type="checkbox"
                         checked={seleccionado}

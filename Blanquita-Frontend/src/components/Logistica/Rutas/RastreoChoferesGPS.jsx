@@ -739,7 +739,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
               className={`text-xs px-2.5 py-1 rounded border font-medium transition-colors ${
                 mostrarPruebas
                   ? "bg-amber-100 text-amber-900 border-amber-300"
-                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70"
               }`}
               title="Mostrar u ocultar choferes de prueba (TEST_*)"
             >
@@ -953,7 +953,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                     const m = mapInstanceRef.current;
                     if (m && m._mapPane) m.flyTo(SUCRE_CENTER, 14, { animate: true });
                   }}
-                  className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] hover:bg-slate-50 dark:hover:bg-slate-800 rounded"
+                  className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 rounded"
                 >
                   Sucre
                 </button>
@@ -963,7 +963,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                     const m = mapInstanceRef.current;
                     if (m && m._mapPane) m.flyTo(POTOSI_CENTER, 14, { animate: true });
                   }}
-                  className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] hover:bg-slate-50 dark:hover:bg-slate-800 rounded"
+                  className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 rounded"
                 >
                   Potosí
                 </button>

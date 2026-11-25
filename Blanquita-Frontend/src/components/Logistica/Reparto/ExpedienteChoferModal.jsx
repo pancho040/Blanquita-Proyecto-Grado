@@ -670,7 +670,7 @@ export default function ExpedienteChoferModal({
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ml-2 cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 transition-colors ml-2 cursor-pointer"
                 aria-label="Cerrar modal"
               >
                 <X className="h-5 w-5 shrink-0" />
@@ -680,7 +680,7 @@ export default function ExpedienteChoferModal({
 
           {/* Franja Superior de Resumen de KPIs */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-            <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl px-3 py-2 flex flex-col justify-between">
+            <div className="bg-slate-50/80 dark:bg-slate-800/70 border border-slate-200/80 rounded-xl px-3 py-2 flex flex-col justify-between">
               <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total entregado</span>
               <span className="text-sm font-bold text-slate-900 dark:text-slate-100 font-mono">Bs. {arqueo.totalEntregado.toFixed(2)}</span>
             </div>
@@ -773,7 +773,7 @@ export default function ExpedienteChoferModal({
         </div>
 
         {/* Cuerpo Scrollable con Contenido de las Pestañas */}
-        <div className="flex-1 overflow-y-auto p-6 bg-slate-50/30">
+        <div className="flex-1 overflow-y-auto p-6 bg-slate-50/30 dark:bg-slate-800/70">
           {/* ========================================================================= */}
           {/* PESTAÑA 1: CARGA Y STOCK */}
           {/* ========================================================================= */}
@@ -967,7 +967,7 @@ export default function ExpedienteChoferModal({
                           const act = Number(stk.cantidad_actual ?? stk.cantidad ?? 0);
                           const tot = act > 0 ? act : rem;
                           return (
-                            <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800">
+                            <tr key={idx} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800">
                               <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">
                                 {stk.nombre_producto || stk.producto || `Presentación #${stk.presentacion_id}`}
                               </td>
@@ -1036,7 +1036,7 @@ export default function ExpedienteChoferModal({
                         ? "bg-emerald-50 text-emerald-700 border-emerald-300"
                         : parada.estadoVisita === "Rechazado"
                         ? "bg-rose-50 text-rose-700 border-rose-300"
-                        : "bg-slate-100 text-slate-700 border-slate-200";
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-700 border-slate-200";
 
                     return (
                       <div
@@ -1164,7 +1164,7 @@ export default function ExpedienteChoferModal({
                         }`}
                       >
                         {/* Cabecera del Pedido con Datos del Cliente y Resumen */}
-                        <div className="bg-slate-50/80 px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div className="bg-slate-50/80 dark:bg-slate-800/70 px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
                           <div className="space-y-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <Badge className="bg-[#1C96C5] text-white font-mono text-xs font-bold px-2 py-0.5">
@@ -1238,7 +1238,7 @@ export default function ExpedienteChoferModal({
                                     className={`text-[10px] px-1.5 py-0 border ${
                                       entrega?.estado_entrega === "ENTREGADO" || entrega?.estado_entrega === "COMPLETO"
                                         ? "bg-emerald-50 text-emerald-800 border-emerald-300"
-                                        : "bg-slate-100 text-slate-700 border-slate-200"
+                                        : "bg-slate-100 dark:bg-slate-800 text-slate-700 border-slate-200"
                                     }`}
                                   >
                                     {entrega?.estado_entrega || "PENDIENTE"}
@@ -1264,7 +1264,7 @@ export default function ExpedienteChoferModal({
                                     ? "bg-amber-100 text-amber-800 border-amber-300"
                                     : revEntrega === "RECHAZADO"
                                     ? "bg-rose-100 text-rose-800 border-rose-300"
-                                    : "bg-slate-100 text-slate-700 border-slate-300"
+                                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 border-slate-300"
                                 }`}
                               >
                                 {revEntrega}
@@ -1308,7 +1308,7 @@ export default function ExpedienteChoferModal({
                                   <div
                                     key={cobro.id_pago || cIdx}
                                     id={`cobro-${cobro.id_pago}`}
-                                    className="bg-slate-50/40 border border-slate-200 dark:border-slate-800 rounded-xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-3"
+                                    className="bg-slate-50/40 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-3"
                                   >
                                     <div className="flex items-start gap-3 min-w-0">
                                       <div className="p-2 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-700 shrink-0 mt-0.5">
@@ -1352,7 +1352,7 @@ export default function ExpedienteChoferModal({
                                             ? "bg-amber-100 text-amber-800 border-amber-300"
                                             : revCobro === "RECHAZADO"
                                             ? "bg-rose-100 text-rose-800 border-rose-300"
-                                            : "bg-slate-100 text-slate-700 border-slate-300"
+                                            : "bg-slate-100 dark:bg-slate-800 text-slate-700 border-slate-300"
                                         }`}
                                       >
                                         {revCobro}

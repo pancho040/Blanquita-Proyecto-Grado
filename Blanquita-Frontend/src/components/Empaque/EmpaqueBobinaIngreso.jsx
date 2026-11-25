@@ -270,7 +270,7 @@ export default function EmpaqueBobinaIngreso({ usuario }) {
     tipos.find((t) => t.IdTipoEmpaque === idTipoEmpaque)?.NombreTipoEmpaque ?? "";
 
   return (
-    <div className="contenido-con-sidebar pt-20 md:pt-0 flex min-h-screen flex-col bg-slate-50 font-sans text-slate-900">
+    <div className="contenido-con-sidebar pt-20 md:pt-0 flex min-h-screen flex-col bg-slate-50 dark:bg-slate-800/70 font-sans text-slate-900">
       <Header
         volver
         titulo="Almacén · Materia Prima"
@@ -360,7 +360,7 @@ export default function EmpaqueBobinaIngreso({ usuario }) {
               {!loadingProveedores &&
                 !errorProveedores &&
                 proveedores.length === 0 && (
-                  <div className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-400">
+                  <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 px-4 py-3 text-sm text-slate-400">
                     No hay proveedores registrados.
                   </div>
                 )}
@@ -497,7 +497,7 @@ export default function EmpaqueBobinaIngreso({ usuario }) {
                   <div className="hidden md:block">
                     <table className="w-full text-left">
                       <thead>
-                        <tr className="border-b border-slate-100 bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                        <tr className="border-b border-slate-100 bg-slate-50 dark:bg-slate-800/70 text-[11px] font-bold uppercase tracking-wide text-slate-500">
                           <th className="w-12 px-5 py-2.5">#</th>
                           <th className="px-3 py-2.5">Código</th>
                           <th className="w-36 px-3 py-2.5">Peso (kg)</th>
@@ -579,7 +579,7 @@ export default function EmpaqueBobinaIngreso({ usuario }) {
                             "flex flex-col gap-3 rounded-xl border p-3.5",
                             err
                               ? "border-red-300 bg-red-50/60"
-                              : "border-slate-200 bg-slate-50",
+                              : "border-slate-200 bg-slate-50 dark:bg-slate-800/70",
                           )}
                         >
                           <div className="flex items-center justify-between">

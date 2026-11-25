@@ -375,7 +375,7 @@ export default function EditorParadasDinamicoModal({
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                className="p-1 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="p-1 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 transition-colors"
                 aria-label="Cerrar modal"
               >
                 <X className="h-4 w-4 shrink-0" />
@@ -446,7 +446,7 @@ export default function EditorParadasDinamicoModal({
                       key={`${parada.IdPuntoVenta}-${index}`}
                       className={`flex items-center justify-between p-2.5 rounded-lg border transition-all ${
                         esEjecutada
-                          ? "bg-slate-50 border-slate-200/80"
+                          ? "bg-slate-50 dark:bg-slate-800/70 border-slate-200/80"
                           : "bg-white border-slate-200 hover:border-slate-300"
                       }`}
                     >
@@ -456,7 +456,7 @@ export default function EditorParadasDinamicoModal({
                           className={`w-7 h-7 rounded flex items-center justify-center font-bold text-xs ${
                             esEjecutada
                               ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                              : "bg-slate-100 text-slate-700 border border-slate-200"
+                              : "bg-slate-100 dark:bg-slate-800 text-slate-700 border border-slate-200"
                           }`}
                         >
                           #{parada.OrdenVisita}
@@ -533,7 +533,7 @@ export default function EditorParadasDinamicoModal({
                                 type="button"
                                 disabled={index === 0}
                                 onClick={() => moverParada(index, -1)}
-                                className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 disabled:opacity-30 disabled:cursor-not-allowed"
+                                className="p-1.5 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 disabled:opacity-30 disabled:cursor-not-allowed"
                                 title="Mover arriba"
                               >
                                 <ArrowUp className="h-3.5 w-3.5" />
@@ -542,7 +542,7 @@ export default function EditorParadasDinamicoModal({
                                 type="button"
                                 disabled={index === paradas.length - 1}
                                 onClick={() => moverParada(index, 1)}
-                                className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 disabled:opacity-30 disabled:cursor-not-allowed"
+                                className="p-1.5 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 disabled:opacity-30 disabled:cursor-not-allowed"
                                 title="Mover abajo"
                               >
                                 <ArrowDown className="h-3.5 w-3.5" />
@@ -555,7 +555,7 @@ export default function EditorParadasDinamicoModal({
                               variant="outline"
                               size="sm"
                               onClick={() => abrirModalMover(parada)}
-                              className="h-7 px-2 text-[11px] border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1 rounded"
+                              className="h-7 px-2 text-[11px] border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 gap-1 rounded"
                               title="Mover cliente a otra ruta"
                             >
                               <ArrowRightLeft className="h-3 w-3 text-slate-500 dark:text-slate-400" />

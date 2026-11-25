@@ -141,7 +141,7 @@ export default function HojaDeRutaModal({ asignacion, abierto, onCerrar }) {
                       </tr>
                     ) : (
                       puntos.map((p, idx) => (
-                        <tr key={p.IdPuntoVenta} className="hover:bg-slate-50 dark:hover:bg-slate-800">
+                        <tr key={p.IdPuntoVenta} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800">
                           <td className="p-2.5 text-center font-bold text-slate-700 dark:text-slate-300">
                             {idx + 1}
                           </td>

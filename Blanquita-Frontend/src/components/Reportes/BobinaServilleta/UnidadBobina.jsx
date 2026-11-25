@@ -38,11 +38,11 @@ const TAMANO_PAGINA = 15;
 const ESTADO_BADGE = {
   "En almacén": "border-emerald-300 bg-emerald-50 text-emerald-700",
   "En producción": "border-sky-300 bg-sky-50 text-sky-700",
-  Agotado: "border-slate-300 bg-slate-100 text-slate-600",
+  Agotado: "border-slate-300 bg-slate-100 dark:bg-slate-800 text-slate-600",
   "Dado de baja": "border-red-300 bg-red-50 text-red-600",
   "Fuera de Inventario": "border-amber-300 bg-amber-50 text-amber-700",
   Abierta: "border-sky-300 bg-sky-50 text-sky-700",
-  Terminada: "border-slate-300 bg-slate-100 text-slate-600",
+  Terminada: "border-slate-300 bg-slate-100 dark:bg-slate-800 text-slate-600",
 };
 
 const fmt = (n) =>
@@ -342,7 +342,7 @@ export default function UnidadBobinaReporteServilleta() {
                           className={cn(
                             "font-bold",
                             ESTADO_BADGE[u.TipoEstado] ??
-                              "border-slate-300 bg-slate-100 text-slate-600",
+                              "border-slate-300 bg-slate-100 dark:bg-slate-800 text-slate-600",
                           )}
                         >
                           {u.TipoEstado}
@@ -388,7 +388,7 @@ export default function UnidadBobinaReporteServilleta() {
               {unidades.map((u) => (
                 <div
                   key={u.IdUnidad}
-                  className="flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-4"
+                  className="flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-slate-50 dark:bg-slate-800/70 p-4"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex flex-col gap-0.5">
@@ -404,7 +404,7 @@ export default function UnidadBobinaReporteServilleta() {
                       className={cn(
                         "shrink-0 font-bold",
                         ESTADO_BADGE[u.TipoEstado] ??
-                          "border-slate-300 bg-slate-100 text-slate-600",
+                          "border-slate-300 bg-slate-100 dark:bg-slate-800 text-slate-600",
                       )}
                     >
                       {u.TipoEstado}

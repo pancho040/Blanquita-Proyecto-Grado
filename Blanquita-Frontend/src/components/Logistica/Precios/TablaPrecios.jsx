@@ -305,7 +305,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                     return (
                       <tr
                         key={`${p.IdPrecioProducto || p.IdPresentacion}-${p.IdSucursal || ''}-${idx}`}
-                        className={`hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors ${esReciente ? "bg-amber-50/20" : ""}`}
+                        className={`hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors ${esReciente ? "bg-amber-50/20" : ""}`}
                       >
                         <td className="px-3 py-2.5 text-xs font-mono font-semibold text-slate-700 dark:text-slate-300">
                           {p.CodigoPresentacion}
@@ -523,7 +523,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                       </thead>
                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                         {historialItems.map((h, i) => (
-                          <tr key={`hist-${h.IdPrecioProducto || i}-${i}`} className={`hover:bg-slate-50 dark:hover:bg-slate-800 ${i === 0 ? "bg-emerald-50/20" : ""}`}>
+                          <tr key={`hist-${h.IdPrecioProducto || i}-${i}`} className={`hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 ${i === 0 ? "bg-emerald-50/20" : ""}`}>
                             <td className="p-2.5 font-mono text-slate-700 dark:text-slate-300 font-medium">
                               {h.VigenteDesde ? String(h.VigenteDesde).split("T")[0] : "—"}
                             </td>

@@ -512,7 +512,7 @@ export default function CentroReportesContabilidad({ usuario }) {
                 {/* Cuerpo pantalla con paginación */}
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 print:hidden">
                   {paginacion.itemsPaginados.map((item, idx) => (
-                    <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                    <tr key={item.id} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                       <td className="py-2 px-3 text-center font-mono font-medium text-slate-400 dark:text-slate-500">
                         {paginacion.indiceInicio + idx}
                       </td>
@@ -598,7 +598,7 @@ export default function CentroReportesContabilidad({ usuario }) {
                 {/* Cuerpo pantalla con paginación */}
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 print:hidden">
                   {paginacion.itemsPaginados.map((item, idx) => (
-                    <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                    <tr key={item.id} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                       <td className="py-2 px-3 text-center font-mono font-medium text-slate-400 dark:text-slate-500">{paginacion.indiceInicio + idx}</td>
                       <td className="py-2 px-3 font-mono font-medium text-[#1C96C5]">{item.nro_nota}</td>
                       <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">{item.cliente_nombre}</td>
@@ -623,7 +623,7 @@ export default function CentroReportesContabilidad({ usuario }) {
                               : item.urgencia === "CRÍTICO"
                               ? "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]"
                               : item.urgencia === "CANCELADO"
-                              ? "bg-slate-100 text-slate-600 border-slate-200"
+                              ? "bg-slate-100 dark:bg-slate-800 text-slate-600 border-slate-200"
                               : "bg-[#F0FDF4] text-[#15803D] border-[#86EFAC]"
                           }`}
                         >
@@ -688,7 +688,7 @@ export default function CentroReportesContabilidad({ usuario }) {
                 {/* Cuerpo pantalla con paginación */}
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 print:hidden">
                   {paginacion.itemsPaginados.map((item, idx) => (
-                    <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                    <tr key={item.id} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                       <td className="py-2 px-3 text-center font-mono font-medium text-slate-400 dark:text-slate-500">{paginacion.indiceInicio + idx}</td>
                       <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">{item.proveedor_nombre}</td>
                       <td className="py-2 px-3 font-mono text-[11px] text-slate-500 dark:text-slate-400">{item.proveedor_nit}</td>
@@ -767,7 +767,7 @@ export default function CentroReportesContabilidad({ usuario }) {
                 {/* Cuerpo pantalla con paginación */}
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 print:hidden">
                   {paginacion.itemsPaginados.map((item, idx) => (
-                    <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                    <tr key={item.id} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                       <td className="py-2 px-3 text-center font-mono font-medium text-slate-400 dark:text-slate-500">{paginacion.indiceInicio + idx}</td>
                       <td className="py-2 px-3 font-mono font-medium text-[#1C96C5]">{item.nro_nota}</td>
                       <td className="py-2 px-3 whitespace-nowrap font-mono">{item.fecha_venta}</td>

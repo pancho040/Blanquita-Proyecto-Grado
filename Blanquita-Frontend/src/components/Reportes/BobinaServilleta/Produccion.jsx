@@ -227,7 +227,7 @@ export default function ProduccionReporteServilleta({ usuario }) {
 
   return (
     <TooltipProvider>
-      <div className="contenido-con-sidebar pt-20 md:pt-0 flex min-h-screen flex-col bg-slate-50 font-sans text-slate-900">
+      <div className="contenido-con-sidebar pt-20 md:pt-0 flex min-h-screen flex-col bg-slate-50 dark:bg-slate-800/70 font-sans text-slate-900">
         <Header
           volver={`/${prefijo}/reportes/inicio`}
           titulo="Reportes · Produccion Bobina Servilleta"
@@ -465,7 +465,7 @@ export default function ProduccionReporteServilleta({ usuario }) {
                               className={cn(
                                 "font-bold",
                                 ESTADO_BADGE[p.NombreEstadoProduccion] ??
-                                  "border-slate-300 bg-slate-100 text-slate-600",
+                                  "border-slate-300 bg-slate-100 dark:bg-slate-800 text-slate-600",
                               )}
                             >
                               {p.NombreEstadoProduccion}
@@ -524,7 +524,7 @@ export default function ProduccionReporteServilleta({ usuario }) {
                   {catalogo.Producciones.map((p) => (
                     <div
                       key={p.IdProduccionServilleta}
-                      className="flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-4"
+                      className="flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-slate-50 dark:bg-slate-800/70 p-4"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex flex-col gap-0.5">
@@ -541,7 +541,7 @@ export default function ProduccionReporteServilleta({ usuario }) {
                           className={cn(
                             "shrink-0 font-bold",
                             ESTADO_BADGE[p.NombreEstadoProduccion] ??
-                              "border-slate-300 bg-slate-100 text-slate-600",
+                              "border-slate-300 bg-slate-100 dark:bg-slate-800 text-slate-600",
                           )}
                         >
                           {p.NombreEstadoProduccion}

@@ -152,7 +152,7 @@ export default function AprobacionCobrosQR({ usuario }) {
                 size="sm"
                 onClick={() => cargarAbonos(true)}
                 disabled={cargando}
-                className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800"
                 title="Actualizar listado de cobros pendientes"
               >
                 <RefreshCw className={`w-3.5 h-3.5 text-slate-600 dark:text-slate-400 ${cargando ? "animate-spin" : ""}`} />
@@ -234,7 +234,7 @@ export default function AprobacionCobrosQR({ usuario }) {
                       variant="outline"
                       size="sm"
                       onClick={() => setFotoModal(abono.UrlComprobante)}
-                      className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
+                      className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800"
                     >
                       <ZoomIn className="w-3.5 h-3.5 text-[#1C96C5]" /> Ver Foto
                     </Button>

@@ -32,7 +32,7 @@ import { dateFormatter } from "@/utils/dates";
 
 const ESTADO_ESTILO = {
   1: "border-emerald-300 bg-emerald-50 text-emerald-800",
-  2: "border-slate-300 bg-slate-100 text-slate-700",
+  2: "border-slate-300 bg-slate-100 dark:bg-slate-800 text-slate-700",
   3: "border-red-300 bg-red-50 text-red-800",
 };
 
@@ -142,7 +142,7 @@ function Campo({ icono: Icono, etiqueta, valor, copiable = false }) {
 function TarjetaPerfil({ titulo, icono: Icono, children }) {
   return (
     <section className="overflow-hidden rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-      <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+      <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/70 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
         {Icono && (
           <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300">
             <Icono size={14} strokeWidth={2} />
@@ -174,7 +174,7 @@ function PerfilSkeleton() {
           key={i}
           className="overflow-hidden rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
         >
-          <div className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 px-4 py-2.5">
+          <div className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/70 px-4 py-2.5">
             <Skeleton className="h-4 w-28 rounded" />
           </div>
           <div className="space-y-3 p-4">

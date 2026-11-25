@@ -137,7 +137,7 @@ export default function InicioRRHH({ usuario = null }) {
           size="sm"
           onClick={() => cargarDatos(true)}
           disabled={refrescando || cargando}
-          className="text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 h-8 font-medium rounded"
+          className="text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 h-8 font-medium rounded"
         >
           <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-500 dark:text-slate-400 ${refrescando ? "animate-spin" : ""}`} />
           {refrescando ? "Sincronizando..." : "Actualizar"}
@@ -316,7 +316,7 @@ export default function InicioRRHH({ usuario = null }) {
                   </p>
                 </div>
                 <a href="/admin/rrhh/asistencia">
-                  <Button variant="outline" size="sm" className="h-8 text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded">
+                  <Button variant="outline" size="sm" className="h-8 text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 rounded">
                     Control completo
                   </Button>
                 </a>
@@ -350,7 +350,7 @@ export default function InicioRRHH({ usuario = null }) {
                       {asistenciaHoy.slice(0, 7).map((asis, idx) => {
                         const esAtraso = asis.Estado === "ATRASO" || (asis.MinutosAtraso && asis.MinutosAtraso > 0);
                         return (
-                          <tr key={idx} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
+                          <tr key={idx} className="hover:bg-slate-50/80 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors">
                             <td className="py-2.5 px-3">
                               <div className="font-semibold text-slate-900 dark:text-slate-100">
                                 {asis.PrimerNombre ? `${asis.PrimerNombre} ${asis.ApellidoPaterno || ""}` : asis.NombreCompleto || "Empleado"}

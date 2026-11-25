@@ -635,7 +635,7 @@ export default function GestorRutas({ usuario = null }) {
                 size="sm"
                 onClick={() => cargarDatos(false, true)}
                 disabled={loading}
-                className="h-8 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1.5 px-3 font-medium text-xs rounded"
+                className="h-8 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 gap-1.5 px-3 font-medium text-xs rounded"
                 title="Actualizar catálogo de rutas y zonas"
               >
                 <RotateCcw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#1C96C5]" : ""}`} />
@@ -1215,7 +1215,7 @@ export default function GestorRutas({ usuario = null }) {
                                       variant="ghost"
                                       disabled={idx === 0}
                                       onClick={() => moverParada(idx, -1)}
-                                      className="h-7 w-7 p-0 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
+                                      className="h-7 w-7 p-0 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 rounded"
                                       title="Subir parada"
                                     >
                                       <ArrowUp className="h-3.5 w-3.5 text-slate-700 dark:text-slate-300" />
@@ -1225,7 +1225,7 @@ export default function GestorRutas({ usuario = null }) {
                                       variant="ghost"
                                       disabled={idx === puntosRuta.length - 1}
                                       onClick={() => moverParada(idx, 1)}
-                                      className="h-7 w-7 p-0 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
+                                      className="h-7 w-7 p-0 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 rounded"
                                       title="Bajar parada"
                                     >
                                       <ArrowDown className="h-3.5 w-3.5 text-slate-700 dark:text-slate-300" />

@@ -122,7 +122,7 @@ export default function ModalImportarExcel({
                 ? "border-[#1C96C5] bg-[#F0F9FF]"
                 : archivo
                 ? "border-[#86EFAC] bg-[#F0FDF4]"
-                : "border-slate-300 hover:border-slate-400 bg-slate-50"
+                : "border-slate-300 hover:border-slate-400 bg-slate-50 dark:bg-slate-800/70"
             }`}
           >
             <input
@@ -152,7 +152,7 @@ export default function ModalImportarExcel({
                     e.stopPropagation();
                     setArchivo(null);
                   }}
-                  className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded text-slate-400 dark:text-slate-500 hover:text-[#B91C1C] transition-colors"
+                  className="p-1 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 rounded text-slate-400 dark:text-slate-500 hover:text-[#B91C1C] transition-colors"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -239,7 +239,7 @@ export default function ModalImportarExcel({
             variant="ghost"
             onClick={handleCerrar}
             disabled={procesando}
-            className="text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs h-8 rounded"
+            className="text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 text-xs h-8 rounded"
           >
             {resultado ? "Cerrar" : "Cancelar"}
           </Button>

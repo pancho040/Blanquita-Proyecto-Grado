@@ -516,7 +516,7 @@ export default function NotificacionesBell({
                   className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer shrink-0 ${
                     filtroCategoria === tab.id
                       ? "bg-[#20A7DB] text-white shadow-xs"
-                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800"
                   }`}
                 >
                   {tab.label}
@@ -557,7 +557,7 @@ export default function NotificacionesBell({
                   <div
                     key={notif.id}
                     onClick={() => marcarComoLeida(notif.id)}
-                    className={`p-3.5 transition-colors relative flex items-start gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/80 dark:hover:bg-slate-800/60 cursor-pointer ${
+                    className={`p-3.5 transition-colors relative flex items-start gap-3 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/80 dark:hover:bg-slate-800/60 cursor-pointer ${
                       noLeida
                         ? "bg-sky-50/40 dark:bg-sky-950/20 font-medium"
                         : "bg-white dark:bg-slate-900 opacity-80 hover:opacity-100"
@@ -650,7 +650,7 @@ export default function NotificacionesBell({
                                 type="button"
                                 onClick={(e) => marcarComoLeida(notif.id, e)}
                                 title="Marcar como leída"
-                                className="p-1 rounded-md text-slate-400 dark:text-slate-500 hover:text-emerald-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                className="p-1 rounded-md text-slate-400 dark:text-slate-500 hover:text-emerald-600 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                               >
                                 <Check size={14} className="shrink-0" />
                               </button>
@@ -659,7 +659,7 @@ export default function NotificacionesBell({
                               type="button"
                               onClick={(e) => eliminarNotificacion(notif.id, e)}
                               title="Eliminar notificación"
-                              className="p-1 rounded-md text-slate-400 dark:text-slate-500 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                              className="p-1 rounded-md text-slate-400 dark:text-slate-500 hover:text-rose-600 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                             >
                               <Trash2 size={13} className="shrink-0" />
                             </button>

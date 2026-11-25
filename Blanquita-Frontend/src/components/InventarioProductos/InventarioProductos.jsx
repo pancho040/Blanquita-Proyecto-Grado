@@ -84,7 +84,7 @@ const estadoStock = (cantidad) => {
 const ESTILO_ESTADO = {
   disponible: { texto: "Disponible", clase: "bg-emerald-50 text-emerald-700" },
   bajo: { texto: "Stock bajo", clase: "bg-amber-50 text-amber-700" },
-  agotado: { texto: "Sin stock", clase: "bg-slate-100 text-slate-500" },
+  agotado: { texto: "Sin stock", clase: "bg-slate-100 dark:bg-slate-800 text-slate-500" },
 };
 
 const descripcionContenido = (p) => {
@@ -456,7 +456,7 @@ export default function InventarioProductoTerminado({ usuario }) {
   };
 
   return (
-    <div className="contenido-con-sidebar pt-20 md:pt-0 flex min-h-screen flex-col bg-slate-50 font-sans text-slate-900">
+    <div className="contenido-con-sidebar pt-20 md:pt-0 flex min-h-screen flex-col bg-slate-50 dark:bg-slate-800/70 font-sans text-slate-900">
       <Header
         titulo="Almacén · Producto Terminado"
         subtitulo="Inventario de Producto Terminado"
@@ -475,7 +475,7 @@ export default function InventarioProductoTerminado({ usuario }) {
             icono={Layers}
             valor={inventario.length}
             etiqueta="Presentaciones registradas"
-            tono="bg-slate-100 text-slate-700"
+            tono="bg-slate-100 dark:bg-slate-800 text-slate-700"
           />
           <TarjetaResumen
             icono={AlertTriangle}
@@ -561,7 +561,7 @@ export default function InventarioProductoTerminado({ usuario }) {
                     "rounded-lg px-3 py-1.5 text-[12.5px] font-bold transition-colors",
                     estadoFiltro === f.id
                       ? "bg-c4/10 text-c3"
-                      : "text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/70",
+                      : "text-slate-500 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70",
                   )}
                 >
                   {f.texto}
@@ -619,7 +619,7 @@ export default function InventarioProductoTerminado({ usuario }) {
                         <TableRow
                           key={p.IdPresentacion}
                           className={cn(
-                            "hover:bg-slate-50 dark:hover:bg-slate-800/70",
+                            "hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70",
                             enCarrito && "bg-c4/5 hover:bg-c4/5",
                           )}
                         >

@@ -501,7 +501,7 @@ export default function GestionCuentasPagar({ usuario }) {
                 </tr>
               ) : (
                 cuentas.map((c) => (
-                  <tr key={c.IdCuentaPagar} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                  <tr key={c.IdCuentaPagar} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                     <td className="py-2 px-3">
                       <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs">{c.NombreProveedor}</div>
                       <div className="text-[11px] text-slate-400 dark:text-slate-500">{c.Ciudad || "Bolivia"}</div>
@@ -550,7 +550,7 @@ export default function GestionCuentasPagar({ usuario }) {
                           variant="ghost"
                           size="sm"
                           onClick={() => verDetalle(c)}
-                          className="h-7 w-7 p-0 rounded text-slate-600 dark:text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          className="h-7 w-7 p-0 rounded text-slate-600 dark:text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800"
                           title="Ver detalle"
                         >
                           <Eye className="h-3.5 w-3.5" />
@@ -989,7 +989,7 @@ export default function GestionCuentasPagar({ usuario }) {
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {detalleCuenta.Pagos && detalleCuenta.Pagos.length > 0 ? (
                         detalleCuenta.Pagos.map((p) => (
-                          <tr key={p.IdPago} className="hover:bg-slate-50 dark:hover:bg-slate-800">
+                          <tr key={p.IdPago} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800">
                             <td className="py-2 px-3 font-mono">{new Date(p.FechaPago).toLocaleDateString("es-BO")}</td>
                             <td className="py-2 px-3 font-mono font-medium text-slate-800 dark:text-slate-200">{p.NumeroChequeTransferencia || "-"}</td>
                             <td className="py-2 px-3 text-slate-600 dark:text-slate-400">{p.MetodoPago}</td>

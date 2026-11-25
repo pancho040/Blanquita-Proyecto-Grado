@@ -170,7 +170,7 @@ export default function DashboardGerencial({ usuario = null }) {
           size="sm"
           onClick={() => cargarDatosGenerales(true)}
           disabled={refrescando || cargando}
-          className="h-8 text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium rounded"
+          className="h-8 text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 font-medium rounded"
         >
           <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-600 dark:text-slate-400 ${refrescando ? "animate-spin text-[#1C96C5]" : ""}`} />
           {refrescando ? "Sincronizando..." : "Actualizar datos"}
@@ -346,7 +346,7 @@ export default function DashboardGerencial({ usuario = null }) {
               ) : (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800">
                   {bancos.slice(0, 4).map((b) => (
-                    <div key={b.IdCuentaBancaria || b.NumeroCuenta} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                    <div key={b.IdCuentaBancaria || b.NumeroCuenta} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                       <div className="space-y-0.5">
                         <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                           {b.NombreBanco}
@@ -399,7 +399,7 @@ export default function DashboardGerencial({ usuario = null }) {
               ) : (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800">
                   {asignaciones.slice(0, 4).map((a) => (
-                    <div key={a.IdAsignacionRuta || Math.random()} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                    <div key={a.IdAsignacionRuta || Math.random()} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                       <div className="space-y-0.5">
                         <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                           <span>{a.Repartidor || a.NombreRepartidor || "Repartidor Asignado"}</span>
@@ -522,7 +522,7 @@ export default function DashboardGerencial({ usuario = null }) {
               ) : (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800">
                   {auditorias.slice(0, 5).map((log) => (
-                    <div key={log.IdAuditLog || log.Id || Math.random()} className="p-2.5 sm:px-4 flex items-start justify-between gap-3 text-xs hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                    <div key={log.IdAuditLog || log.Id || Math.random()} className="p-2.5 sm:px-4 flex items-start justify-between gap-3 text-xs hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                       <div className="space-y-0.5 min-w-0">
                         <div className="font-medium text-slate-900 dark:text-slate-100 truncate">
                           {log.Detalle || log.Descripcion || `${log.Accion} en ${log.TablaAfectada}`}

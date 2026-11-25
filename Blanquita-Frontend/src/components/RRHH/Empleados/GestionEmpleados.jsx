@@ -222,7 +222,7 @@ export default function GestionEmpleados({ usuario = null }) {
                   {paginacion.itemsPaginados.map((emp, idx) => (
                     <tr 
                       key={emp.IdEmpleado || emp.IdUsuario || emp.Ci || `emp-${idx}`}
-                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors group"
+                      className="hover:bg-slate-50/80 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors group"
                     >
                       {/* Empleado */}
                       <td className="px-3 py-2.5">
@@ -272,7 +272,7 @@ export default function GestionEmpleados({ usuario = null }) {
                           size="sm"
                           variant="outline"
                           onClick={() => setEmpleadoEditar(emp)}
-                          className="h-7 px-2 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1 font-medium rounded cursor-pointer"
+                          className="h-7 px-2 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 gap-1 font-medium rounded cursor-pointer"
                           title="Editar condiciones laborales y sueldo"
                         >
                           <Edit2 className="h-3 w-3" />

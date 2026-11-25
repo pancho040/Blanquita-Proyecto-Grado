@@ -224,7 +224,7 @@ export default function ControlAsistencia({ usuario = null }) {
           variant="outline"
           size="sm"
           onClick={handleExportarCSV}
-          className="text-xs font-medium text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 h-8 rounded"
+          className="text-xs font-medium text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 h-8 rounded"
         >
           <Download className="h-3.5 w-3.5 mr-1.5" />
           Exportar CSV
@@ -430,7 +430,7 @@ export default function ControlAsistencia({ usuario = null }) {
                   return (
                     <tr 
                       key={a.IdAsistenciaDiaria}
-                      className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                      className="hover:bg-slate-50/70 dark:bg-slate-800/70 dark:hover:bg-slate-800/40 transition-colors"
                     >
                       <td className="py-3 px-4 font-medium text-slate-700 dark:text-slate-300">
                         {a.Fecha}
@@ -526,7 +526,7 @@ export default function ControlAsistencia({ usuario = null }) {
                           variant="ghost"
                           size="sm"
                           onClick={() => handleEditar(a)}
-                          className="h-7 px-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded font-medium"
+                          className="h-7 px-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded font-medium"
                         >
                           <Edit3 className="h-3.5 w-3.5 mr-1" />
                           Editar

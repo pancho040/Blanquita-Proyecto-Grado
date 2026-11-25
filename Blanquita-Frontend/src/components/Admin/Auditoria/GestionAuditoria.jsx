@@ -179,7 +179,7 @@ export default function GestionAuditoria({ usuario = null }) {
           size="sm"
           onClick={() => cargarLogs()}
           disabled={cargando}
-          className="h-8 text-xs font-semibold rounded hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+          className="h-8 text-xs font-semibold rounded hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
         >
           <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${cargando ? "animate-spin text-[#1C96C5]" : ""}`} />
           <span>Actualizar</span>
@@ -190,7 +190,7 @@ export default function GestionAuditoria({ usuario = null }) {
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 text-xs font-semibold rounded hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 gap-1.5"
+            className="h-8 text-xs font-semibold rounded hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 gap-1.5"
           >
             <FileText className="h-3.5 w-3.5 text-[#1C96C5]" />
             <span>Centro de Reportes</span>
@@ -300,10 +300,10 @@ export default function GestionAuditoria({ usuario = null }) {
               ) : (
                 logs.map((item) => {
                   const badgeClass =
-                    ACCIONES_COLOR[item.Accion] || "bg-slate-100 text-slate-700 border-slate-200";
+                    ACCIONES_COLOR[item.Accion] || "bg-slate-100 dark:bg-slate-800 text-slate-700 border-slate-200";
 
                   return (
-                    <tr key={item.IdAuditLog} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                    <tr key={item.IdAuditLog} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                       <td className="py-2 px-3 text-slate-600 dark:text-slate-400 whitespace-nowrap font-mono tabular-nums text-[11px]">
                         {item.FechaHora
                           ? new Date(item.FechaHora).toLocaleString("es-BO", {
@@ -473,7 +473,7 @@ export default function GestionAuditoria({ usuario = null }) {
                           </thead>
                           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                             {diffs.map((d) => (
-                              <tr key={d.campo} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                              <tr key={d.campo} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                                 <td className="py-2 px-2.5 font-semibold text-slate-800 dark:text-slate-200">
                                   {d.campo}
                                 </td>

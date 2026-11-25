@@ -424,7 +424,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                     const rolInfo = roles.find((r) => r.id === u.idRol);
 
                     return (
-                      <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                      <tr key={u.id} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                         <td className="py-2.5 px-3">
                           <div>
                             <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs">
@@ -439,7 +439,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                         <td className="py-2.5 px-3">
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
-                              rolInfo?.badgeColor || "bg-slate-100 text-slate-700 border-slate-200"
+                              rolInfo?.badgeColor || "bg-slate-100 dark:bg-slate-800 text-slate-700 border-slate-200"
                             }`}
                           >
                             {rolInfo?.nombre || "Sin Rol"}
@@ -506,7 +506,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                               variant="outline"
                               size="sm"
                               onClick={() => handleAbrirEditar(u)}
-                              className="gap-1.5 h-7 text-xs font-medium rounded hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                              className="gap-1.5 h-7 text-xs font-medium rounded hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 cursor-pointer"
                             >
                               <Sliders size={12} />
                               <span>Permisos</span>
@@ -593,7 +593,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {MODULOS_SISTEMA.map((mod) => (
-                    <tr key={mod.id} className="hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <tr key={mod.id} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800">
                       <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">
                         {mod.nombre}
                       </td>

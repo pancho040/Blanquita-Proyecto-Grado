@@ -464,7 +464,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                       const estadoGerencia = sol.AprobacionGerencia || "PENDIENTE";
 
                       return (
-                        <tr key={`sol-${idSol}-${idx}`} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                        <tr key={`sol-${idSol}-${idx}`} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
                           <td className="py-2 px-3 text-center font-mono font-medium text-slate-900 dark:text-slate-100">
                             {sol.CodigoSolicitud || `VALE-${idSol}`}
                             <span className="block font-normal text-[11px] text-slate-500 dark:text-slate-400">
@@ -547,7 +547,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                                     });
                                     setModalEntregaOpen(true);
                                   }}
-                                  className="h-7 px-2 text-[11px] font-medium text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded"
+                                  className="h-7 px-2 text-[11px] font-medium text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 rounded"
                                 >
                                   Entregar Fondos
                                 </Button>
