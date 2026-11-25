@@ -131,7 +131,17 @@ describe("Design System unificado y soporte de Modo Oscuro", () => {
 
   it("SSR renderToString de InicioSupervisor, SideBar, NavBar, Login y pantallas refactorizadas funciona sin Element type is invalid", () => {
     const usuario = { IdUsuario: 1, IdRol: 5, IsAdmin: false, PrimerNombre: "Test", ApellidoPaterno: "User" };
+    const usuarioPlantaCustom = {
+      ...usuario,
+      personalizado: true,
+      permisosPersonalizados: {
+        logistica: { ver: true, partes: { inicio: true } },
+        produccion: { accesoTotal: true, ver: true, partes: { "bobina-papel/inventario": true } },
+      },
+    };
     expect(() => renderToString(<Login />)).not.toThrow();
+    expect(() => renderToString(<SideBar idRol={5} esAdmin={false} usuario={usuarioPlantaCustom} rutaInicial="/encargado/bobina-papel/inventario" gruposIniciales={{ "Planta & Producción": true }} />)).not.toThrow();
+    expect(() => renderToString(<NavBar idRol={5} esAdmin={false} usuario={usuarioPlantaCustom} rutaInicial="/encargado/bobina-papel/inventario" />)).not.toThrow();
     expect(() => renderToString(<SideBar idRol={5} esAdmin={false} usuario={usuario} rutaInicial="/supervisor/inicio" />)).not.toThrow();
     expect(() => renderToString(<NavBar idRol={5} esAdmin={false} usuario={usuario} rutaInicial="/supervisor/inicio" />)).not.toThrow();
     expect(() => renderToString(<InicioSupervisor usuario={usuario} />)).not.toThrow();

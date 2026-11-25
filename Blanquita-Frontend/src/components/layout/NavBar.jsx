@@ -4,6 +4,7 @@ import {
   ChevronRight,
   LogOut,
   Clock,
+  Icon,
 } from "lucide-react";
 import { cerrarSesion } from "@/lib/logout-client";
 import { RutasNavBar, RutasReportes, RutasSupervisor, RutasContador, RutasAdmin } from "@/constants/NavBarRoutes";
@@ -71,9 +72,8 @@ function normalizarRuta(p) {
 
 function IconoItem({ item, size = 18 }) {
   if (!item || !item.icono) return null;
-  if (item.esIconoLab) {
-    const IconLab = item.icono;
-    return <span className="inline-flex"><IconLab size={size} /></span>;
+  if (item.esIconoLab || Array.isArray(item.icono)) {
+    return <span className="inline-flex"><Icon iconNode={item.icono} size={size} /></span>;
   }
   const IconoComp = item.icono;
   return <IconoComp size={size} />;

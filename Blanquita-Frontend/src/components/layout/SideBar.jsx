@@ -69,9 +69,8 @@ function normalizarRuta(p) {
 
 function IconoItem({ item, size = 20 }) {
   if (!item || !item.icono) return null;
-  if (item.esIconoLab) {
-    const IconLab = item.icono;
-    return <span className="inline-flex"><IconLab size={size} /></span>;
+  if (item.esIconoLab || Array.isArray(item.icono)) {
+    return <span className="inline-flex"><Icon iconNode={item.icono} size={size} /></span>;
   }
   const IconoComp = item.icono;
   return <IconoComp size={size} />;
