@@ -8,6 +8,15 @@ export async function ObtenerInventarioSucursal(sucursalId = 1) {
   return await response.json();
 }
 
+export async function ObtenerResumenTodosChoferes(sucursalId = null) {
+  const qs = sucursalId && sucursalId !== "todas" ? `?sucursal_id=${encodeURIComponent(sucursalId)}` : "";
+  const response = await fetch(`/api/logistica/inventario/choferes/resumen${qs}`);
+  if (!response.ok) {
+    await manejarErrorBackend(response);
+  }
+  return await response.json();
+}
+
 export async function ObtenerInventarioChofer(choferId) {
   const response = await fetch(`/api/logistica/inventario/chofer/${choferId}`);
   if (!response.ok) {

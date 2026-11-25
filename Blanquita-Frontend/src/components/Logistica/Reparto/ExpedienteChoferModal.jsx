@@ -50,6 +50,7 @@ import {
   AprobarPedidoCompletoAsignacion
 } from "@/services/Logistica/RutaService";
 import { useLogisticaEventos } from "@/services/Logistica/LogisticaSSEClient";
+import { resolverRutaAprobacionesContabilidad } from "@/utils/rutasAprobaciones";
 
 export default function ExpedienteChoferModal({
   abierto,
@@ -100,6 +101,18 @@ export default function ExpedienteChoferModal({
     asignacion?.IdAsignacionRuta ||
     asignacion?.id_asignacion ||
     asignacion?.id_asignacion_ruta;
+
+  const rutaVerContabilidad = useMemo(
+    () =>
+      resolverRutaAprobacionesContabilidad({
+        esAdmin: Boolean(usuario?.IsAdmin),
+        idRol: usuario?.IdRol,
+        sucursal: asignacion?.IdSucursal || usuario?.IdSucursal,
+        asignacion: idAsignacion,
+        tab: "cobros_ruta",
+      }),
+    [usuario, asignacion, idAsignacion]
+  );
 
   const nombreRuta =
     asignacion?.NombreRuta ||
@@ -216,7 +229,7 @@ export default function ExpedienteChoferModal({
           Direccion: p.Direccion || "",
           OrdenVisita: p.OrdenVisita || idx + 1,
           frecuencia: cfg.frecuencia || p.Frecuencia || "DIARIO",
-          productosHabituales: cfg.productosHabituales || p.ProductosHabituales || "Papel Higiénico Clásico (20 paq), Servilletas (10 fardos)",
+          productosHabituales: cfg.productosHabituales || p.ProductosHabituales || "Papel Higiénico Clásico (20 paq), Servilletas (10 paq)",
           estadoVisita: p.EstadoVisita || p.Estado || (p.Entregado ? "Entregado" : "Pendiente")
         };
       });
@@ -1093,7 +1106,7 @@ export default function ExpedienteChoferModal({
                     <span>Auditoría de Entregas y Cobros por Pedido</span>
                   </h3>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    Inspecciona y aprueba individualmente la entrega y cada cobro registrado, o aprueba el pedido completo.
+                    Vista de solo lectura. La aprobación de entregas y cobros corresponde exclusivamente a Contabilidad.
                   </p>
                 </div>
 
@@ -1102,16 +1115,13 @@ export default function ExpedienteChoferModal({
                     {listaPedidosRender.length} pedidos en ruta
                   </Badge>
 
-                  {pedidosPendientesCount > 0 && (
-                    <Button
-                      size="sm"
-                      onClick={handleAprobarTodo}
-                      disabled={aprobandoTodo}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-8 px-3 gap-1.5 shadow-xs cursor-pointer"
+                  {rutaVerContabilidad && (
+                    <a
+                      href={rutaVerContabilidad}
+                      className="inline-flex items-center gap-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs h-8 px-3"
                     >
-                      <CheckCheck className="h-4 w-4" />
-                      <span>Aprobar todo ({pedidosPendientesCount} pendientes)</span>
-                    </Button>
+                      Ver en Contabilidad
+                    </a>
                   )}
                 </div>
               </div>
@@ -1209,19 +1219,6 @@ export default function ExpedienteChoferModal({
                                 </span>
                               </div>
                             </div>
-
-                            {ped.tiene_pendientes && (
-                              <Button
-                                size="sm"
-                                onClick={() => handleAprobarPedidoCompleto(ped.id_pedido)}
-                                disabled={resolviendoEstePedido || aprobandoTodo}
-                                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold h-8 px-3 gap-1 shadow-xs cursor-pointer"
-                                title="Aprobar tanto la entrega como todos los cobros de este pedido"
-                              >
-                                <CheckCheck className="h-3.5 w-3.5" />
-                                <span>{resolviendoEstePedido ? "Aprobando..." : "Aprobar pedido completo"}</span>
-                              </Button>
-                            )}
                           </div>
                         </div>
 
@@ -1258,62 +1255,34 @@ export default function ExpedienteChoferModal({
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-1.5 shrink-0 self-end md:self-center">
-                              {revEntrega === "PENDIENTE" ? (
-                                <>
-                                  <Button
-                                    size="sm"
-                                    onClick={() => handleAprobarOp(entrega || { id_pedido: ped.id_pedido, tipo_operacion: "entrega" })}
-                                    className="h-7 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded shadow-none cursor-pointer"
-                                  >
-                                    Aprobar entrega
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => {
-                                      setOpSeleccionada(entrega || { id_pedido: ped.id_pedido, tipo_operacion: "entrega" });
-                                      setModalObsOp(true);
-                                    }}
-                                    className="h-7 px-2 text-xs text-amber-800 border-amber-300 hover:bg-amber-50 rounded cursor-pointer"
-                                  >
-                                    Observar
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => {
-                                      setOpSeleccionada(entrega || { id_pedido: ped.id_pedido, tipo_operacion: "entrega" });
-                                      setModalRechazarOp(true);
-                                    }}
-                                    className="h-7 px-2 text-xs text-rose-700 border-rose-300 hover:bg-rose-50 rounded cursor-pointer"
-                                  >
-                                    Rechazar
-                                  </Button>
-                                </>
-                              ) : (
-                                <div className="flex items-center gap-2">
-                                  <Badge
-                                    className={`text-xs px-2.5 py-0.5 font-semibold ${
-                                      revEntrega === "APROBADO"
-                                        ? "bg-emerald-100 text-emerald-800 border-emerald-300"
-                                        : revEntrega === "OBSERVADO"
-                                        ? "bg-amber-100 text-amber-800 border-amber-300"
-                                        : "bg-rose-100 text-rose-800 border-rose-300"
-                                    }`}
-                                  >
-                                    {revEntrega}
-                                  </Badge>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => handleAprobarOp(entrega || { id_pedido: ped.id_pedido, tipo_operacion: "entrega" })}
-                                    className="h-6 px-1.5 text-[10px] text-slate-500 hover:text-slate-800 cursor-pointer"
-                                    title="Re-aprobar entrega"
-                                  >
-                                    Rectificar
-                                  </Button>
-                                </div>
+                            <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
+                              <Badge
+                                className={`text-xs px-2.5 py-0.5 font-semibold ${
+                                  revEntrega === "APROBADO"
+                                    ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+                                    : revEntrega === "OBSERVADO"
+                                    ? "bg-amber-100 text-amber-800 border-amber-300"
+                                    : revEntrega === "RECHAZADO"
+                                    ? "bg-rose-100 text-rose-800 border-rose-300"
+                                    : "bg-slate-100 text-slate-700 border-slate-300"
+                                }`}
+                              >
+                                {revEntrega}
+                              </Badge>
+                              {rutaVerContabilidad && (
+                                <a
+                                  href={resolverRutaAprobacionesContabilidad({
+                                    esAdmin: Boolean(usuario?.IsAdmin),
+                                    idRol: usuario?.IdRol,
+                                    sucursal: asignacion?.IdSucursal || usuario?.IdSucursal,
+                                    asignacion: idAsignacion,
+                                    tab: "entregas",
+                                    foco: ped.id_pedido,
+                                  })}
+                                  className="text-[11px] font-medium text-indigo-600 hover:underline"
+                                >
+                                  Ver en Contabilidad
+                                </a>
                               )}
                             </div>
                           </div>
@@ -1374,62 +1343,34 @@ export default function ExpedienteChoferModal({
                                       </div>
                                     </div>
 
-                                    <div className="flex items-center gap-1.5 shrink-0 self-end md:self-center">
-                                      {revCobro === "PENDIENTE" ? (
-                                        <>
-                                          <Button
-                                            size="sm"
-                                            onClick={() => handleAprobarOp(cobro)}
-                                            className="h-7 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded shadow-none cursor-pointer"
-                                          >
-                                            Aprobar cobro
-                                          </Button>
-                                          <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => {
-                                              setOpSeleccionada(cobro);
-                                              setModalObsOp(true);
-                                            }}
-                                            className="h-7 px-2 text-xs text-amber-800 border-amber-300 hover:bg-amber-50 rounded cursor-pointer"
-                                          >
-                                            Observar
-                                          </Button>
-                                          <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => {
-                                              setOpSeleccionada(cobro);
-                                              setModalRechazarOp(true);
-                                            }}
-                                            className="h-7 px-2 text-xs text-rose-700 border-rose-300 hover:bg-rose-50 rounded cursor-pointer"
-                                          >
-                                            Rechazar
-                                          </Button>
-                                        </>
-                                      ) : (
-                                        <div className="flex items-center gap-2">
-                                          <Badge
-                                            className={`text-xs px-2.5 py-0.5 font-semibold ${
-                                              revCobro === "APROBADO"
-                                                ? "bg-emerald-100 text-emerald-800 border-emerald-300"
-                                                : revCobro === "OBSERVADO"
-                                                ? "bg-amber-100 text-amber-800 border-amber-300"
-                                                : "bg-rose-100 text-rose-800 border-rose-300"
-                                            }`}
-                                          >
-                                            {revCobro}
-                                          </Badge>
-                                          <Button
-                                            size="sm"
-                                            variant="ghost"
-                                            onClick={() => handleAprobarOp(cobro)}
-                                            className="h-6 px-1.5 text-[10px] text-slate-500 hover:text-slate-800 cursor-pointer"
-                                            title="Re-aprobar cobro"
-                                          >
-                                            Rectificar
-                                          </Button>
-                                        </div>
+                                    <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
+                                      <Badge
+                                        className={`text-xs px-2.5 py-0.5 font-semibold ${
+                                          revCobro === "APROBADO"
+                                            ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+                                            : revCobro === "OBSERVADO"
+                                            ? "bg-amber-100 text-amber-800 border-amber-300"
+                                            : revCobro === "RECHAZADO"
+                                            ? "bg-rose-100 text-rose-800 border-rose-300"
+                                            : "bg-slate-100 text-slate-700 border-slate-300"
+                                        }`}
+                                      >
+                                        {revCobro}
+                                      </Badge>
+                                      {rutaVerContabilidad && (
+                                        <a
+                                          href={resolverRutaAprobacionesContabilidad({
+                                            esAdmin: Boolean(usuario?.IsAdmin),
+                                            idRol: usuario?.IdRol,
+                                            sucursal: asignacion?.IdSucursal || usuario?.IdSucursal,
+                                            asignacion: idAsignacion,
+                                            tab: metCobro.includes("QR") ? "qr" : "cobros_ruta",
+                                            foco: cobro.id_pago || cobro.id_operacion,
+                                          })}
+                                          className="text-[11px] font-medium text-indigo-600 hover:underline"
+                                        >
+                                          Ver en Contabilidad
+                                        </a>
                                       )}
                                     </div>
                                   </div>

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useBranch } from "@/stores/branchStore";
+import { resolverRutaAprobacionesContabilidad } from "@/utils/rutasAprobaciones";
 import { abrirAprobarCarga } from "@/stores/aprobacionCargaStore";
 
 const STORAGE_KEY = "blanquita_notificaciones_v2";
@@ -172,22 +173,23 @@ export default function NotificacionesBell({
         return;
       }
 
-      const esContador = Number(idRol) === 2 || Number(idRol) === 4 || basePath === "contador";
-      let defaultBase = esAdmin
-        ? "/admin/aprobaciones"
-        : (esContador ? "/contador/aprobaciones" : "/supervisor/despachos");
+      const rutaContabilidad = resolverRutaAprobacionesContabilidad({
+        esAdmin,
+        idRol: idRol || (basePath === "contador" ? 4 : null),
+        tab: categoria === "COBROS" ? "cobros_ruta" : null,
+        sucursal: idSede,
+      });
+      const rutaFallback = basePath === "logistica" ? "/logistica/despachos" : "/supervisor/despachos";
 
       let resolvedAccionUrl = nuevo.accionUrl;
-      if (!resolvedAccionUrl || resolvedAccionUrl.includes("/admin/despachos")) {
-        if (categoria === "COBROS") {
-          resolvedAccionUrl = esAdmin
-            ? "/admin/aprobaciones?tab=cobros_ruta"
-            : (esContador ? "/contador/aprobaciones?tab=cobros_ruta" : "/supervisor/despachos?tab=cobros");
+      if (!resolvedAccionUrl || resolvedAccionUrl.includes("/admin/despachos") || resolvedAccionUrl.includes("/admin/aprobaciones")) {
+        if (categoria === "COBROS" && rutaContabilidad) {
+          resolvedAccionUrl = rutaContabilidad;
         } else {
-          resolvedAccionUrl = defaultBase;
-        }
-        if (idSede) {
-          resolvedAccionUrl += `${resolvedAccionUrl.includes("?") ? "&" : "?"}sucursal=${idSede}`;
+          resolvedAccionUrl = rutaContabilidad || rutaFallback;
+          if (idSede && !resolvedAccionUrl.includes("sucursal=")) {
+            resolvedAccionUrl += `${resolvedAccionUrl.includes("?") ? "&" : "?"}sucursal=${idSede}`;
+          }
         }
       }
 

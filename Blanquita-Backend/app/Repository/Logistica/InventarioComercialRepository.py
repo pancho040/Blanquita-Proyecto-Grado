@@ -39,6 +39,72 @@ class InventarioComercialRepository:
         """
         return self.caller.LlamarFuncion(sql, {"sid": sucursal_id})
 
+    def listar_resumen_todos_choferes(self, sucursal_id: Optional[int] = None) -> List[Dict[str, Any]]:
+        """Resumen consolidado de todos los choferes: carga inicial, entregado aprobado/pendiente, remanente, valor y cobros."""
+        filtro_suc = 'AND u."IdSucursal" = :sid' if sucursal_id else ""
+        params = {"sid": sucursal_id} if sucursal_id else {}
+        sql = f"""
+            WITH stock_por_chofer AS (
+                SELECT
+                    ic.chofer_id,
+                    COALESCE(SUM(ic.cantidad_cargada), 0)::float AS carga_inicial,
+                    COALESCE(SUM(COALESCE(ic.cantidad_remanente, GREATEST(ic.cantidad_cargada - ic.cantidad_vendida, 0))), 0)::float AS remanente,
+                    COALESCE(SUM(
+                        COALESCE(ic.cantidad_remanente, GREATEST(ic.cantidad_cargada - ic.cantidad_vendida, 0)) *
+                        COALESCE(NULLIF(ic.precio_vigente_carga, 0), (
+                            SELECT pp."PrecioUnitario"
+                            FROM public."PrecioProducto" pp
+                            WHERE pp."IdPresentacion" = ic.presentacion_id
+                              AND (pp."IdSucursal" = ic.sucursal_id OR pp."IdSucursal" IS NULL)
+                              AND pp."Activo" = TRUE
+                            ORDER BY (pp."IdSucursal" = ic.sucursal_id) DESC, pp."IdPrecioProducto" DESC
+                            LIMIT 1
+                        ), 0)
+                    ), 0)::float AS valor_remanente
+                FROM public.inventario_chofer ic
+                GROUP BY ic.chofer_id
+            ),
+            entregas_por_chofer AS (
+                SELECT
+                    p."IdUsuarioRepartidor" AS chofer_id,
+                    COALESCE(SUM(CASE WHEN p."estado_revision_web" = 'APROBADO' THEN dp."Cantidad" ELSE 0 END), 0)::float AS entregado_aprobado,
+                    COALESCE(SUM(CASE WHEN COALESCE(p."estado_revision_web", 'PENDIENTE') = 'PENDIENTE' THEN dp."Cantidad" ELSE 0 END), 0)::float AS entregado_pendiente
+                FROM public."Pedido" p
+                JOIN public."DetallePedido" dp ON p."IdPedido" = dp."IdPedido"
+                WHERE p."IdUsuarioRepartidor" IS NOT NULL
+                GROUP BY p."IdUsuarioRepartidor"
+            ),
+            cobros_por_chofer AS (
+                SELECT
+                    p."IdUsuarioRepartidor" AS chofer_id,
+                    COALESCE(SUM(CASE WHEN pp."estado_revision_web" = 'APROBADO' THEN pp."Monto" ELSE 0 END), 0)::float AS cobrado_aprobado,
+                    COALESCE(SUM(CASE WHEN COALESCE(pp."estado_revision_web", 'PENDIENTE') = 'PENDIENTE' THEN pp."Monto" ELSE 0 END), 0)::float AS cobrado_pendiente
+                FROM public."PagoPedido" pp
+                JOIN public."Pedido" p ON pp."IdPedido" = p."IdPedido"
+                WHERE p."IdUsuarioRepartidor" IS NOT NULL
+                GROUP BY p."IdUsuarioRepartidor"
+            )
+            SELECT
+                u."IdUsuario" AS chofer_id,
+                TRIM(CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno")) AS chofer_nombre,
+                u."IdSucursal" AS id_sucursal,
+                COALESCE(sp.carga_inicial, 0) AS carga_inicial,
+                COALESCE(ep.entregado_aprobado, 0) AS entregado_aprobado,
+                COALESCE(ep.entregado_pendiente, 0) AS entregado_pendiente,
+                COALESCE(sp.remanente, 0) AS remanente,
+                ROUND(COALESCE(sp.valor_remanente, 0)::numeric, 2)::float AS valor_remanente,
+                ROUND(COALESCE(cp.cobrado_aprobado, 0)::numeric, 2)::float AS cobrado_aprobado,
+                ROUND(COALESCE(cp.cobrado_pendiente, 0)::numeric, 2)::float AS cobrado_pendiente,
+                ROUND((COALESCE(cp.cobrado_aprobado, 0) + COALESCE(cp.cobrado_pendiente, 0))::numeric, 2)::float AS total_a_rendir
+            FROM public."Usuario" u
+            LEFT JOIN stock_por_chofer sp ON u."IdUsuario" = sp.chofer_id
+            LEFT JOIN entregas_por_chofer ep ON u."IdUsuario" = ep.chofer_id
+            LEFT JOIN cobros_por_chofer cp ON u."IdUsuario" = cp.chofer_id
+            WHERE u."IdRol" = 6 AND u."IdEstadoUsuario" = 1 {filtro_suc}
+            ORDER BY u."PrimerNombre" ASC, u."ApellidoPaterno" ASC;
+        """
+        return self.caller.LlamarFuncion(sql, params)
+
     def listar_inventario_chofer(self, chofer_id: int) -> List[Dict[str, Any]]:
         sql = """
             SELECT 
@@ -52,11 +118,43 @@ class InventarioComercialRepository:
                 COALESCE(p."TipoContenedor", 'Paquete') as tipo_contenedor,
                 ic.cantidad_cargada,
                 ic.cantidad_vendida,
+                COALESCE((
+                    SELECT SUM(dp."Cantidad")
+                    FROM public."DetallePedido" dp
+                    JOIN public."Pedido" ped ON dp."IdPedido" = ped."IdPedido"
+                    WHERE ped."IdUsuarioRepartidor" = ic.chofer_id
+                      AND dp."IdPresentacion" = ic.presentacion_id
+                      AND ped."estado_revision_web" = 'APROBADO'
+                ), 0) as entregado_aprobado,
+                COALESCE((
+                    SELECT SUM(dp."Cantidad")
+                    FROM public."DetallePedido" dp
+                    JOIN public."Pedido" ped ON dp."IdPedido" = ped."IdPedido"
+                    WHERE ped."IdUsuarioRepartidor" = ic.chofer_id
+                      AND dp."IdPresentacion" = ic.presentacion_id
+                      AND COALESCE(ped."estado_revision_web", 'PENDIENTE') = 'PENDIENTE'
+                ), 0) as entregado_pendiente,
                 COALESCE(ic.cantidad_remanente, GREATEST(ic.cantidad_cargada - ic.cantidad_vendida, 0)) as cantidad_remanente,
                 COALESCE(ic.cantidad_remanente, GREATEST(ic.cantidad_cargada - ic.cantidad_vendida, 0)) as stock_remanente,
                 COALESCE(ic.cantidad_remanente, GREATEST(ic.cantidad_cargada - ic.cantidad_vendida, 0)) as cantidad,
-                ic.precio_vigente_carga,
-                ROUND(COALESCE(ic.cantidad_remanente, GREATEST(ic.cantidad_cargada - ic.cantidad_vendida, 0)) * ic.precio_vigente_carga, 2) as valor_remanente,
+                COALESCE(NULLIF(ic.precio_vigente_carga, 0), (
+                    SELECT pp."PrecioUnitario" 
+                    FROM public."PrecioProducto" pp 
+                    WHERE pp."IdPresentacion" = ic.presentacion_id 
+                      AND (pp."IdSucursal" = ic.sucursal_id OR pp."IdSucursal" IS NULL) 
+                      AND pp."Activo" = TRUE 
+                    ORDER BY (pp."IdSucursal" = ic.sucursal_id) DESC, pp."IdPrecioProducto" DESC 
+                    LIMIT 1
+                ), 0) as precio_vigente_carga,
+                ROUND(COALESCE(ic.cantidad_remanente, GREATEST(ic.cantidad_cargada - ic.cantidad_vendida, 0)) * COALESCE(NULLIF(ic.precio_vigente_carga, 0), (
+                    SELECT pp."PrecioUnitario" 
+                    FROM public."PrecioProducto" pp 
+                    WHERE pp."IdPresentacion" = ic.presentacion_id 
+                      AND (pp."IdSucursal" = ic.sucursal_id OR pp."IdSucursal" IS NULL) 
+                      AND pp."Activo" = TRUE 
+                    ORDER BY (pp."IdSucursal" = ic.sucursal_id) DESC, pp."IdPrecioProducto" DESC 
+                    LIMIT 1
+                ), 0), 2) as valor_remanente,
                 COALESCE((
                     SELECT pp."PrecioUnitario" 
                     FROM public."PrecioProducto" pp 

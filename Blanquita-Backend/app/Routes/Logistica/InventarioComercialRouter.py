@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from datetime import datetime
 from fastapi import APIRouter, Depends, Query, HTTPException, status
 from sqlalchemy import text
@@ -32,6 +32,18 @@ def listar_inventario_sucursal(
     """Consulta el stock comercial físico disponible y reservado en el galpón de la sucursal."""
     alcance.validar_recurso(sucursal_id, nombre_recurso="sucursal")
     return InventarioComercialService(db).listar_inventario_sucursal(sucursal_id)
+
+
+@InventarioComercialRouter.get("/choferes/resumen", response_model=List[Dict[str, Any]])
+def listar_resumen_choferes(
+    sucursal_id: Optional[int] = Query(None, description="Filtrar por sucursal"),
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role([ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR])),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
+):
+    """Resumen consolidado de stock a bordo, entregas aprobadas/pendientes y cobros por cada chofer."""
+    suc_ef = alcance.sucursal_efectiva if alcance.sucursal_efectiva is not None else sucursal_id
+    return InventarioComercialService(db).listar_resumen_todos_choferes(suc_ef)
 
 
 @InventarioComercialRouter.get("/chofer/{chofer_id}", response_model=List[InventarioChoferResponse])

@@ -85,7 +85,7 @@ export default function EditorParadasDinamicoModal({
         Direccion: p.Direccion || p.direccion || "",
         OrdenVisita: idx + 1,
         frecuencia: p.frecuencia || p.Frecuencia || cfg.frecuencia || "DIARIO",
-        productosHabituales: p.productosHabituales || p.ProductosHabituales || cfg.productosHabituales || "Papel Higiénico Clásico (20 paq), Servilletas (10 fardos)",
+        productosHabituales: p.productosHabituales || p.ProductosHabituales || cfg.productosHabituales || "Papel Higiénico Clásico (20 paq), Servilletas (10 paq)",
         // Si ya fue entregada o cobrada hoy
         estado: p.Estado || p.estado || (p.Entregado ? "ENTREGADO" : "PENDIENTE"),
         esEjecutada: Boolean(
@@ -326,7 +326,7 @@ export default function EditorParadasDinamicoModal({
           paradas.forEach((p) => {
             cfg[p.IdPuntoVenta] = {
               frecuencia: p.frecuencia || "DIARIO",
-              productosHabituales: p.productosHabituales || "Papel Higiénico Clásico (20 paq), Servilletas (10 fardos)"
+              productosHabituales: p.productosHabituales || "Papel Higiénico Clásico (20 paq), Servilletas (10 paq)"
             };
           });
           localStorage.setItem("blanquita_paradas_config", JSON.stringify(cfg));
@@ -499,7 +499,7 @@ export default function EditorParadasDinamicoModal({
                                 type="text"
                                 value={parada.productosHabituales || ""}
                                 onChange={(e) => actualizarProductosHabituales(index, e.target.value)}
-                                placeholder="Ej: Clásico (20 paq), Servilletas (10 fardos)..."
+                                placeholder="Ej: Clásico (20 paq), Servilletas (10 paq)..."
                                 className="h-6 text-[11px] px-2 rounded border border-slate-300 bg-white text-slate-800 w-full focus:outline-none focus:border-sky-500"
                               />
                             </div>

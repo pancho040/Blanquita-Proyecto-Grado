@@ -246,7 +246,7 @@ export default function GestorRutas({ usuario = null }) {
         return {
           ...p,
           frecuencia: p.frecuencia || p.Frecuencia || cfg.frecuencia || "DIARIO",
-          productosHabituales: p.productosHabituales || p.ProductosHabituales || cfg.productosHabituales || "Papel Higiénico Clásico (20 paq), Servilletas (10 fardos)",
+          productosHabituales: p.productosHabituales || p.ProductosHabituales || cfg.productosHabituales || "Papel Higiénico Clásico (20 paq), Servilletas (10 paq)",
           OrdenVisita: p.OrdenVisita || idx + 1
         };
       });

@@ -19,6 +19,9 @@ class InventarioComercialService:
     def listar_inventario_chofer(self, chofer_id: int) -> List[Dict[str, Any]]:
         return self.repo.listar_inventario_chofer(chofer_id)
 
+    def listar_resumen_todos_choferes(self, sucursal_id: Optional[int] = None) -> List[Dict[str, Any]]:
+        return self.repo.listar_resumen_todos_choferes(sucursal_id)
+
     def cargar_stock_chofer(self, dto: CargaChoferDTO) -> List[Dict[str, Any]]:
         resultados = []
         try:

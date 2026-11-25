@@ -31,6 +31,8 @@ class InventarioChoferResponse(BaseModel):
     tipo_contenedor: str
     cantidad_cargada: Decimal
     cantidad_vendida: Decimal
+    entregado_aprobado: Optional[Decimal] = Decimal("0")
+    entregado_pendiente: Optional[Decimal] = Decimal("0")
     cantidad_remanente: Decimal
     precio_vigente_carga: Decimal
     valor_remanente: Decimal

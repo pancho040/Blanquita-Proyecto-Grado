@@ -49,13 +49,22 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
     permiteTodas: true,
   });
 
-  // Pestaña activa: "cobros_ruta" | "qr" | "entregas" | "rendiciones" | "cajachica"
-  const [tabActiva, setTabActiva] = useState(tabInicial);
+  // Pestaña activa: "cobros_ruta" | "qr" | "entregas" | "reintegros" | "rendiciones" | "cajachica" | "salidas_stock"
+  const [tabActiva, setTabActiva] = useState(() => {
+    if (typeof window !== "undefined") {
+      const qs = new URLSearchParams(window.location.search);
+      const t = qs.get("tab");
+      if (t) return t;
+    }
+    return tabInicial;
+  });
 
   // Estados de datos
   const [cobrosRuta, setCobrosRuta] = useState([]);
   const [entregasIncidencias, setEntregasIncidencias] = useState([]);
   const [rendicionesChoferes, setRendicionesChoferes] = useState([]);
+  const [reintegrosStock, setReintegrosStock] = useState([]);
+  const [salidasStockCamion, setSalidasStockCamion] = useState([]);
   const [abonosQR, setAbonosQR] = useState([]);
   const [valesCaja, setValesCaja] = useState([]);
 
@@ -112,6 +121,8 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
       setCobrosRuta(res?.cobros_pendientes || []);
       setEntregasIncidencias(res?.entregas_pendientes || []);
       setRendicionesChoferes(res?.rendiciones_pendientes || []);
+      setReintegrosStock(res?.reintegros_pendientes || []);
+      setSalidasStockCamion(res?.salidas_stock || []);
       setUltimaActualizacion(new Date());
     } catch (err) {
       if (manual) toast.error("Error al cargar operaciones en ruta: " + err.message);
@@ -492,21 +503,33 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
           },
           {
             id: "entregas",
-            label: "Entregas con Incidencia",
+            label: "Entregas de Producto",
             icono: AlertCircle,
             count: entregasIncidencias.length,
           },
           {
+            id: "reintegros",
+            label: "Reintegro de Stock",
+            icono: Layers,
+            count: reintegrosStock.length,
+          },
+          {
             id: "rendiciones",
-            label: "Rendiciones de Choferes",
+            label: "Rendiciones / Cierres",
             icono: Truck,
             count: rendicionesChoferes.length,
           },
           {
             id: "cajachica",
-            label: "Vales de Caja Chica",
+            label: "Caja Chica",
             icono: Receipt,
             count: valesCaja.length,
+          },
+          {
+            id: "salidas_stock",
+            label: "Salidas de Stock a Camión",
+            icono: ShieldCheck,
+            count: salidasStockCamion.length,
           },
         ]}
         tabActiva={tabActiva}
@@ -1010,6 +1033,141 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
               <div className="bg-white rounded border border-slate-200 overflow-hidden">
                 <PaginacionTabla {...paginacionCaja} opcionesPageSize={[6, 8, 12, 20]} />
               </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* SECCIÓN REINTEGROS DE STOCK (FALTANTE / SOBRANTE SIN DESCUENTO AUTOMÁTICO) */}
+      {/* ========================================================================= */}
+      {tabActiva === "reintegros" && (
+        <div className="bg-white border border-slate-200 rounded overflow-hidden">
+          {reintegrosStock.length === 0 ? (
+            <div className="p-10 text-center text-xs text-slate-500">
+              No hay diferencias o reintegros de stock pendientes de revisión.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase">
+                  <tr>
+                    <th className="px-3 py-2">Chofer / Ruta</th>
+                    <th className="px-3 py-2">Fecha</th>
+                    <th className="px-3 py-2 text-right">Cobrado (Bs)</th>
+                    <th className="px-3 py-2 text-right">Diferencia / Faltante</th>
+                    <th className="px-3 py-2">Estado</th>
+                    <th className="px-3 py-2">Observación</th>
+                    <th className="px-3 py-2 text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {reintegrosStock.map((r) => (
+                    <tr key={r.id_operacion} className="hover:bg-slate-50">
+                      <td className="px-3 py-2">
+                        <div className="font-semibold text-slate-900">{r.chofer || "Chofer"}</div>
+                        <div className="text-[11px] text-slate-500">{r.ruta_nombre || "Ruta"}</div>
+                      </td>
+                      <td className="px-3 py-2 font-mono text-slate-600">{r.fecha_hora || "—"}</td>
+                      <td className="px-3 py-2 text-right font-mono">Bs. {Number(r.monto_cobrado || 0).toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right font-mono font-bold text-amber-700">
+                        Bs. {Number(r.diferencia || 0).toFixed(2)}
+                      </td>
+                      <td className="px-3 py-2"><StatusBadge status={r.estado_revision_web || "PENDIENTE"} /></td>
+                      <td className="px-3 py-2 text-slate-600">{r.observacion || "Registro de cierre"}</td>
+                      <td className="px-3 py-2 text-right space-x-1.5">
+                        <Button
+                          size="sm"
+                          onClick={async () => {
+                            await RevisarOperacionRuta(r.id_operacion, "APROBADO", "Reintegro / diferencia verificada por Contabilidad", "reintegro");
+                            toast.success("Reintegro aprobado y auditado");
+                            await cargarOperacionesRuta();
+                          }}
+                          className="h-7 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs"
+                        >
+                          Aprobar
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={async () => {
+                            await RevisarOperacionRuta(r.id_operacion, "OBSERVADO", "Observado por diferencia en reintegro", "reintegro");
+                            toast.warning("Reintegro marcado como observado");
+                            await cargarOperacionesRuta();
+                          }}
+                          className="h-7 px-2 text-xs text-amber-800 border-amber-300"
+                        >
+                          Observar
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* SECCIÓN SALIDAS DE STOCK A CAMIÓN (SOLO LECTURA DESDE LOGÍSTICA)          */}
+      {/* ========================================================================= */}
+      {tabActiva === "salidas_stock" && (
+        <div className="bg-white border border-slate-200 rounded overflow-hidden">
+          <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-700">
+              Salidas de Stock a Camión Aprobadas por Logística (Solo Lectura)
+            </span>
+            <span className="text-[11px] text-slate-500 font-mono">
+              {salidasStockCamion.length} despachos
+            </span>
+          </div>
+          {salidasStockCamion.length === 0 ? (
+            <div className="p-10 text-center text-xs text-slate-500">
+              No hay salidas de stock aprobadas registradas.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-200">
+              {salidasStockCamion.map((s) => (
+                <div key={s.id_solicitud} className="p-4 space-y-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="font-bold text-slate-900">Despacho #{s.id_solicitud} · {s.chofer}</span>
+                      <span className="ml-2 text-slate-500">{s.ruta_nombre}</span>
+                    </div>
+                    <div className="flex items-center gap-3 font-mono">
+                      <span className="text-slate-500">{s.fecha_hora}</span>
+                      <span className="font-bold text-emerald-700">
+                        Valor Salida: Bs. {Number(s.valor_total_salida || 0).toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-[11px] border border-slate-200 rounded">
+                      <thead className="bg-slate-50 text-slate-600">
+                        <tr>
+                          <th className="px-2 py-1">Producto</th>
+                          <th className="px-2 py-1">Unidad</th>
+                          <th className="px-2 py-1 text-right">Cantidad</th>
+                          <th className="px-2 py-1 text-right">Precio Salida</th>
+                          <th className="px-2 py-1 text-right">Subtotal</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {(s.items || []).map((it, idx) => (
+                          <tr key={idx}>
+                            <td className="px-2 py-1 font-medium text-slate-800">{it.nombre_producto}</td>
+                            <td className="px-2 py-1 text-slate-600">{it.unidad}</td>
+                            <td className="px-2 py-1 text-right font-mono">{it.cantidad}</td>
+                            <td className="px-2 py-1 text-right font-mono">Bs. {Number(it.precio_salida || 0).toFixed(2)}</td>
+                            <td className="px-2 py-1 text-right font-mono font-semibold">Bs. {Number(it.subtotal || 0).toFixed(2)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

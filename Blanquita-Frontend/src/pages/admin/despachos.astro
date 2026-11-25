@@ -1,9 +1,4 @@
 ---
-import Layout from '@/layouts/Layout.astro';
-const { usuario } = Astro.locals;
-import TablaAsignaciones from '@/components/Logistica/Asignaciones/TablaAsignaciones';
+const qs = Astro.url.search || "";
+return Astro.redirect(`/logistica/despachos${qs}`, 302);
 ---
-
-<Layout title="Control de Despachos y Flota | Papelera Blanquita">
-  <TablaAsignaciones client:only="react" usuario={usuario} vistaInicial="despachos" />
-</Layout>

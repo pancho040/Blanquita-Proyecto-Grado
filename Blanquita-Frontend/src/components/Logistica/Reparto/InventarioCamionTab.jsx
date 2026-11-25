@@ -15,7 +15,7 @@ import {
   Calendar
 } from "lucide-react";
 import { toast } from "sonner";
-import { ListarInventarioChofer } from "@/services/Logistica/InventarioComercialService";
+import { ListarInventarioChofer, ObtenerResumenTodosChoferes } from "@/services/Logistica/InventarioComercialService";
 import { ObtenerRepartidores } from "@/services/Logistica/RutaService";
 
 export default function InventarioCamionTab({
@@ -25,6 +25,7 @@ export default function InventarioCamionTab({
   alActualizar = null
 }) {
   const [repartidores, setRepartidores] = useState([]);
+  const [resumenChoferes, setResumenChoferes] = useState([]);
   const [cargandoChoferes, setCargandoChoferes] = useState(true);
   const [choferId, setChoferId] = useState(null);
 
@@ -96,8 +97,12 @@ export default function InventarioCamionTab({
     try {
       setCargandoInventario(true);
       setErrorInventario(null);
-      const data = await ListarInventarioChofer(id);
+      const [data, resTodos] = await Promise.all([
+        ListarInventarioChofer(id),
+        !esChofer ? ObtenerResumenTodosChoferes(usuario?.IsAdmin ? null : usuario?.IdSucursal).catch(() => []) : Promise.resolve([]),
+      ]);
       setInventario(Array.isArray(data) ? data : []);
+      if (Array.isArray(resTodos)) setResumenChoferes(resTodos);
     } catch (err) {
       const msg = err.message || "Error al obtener inventario móvil del camión";
       setErrorInventario(msg);
@@ -105,7 +110,7 @@ export default function InventarioCamionTab({
     } finally {
       setCargandoInventario(false);
     }
-  }, []);
+  }, [esChofer, usuario?.IsAdmin, usuario?.IdSucursal]);
 
   useEffect(() => {
     if (choferId) {
@@ -347,6 +352,57 @@ export default function InventarioCamionTab({
         </div>
       </div>
 
+      {/* RESUMEN GLOBAL DE TODOS LOS CHOFERES */}
+      {!esChofer && resumenChoferes.length > 0 && (
+        <div className="print:hidden bg-white border border-slate-200 rounded overflow-hidden">
+          <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-800 uppercase tracking-wide">
+              Resumen de Todos los Choferes (Stock y Rendición)
+            </span>
+            <span className="text-[11px] text-slate-500">Haz clic en un chofer para ver su detalle</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                <tr>
+                  <th className="px-3 py-2">Chofer</th>
+                  <th className="px-3 py-2 text-right">Carga Inicial</th>
+                  <th className="px-3 py-2 text-right">Entreg. Aprobado</th>
+                  <th className="px-3 py-2 text-right">Entreg. Pendiente</th>
+                  <th className="px-3 py-2 text-right">Remanente</th>
+                  <th className="px-3 py-2 text-right">Valor Rem. (Bs)</th>
+                  <th className="px-3 py-2 text-right">Cobrado Aprob.</th>
+                  <th className="px-3 py-2 text-right">Cobrado Pend.</th>
+                  <th className="px-3 py-2 text-right">Total a Rendir</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {resumenChoferes.map((rc) => {
+                  const sel = Number(rc.chofer_id) === Number(choferId);
+                  return (
+                    <tr
+                      key={rc.chofer_id}
+                      onClick={() => setChoferId(Number(rc.chofer_id))}
+                      className={`cursor-pointer hover:bg-sky-50/60 ${sel ? "bg-sky-50 font-semibold" : ""}`}
+                    >
+                      <td className="px-3 py-2 text-slate-900">{rc.chofer_nombre}</td>
+                      <td className="px-3 py-2 text-right font-mono">{formatearEntero(rc.carga_inicial)}</td>
+                      <td className="px-3 py-2 text-right font-mono text-emerald-700">{formatearEntero(rc.entregado_aprobado)}</td>
+                      <td className="px-3 py-2 text-right font-mono text-amber-700">{formatearEntero(rc.entregado_pendiente)}</td>
+                      <td className="px-3 py-2 text-right font-mono font-bold">{formatearEntero(rc.remanente)}</td>
+                      <td className="px-3 py-2 text-right font-mono">Bs. {formatearBs(rc.valor_remanente)}</td>
+                      <td className="px-3 py-2 text-right font-mono text-emerald-700">Bs. {formatearBs(rc.cobrado_aprobado)}</td>
+                      <td className="px-3 py-2 text-right font-mono text-amber-700">Bs. {formatearBs(rc.cobrado_pendiente)}</td>
+                      <td className="px-3 py-2 text-right font-mono font-bold text-slate-900">Bs. {formatearBs(rc.total_a_rendir)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {/* ============================================================== */}
       {/* 3. RESUMEN KPI COMPACTO DE ALTA DENSIDAD */}
       {/* ============================================================== */}
@@ -361,7 +417,7 @@ export default function InventarioCamionTab({
             <span className="text-xl font-bold font-mono tabular-nums text-slate-900">
               {formatearEntero(metricas.totalRemanente)}
             </span>
-            <span className="text-[11px] text-slate-500">unidades/fardos</span>
+            <span className="text-[11px] text-slate-500">unidades</span>
           </div>
         </div>
 
@@ -458,9 +514,9 @@ export default function InventarioCamionTab({
         </div>
 
         <div className="grid grid-cols-4 gap-2 mt-2 pt-2 border-t border-slate-300 text-[10px]">
-          <div><span className="font-semibold">Carga Inicial:</span> {formatearEntero(metricas.totalCargado)} fardos</div>
-          <div><span className="font-semibold">Vendido en Ruta:</span> {formatearEntero(metricas.totalVendido)} fardos</div>
-          <div><span className="font-semibold">Remanente Físico:</span> {formatearEntero(metricas.totalRemanente)} fardos</div>
+          <div><span className="font-semibold">Carga Inicial:</span> {formatearEntero(metricas.totalCargado)} u.</div>
+          <div><span className="font-semibold">Vendido en Ruta:</span> {formatearEntero(metricas.totalVendido)} u.</div>
+          <div><span className="font-semibold">Remanente Físico:</span> {formatearEntero(metricas.totalRemanente)} u.</div>
           <div><span className="font-semibold">Valor Remanente:</span> Bs. {formatearBs(metricas.valorTotalRemanente)}</div>
         </div>
       </div>
@@ -512,9 +568,10 @@ export default function InventarioCamionTab({
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider print:bg-slate-100 print:border-slate-400">
                 <tr>
                   <th className="px-3 py-2 text-left">Presentación / Producto</th>
-                  <th className="px-3 py-2 text-left">Tipo Contenedor</th>
+                  <th className="px-3 py-2 text-left">Unidad (BD)</th>
                   <th className="px-3 py-2 text-right">Carga Inicial</th>
-                  <th className="px-3 py-2 text-right">Vendido en Ruta</th>
+                  <th className="px-3 py-2 text-right">Entreg. Aprobado</th>
+                  <th className="px-3 py-2 text-right">Entreg. Pendiente</th>
                   <th className="px-3 py-2 text-right">Remanente Camión</th>
                   <th className="px-3 py-2 text-right">P. Salida (Bs)</th>
                   <th className="px-3 py-2 text-right">P. Vigente (Bs)</th>
@@ -551,10 +608,10 @@ export default function InventarioCamionTab({
                         </div>
                       </td>
 
-                      {/* 2. Tipo Contenedor */}
+                      {/* 2. Unidad (BD) */}
                       <td className="px-3 py-2">
                         <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200 print:border-none print:p-0">
-                          {item.tipo_contenedor || "Fardo / Paquete"}
+                          {item.tipo_contenedor || "Paquete"}
                         </span>
                       </td>
 
@@ -563,9 +620,14 @@ export default function InventarioCamionTab({
                         {formatearEntero(cargado)}
                       </td>
 
-                      {/* 4. Cantidad Vendida en Ruta */}
+                      {/* 4a. Entregado Aprobado */}
                       <td className="px-3 py-2 text-right font-mono tabular-nums text-emerald-700 font-medium">
-                        {formatearEntero(vendido)}
+                        {formatearEntero(item.entregado_aprobado || 0)}
+                      </td>
+
+                      {/* 4b. Entregado Pendiente */}
+                      <td className="px-3 py-2 text-right font-mono tabular-nums text-amber-700 font-medium">
+                        {formatearEntero(item.entregado_pendiente || 0)}
                       </td>
 
                       {/* 5. Remanente Físico en Camión (con alerta sutil si remanente = 0) */}

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { logisticaSSE, useLogisticaEventos } from "@/services/Logistica/LogisticaSSEClient";
 import { useBranch } from "@/stores/branchStore";
+import { resolverRutaAprobacionesContabilidad } from "@/utils/rutasAprobaciones";
 import { abrirAprobarCarga } from "@/stores/aprobacionCargaStore";
 
 // Sonido sutil y elegante de notificación web sintetizado con Web Audio API (Cero dependencias)
@@ -131,10 +132,11 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
     const rutaRaw = datos.nombre_ruta || datos.ruta || "";
     const rutaCorta = rutaRaw ? (rutaRaw.includes(" - ") ? rutaRaw.split(" - ")[0] : rutaRaw) : (idAsig ? `Asignación #${idAsig}` : "Ruta");
     const esContador = basePath === "contador";
-    const esSupervisor = basePath === "supervisor";
-    const rutaBase = esAdmin
-      ? "/admin/aprobaciones"
-      : (esContador ? "/contador/aprobaciones" : "/supervisor/despachos");
+    const esSupervisor = basePath === "supervisor" || basePath === "logistica";
+    const idRolEfectivo = esAdmin ? 3 : (esContador ? 4 : 5);
+    const rutaDespachos = basePath === "logistica" ? "/logistica/despachos" : "/supervisor/despachos";
+    const rutaContabilidadBase = resolverRutaAprobacionesContabilidad({ esAdmin, idRol: idRolEfectivo });
+    const rutaBase = rutaContabilidadBase || rutaDespachos;
 
     switch (tipo) {
       case "solicitud_carga_recibida":
@@ -151,7 +153,7 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
           titulo: "Solicitud de Carga de Camión",
           nombreChofer: `${rutaCorta} · ${chofer}`,
           detalle: datos.mensaje || `Solicitó validación de stock para salir a reparto en ${rutaCorta}.`,
-          accionUrl: `${esSupervisor ? "/supervisor/despachos" : rutaBase}?${queryParams.toString()}`,
+          accionUrl: `${esAdmin ? "/logistica/despachos" : rutaDespachos}?${queryParams.toString()}`,
           accionTexto: "Ver y Aprobar Carga",
           color: "amber",
           icono: Truck,
@@ -169,7 +171,7 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
         const queryParams = new URLSearchParams();
         queryParams.set("sucursal", sedeEvento);
         if (idAsig) queryParams.set("asignacion", idAsig);
-        queryParams.set("tab", esCobro && !esSupervisor ? "cobros_ruta" : "cobros");
+        queryParams.set("tab", esCobro ? "cobros_ruta" : "entregas");
         if (idFoco) queryParams.set("foco", idFoco);
 
         const montoStr = Number(datos.monto || 0).toFixed(2);
@@ -177,9 +179,16 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
           ? `Cobro registrado · ${rutaCorta} · ${chofer} · Bs. ${montoStr}`
           : `Entrega registrada · ${rutaCorta} · ${chofer} · Bs. ${montoStr}`);
 
-        const urlFinal = esSupervisor
-          ? `/supervisor/despachos?${queryParams.toString()}`
-          : `${rutaBase}?${queryParams.toString()}`;
+        const urlFinal = rutaContabilidadBase
+          ? resolverRutaAprobacionesContabilidad({
+              esAdmin,
+              idRol: idRolEfectivo,
+              tab: esCobro ? "cobros_ruta" : "entregas",
+              sucursal: sedeEvento,
+              asignacion: idAsig,
+              foco: idFoco,
+            })
+          : `${rutaDespachos}?${queryParams.toString()}`;
 
         agregarToastRef.current({
           tipo: esCobro ? "cobro_ruta" : "entrega_ruta",

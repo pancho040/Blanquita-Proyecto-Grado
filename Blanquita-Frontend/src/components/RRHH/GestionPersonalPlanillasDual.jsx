@@ -909,7 +909,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                 Concepto / Justificación:
               </label>
               <Input
-                placeholder="Faltante de fardo o mercadería no entregada"
+                placeholder="Faltante de paquete o mercadería no entregada"
                 value={formNoVenta.concepto}
                 onChange={(e) => setFormNoVenta({ ...formNoVenta, concepto: e.target.value })}
                 required

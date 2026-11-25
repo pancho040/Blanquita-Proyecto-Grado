@@ -27,6 +27,7 @@ from app.Models.Logistica.RutaModel import (
 RutaRouter = APIRouter(prefix="/logistica", tags=["Logística - Rutas y Asignaciones"])
 
 PERMISOS_LOGISTICA = [ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR]
+PERMISOS_CONTABILIDAD = [ROL_CONTADOR, ROL_GERENTE_GENERAL]
 
 # -------------------------------------------------------------
 # ZONAS
@@ -1958,21 +1959,22 @@ async def revisar_operacion_ruta_1a1(
     id: int,
     dto: RevisionOperacionRequest,
     db: Session = Depends(get_db),
-    usuario: dict = Depends(require_role(PERMISOS_LOGISTICA)),
+    usuario: dict = Depends(require_role(PERMISOS_CONTABILIDAD)),
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
 ):
     """
-    Aprobación 1 a 1 de Historial:
-    Permite al encargado Web marcar cada entrega o cobro como APROBADO, OBSERVADO o RECHAZADO
-    con comentario/observación, y emite WebSocket operacion_revisada al chofer.
+    Aprobación 1 a 1 exclusiva de Contabilidad (Admin / Gerente / Contador):
+    Permite aprobar, observar o rechazar cada entrega, cobro, reintegro o rendición
+    con auditoría contable, y emite WebSocket operacion_revisada al chofer.
+    Logística recibe 403 Forbidden.
     """
     op_id = id
 
     tipo_norm = str(tipo or "").strip().lower()
-    if tipo_norm not in ("entrega", "cobro", "rendicion"):
+    if tipo_norm not in ("entrega", "cobro", "rendicion", "reintegro"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Tipo de operación inválido: '{tipo}'. Debe ser 'entrega', 'cobro' o 'rendicion'."
+            detail=f"Tipo de operación inválido: '{tipo}'. Debe ser 'entrega', 'cobro', 'rendicion' o 'reintegro'."
         )
 
     estado_norm = str(dto.estado or dto.EstadoRevisionWeb or "").strip().upper()
@@ -2051,7 +2053,7 @@ async def revisar_operacion_ruta_1a1(
                 WHERE "IdAbonoCuentaCobrar" = :op_id;
             """), {"est": estado_norm, "obs": obs_norm, "adm": admin_id, "op_id": op_id})
 
-    elif tipo_norm == "rendicion":
+    elif tipo_norm in ("rendicion", "reintegro"):
         sql_rend = text("""
             SELECT rr."IdRendicionRuta", rr."IdUsuarioRepartidor", r."IdSucursal"
             FROM public."RendicionRuta" rr
@@ -2061,7 +2063,7 @@ async def revisar_operacion_ruta_1a1(
         """)
         rend = db.execute(sql_rend, {"op_id": op_id}).fetchone()
         if not rend:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Rendición de ruta no encontrada")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Rendición / reintegro de ruta no encontrado")
         chofer_id = rend.IdUsuarioRepartidor
         conciliada_val = (estado_norm == "APROBADO")
         db.execute(text("""
@@ -2408,6 +2410,96 @@ async def solicitar_ubicacion_actual_flota(
 # -------------------------------------------------------------
 # BANDEJA UNIFICADA DE APROBACIONES: OPERACIONES PENDIENTES
 # -------------------------------------------------------------
+def _obtener_salidas_stock_camion(db: Session, suc_filtro: Optional[int] = None) -> list[dict]:
+    """Consulta las salidas de stock aprobadas hacia camiones (solo lectura para Contabilidad)."""
+    filtro_suc = 'AND r."IdSucursal" = :suc' if suc_filtro else ""
+    params = {"suc": suc_filtro} if suc_filtro else {}
+    sql_salidas = text(f"""
+        SELECT
+            sc.id_solicitud,
+            sc.id_asignacion_ruta AS id_asignacion,
+            sc.id_chofer,
+            CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno") AS chofer,
+            r."NombreRuta" AS ruta_nombre,
+            r."IdSucursal" AS id_sucursal,
+            COALESCE(sc.fecha_revision, sc.fecha_solicitud, sc.created_at)::text AS fecha_hora,
+            sc.estado,
+            sc.observacion_admin,
+            dsc.id_presentacion,
+            prod."NombreProducto" AS nombre_producto,
+            pp."CodigoPresentacion" AS codigo_presentacion,
+            COALESCE(pp."TipoContenedor", 'Paquete') AS unidad,
+            COALESCE(dsc.stock_adicional_aprobado, dsc.stock_adicional_solicitado, 0)::float AS cantidad,
+            COALESCE((
+                SELECT pr."PrecioUnitario"
+                FROM public."PrecioProducto" pr
+                WHERE pr."IdPresentacion" = dsc.id_presentacion
+                  AND (pr."IdSucursal" = r."IdSucursal" OR pr."IdSucursal" IS NULL)
+                  AND pr."Activo" = TRUE
+                ORDER BY (pr."IdSucursal" = r."IdSucursal") DESC, pr."IdPrecioProducto" DESC
+                LIMIT 1
+            ), 0)::float AS precio_salida
+        FROM public.solicitud_carga_camion sc
+        JOIN public.detalle_solicitud_carga_camion dsc ON sc.id_solicitud = dsc.id_solicitud
+        JOIN public."PresentacionProducto" pp ON dsc.id_presentacion = pp."IdPresentacion"
+        JOIN public."Producto" prod ON pp."IdProducto" = prod."IdProducto"
+        LEFT JOIN public."AsignacionRuta" ar ON sc.id_asignacion_ruta = ar."IdAsignacionRuta"
+        LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
+        LEFT JOIN public."Usuario" u ON sc.id_chofer = u."IdUsuario"
+        WHERE sc.estado = 'APROBADA'
+          AND COALESCE(dsc.stock_adicional_aprobado, dsc.stock_adicional_solicitado, 0) > 0
+          {filtro_suc}
+        ORDER BY sc.id_solicitud DESC, prod."NombreProducto" ASC
+        LIMIT 200;
+    """)
+    filas = db.execute(sql_salidas, params).mappings().fetchall()
+    agrupado: dict[int, dict] = {}
+    for f in filas:
+        sid = int(f["id_solicitud"])
+        if sid not in agrupado:
+            agrupado[sid] = {
+                "id_solicitud": sid,
+                "id_asignacion": f["id_asignacion"],
+                "id_chofer": f["id_chofer"],
+                "chofer": f["chofer"],
+                "ruta_nombre": f["ruta_nombre"] or "Ruta Asignada",
+                "id_sucursal": f["id_sucursal"],
+                "fecha_hora": f["fecha_hora"],
+                "estado": f["estado"],
+                "observacion": f["observacion_admin"],
+                "items": [],
+                "total_unidades": 0.0,
+                "valor_total_salida": 0.0,
+            }
+        cant = float(f["cantidad"] or 0)
+        precio = float(f["precio_salida"] or 0)
+        subtotal = round(cant * precio, 2)
+        agrupado[sid]["items"].append({
+            "id_presentacion": f["id_presentacion"],
+            "nombre_producto": f["nombre_producto"],
+            "codigo_presentacion": f["codigo_presentacion"],
+            "unidad": f["unidad"],
+            "cantidad": cant,
+            "precio_salida": precio,
+            "subtotal": subtotal,
+        })
+        agrupado[sid]["total_unidades"] = round(agrupado[sid]["total_unidades"] + cant, 2)
+        agrupado[sid]["valor_total_salida"] = round(agrupado[sid]["valor_total_salida"] + subtotal, 2)
+    return list(agrupado.values())
+
+
+@RutaRouter.get("/salidas-stock-camion", response_model=list[dict])
+def listar_salidas_stock_camion(
+    sucursal: Optional[int] = Query(None),
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_CONTABILIDAD)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
+):
+    """Lista salidas de stock aprobadas por Logística hacia camiones (solo lectura para Contabilidad)."""
+    suc_filtro = alcance.sucursal_efectiva if alcance.sucursal_efectiva is not None else sucursal
+    return _obtener_salidas_stock_camion(db, suc_filtro)
+
+
 @RutaRouter.get("/operaciones/pendientes", response_model=dict)
 def listar_operaciones_pendientes_globales(
     sucursal: Optional[int] = Query(None),
@@ -2524,14 +2616,24 @@ def listar_operaciones_pendientes_globales(
     """)
     rendiciones = [dict(r) for r in db.execute(sql_rendiciones, params).mappings().fetchall()]
 
+    # 4. Reintegros / diferencias pendientes (RendicionRuta con diferencia != 0)
+    reintegros = [r for r in rendiciones if abs(float(r.get("diferencia") or 0)) > 0]
+
+    # 5. Salidas de stock aprobadas por Logística (solo lectura para Contabilidad)
+    salidas_stock = _obtener_salidas_stock_camion(db, suc_filtro)
+
     return {
         "cobros_pendientes": cobros,
         "entregas_pendientes": entregas,
         "rendiciones_pendientes": rendiciones,
+        "reintegros_pendientes": reintegros,
+        "salidas_stock": salidas_stock,
         "total_cobros": len(cobros),
         "total_entregas": len(entregas),
         "total_rendiciones": len(rendiciones),
-        "total_general": len(cobros) + len(entregas) + len(rendiciones)
+        "total_reintegros": len(reintegros),
+        "total_salidas_stock": len(salidas_stock),
+        "total_general": len(cobros) + len(entregas) + len(rendiciones) + len(reintegros)
     }
 
 
@@ -2748,7 +2850,7 @@ def obtener_operaciones_asignacion(
 def aprobar_todas_operaciones_asignacion(
     id_asignacion: int,
     db: Session = Depends(get_db),
-    usuario: dict = Depends(require_role(PERMISOS_LOGISTICA)),
+    usuario: dict = Depends(require_role(PERMISOS_CONTABILIDAD)),
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
 ):
     """
@@ -2838,7 +2940,7 @@ def aprobar_pedido_completo_asignacion(
     id_asignacion: int,
     id_pedido: int,
     db: Session = Depends(get_db),
-    usuario: dict = Depends(require_role(PERMISOS_LOGISTICA)),
+    usuario: dict = Depends(require_role(PERMISOS_CONTABILIDAD)),
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
 ):
     """
