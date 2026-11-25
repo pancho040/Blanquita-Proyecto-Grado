@@ -2,7 +2,7 @@ export const prerender = false;
 
 import { obtenerAccessTokenValido, limpiarSesion } from "../../../lib/auth-server";
 import { extraerIpCliente } from "../../../lib/proxy-helper";
-import { logoutTodos } from "../../../services/Usuario/Auth";
+import { logout } from "../../../services/Usuario/Auth";
 
 const HEADERS = {
   "Content-Type": "application/json",
@@ -22,7 +22,7 @@ export async function POST({ request, cookies, clientAddress }) {
 
   const ip = extraerIpCliente(request, clientAddress);
   try {
-    const resultado = await logoutTodos(accessToken, ip);
+    const resultado = await logout(accessToken, ip);
     limpiarSesion(cookies);
     return new Response(
       JSON.stringify(resultado),

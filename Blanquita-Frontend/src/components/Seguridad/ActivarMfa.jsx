@@ -36,7 +36,8 @@ import {
   obtenerMfaEstado,
   iniciarInscripcionMfa,
   confirmarInscripcionMfa,
-  desactivarMfa
+  desactivarMfa,
+  restablecerMfa
 } from "@/services/Firma/firmaService";
 
 export default function ActivarMfa({ usuario }) {
@@ -55,8 +56,9 @@ export default function ActivarMfa({ usuario }) {
   // Modal Activación Exitosa
   const [mostrarExitoMfa, setMostrarExitoMfa] = useState(false);
 
-  // Modal Desactivación
+  // Modal Desactivación / Restablecimiento
   const [modalDesactivar, setModalDesactivar] = useState(false);
+  const [modoModalMfa, setModoModalMfa] = useState("desactivar"); // "desactivar" | "restablecer"
   const [desactivarPass, setDesactivarPass] = useState("");
   const [desactivarTotp, setDesactivarTotp] = useState("");
   const [desactivando, setDesactivando] = useState(false);
@@ -148,14 +150,30 @@ export default function ActivarMfa({ usuario }) {
 
     try {
       setDesactivando(true);
-      await desactivarMfa(desactivarPass, desactivarTotp);
-      toast.success("Autenticación de dos factores desactivada correctamente.");
-      setModalDesactivar(false);
-      setDesactivarPass("");
-      setDesactivarTotp("");
-      await cargarEstado();
+      if (modoModalMfa === "restablecer") {
+        const data = await restablecerMfa(desactivarPass, desactivarTotp);
+        const id = data.id || data.factor_id;
+        const secret = data.totp?.secret || data.secret;
+        const uri = data.totp?.uri || data.uri || `otpauth://totp/ERP%20Blanquita:${encodeURIComponent(usuario?.Correo || "usuario")}?secret=${secret}&issuer=Papelera%20Blanquita`;
+        setModalDesactivar(false);
+        setDesactivarPass("");
+        setDesactivarTotp("");
+        setFactorId(id);
+        setTotpSecret(secret);
+        setOtpauthUri(uri);
+        setEnrolando(true);
+        setCodigoConfirmacion("");
+        toast.info("Factor anterior eliminado. Escanea el nuevo código QR y confirma un código.");
+      } else {
+        await desactivarMfa(desactivarPass, desactivarTotp);
+        toast.success("Autenticación de dos factores desactivada correctamente.");
+        setModalDesactivar(false);
+        setDesactivarPass("");
+        setDesactivarTotp("");
+        await cargarEstado();
+      }
     } catch (err) {
-      toast.error(err.message || "Error al desactivar MFA");
+      toast.error(err.message || "Error al procesar solicitud MFA");
     } finally {
       setDesactivando(false);
     }
@@ -194,17 +212,31 @@ export default function ActivarMfa({ usuario }) {
           <Badge
             variant={estadoMfa.activo ? "default" : "secondary"}
             className={
-              estadoMfa.activo
-                ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                : "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+              estadoMfa.estado === "NO_VERIFICABLE"
+                ? "bg-amber-100 text-amber-800 border-amber-300"
+                : estadoMfa.activo
+                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                  : "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
             }
           >
-            {estadoMfa.activo ? "Activo (AAL2)" : "Inactivo"}
+            {estadoMfa.estado === "NO_VERIFICABLE"
+              ? "No verificable"
+              : estadoMfa.activo
+                ? "Activo (AAL2)"
+                : "Inactivo"}
           </Badge>
         </CardHeader>
 
         <CardContent className="space-y-4 pt-2">
-          {estadoMfa.activo ? (
+          {estadoMfa.estado === "NO_VERIFICABLE" ? (
+            <div className="flex items-center justify-between gap-3 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg text-sm text-amber-800 dark:text-amber-300">
+              <div className="flex items-center gap-3">
+                <ShieldAlert className="w-5 h-5 flex-shrink-0 text-amber-600" />
+                <span>No se pudo verificar el estado de tu autenticador en este momento. Reintenta en unos segundos.</span>
+              </div>
+              <Button type="button" size="sm" variant="outline" onClick={cargarEstado}>Reintentar</Button>
+            </div>
+          ) : estadoMfa.activo ? (
             <div className="space-y-3">
               <div className="flex items-center gap-3 p-3 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-lg text-sm text-emerald-800 dark:text-emerald-300">
                 <ShieldCheck className="w-5 h-5 flex-shrink-0 text-emerald-600" />
@@ -230,14 +262,29 @@ export default function ActivarMfa({ usuario }) {
 
         <CardFooter className="flex justify-end gap-3 border-t border-slate-100 dark:border-slate-800 pt-4">
           {estadoMfa.activo ? (
-            <Button
-              variant="outline"
-              className="text-red-600 border-red-200 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950"
-              onClick={() => setModalDesactivar(true)}
-            >
-              Desactivar MFA
-            </Button>
-          ) : (
+            <>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setModoModalMfa("restablecer");
+                  setModalDesactivar(true);
+                }}
+              >
+                <RotateCw className="w-4 h-4 mr-2" />
+                Restablecer autenticador
+              </Button>
+              <Button
+                variant="outline"
+                className="text-red-600 border-red-200 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950"
+                onClick={() => {
+                  setModoModalMfa("desactivar");
+                  setModalDesactivar(true);
+                }}
+              >
+                Desactivar MFA
+              </Button>
+            </>
+          ) : estadoMfa.estado === "NO_VERIFICABLE" ? null : (
             !enrolando && (
               <Button
                 className="bg-indigo-600 hover:bg-indigo-700 text-white"
@@ -371,10 +418,14 @@ export default function ActivarMfa({ usuario }) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-red-600">
               <Lock className="w-5 h-5" />
-              Desactivar Autenticación de Dos Factores
+              {modoModalMfa === "restablecer"
+                ? "Restablecer Autenticador MFA"
+                : "Desactivar Autenticación de Dos Factores"}
             </DialogTitle>
             <DialogDescription>
-              Para confirmar la desactivación, ingresa tu contraseña actual y el código de tu autenticador.
+              {modoModalMfa === "restablecer"
+                ? "Ingresa tu contraseña actual y el código de tu autenticador actual para generar un nuevo código QR."
+                : "Para confirmar la desactivación, ingresa tu contraseña actual y el código de tu autenticador."}
             </DialogDescription>
           </DialogHeader>
 
@@ -415,11 +466,15 @@ export default function ActivarMfa({ usuario }) {
               Cancelar
             </Button>
             <Button
-              variant="destructive"
+              variant={modoModalMfa === "restablecer" ? "default" : "destructive"}
               onClick={handleDesactivarMfa}
               disabled={desactivando || !desactivarPass || desactivarTotp.length !== 6}
             >
-              {desactivando ? "Desactivando..." : "Confirmar Desactivación"}
+              {desactivando
+                ? "Procesando..."
+                : modoModalMfa === "restablecer"
+                  ? "Confirmar Restablecimiento"
+                  : "Confirmar Desactivación"}
             </Button>
           </DialogFooter>
         </DialogContent>

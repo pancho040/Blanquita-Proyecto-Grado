@@ -39,6 +39,19 @@ export async function registrarMiFirma({ file, ticket = null }) {
   return await res.json();
 }
 
+export async function restablecerMfa(contrasena, codigoTotp) {
+  const res = await fetch("/api/mfa/restablecer", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contrasena,
+      codigo_totp: codigoTotp
+    })
+  });
+  if (!res.ok) await manejarErrorBackend(res);
+  return await res.json();
+}
+
 export async function obtenerMfaEstado() {
   const res = await fetch("/api/mfa/estado");
   if (!res.ok) await manejarErrorBackend(res);

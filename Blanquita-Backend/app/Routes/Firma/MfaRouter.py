@@ -33,16 +33,38 @@ class DesactivarMfaRequest(BaseModel):
 @MfaRouter.get("/estado")
 def estado_mfa(
     credenciales: HTTPAuthorizationCredentials = Depends(seguridad),
-    usuario: dict = Depends(get_current_user)
+    usuario: dict = Depends(get_current_user),
+    db: Session = Depends(get_db)
 ):
-    """Consulta si el usuario tiene activo el segundo factor de autenticación (MFA TOTP)."""
-    user_jwt = credenciales.credentials
+    """Consulta si el usuario tiene activo el segundo factor MFA TOTP vía Supabase Admin API."""
     totp_service = TotpAuthService()
-    factores = totp_service.consultar_factores(user_jwt)
+    auth_user_id = usuario.get("AuthUserId")
+    if not auth_user_id:
+        row_auth = db.execute(
+            text('SELECT "AuthUserId" FROM public."Usuario" WHERE "IdUsuario" = :uid;'),
+            {"uid": usuario["IdUsuario"]}
+        ).fetchone()
+        auth_user_id = row_auth[0] if row_auth else None
+
+    if auth_user_id:
+        res_admin = totp_service.consultar_factores_admin(str(auth_user_id))
+        if not res_admin.get("verificable"):
+            return {
+                "estado": "NO_VERIFICABLE",
+                "activo": None,
+                "factores": [],
+                "total_factores": 0
+            }
+        factores = res_admin.get("factores") or []
+    else:
+        factores = totp_service.consultar_factores(credenciales.credentials)
+
     factores_verificados = [f for f in factores if f.get("factor_type") == "totp" and f.get("status") == "verified"]
+    estado = "ACTIVO" if len(factores_verificados) > 0 else "INACTIVO"
 
     return {
-        "activo": len(factores_verificados) > 0,
+        "estado": estado,
+        "activo": estado == "ACTIVO",
         "factores": factores_verificados,
         "total_factores": len(factores)
     }
@@ -111,6 +133,38 @@ def desactivar_mfa(
                 eliminados += 1
 
     return {"mensaje": "MFA desactivado exitosamente", "factores_eliminados": eliminados}
+
+
+@MfaRouter.post("/restablecer")
+@limiter.limit("5/minute")
+def restablecer_mfa_propio(
+    request: Request,
+    datos: DesactivarMfaRequest,
+    credenciales: HTTPAuthorizationCredentials = Depends(seguridad),
+    usuario: dict = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Permite al usuario restablecer su propio autenticador tras reautenticarse y devuelve nuevo QR."""
+    totp_service = TotpAuthService()
+    correo = usuario.get("Correo")
+    if not correo:
+        raise HTTPException(status_code=400, detail="Usuario sin correo registrado")
+
+    reauth = totp_service.reautenticar_y_verificar_mfa(correo, datos.contrasena, datos.codigo_totp)
+    fresh_jwt = reauth.get("access_token") or credenciales.credentials
+
+    auth_user_id = usuario.get("AuthUserId") or reauth.get("usuario_auth_id")
+    if auth_user_id:
+        totp_service.resetear_factores_usuario_admin(str(auth_user_id))
+    else:
+        for f in totp_service.consultar_factores(fresh_jwt):
+            if f.get("factor_type") == "totp" and f.get("id"):
+                totp_service.eliminar_factor(fresh_jwt, f["id"])
+
+    return totp_service.inscribir_factor(
+        fresh_jwt,
+        nombre_amigable=f"ERP Blanquita (Usuario {usuario['IdUsuario']})"
+    )
 
 
 class ResetearFactorRequest(BaseModel):

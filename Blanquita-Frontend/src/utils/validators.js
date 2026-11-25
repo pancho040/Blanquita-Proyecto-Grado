@@ -39,6 +39,7 @@ export async function manejarErrorBackend(response) {
   const error = new Error(mensaje);
   error.status = response.status;
   error.detail = data?.detail;
+  error.codigo = data?.detail?.codigo || data?.codigo || null;
 
   throw error;
 }

@@ -45,6 +45,44 @@ class TotpAuthService:
             "Content-Type": "application/json"
         }
 
+    def _headers_admin(self) -> Dict[str, str]:
+        return {
+            "Authorization": f"Bearer {self.service_key}",
+            "apikey": self.service_key,
+            "Content-Type": "application/json"
+        }
+
+    @staticmethod
+    def _verificar_sesion_invalida(resp: httpx.Response) -> None:
+        if resp.status_code in (401, 403):
+            texto = (resp.text or "").lower()
+            if "session_not_found" in texto or "bad_jwt" in texto or "invalid_jwt" in texto or "jwt expired" in texto or resp.status_code == 401:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail={
+                        "codigo": "SESION_INVALIDA",
+                        "mensaje": "Tu sesión ha expirado o fue cerrada. Inicia sesión nuevamente."
+                    }
+                )
+
+    def consultar_factores_admin(self, auth_user_id: str) -> Dict[str, Any]:
+        """Consulta los factores MFA del usuario usando Supabase Admin API (sin depender de session_id del JWT)."""
+        if not auth_user_id or not self.service_key:
+            return {"verificable": False, "factores": []}
+
+        url_user = f"{self.supabase_url}/auth/v1/admin/users/{auth_user_id}"
+        try:
+            with httpx.Client(timeout=self.timeout) as client:
+                resp = client.get(url_user, headers=self._headers_admin())
+                if resp.status_code == 200:
+                    data = resp.json()
+                    return {"verificable": True, "factores": data.get("factors") or []}
+                logger.warning(f"Supabase Admin GET user {auth_user_id} respondió HTTP {resp.status_code}")
+                return {"verificable": False, "factores": []}
+        except Exception as e:
+            logger.error(f"Error consultando factores MFA admin para {auth_user_id}: {e}")
+            return {"verificable": False, "factores": []}
+
     def _headers_anon(self) -> Dict[str, str]:
         anon_key = os.getenv("SUPABASE_ANON_KEY") or self.service_key
         return {
@@ -75,6 +113,7 @@ class TotpAuthService:
             with httpx.Client(timeout=self.timeout) as client:
                 resp = client.post(url, headers=self._headers_usuario(user_jwt), json=payload)
                 if resp.status_code >= 400:
+                    self._verificar_sesion_invalida(resp)
                     err_json = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}
                     err_msg = err_json.get("msg") or err_json.get("message") or resp.text
                     for f in factores_existentes:
@@ -106,6 +145,7 @@ class TotpAuthService:
                 # 1. Crear challenge de verificación inicial
                 resp_chall = client.post(challenge_url, headers=self._headers_usuario(user_jwt), json={})
                 if resp_chall.status_code >= 400:
+                    self._verificar_sesion_invalida(resp_chall)
                     logger.warning(f"Error creando challenge para confirmar factor: {resp_chall.status_code}")
                     raise HTTPException(
                         status_code=resp_chall.status_code,
