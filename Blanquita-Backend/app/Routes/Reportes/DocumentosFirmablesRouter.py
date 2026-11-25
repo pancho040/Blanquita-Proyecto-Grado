@@ -540,11 +540,35 @@ def listar_documentos_firmables(
         ordenes_firmados = set(f["OrdenesFirmados"] or [])
 
         if solo_pendientes_mi_firma:
-            tiene_pendiente = any(
-                (s.get("orden", 1) not in ordenes_firmados)
-                and (es_admin or id_rol in (s.get("roles_permitidos") or []))
-                for s in slots_snap
-            )
+            tiene_pendiente = False
+            for s in slots_snap:
+                orden_s = s.get("orden", 1)
+                if orden_s in ordenes_firmados:
+                    continue
+                grupo_s = s.get("grupo_orden", orden_s)
+                turno_ok = all(
+                    prev.get("orden", 1) in ordenes_firmados
+                    for prev in slots_snap
+                    if prev.get("grupo_orden", prev.get("orden", 1)) < grupo_s and prev.get("obligatorio", True)
+                )
+                if not turno_ok:
+                    continue
+                try:
+                    AutorizacionFirmaService.validar_autorizacion_firma(
+                        db=db,
+                        id_usuario=id_usuario,
+                        tipo_reporte=t_rep,
+                        clave_slot=s.get("clave", ""),
+                        id_rol=id_rol,
+                        is_admin=es_admin,
+                        tipo_firmante=s.get("tipo_firmante", "USUARIO"),
+                        id_sucursal_doc=s_doc,
+                        id_sucursal_usuario=sucursal_usuario,
+                    )
+                    tiene_pendiente = True
+                    break
+                except AutorizacionFirmaException:
+                    continue
             if not tiene_pendiente:
                 continue
 

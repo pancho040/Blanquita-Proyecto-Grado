@@ -177,9 +177,10 @@ function precargarDatosRuta(ruta) {
   }, 40);
 }
 
-const EntradaSimple = React.memo(function EntradaSimple({ item, basePath, prefijo, colapsado, rutaActual }) {
+const EntradaSimple = React.memo(function EntradaSimple({ item, basePath, prefijo, colapsado, rutaActual, pendientesFirma = 0 }) {
   const rutaFinal = resolverRuta(basePath, prefijo, item.ruta);
   const activo = normalizarRuta(rutaActual) === normalizarRuta(rutaFinal);
+  const mostrarBadge = item.titulo === "Reportes" && pendientesFirma > 0;
 
   return (
     <li>
@@ -202,7 +203,15 @@ const EntradaSimple = React.memo(function EntradaSimple({ item, basePath, prefij
           <IconoItem item={item} size={colapsado ? 22 : 20} />
         </div>
         {!colapsado && (
-          <span className="truncate whitespace-nowrap">{item.titulo}</span>
+          <span className="truncate whitespace-nowrap flex-1">{item.titulo}</span>
+        )}
+        {!colapsado && mostrarBadge && (
+          <span
+            data-testid="sidebar-reportes-badge"
+            className="ml-auto px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-400 text-slate-900"
+          >
+            {pendientesFirma}
+          </span>
         )}
       </a>
     </li>
@@ -585,6 +594,22 @@ export default function SideBar({
   }, [rutaActual, abierto]);
 
   const anchoSidebar = abierto ? ANCHO_EXPANDIDO : ANCHO_COLAPSADO;
+  const [pendientesFirma, setPendientesFirma] = useState(0);
+
+  useEffect(() => {
+    let cancelado = false;
+    fetchConCache("/api/documentos-firmables?solo_pendientes_mi_firma=true", {}, 30000)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => {
+        if (cancelado) return;
+        const lista = Array.isArray(d) ? d : d?.documentos || [];
+        setPendientesFirma(lista.length);
+      })
+      .catch(() => {});
+    return () => {
+      cancelado = true;
+    };
+  }, []);
 
   return (
     <aside
@@ -669,6 +694,7 @@ export default function SideBar({
                 prefijo={prefijo}
                 colapsado={!abierto}
                 rutaActual={rutaActual}
+                pendientesFirma={pendientesFirma}
               />
             )
           )}

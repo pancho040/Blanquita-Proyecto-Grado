@@ -1,12 +1,12 @@
 ---
-import Layout from '@/layouts/Layout.astro';
-import BandejaDocumentos from '@/components/Firma/BandejaDocumentos';
+import { obtenerRutaReportesModulo } from '@/lib/documentosRutas';
 
 const { usuario } = Astro.locals;
----
+if (!usuario) {
+  return Astro.redirect('/', 302);
+}
 
-<Layout title="Pendientes de mi Firma | Papelera Blanquita">
-  <div className="py-6 px-4 sm:px-6 lg:px-8">
-    <BandejaDocumentos client:only="react" usuario={usuario} soloPendientesMiFirma={true} />
-  </div>
-</Layout>
+const idRol = Number(usuario.IdRol || 0);
+const moduloDefault = idRol === 5 ? 'Logistica' : idRol === 1 ? 'RRHH' : idRol === 2 ? 'Planta' : 'Contabilidad';
+return Astro.redirect(obtenerRutaReportesModulo(moduloDefault, usuario), 302);
+---

@@ -61,14 +61,6 @@ export const RutasAdmin = [
     ],
   },
   {
-    titulo: "Firma y Documentos",
-    icono: FileText,
-    ruta: "documentos",
-    subrutas: [
-      { titulo: "Bandeja Documentos", icono: FileText, ruta: "/documentos" },
-    ],
-  },
-  {
     titulo: "Recursos Humanos",
     icono: Fingerprint,
     ruta: "rrhh",
@@ -181,11 +173,6 @@ export const RutasContador = [
     icono: ClipboardList,
     ruta: "reportes",
   },
-  {
-    titulo: "Documentos",
-    icono: FileText,
-    ruta: "/contador/documentos",
-  },
 ];
 
 // =============================================================================
@@ -231,11 +218,6 @@ export const RutasSupervisor = [
     titulo: "Reportes",
     icono: ClipboardList,
     ruta: "reportes",
-  },
-  {
-    titulo: "Documentos",
-    icono: FileText,
-    ruta: "/documentos",
   },
 ];
 
@@ -299,11 +281,6 @@ export const RutasNavBar = [
     icono: ClipboardList,
     ruta: "reportes/inicio",
     isLider: true,
-  },
-  {
-    titulo: "Documentos",
-    icono: FileText,
-    ruta: "/documentos",
   },
 ];
 

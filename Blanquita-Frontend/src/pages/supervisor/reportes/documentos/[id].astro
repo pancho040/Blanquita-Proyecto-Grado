@@ -1,0 +1,19 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import FirmarDocumento from '@/components/Firma/FirmarDocumento';
+import { validarRolServidor } from '@/lib/auth-server';
+
+const authCheck = validarRolServidor(Astro.locals, [5]);
+if (!authCheck.permitido) {
+  return new Response("403 - Acceso Denegado", { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+}
+
+const { id } = Astro.params;
+const { usuario } = Astro.locals;
+---
+
+<Layout title={`Documento #${id} | Reportes Logística`}>
+  <div class="py-6 px-4 sm:px-6 lg:px-8">
+    <FirmarDocumento client:only="react" idDocumento={id} usuario={usuario} />
+  </div>
+</Layout>
