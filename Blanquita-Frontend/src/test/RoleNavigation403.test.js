@@ -46,6 +46,7 @@ describe('Matriz de Navegación por Rol y Respuestas 403 (Sin 302 silencioso)', 
 
   const MATRIZ_PRUEBAS = [
     // Rol 4 (Contador)
+    { rol: 4, rolNombre: 'Contador', ruta: '/perfil', statusEsperado: 200 },
     { rol: 4, rolNombre: 'Contador', ruta: '/contador/inicio', statusEsperado: 200 },
     { rol: 4, rolNombre: 'Contador', ruta: '/contador/documentos', statusEsperado: 200 },
     { rol: 4, rolNombre: 'Contador', ruta: '/contador/firma/mi-firma', statusEsperado: 200 },
@@ -56,6 +57,7 @@ describe('Matriz de Navegación por Rol y Respuestas 403 (Sin 302 silencioso)', 
     { rol: 4, rolNombre: 'Contador', ruta: '/supervisor/inicio', statusEsperado: 403 },
 
     // Rol 5 (Supervisor)
+    { rol: 5, rolNombre: 'Supervisor', ruta: '/perfil', statusEsperado: 200 },
     { rol: 5, rolNombre: 'Supervisor', ruta: '/supervisor/inicio', statusEsperado: 200 },
     { rol: 5, rolNombre: 'Supervisor', ruta: '/contador/inicio', statusEsperado: 403 },
     { rol: 5, rolNombre: 'Supervisor', ruta: '/contador/notas-venta', statusEsperado: 403 },

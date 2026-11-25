@@ -37,8 +37,9 @@ const RUTAS_PROTEGIDAS = [
   "/firma",
   "/seguridad",
   "/verificar",
+  "/perfil",
 ];
-const RUTAS_SIN_PREFIJO_ROL = ["/scan", "/admin", "/documentos", "/firma", "/seguridad", "/verificar"];
+const RUTAS_SIN_PREFIJO_ROL = ["/scan", "/admin", "/documentos", "/firma", "/seguridad", "/verificar", "/perfil"];
 const RUTAS_SOLO_ADMIN = ["/admin", "/administracion"];
 const RUTAS_PUBLICAS_EXENTAS = [];
 const RUTAS_PUBLICAS_AUTH = ["/"];
