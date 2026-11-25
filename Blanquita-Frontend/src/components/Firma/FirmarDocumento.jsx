@@ -40,7 +40,8 @@ import {
   obtenerConsentimiento,
   emitirTicketFirma,
   firmarDocumento,
-  rechazarDocumento
+  rechazarDocumento,
+  obtenerMfaEstado
 } from "@/services/Firma/firmaService";
 
 function formatearFechaBolivia(fechaIso) {
@@ -171,7 +172,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
     }
   }
 
-  // --- Solicitar Ticket y Abrir Modal ---
+  // --- Abrir Modal de Step-Up ---
   async function handleIniciarFirma() {
     if (!aceptoConsentimiento) {
       toast.error("Debes aceptar el consentimiento de firma para continuar.");
@@ -180,32 +181,27 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
 
     const miSlot = doc?.slots?.find((s) => s.puede_firmar_usuario && s.estado !== "FIRMADO");
     if (!miSlot) {
-      toast.error("No tienes un slot pendiente para firmar en este documento.");
+      toast.error("No estás autorizado para firmar este documento o aún no es tu turno.");
       return;
     }
 
-    try {
-      setFirmando(true);
-      const tData = await emitirTicketFirma(doc.id, miSlot.clave_slot);
-      setTicketData(tData);
-
-      // Calcular segundos hasta expiración
-      if (tData.expira_en) {
-        const diffMs = new Date(tData.expira_en).getTime() - Date.now();
-        const segundos = Math.max(0, Math.floor(diffMs / 1000));
-        setTiempoRestante(segundos);
-      } else {
-        setTiempoRestante(180); // default 3 min
+    if (miSlot.requiere_mfa && typeof obtenerMfaEstado === "function") {
+      try {
+        const est = await obtenerMfaEstado();
+        if (est?.estado === "INACTIVO" || est?.activo === false) {
+          toast.error("Primero configura tu autenticador en Mi perfil → Seguridad");
+          return;
+        }
+      } catch {
+        // Si falla la consulta previa, el step-up validará MFA en servidor
       }
-
-      setContrasena("");
-      setTotpDigits(["", "", "", "", "", ""]);
-      setModalFirma(true);
-    } catch (err) {
-      toast.error(err.message || "No se pudo emitir el ticket de firma");
-    } finally {
-      setFirmando(false);
     }
+
+    setTicketData({ clave_slot: miSlot.clave_slot });
+    setTiempoRestante(180);
+    setContrasena("");
+    setTotpDigits(["", "", "", "", "", ""]);
+    setModalFirma(true);
   }
 
   async function handleConfirmarFirma(e) {
@@ -226,13 +222,17 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
 
     try {
       setFirmando(true);
+      const stepUpData = await emitirTicketFirma(doc.id, miSlot.clave_slot, {
+        sha256_esperado: doc.sha256_actual || doc.sha256_contenido,
+        contrasena,
+        codigo_totp: totpCode || undefined,
+        correo: usuario?.Correo || usuario?.correo
+      });
       const payload = {
-        ticket: ticketData.ticket,
+        ticket: stepUpData?.ticket || ticketData?.ticket,
         clave_slot: miSlot.clave_slot,
-        hash_contenido_visto: doc.sha256_contenido,
-        version_consentimiento: consentimientoVersion,
-        stepup_contrasena: contrasena,
-        stepup_totp: totpCode || undefined
+        hash_contenido_visto: doc.sha256_contenido || doc.sha256_actual,
+        version_consentimiento: consentimientoVersion
       };
 
       const res = await firmarDocumento(doc.id, payload);
@@ -553,6 +553,17 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
                   </Button>
                 )}
               </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {!miSlot && doc.estado !== "FIRMADO" && doc.estado !== "ANULADO" && doc.estado !== "RECHAZADO" && (
+          <Card className="border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50">
+            <CardContent className="p-4 text-xs text-slate-600 dark:text-slate-400 flex items-start gap-2">
+              <Info className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+              <span>
+                No estás autorizado para firmar este documento o aún hay firmas previas pendientes en la secuencia.
+              </span>
             </CardContent>
           </Card>
         )}

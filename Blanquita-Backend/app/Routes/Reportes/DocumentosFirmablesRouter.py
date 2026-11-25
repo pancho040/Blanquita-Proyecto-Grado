@@ -771,12 +771,35 @@ def obtener_detalle_documento(
         ]
 
         estado_slot = "FIRMADO" if firmado else ("RECHAZADO" if es_negativa else "PENDIENTE")
-        puede_firmar = (
-            not firmado
-            and not es_negativa
-            and row["Estado"] not in ("FIRMADO", "RECHAZADO", "ANULADO")
-            and (id_rol_usuario in roles_permitidos or es_admin_usuario)
-        )
+        turno_habilitado = True
+        for prev in slots_snapshot:
+            if prev.get("grupo_orden", prev.get("orden", 1)) < s.get("grupo_orden", orden) and prev.get("obligatorio", True):
+                prev_clave = prev.get("clave")
+                prev_orden = prev.get("orden", 1)
+                if prev_orden not in ordenes_firmados and not any(
+                    f.get("ClaveSlot") == prev_clave and f.get("TipoEvento") in ("FIRMA", "NEGATIVA")
+                    for f in firmas_completadas
+                ):
+                    turno_habilitado = False
+                    break
+
+        puede_firmar = False
+        if not firmado and not es_negativa and turno_habilitado and row["Estado"] not in ("FIRMADO", "RECHAZADO", "ANULADO"):
+            try:
+                AutorizacionFirmaService.validar_autorizacion_firma(
+                    db=db,
+                    id_usuario=int(usuario["IdUsuario"]),
+                    tipo_reporte=row["TipoReporte"],
+                    clave_slot=clave_s,
+                    id_rol=id_rol_usuario,
+                    is_admin=es_admin_usuario,
+                    tipo_firmante=s.get("tipo_firmante", "USUARIO"),
+                    id_sucursal_doc=row["IdSucursal"],
+                    id_sucursal_usuario=usuario.get("IdSucursal") or alcance.sucursal_efectiva,
+                )
+                puede_firmar = True
+            except AutorizacionFirmaException:
+                puede_firmar = False
 
         firmado_en_iso = detalle_firma["FirmadoEn"].isoformat() if (detalle_firma and detalle_firma.get("FirmadoEn")) else None
 

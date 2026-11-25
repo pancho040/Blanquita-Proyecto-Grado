@@ -134,11 +134,18 @@ export async function crearDocumento(datos) {
   return await res.json();
 }
 
-export async function emitirTicketFirma(idReporte, claveSlot) {
-  const res = await fetch(`/api/documentos-firmables/${idReporte}/ticket`, {
+export async function emitirTicketFirma(idReporte, claveSlot, { sha256_esperado = null, contrasena = null, codigo_totp = null, correo = null } = {}) {
+  const res = await fetch("/api/firma/step-up", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ clave_slot: claveSlot })
+    body: JSON.stringify({
+      id_reporte: idReporte,
+      sha256_esperado,
+      clave_slot: claveSlot,
+      contrasena,
+      codigo_totp,
+      correo
+    })
   });
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();

@@ -204,7 +204,7 @@ def step_up_aal2(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={
                 "codigo": "MFA_REQUERIDO",
-                "mensaje": "El usuario no tiene autenticación de dos factores (MFA) configurada. Por favor configúrala en /contador/seguridad/mfa."
+                "mensaje": "Primero configura tu autenticador en Mi perfil → Seguridad"
             }
         )
     except MfaCredencialesInvalidasException:
@@ -248,6 +248,30 @@ def step_up_aal2(
     clave_slot = (datos.clave_slot or "REGISTRO_FIRMA").upper().strip()
     id_rep = datos.id_reporte if (datos.id_reporte and datos.id_reporte != "00000000-0000-0000-0000-000000000000") else None
     sha_esp = datos.sha256_esperado if id_rep else None
+
+    if id_rep:
+        row_rep = db.execute(
+            text('SELECT "TipoReporte", "IdSucursal", "SlotsSnapshot" FROM public."ReporteFirmable" WHERE id = :id'),
+            {"id": id_rep}
+        ).mappings().first()
+        if row_rep:
+            row_u = db.execute(
+                text('SELECT "IdRol", "IsAdmin", "IdSucursal" FROM public."Usuario" WHERE "IdUsuario" = :uid'),
+                {"uid": id_usuario}
+            ).mappings().first()
+            slots_snap = row_rep["SlotsSnapshot"] if isinstance(row_rep["SlotsSnapshot"], list) else []
+            slot_cfg = next((s for s in slots_snap if str(s.get("clave", "")).upper() == clave_slot), {})
+            AutorizacionFirmaService.validar_autorizacion_firma(
+                db=db,
+                id_usuario=id_usuario,
+                tipo_reporte=row_rep["TipoReporte"],
+                clave_slot=clave_slot,
+                id_rol=int(row_u["IdRol"]) if row_u else 0,
+                is_admin=bool(row_u["IsAdmin"]) if row_u else False,
+                tipo_firmante=slot_cfg.get("tipo_firmante", "USUARIO"),
+                id_sucursal_doc=row_rep["IdSucursal"],
+                id_sucursal_usuario=row_u["IdSucursal"] if row_u else None,
+            )
 
     ticket_info = TicketFirmaService.emitir_ticket(
         db=db,

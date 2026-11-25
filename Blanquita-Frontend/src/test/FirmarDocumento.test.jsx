@@ -19,6 +19,7 @@ vi.mock('@/services/Firma/firmaService', () => ({
   emitirTicketFirma: vi.fn(),
   firmarDocumento: vi.fn(),
   rechazarDocumento: vi.fn(),
+  obtenerMfaEstado: vi.fn().mockResolvedValue({ estado: 'ACTIVO', activo: true }),
 }));
 
 describe('FirmarDocumento Component', () => {

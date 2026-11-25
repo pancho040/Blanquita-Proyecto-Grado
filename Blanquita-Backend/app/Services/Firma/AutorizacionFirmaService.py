@@ -22,7 +22,10 @@ logger = logging.getLogger(__name__)
 class AutorizacionFirmaException(HTTPException):
     """Excepción específica cuando un usuario no está autorizado para firmar un slot."""
     def __init__(self, detalle: str, status_code: int = status.HTTP_403_FORBIDDEN):
-        super().__init__(status_code=status_code, detail=detalle)
+        super().__init__(
+            status_code=status_code,
+            detail={"codigo": "NO_AUTORIZADO_PARA_FIRMAR", "mensaje": detalle}
+        )
 
 
 class AutorizacionFirmaService:
