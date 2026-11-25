@@ -3,8 +3,7 @@ import {
   Menu,
   ChevronRight,
   LogOut,
-  User as UserIcon,
-  ShieldCheck,
+  Clock,
 } from "lucide-react";
 import { cerrarSesion } from "@/lib/logout-client";
 import { RutasNavBar, RutasReportes, RutasSupervisor, RutasContador, RutasAdmin } from "@/constants/NavBarRoutes";
@@ -31,6 +30,39 @@ import {
 import { cn } from "@/lib/utils";
 
 const CLAVE_ES_ADMIN = "blanquita_es_admin";
+
+function formatearHoraBolivia(fecha = new Date()) {
+  const partes = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "America/La_Paz",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(fecha);
+  const map = Object.fromEntries(partes.map((p) => [p.type, p.value]));
+  return `${map.day}/${map.month}/${map.year} ${map.hour}:${map.minute}`;
+}
+
+function RelojBolivia() {
+  const [hora, setHora] = useState(() => formatearHoraBolivia());
+  useEffect(() => {
+    setHora(formatearHoraBolivia());
+    const id = setInterval(() => setHora(formatearHoraBolivia()), 30000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div
+      data-testid="reloj-bolivia"
+      className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-white/25 bg-white/15 text-white text-xs font-mono tabular-nums shadow-2xs"
+      title="Hora oficial Bolivia (America/La_Paz)"
+    >
+      <Clock size={13} className="shrink-0 opacity-90" />
+      <span>{hora}</span>
+    </div>
+  );
+}
 
 function normalizarRuta(p) {
   if (!p) return "/";
@@ -355,15 +387,9 @@ export default function NavBar({
           </nav>
         </div>
 
-        {/* LADO DERECHO: Rol Badge + Modo Oscuro + Perfil Dropdown */}
+        {/* LADO DERECHO: Reloj Bolivia + Notificaciones + Tema + Cerrar Sesión */}
         <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-          
-          {/* Badge de Rol Ejecutivo Unificado */}
-          <div className="hidden lg:flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border border-white/30 bg-white/15 text-white shadow-2xs backdrop-blur-xs">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            <ShieldCheck size={13} className="text-white shrink-0" />
-            <span className="truncate max-w-[140px]">{rolTexto}</span>
-          </div>
+          <RelojBolivia />
 
           {/* Campana de Notificaciones en Tiempo Real protegida con Error Boundary */}
           <PanelErrorBoundary titulo="Notificaciones" fallback={null}>
@@ -376,32 +402,15 @@ export default function NavBar({
             />
           </PanelErrorBoundary>
 
-          {/* Botón de Modo Oscuro Inerte (Listo para activar más adelante) */}
+          {/* Selector de Tema Claro / Oscuro */}
           <ThemeToggle />
-
-          {/* Separador vertical sutil */}
-          <div className="hidden sm:block h-6 w-px bg-white/30" />
-
-          {/* Perfil de Usuario Estático y botón directo de salida (máxima estabilidad sin dropdown) */}
-          <div className="flex items-center gap-2.5 p-1 select-none">
-            <div className="h-9 w-9 rounded-xl bg-white/20 border border-white/30 text-white font-bold flex items-center justify-center text-xs sm:text-sm shadow-2xs">
-              {iniciales || <UserIcon size={16} />}
-            </div>
-            <div className="hidden md:flex flex-col text-left">
-              <span className="text-xs font-semibold text-white leading-tight truncate max-w-[120px]">
-                {nombreUsuario}
-              </span>
-              <span className="text-[11px] text-white/80 leading-none truncate max-w-[120px]">
-                {esAdmin ? "Administrador" : rolTexto}
-              </span>
-            </div>
-          </div>
 
           {/* Botón directo para cerrar sesión */}
           <button
             type="button"
             onClick={cerrarSesion}
             title="Cerrar sesión"
+            aria-label="Cerrar sesión"
             className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 hover:bg-red-500/80 text-white border border-white/20 hover:border-red-400 transition-colors cursor-pointer shadow-2xs shrink-0"
           >
             <LogOut size={16} />

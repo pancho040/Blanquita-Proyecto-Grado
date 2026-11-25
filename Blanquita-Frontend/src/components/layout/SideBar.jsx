@@ -675,8 +675,32 @@ export default function SideBar({
         </ul>
       </nav>
 
-      {/* Pie con botón de Cerrar Sesión */}
-      <div className="border-t-2 border-[#A0D9EF] p-2.5 shrink-0">
+      {/* Pie con enlace al Perfil del usuario (solo nombre, sin rol) + Cerrar Sesión */}
+      <div className="border-t-2 border-[#A0D9EF] p-2.5 shrink-0 flex flex-col gap-1.5">
+        <a
+          href="/perfil"
+          title="Mi perfil"
+          data-testid="sidebar-perfil-link"
+          className={cn(
+            "flex items-center rounded-xl text-white font-medium transition-colors duration-150 select-none cursor-pointer",
+            normalizarRuta(rutaActual) === "/perfil"
+              ? "bg-[#20A7DB] shadow-sm font-semibold"
+              : "bg-white/10 hover:bg-[#20A7DB]",
+            !abierto
+              ? "h-11 w-11 mx-auto justify-center p-0"
+              : "h-10 px-3 gap-3 text-sm w-full justify-start"
+          )}
+        >
+          <CircleUserRound size={!abierto ? 22 : 20} className="shrink-0" />
+          {abierto && (
+            <span className="truncate">
+              {`${usuarioActivo?.PrimerNombre || ""} ${usuarioActivo?.ApellidoPaterno || ""}`.trim() ||
+                usuarioActivo?.Nombre ||
+                usuarioActivo?.Usuario ||
+                "Mi perfil"}
+            </span>
+          )}
+        </a>
         <button
           type="button"
           onClick={cerrarSesion}

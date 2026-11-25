@@ -66,8 +66,6 @@ export const RutasAdmin = [
     ruta: "documentos",
     subrutas: [
       { titulo: "Bandeja Documentos", icono: FileText, ruta: "/documentos" },
-      { titulo: "Mi Firma", icono: PenTool, ruta: "/firma/mi-firma" },
-      { titulo: "Seguridad MFA", icono: Smartphone, ruta: "/seguridad/mfa" },
     ],
   },
   {
@@ -188,21 +186,6 @@ export const RutasContador = [
     icono: FileText,
     ruta: "/contador/documentos",
   },
-  {
-    titulo: "Mi Firma",
-    icono: PenTool,
-    ruta: "/contador/firma/mi-firma",
-  },
-  {
-    titulo: "Seguridad MFA",
-    icono: Smartphone,
-    ruta: "/contador/seguridad/mfa",
-  },
-  {
-    titulo: "Perfil",
-    icono: CircleUserRound,
-    ruta: "perfil",
-  },
 ];
 
 // =============================================================================
@@ -253,21 +236,6 @@ export const RutasSupervisor = [
     titulo: "Documentos",
     icono: FileText,
     ruta: "/documentos",
-  },
-  {
-    titulo: "Mi Firma",
-    icono: PenTool,
-    ruta: "/firma/mi-firma",
-  },
-  {
-    titulo: "Seguridad MFA",
-    icono: Smartphone,
-    ruta: "/seguridad/mfa",
-  },
-  {
-    titulo: "Perfil",
-    icono: CircleUserRound,
-    ruta: "perfil",
   },
 ];
 
@@ -336,21 +304,6 @@ export const RutasNavBar = [
     titulo: "Documentos",
     icono: FileText,
     ruta: "/documentos",
-  },
-  {
-    titulo: "Mi Firma",
-    icono: PenTool,
-    ruta: "/firma/mi-firma",
-  },
-  {
-    titulo: "Seguridad MFA",
-    icono: Smartphone,
-    ruta: "/seguridad/mfa",
-  },
-  {
-    titulo: "Perfil",
-    icono: CircleUserRound,
-    ruta: "perfil",
   },
 ];
 

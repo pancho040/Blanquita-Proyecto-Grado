@@ -103,8 +103,12 @@ try {
 					if (guardado !== null) {
 						document.documentElement.style.setProperty('--hueco-sidebar', guardado !== 'false' ? '17rem' : '4.5rem');
 					}
-					// Forzar tema claro por defecto según requerimiento
-					document.documentElement.classList.remove('dark');
+					var tema = localStorage.getItem('blanquita_tema');
+					if (tema !== 'dark' && tema !== 'light') {
+						tema = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+					}
+					document.documentElement.classList.toggle('dark', tema === 'dark');
+					document.documentElement.setAttribute('data-theme', tema);
 				} catch (e) {}
 			})();
 		</script>

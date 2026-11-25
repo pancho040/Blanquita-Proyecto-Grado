@@ -1,0 +1,18 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import PerfilUnificado from '@/components/Usuario/PerfilUnificado';
+import { obtenerSesionSSR } from '@/lib/auth-server';
+
+const usuario = await obtenerSesionSSR(Astro.cookies);
+if (!usuario) {
+  return Astro.redirect('/');
+}
+
+const tabInicial = Astro.url.searchParams.get('tab') || 'datos';
+---
+
+<Layout title="Mi Perfil | Papelera Blanquita">
+  <div class="py-4 px-2 sm:px-4">
+    <PerfilUnificado client:load usuario={usuario} tabInicial={tabInicial} />
+  </div>
+</Layout>
