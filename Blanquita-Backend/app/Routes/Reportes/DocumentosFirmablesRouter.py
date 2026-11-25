@@ -673,6 +673,8 @@ def obtener_detalle_documento(
         SELECT 
             fa.id,
             fa."OrdenFirma",
+            fa."ClaveSlot",
+            fa."TipoEvento",
             fa."IdUsuario",
             fa."NombreFirmante",
             fa."CiFirmante",
@@ -688,22 +690,69 @@ def obtener_detalle_documento(
     """)
     firmas_rows = db.execute(sql_firmas, {"id": reporte_uuid}).mappings().fetchall()
     firmas_completadas = [dict(f) for f in firmas_rows]
-    ordenes_firmados = {f["OrdenFirma"] for f in firmas_completadas}
+    ordenes_firmados = {f["OrdenFirma"] for f in firmas_completadas if f.get("TipoEvento") != "NEGATIVA"}
 
-    # Desglosar slots snapshot
+    # Resolver nombres reales de roles y usuarios candidatos desde BD
+    roles_rows = db.execute(text('SELECT "IdRol", "NombreRol" FROM public."Rol";')).mappings().fetchall()
+    mapa_roles = {int(r["IdRol"]): r["NombreRol"] for r in roles_rows}
+
+    usuarios_rows = db.execute(text("""
+        SELECT "IdUsuario", "IdRol", "IdSucursal", "IsAdmin",
+               TRIM(CONCAT(COALESCE("PrimerNombre", ''), ' ', COALESCE("ApellidoPaterno", ''))) AS nombre
+        FROM public."Usuario"
+        WHERE "IdEstadoUsuario" = 1;
+    """)).mappings().fetchall()
+
+    id_rol_usuario = int(usuario.get("id_rol") or usuario.get("IdRol") or 0)
+    es_admin_usuario = bool(usuario.get("IsAdmin"))
+
+    # Desglosar slots snapshot con datos reales de BD
     slots_snapshot = row["SlotsSnapshot"] if isinstance(row["SlotsSnapshot"], list) else []
     slots_estado = []
     for s in slots_snapshot:
         orden = s.get("orden", 1)
-        firmado = orden in ordenes_firmados
-        detalle_firma = next((f for f in firmas_completadas if f["OrdenFirma"] == orden), None)
+        clave_s = s.get("clave")
+        detalle_firma = next((f for f in firmas_completadas if f["OrdenFirma"] == orden or (clave_s and f.get("ClaveSlot") == clave_s)), None)
+        es_negativa = bool(detalle_firma and detalle_firma.get("TipoEvento") == "NEGATIVA")
+        firmado = orden in ordenes_firmados or (bool(detalle_firma) and not es_negativa)
+
+        roles_permitidos = [int(r) for r in (s.get("roles_permitidos") or [])]
+        roles_nombres = [mapa_roles.get(rid, f"Rol {rid}") for rid in roles_permitidos]
+        nombre_rol = ", ".join(roles_nombres) if roles_nombres else (s.get("etiqueta") or clave_s or "")
+
+        candidatos_pendientes = [
+            u["nombre"] for u in usuarios_rows
+            if u["nombre"] and (u["IdRol"] in roles_permitidos) and (
+                u["IsAdmin"] or u["IdSucursal"] is None or int(u["IdSucursal"]) == int(row["IdSucursal"])
+            )
+        ]
+
+        estado_slot = "FIRMADO" if firmado else ("RECHAZADO" if es_negativa else "PENDIENTE")
+        puede_firmar = (
+            not firmado
+            and not es_negativa
+            and row["Estado"] not in ("FIRMADO", "RECHAZADO", "ANULADO")
+            and (id_rol_usuario in roles_permitidos or es_admin_usuario)
+        )
+
+        firmado_en_iso = detalle_firma["FirmadoEn"].isoformat() if (detalle_firma and detalle_firma.get("FirmadoEn")) else None
+
         slots_estado.append({
-            "clave": s.get("clave"),
+            "clave": clave_s,
+            "clave_slot": clave_s,
             "etiqueta": s.get("etiqueta"),
             "orden": orden,
-            "roles_permitidos": s.get("roles_permitidos", []),
+            "roles_permitidos": roles_permitidos,
+            "roles_nombres": roles_nombres,
+            "nombre_rol": nombre_rol,
+            "estado": estado_slot,
             "firmado": firmado,
-            "firmante": detalle_firma
+            "firmante": detalle_firma,
+            "firmado_por": detalle_firma["NombreFirmante"] if detalle_firma else None,
+            "firmado_en": firmado_en_iso,
+            "candidatos_pendientes": candidatos_pendientes,
+            "puede_firmar_usuario": puede_firmar,
+            "requiere_mfa": (s.get("nivel_autenticacion", "AAL2") == "AAL2"),
         })
 
     # Consultar histórico de versiones
@@ -749,6 +798,10 @@ def obtener_detalle_documento(
 # =============================================================================
 
 @DocumentosFirmablesRouter.get(
+    "/{id}/descargar",
+    summary="Descarga el contenido binario del PDF en su versión vigente"
+)
+@DocumentosFirmablesRouter.get(
     "/{id}/pdf",
     summary="Descarga el contenido binario del PDF en su versión vigente"
 )
@@ -769,13 +822,15 @@ def descargar_pdf_documento(
     sql = text("""
         SELECT 
             rf.id,
+            rf."TipoReporte",
+            rf."ParametrosJson",
             rf."IdSucursal",
             rf."VersionActual",
             rf."CodigoVerificacion",
             rv."StoragePath",
             rv."Sha256"
         FROM public."ReporteFirmable" rf
-        JOIN public."ReporteFirmableVersion" rv 
+        LEFT JOIN public."ReporteFirmableVersion" rv 
             ON rf.id = rv."IdReporteFirmable" AND rf."VersionActual" = rv."Version"
         WHERE rf.id = :id;
     """)
@@ -790,7 +845,30 @@ def descargar_pdf_documento(
     alcance.validar_recurso(row["IdSucursal"], nombre_recurso="documento firmable", responder_404=True, db=db)
 
     storage_path = row["StoragePath"]
-    pdf_bytes = StorageReportesService.descargar_pdf(storage_path)
+    pdf_bytes = StorageReportesService.descargar_pdf(storage_path) if storage_path else None
+
+    # Si no existe PDF almacenado, regenerarlo desde el snapshot congelado del documento
+    if not pdf_bytes:
+        tipo_norm = row["TipoReporte"]
+        config = obtener_configuracion_reporte(tipo_norm)
+        generador_fn = config.get("generador") if config else None
+        if generador_fn:
+            try:
+                slots_db = resolver_slots_dinamicos(db, tipo_norm)
+                layout_tipo = config.get("layout_tipo", "HOJA_FIRMAS")
+                slots_geometria = construir_slots_geometria(slots_db, layout_tipo=layout_tipo, pagina=1)
+                params_json = row["ParametrosJson"] if isinstance(row["ParametrosJson"], dict) else {}
+                pdf_crudo, slots_calibrados = generador_fn(
+                    db=db,
+                    parametros=params_json,
+                    alcance=alcance,
+                    codigo_verificacion=row["CodigoVerificacion"],
+                    slots=slots_geometria
+                )
+                pdf_bytes = PdfFirmaService.preparar_campos(pdf_crudo, slots_calibrados)
+            except Exception as e:
+                logger.error(f"Error regenerando PDF para documento {id}: {e}")
+                pdf_bytes = None
 
     if not pdf_bytes:
         raise HTTPException(
@@ -801,13 +879,14 @@ def descargar_pdf_documento(
     codigo_verif = row["CodigoVerificacion"]
     version = row["VersionActual"]
     nombre_archivo = f"{codigo_verif}_v{version}.pdf"
+    sha256_pdf = row["Sha256"] or hashlib.sha256(pdf_bytes).hexdigest()
 
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
         headers={
             "Content-Disposition": f"inline; filename={nombre_archivo}",
-            "X-Reporte-Sha256": row["Sha256"],
+            "X-Reporte-Sha256": sha256_pdf,
             "X-Reporte-Version": str(version),
         }
     )

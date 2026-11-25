@@ -43,6 +43,23 @@ import {
   rechazarDocumento
 } from "@/services/Firma/firmaService";
 
+function formatearFechaBolivia(fechaIso) {
+  if (!fechaIso) return "—";
+  const d = new Date(fechaIso);
+  if (Number.isNaN(d.getTime())) return String(fechaIso);
+  const partes = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "America/La_Paz",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(d);
+  const map = Object.fromEntries(partes.map((p) => [p.type, p.value]));
+  return `${map.day}/${map.month}/${map.year} ${map.hour}:${map.minute}`;
+}
+
 export default function FirmarDocumento({ idDocumento, usuario }) {
   const [doc, setDoc] = useState(null);
   const [cargando, setCargando] = useState(true);
@@ -374,7 +391,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
             <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-1.5">
               <span className="text-slate-500">Fecha de Creación:</span>
               <span className="font-medium text-slate-800 dark:text-slate-200">
-                {doc.fecha_creacion ? new Date(doc.fecha_creacion).toLocaleString("es-BO") : "—"}
+                {formatearFechaBolivia(doc.fecha_creacion)}
               </span>
             </div>
             <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-1.5">
@@ -384,16 +401,16 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
               </span>
             </div>
 
-            {/* Hash SHA-256 Canónico */}
+            {/* Hash SHA-256 del PDF */}
             <div className="pt-1 space-y-1">
               <div className="flex items-center justify-between text-slate-500">
                 <span className="flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  Hash SHA-256 Canónico (v1):
+                  Hash SHA-256 (v{doc.version_actual || 1}):
                 </span>
                 <button
                   type="button"
-                  onClick={() => copiarHash(doc.sha256_contenido)}
+                  onClick={() => copiarHash(doc.sha256_actual || doc.sha256_contenido)}
                   className="text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
                   title="Copiar Hash"
                 >
@@ -402,10 +419,10 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
               </div>
               <p
                 className="font-mono text-[11px] p-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded break-all select-all text-slate-700 dark:text-slate-300 cursor-pointer"
-                onClick={() => copiarHash(doc.sha256_contenido)}
+                onClick={() => copiarHash(doc.sha256_actual || doc.sha256_contenido)}
                 title="Haz clic para copiar"
               >
-                {doc.sha256_contenido || "Calculando..."}
+                {doc.sha256_actual || doc.sha256_contenido || "Calculando..."}
               </p>
             </div>
           </CardContent>
@@ -421,8 +438,12 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
           </CardHeader>
           <CardContent className="space-y-3">
             {doc.slots?.map((slot, idx) => {
-              const firmado = slot.estado === "FIRMADO";
-              const rechazado = slot.estado === "RECHAZADO";
+              const estadoSlot = slot.estado || (slot.firmado ? "FIRMADO" : "PENDIENTE");
+              const firmado = estadoSlot === "FIRMADO";
+              const rechazado = estadoSlot === "RECHAZADO";
+              const tituloSlot = slot.etiqueta || slot.clave_slot || slot.clave || "Firmante";
+              const firmanteNombre = slot.firmado_por || slot.firmante?.NombreFirmante;
+              const fechaFirma = slot.firmado_en || slot.firmante?.FirmadoEn;
 
               return (
                 <div
@@ -445,20 +466,33 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
                     )}
                   </div>
                   <div className="flex-1 space-y-1">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-slate-900 dark:text-slate-100">
-                        {idx + 1}. {slot.clave_slot}
+                        {idx + 1}. {tituloSlot}
                       </span>
                       <span className="text-[10px] font-medium text-slate-500">
-                        {slot.estado || "PENDIENTE"}
+                        {estadoSlot}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-500">
-                      Rol: {slot.nombre_rol || "Autorizado"}
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                      Rol: {slot.nombre_rol || "Sin rol"}
                     </p>
-                    {slot.firmado_en && (
-                      <p className="text-[10px] text-slate-400">
-                        Firmado el {new Date(slot.firmado_en).toLocaleString("es-BO")}
+                    {firmado && firmanteNombre && (
+                      <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
+                        Firmado por: {firmanteNombre}
+                      </p>
+                    )}
+                    {fechaFirma && (
+                      <p className="text-[10px] text-slate-500">
+                        Fecha: {formatearFechaBolivia(fechaFirma)}
+                      </p>
+                    )}
+                    {!firmado && !rechazado && (
+                      <p className="text-[10px] text-amber-700 dark:text-amber-400">
+                        Debe firmar:{" "}
+                        {slot.candidatos_pendientes?.length
+                          ? slot.candidatos_pendientes.join(", ")
+                          : slot.nombre_rol || "Usuario del rol asignado"}
                       </p>
                     )}
                   </div>
