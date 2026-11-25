@@ -32,6 +32,7 @@ const testFiles = [
   "test_fase8_flujo_firma_movil.test.js",
   "test_detail_objeto.test.js",
   "test_bloque5_precios_pedido_fardos.test.js",
+  "test_bloque5_catalogo_desnormalizado.test.js",
 ];
 
 console.log("==================================================================");

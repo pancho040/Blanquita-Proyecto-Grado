@@ -269,11 +269,109 @@ def _guardar_firma_como_archivo(
         return None
 
 
+def _enriquecer_items_pedido_movil(
+    db: Session,
+    raw_items: List[Dict[str, Any]],
+    sucursal_id: Optional[int],
+    id_chofer: Optional[int] = None,
+) -> List[Dict[str, Any]]:
+    """Desnormaliza cada ítem de pedido/programación con nombre, código, unidad, precio y stock en camión."""
+    if not raw_items:
+        return []
+
+    pres_ids = []
+    for it in raw_items:
+        pid = it.get("id_presentacion") or it.get("presentacion_id") or it.get("IdPresentacion")
+        if pid is not None:
+            try:
+                pres_ids.append(int(pid))
+            except (TypeError, ValueError):
+                pass
+    pres_ids = list(dict.fromkeys(pres_ids))
+
+    catalogo_map: Dict[int, Dict[str, Any]] = {}
+    if pres_ids:
+        sql_cat = text("""
+            SELECT
+                pp."IdPresentacion" AS id_presentacion,
+                pp."CodigoPresentacion" AS codigo_presentacion,
+                COALESCE(pp."TipoContenedor", 'Paquete') AS unidad,
+                prod."NombreProducto" AS nombre_producto,
+                COALESCE(pcc."EsBandeo", false) AS es_bandeo,
+                COALESCE(pcc."ValorBandeo", 0) AS valor_bandeo,
+                COALESCE((
+                    SELECT pre."PrecioUnitario"
+                    FROM public."PrecioProducto" pre
+                    WHERE pre."IdPresentacion" = pp."IdPresentacion"
+                      AND (pre."IdSucursal" = :sid OR pre."IdSucursal" IS NULL)
+                      AND pre."Activo" = true
+                    ORDER BY (pre."IdSucursal" = :sid) DESC, pre."IdPrecioProducto" DESC
+                    LIMIT 1
+                ), 0) AS precio_catalogo
+            FROM public."PresentacionProducto" pp
+            JOIN public."Producto" prod ON pp."IdProducto" = prod."IdProducto"
+            LEFT JOIN public."ProductoConfigComercial" pcc ON prod."IdProducto" = pcc."IdProducto"
+            WHERE pp."IdPresentacion" = ANY(:pids);
+        """)
+        for r in db.execute(sql_cat, {"pids": pres_ids, "sid": sucursal_id or 1}).mappings().fetchall():
+            catalogo_map[int(r["id_presentacion"])] = dict(r)
+
+    stock_map: Dict[int, float] = {}
+    if id_chofer and pres_ids:
+        sql_stk = text("""
+            SELECT presentacion_id,
+                   SUM(COALESCE(cantidad_remanente, GREATEST(cantidad_cargada - cantidad_vendida, 0))) AS stock_camion
+            FROM public.inventario_chofer
+            WHERE chofer_id = :cid AND presentacion_id = ANY(:pids)
+            GROUP BY presentacion_id;
+        """)
+        for r in db.execute(sql_stk, {"cid": id_chofer, "pids": pres_ids}).mappings().fetchall():
+            stock_map[int(r["presentacion_id"])] = float(r["stock_camion"] or 0)
+
+    enriquecidos = []
+    for it in raw_items:
+        pid_raw = it.get("id_presentacion") or it.get("presentacion_id") or it.get("IdPresentacion")
+        pid = int(pid_raw) if pid_raw is not None else None
+        meta = catalogo_map.get(pid, {}) if pid else {}
+        nombre = it.get("nombre_producto") or it.get("producto_nombre") or it.get("NombreProducto") or meta.get("nombre_producto") or (f"Producto #{pid}" if pid else "Producto")
+        codigo = it.get("codigo_presentacion") or it.get("CodigoPresentacion") or meta.get("codigo_presentacion") or ""
+        unidad = it.get("unidad") or it.get("tipo_contenedor") or it.get("TipoContenedor") or meta.get("unidad") or "Paquete"
+        cant_esp = float(it.get("cantidad_esperada") or it.get("Cantidad") or it.get("cantidad") or 0)
+        precio_u = float(it.get("precio_unitario") or it.get("PrecioUnitarioAplicado") or meta.get("precio_catalogo") or 0)
+        stock_cam = float(it.get("stock_camion") if it.get("stock_camion") is not None else stock_map.get(pid, 0.0))
+        es_bandeo = bool(it.get("es_bandeo") if it.get("es_bandeo") is not None else it.get("EsBandeo", meta.get("es_bandeo", False)))
+        valor_bandeo = float(it.get("valor_bandeo") if it.get("valor_bandeo") is not None else it.get("ValorBandeo", meta.get("valor_bandeo", 0)))
+
+        enriquecidos.append({
+            **it,
+            "id_presentacion": pid,
+            "presentacion_id": pid,
+            "IdPresentacion": pid,
+            "nombre_producto": nombre,
+            "producto_nombre": nombre,
+            "NombreProducto": nombre,
+            "codigo_presentacion": codigo,
+            "CodigoPresentacion": codigo,
+            "unidad": unidad,
+            "tipo_contenedor": unidad,
+            "TipoContenedor": unidad,
+            "precio_unitario": precio_u,
+            "PrecioUnitarioAplicado": precio_u,
+            "cantidad_esperada": cant_esp,
+            "Cantidad": cant_esp,
+            "stock_camion": stock_cam,
+            "EsBandeo": es_bandeo,
+            "ValorBandeo": valor_bandeo,
+        })
+    return enriquecidos
+
+
 def _sanitizar_y_enriquecer_paradas(
     db: Session,
     paradas: List[Dict[str, Any]],
     id_asig: Optional[int],
-    sucursal_id: Optional[int]
+    sucursal_id: Optional[int],
+    id_chofer: Optional[int] = None,
 ) -> List[Dict[str, Any]]:
     """
     Sanitiza y enriquece las paradas de la hoja de ruta:
@@ -467,6 +565,7 @@ def _sanitizar_y_enriquecer_paradas(
             except Exception:
                 items = []
 
+        items = _enriquecer_items_pedido_movil(db, items, sucursal_id, id_chofer=id_chofer)
         p["items"] = items
         p["productos_programados"] = items
         paradas_sanitizadas.append(p)
@@ -1050,7 +1149,8 @@ def obtener_hoja_ruta_activa_movil(
         db=db,
         paradas=paradas,
         id_asig=id_asig,
-        sucursal_id=alcance.sucursal_efectiva or usuario.get("IdSucursal")
+        sucursal_id=alcance.sucursal_efectiva or usuario.get("IdSucursal"),
+        id_chofer=usuario.get("IdUsuario"),
     )
     tracking["Paradas"] = paradas
     tracking["TotalParadas"] = len(paradas)
@@ -3101,6 +3201,35 @@ def obtener_resumen_sincronizacion_movil(
 
         historial_operaciones_hoy.sort(key=lambda x: x.get("fecha_hora") or "", reverse=True)
 
+        # 4. Catálogo completo para sincronización móvil (activos + presentaciones en camión/pedidos aunque inactivos)
+        sql_catalogo = text("""
+            SELECT DISTINCT ON (pp."IdPresentacion")
+                pp."IdPresentacion" AS id_presentacion,
+                pp."IdPresentacion" AS presentacion_id,
+                prod."NombreProducto" AS nombre_producto,
+                pp."CodigoPresentacion" AS codigo_presentacion,
+                COALESCE(pp."TipoContenedor", 'Paquete') AS unidad,
+                pp."Activo" AS activo,
+                COALESCE(pre."PrecioUnitario", 0)::float AS precio_unitario
+            FROM public."PresentacionProducto" pp
+            JOIN public."Producto" prod ON pp."IdProducto" = prod."IdProducto"
+            LEFT JOIN public."PrecioProducto" pre ON pre."IdPresentacion" = pp."IdPresentacion"
+                AND (pre."IdSucursal" = :sid OR pre."IdSucursal" IS NULL) AND pre."Activo" = true
+            WHERE pp."Activo" = true
+               OR pp."IdPresentacion" IN (SELECT ic.presentacion_id FROM public.inventario_chofer ic WHERE ic.chofer_id = :uid)
+               OR pp."IdPresentacion" IN (
+                   SELECT dp."IdPresentacion"
+                   FROM public."DetallePedido" dp
+                   JOIN public."Pedido" p ON dp."IdPedido" = p."IdPedido"
+                   WHERE p."IdUsuarioRepartidor" = :uid
+               )
+            ORDER BY pp."IdPresentacion" ASC, (pre."IdSucursal" = :sid) DESC, pre."IdPrecioProducto" DESC;
+        """)
+        try:
+            catalogo_sync = [dict(r) for r in db.execute(sql_catalogo, {"uid": uid, "sid": sucursal_chofer}).mappings().fetchall()]
+        except Exception:
+            catalogo_sync = []
+
         return {
             "codigo": "EXITO",
             "datos": {
@@ -3110,6 +3239,7 @@ def obtener_resumen_sincronizacion_movil(
                 "solicitud_carga_items": asignacion_activa.get("solicitud_carga_items", []) if asignacion_activa else [],
                 "items_solicitados": asignacion_activa.get("items_solicitados", []) if asignacion_activa else [],
                 "inventario_camion": inventario_camion,
+                "catalogo": catalogo_sync,
                 "historial_operaciones_hoy": historial_operaciones_hoy
             }
         }

@@ -164,20 +164,44 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
     }
 
     const baseItems = pedido?.items || parada?.PedidosPendientes || [];
+    const invFuente = inventarioContext || [];
     return baseItems.map((i, idx) => {
+      const presId = i.id_presentacion || i.presentacion_id || i.IdPresentacion || i.id || idx + 1;
+      const itemCat = invFuente.find(
+        (c) => Number(c.presentacion_id || c.IdPresentacion || c.id) === Number(presId)
+      );
       const resEsperada = resolverCantidadEsperada(i, parada, pedido);
-      const pedida = resEsperada.cantidadEsperada > 0 ? resEsperada.cantidadEsperada : Number(i.cantidad ?? i.Cantidad ?? 0);
+      const pedida = resEsperada.cantidadEsperada > 0 ? resEsperada.cantidadEsperada : Number(i.cantidad_esperada ?? i.cantidad ?? i.Cantidad ?? 0);
       const yaEntregada = Number(i.cantidad_entregada_previa ?? i.ya_entregada ?? 0);
       const pendiente = Math.max(0, pedida - yaEntregada);
-      const precio = Number(i.precio_unitario || i.PrecioUnitarioAplicado || i.precio || 0);
+      const precio = Number(
+        i.precio_unitario || i.PrecioUnitarioAplicado || i.precio || itemCat?.precio_unitario || itemCat?.precio_vigente_carga || 0
+      );
+      const nombreItem =
+        i.nombre_producto ||
+        i.producto_nombre ||
+        i.NombreProducto ||
+        itemCat?.nombre_producto ||
+        itemCat?.producto_nombre ||
+        itemCat?.nombre ||
+        `Producto #${presId}`;
+      const unidadItem =
+        i.unidad || i.tipo_contenedor || i.TipoContenedor || itemCat?.tipo_contenedor || 'unidad';
+      const codigoItem =
+        i.codigo_presentacion || i.CodigoPresentacion || itemCat?.codigo_presentacion || '';
       return {
         id: i.id || idx,
-        presentacion_id: i.presentacion_id || i.IdPresentacion || i.id || idx + 1,
-        producto_nombre: i.producto_nombre || i.NombreProducto || i.nombre || `Producto #${idx + 1}`,
+        presentacion_id: presId,
+        id_presentacion: presId,
+        producto_nombre: nombreItem,
+        nombre_producto: nombreItem,
+        codigo_presentacion: codigoItem,
+        unidad: unidadItem,
+        stock_camion: i.stock_camion ?? itemCat?.cantidad_remanente ?? itemCat?.saldo_camion ?? null,
         cantidadPedida: pedida,
         cantidadEsperada: pedida,
         fuenteEsperada: resEsperada.fuente,
-        etiquetaEsperada: pedida > 0 ? `${pedida} paq.` : resEsperada.etiqueta,
+        etiquetaEsperada: pedida > 0 ? `${pedida} ${unidadItem}` : resEsperada.etiqueta,
         cantidadYaEntregada: yaEntregada,
         cantidadPendiente: pendiente,
         cantidadAEntregar: pendiente, // Precargado con la cantidad esperada pendiente
@@ -676,38 +700,38 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
       return;
     }
 
-    // Validar stock disponible en camión y ausencia de datos requeridos en BD
+    // Validar stock disponible en camión (sin bloquear registro por catálogo desincronizado)
+    let faltaCatalogo = false;
     for (const item of items) {
       if (item.cantidadAEntregar <= 0) continue;
       const nom = String(item.producto_nombre || '').trim();
-      if (!nom || nom.startsWith('Producto #')) {
-        Alert.alert(
-          'Dato Faltante en Catálogo',
-          `El producto seleccionado no cuenta con un nombre descriptivo en la base de datos.`
-        );
-        return;
-      }
       const precioNum = Number(item.precio_unitario || 0);
-      if (precioNum <= 0 && !item.es_bandeo) {
-        Alert.alert(
-          'Dato Faltante en Catálogo',
-          `El producto "${nom}" tiene precio Bs. 0.00 en la base de datos. No se permite confirmar una entrega con importe en cero silencioso.`
-        );
-        return;
+      if (!nom || nom.startsWith('Producto #') || (precioNum <= 0 && !item.es_bandeo)) {
+        faltaCatalogo = true;
       }
       const itemCamion = inventarioCamion.find(
         (c) => (c.presentacion_id || c.IdPresentacion || c.id) === item.presentacion_id
       );
       const stockDisponible = Number(
-        itemCamion?.saldo_camion ?? itemCamion?.cantidad_disponible ?? itemCamion?.cantidad ?? 9999
+        item.stock_camion ?? itemCamion?.saldo_camion ?? itemCamion?.cantidad_disponible ?? itemCamion?.cantidad ?? 9999
       );
       if (item.cantidadAEntregar > stockDisponible) {
         Alert.alert(
           'Stock Insuficiente en Camión',
-          `Solo dispones de ${stockDisponible} bultos en tu camión para "${item.producto_nombre}". Ingresaste ${item.cantidadAEntregar}.`
+          `Solo dispones de ${stockDisponible} en tu camión para "${item.producto_nombre}". Ingresaste ${item.cantidadAEntregar}.`
         );
         return;
       }
+    }
+    if (faltaCatalogo) {
+      Alert.alert(
+        'Sincroniza el catálogo',
+        'Algunos productos no tienen catálogo local completo; puedes continuar el registro y luego presionar Re-sincronizar.',
+        [
+          { text: 'Re-sincronizar', onPress: () => cargarInventarioCamion && cargarInventarioCamion() },
+          { text: 'Continuar', style: 'default' },
+        ]
+      );
     }
 
     if (!condicionPago) {
