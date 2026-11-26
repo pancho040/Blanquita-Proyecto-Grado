@@ -2670,6 +2670,163 @@ def listar_operaciones_pendientes_globales(
     }
 
 
+@RutaRouter.get("/operaciones/historial", response_model=dict)
+def listar_historial_aprobaciones(
+    sucursal: Optional[int] = Query(None),
+    estado: Optional[str] = Query(None),
+    tipo: Optional[str] = Query(None),
+    fecha_inicio: Optional[date] = Query(None),
+    fecha_fin: Optional[date] = Query(None),
+    chofer: Optional[str] = Query(None),
+    limit: int = Query(150, ge=1, le=300),
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_LOGISTICA)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
+):
+    """Historial consolidado de aprobaciones (cobros, entregas y rendiciones revisadas)."""
+    suc_filtro = alcance.sucursal_efectiva if alcance.sucursal_efectiva is not None else sucursal
+    params = {"lim": limit}
+
+    filtro_suc = ""
+    filtro_suc_rr = ""
+    if suc_filtro:
+        filtro_suc = 'AND COALESCE(r."IdSucursal", c."IdSucursal") = :suc'
+        filtro_suc_rr = 'AND rr."IdSucursal" = :suc'
+        params["suc"] = suc_filtro
+
+    filtro_est_pp = "AND COALESCE(pp.\"estado_revision_web\", 'PENDIENTE') <> 'PENDIENTE'"
+    filtro_est_ped = "AND COALESCE(p.\"estado_revision_web\", 'PENDIENTE') <> 'PENDIENTE'"
+    filtro_est_rr = "AND (rr.\"Conciliada\" = true OR COALESCE(rr.\"EstadoConciliacion\", 'PENDIENTE') <> 'PENDIENTE')"
+    if estado and estado.upper() != "TODOS":
+        params["est"] = estado.upper()
+        filtro_est_pp = "AND UPPER(COALESCE(pp.\"estado_revision_web\", 'PENDIENTE')) = :est"
+        filtro_est_ped = "AND UPPER(COALESCE(p.\"estado_revision_web\", 'PENDIENTE')) = :est"
+        filtro_est_rr = "AND UPPER(COALESCE(rr.\"EstadoConciliacion\", 'PENDIENTE')) = :est"
+
+    items = []
+    tipo_norm = tipo.upper() if tipo and tipo.upper() != "TODOS" else None
+
+    if tipo_norm in (None, "COBRO"):
+        sql_c = text(f"""
+            SELECT
+                pp."IdPagoPedido" as id_operacion,
+                'COBRO' as tipo_operacion,
+                pp."IdPedido" as id_pedido,
+                p."NumeroPedido" as numero_pedido,
+                COALESCE(c."NombreComercial", c."RazonSocial", 'Cliente Final') as cliente,
+                pp."Monto"::float as monto,
+                COALESCE(mp."NombreMetodoPago", 'Efectivo') as metodo_pago,
+                pp."FechaPago"::text as fecha_hora,
+                COALESCE(pp."estado_revision_web", 'PENDIENTE') as estado_revision_web,
+                pp."observacion_revision" as observacion_revision,
+                pp."fecha_revision"::text as fecha_revision,
+                CONCAT(ur."PrimerNombre", ' ', ur."ApellidoPaterno") as revisado_por,
+                pp."NumeroReferencia" as numero_referencia,
+                pp."Observacion" as observacion,
+                ar."IdAsignacionRuta" as id_asignacion,
+                r."NombreRuta" as ruta_nombre,
+                COALESCE(r."IdSucursal", c."IdSucursal") as id_sucursal,
+                CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno") as chofer
+            FROM public."PagoPedido" pp
+            JOIN public."Pedido" p ON pp."IdPedido" = p."IdPedido"
+            LEFT JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
+            LEFT JOIN public."MetodoPago" mp ON pp."IdMetodoPago" = mp."IdMetodoPago"
+            LEFT JOIN public."AsignacionRuta" ar ON p."IdAsignacionRuta" = ar."IdAsignacionRuta"
+            LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
+            LEFT JOIN public."Usuario" u ON ar."IdUsuarioRepartidor" = u."IdUsuario"
+            LEFT JOIN public."Usuario" ur ON pp."revisado_por_id" = ur."IdUsuario"
+            WHERE 1=1
+            {filtro_est_pp}
+            {filtro_suc}
+            ORDER BY COALESCE(pp."fecha_revision", pp."FechaPago") DESC
+            LIMIT :lim;
+        """)
+        items.extend([dict(r) for r in db.execute(sql_c, params).mappings().fetchall()])
+
+    if tipo_norm in (None, "ENTREGA"):
+        sql_e = text(f"""
+            SELECT
+                p."IdPedido" as id_operacion,
+                'ENTREGA' as tipo_operacion,
+                p."IdPedido" as id_pedido,
+                p."NumeroPedido" as numero_pedido,
+                COALESCE(c."NombreComercial", c."RazonSocial", 'Cliente Final') as cliente,
+                p."MontoTotal"::float as monto,
+                'Entrega en ruta' as metodo_pago,
+                COALESCE(p."FechaEntrega", p."FechaPedido")::text as fecha_hora,
+                COALESCE(p."estado_revision_web", 'PENDIENTE') as estado_revision_web,
+                p."observacion_revision" as observacion_revision,
+                p."fecha_revision"::text as fecha_revision,
+                CONCAT(ur."PrimerNombre", ' ', ur."ApellidoPaterno") as revisado_por,
+                NULL as numero_referencia,
+                p."Observacion" as observacion,
+                ar."IdAsignacionRuta" as id_asignacion,
+                r."NombreRuta" as ruta_nombre,
+                COALESCE(r."IdSucursal", c."IdSucursal") as id_sucursal,
+                CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno") as chofer
+            FROM public."Pedido" p
+            LEFT JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
+            LEFT JOIN public."AsignacionRuta" ar ON p."IdAsignacionRuta" = ar."IdAsignacionRuta"
+            LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
+            LEFT JOIN public."Usuario" u ON ar."IdUsuarioRepartidor" = u."IdUsuario"
+            LEFT JOIN public."Usuario" ur ON p."revisado_por_id" = ur."IdUsuario"
+            WHERE 1=1
+            {filtro_est_ped}
+            {filtro_suc}
+            ORDER BY COALESCE(p."fecha_revision", p."FechaEntrega", p."FechaPedido") DESC
+            LIMIT :lim;
+        """)
+        items.extend([dict(r) for r in db.execute(sql_e, params).mappings().fetchall()])
+
+    if tipo_norm in (None, "RENDICION"):
+        sql_r = text(f"""
+            SELECT
+                rr."IdRendicionRuta" as id_operacion,
+                'RENDICION' as tipo_operacion,
+                NULL as id_pedido,
+                NULL as numero_pedido,
+                COALESCE(r."NombreRuta", 'Cierre de Ruta') as cliente,
+                rr."MontoTotalCobradoRuta"::float as monto,
+                'Rendición / Cierre' as metodo_pago,
+                rr."FechaRendicion"::text as fecha_hora,
+                COALESCE(rr."EstadoConciliacion", 'APROBADO') as estado_revision_web,
+                rr."Observacion" as observacion_revision,
+                rr."FechaRendicion"::text as fecha_revision,
+                NULL as revisado_por,
+                NULL as numero_referencia,
+                rr."Observacion" as observacion,
+                rr."IdAsignacionRuta" as id_asignacion,
+                r."NombreRuta" as ruta_nombre,
+                rr."IdSucursal" as id_sucursal,
+                CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno") as chofer
+            FROM public."RendicionRuta" rr
+            LEFT JOIN public."AsignacionRuta" ar ON rr."IdAsignacionRuta" = ar."IdAsignacionRuta"
+            LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
+            LEFT JOIN public."Usuario" u ON rr."IdUsuarioRepartidor" = u."IdUsuario"
+            WHERE 1=1
+            {filtro_est_rr}
+            {filtro_suc_rr}
+            ORDER BY rr."IdRendicionRuta" DESC
+            LIMIT :lim;
+        """)
+        items.extend([dict(r) for r in db.execute(sql_r, params).mappings().fetchall()])
+
+    if fecha_inicio:
+        fi = fecha_inicio.isoformat()
+        items = [it for it in items if (it.get("fecha_revision") or it.get("fecha_hora") or "")[:10] >= fi]
+    if fecha_fin:
+        ff = fecha_fin.isoformat()
+        items = [it for it in items if (it.get("fecha_revision") or it.get("fecha_hora") or "")[:10] <= ff]
+    if chofer and chofer != "TODOS":
+        ch_q = chofer.lower().strip()
+        items = [it for it in items if ch_q in (it.get("chofer") or "").lower()]
+
+    items.sort(key=lambda x: str(x.get("fecha_revision") or x.get("fecha_hora") or ""), reverse=True)
+    items = items[:limit]
+
+    return {"items": items, "total": len(items)}
+
+
 # -------------------------------------------------------------
 # OPERACIONES Y AUDITORÍA DE ASIGNACIÓN (ENTREGAS Y COBROS)
 # -------------------------------------------------------------

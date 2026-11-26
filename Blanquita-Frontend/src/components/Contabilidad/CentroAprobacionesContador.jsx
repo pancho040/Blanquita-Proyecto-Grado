@@ -35,7 +35,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { toast } from "sonner";
 import { ObtenerAbonosPendientes, ResolverAbonoKevin } from "@/services/Contabilidad/cuentasCobrarService";
 import { ListarPendientesGerencia, ResolverAprobacionGerencial } from "@/services/Contabilidad/tesoreriaService";
-import { ListarOperacionesPendientesGlobales, RevisarOperacionRuta } from "@/services/Logistica/RutaService";
+import { ListarOperacionesPendientesGlobales, ListarHistorialAprobaciones, RevisarOperacionRuta } from "@/services/Logistica/RutaService";
 
 export default function CentroAprobacionesContador({ usuario, tabInicial = "operaciones" }) {
   const {
@@ -73,6 +73,8 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
   const [salidasStockCamion, setSalidasStockCamion] = useState([]);
   const [abonosQR, setAbonosQR] = useState([]);
   const [valesCaja, setValesCaja] = useState([]);
+  const [historialAprobaciones, setHistorialAprobaciones] = useState([]);
+  const [cargandoHistorial, setCargandoHistorial] = useState(false);
 
   // Estados de carga
   const [cargandoRuta, setCargandoRuta] = useState(true);
@@ -86,6 +88,12 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
   const [filtroFechaOp, setFiltroFechaOp] = useState("");
   const [filtroTipoOp, setFiltroTipoOp] = useState("TODOS");
   const [busquedaQR, setBusquedaQR] = useState("");
+  const [busquedaHist, setBusquedaHist] = useState("");
+  const [filtroEstadoHist, setFiltroEstadoHist] = useState("TODOS");
+  const [filtroTipoHist, setFiltroTipoHist] = useState("TODOS");
+  const [filtroChoferHist, setFiltroChoferHist] = useState("TODOS");
+  const [filtroFechaInicioHist, setFiltroFechaInicioHist] = useState("");
+  const [filtroFechaFinHist, setFiltroFechaFinHist] = useState("");
   const [busquedaEntregas, setBusquedaEntregas] = useState("");
   const [busquedaRendiciones, setBusquedaRendiciones] = useState("");
   const [busquedaCaja, setBusquedaCaja] = useState("");
@@ -195,9 +203,30 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
     }
   }, [sucursal, puedeAprobarGerencia]);
 
+  const cargarHistorial = useCallback(async (manual = false) => {
+    try {
+      if (manual) setCargandoHistorial(true);
+      const res = await ListarHistorialAprobaciones({ sucursal, limit: 200 });
+      setHistorialAprobaciones(Array.isArray(res?.items) ? res.items : []);
+    } catch (err) {
+      if (manual) toast.error("Error al cargar historial: " + err.message);
+    } finally {
+      setCargandoHistorial(false);
+    }
+  }, [sucursal]);
+
+  useEffect(() => {
+    if (tabActiva === "historial") {
+      cargarHistorial(true);
+    }
+  }, [tabActiva, cargarHistorial]);
+
   const cargarTodo = useCallback(async (manual = false) => {
     await Promise.all([cargarOperacionesRuta(manual), cargarAbonosQR(manual), cargarValesCaja(manual)]);
-  }, [cargarOperacionesRuta, cargarAbonosQR, cargarValesCaja]);
+    if (tabActiva === "historial") {
+      await cargarHistorial(manual);
+    }
+  }, [cargarOperacionesRuta, cargarAbonosQR, cargarValesCaja, cargarHistorial, tabActiva]);
 
   useEffect(() => {
     cargarTodo(true);
@@ -376,6 +405,39 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
   }, [operacionesUnificadas, busquedaOperaciones, filtroChoferOp, filtroFechaOp, filtroTipoOp]);
 
   const paginacionOperaciones = usePaginacion(operacionesFiltradas, 10);
+
+  const choferesDisponiblesHist = useMemo(() => {
+    const set = new Set();
+    (historialAprobaciones || []).forEach((it) => {
+      if (it.chofer && it.chofer.trim()) set.add(it.chofer.trim());
+    });
+    return Array.from(set).sort();
+  }, [historialAprobaciones]);
+
+  const historialFiltrado = useMemo(() => {
+    const q = busquedaHist.toLowerCase().trim();
+    return (historialAprobaciones || []).filter((it) => {
+      if (filtroEstadoHist !== "TODOS" && String(it.estado_revision_web || "").toUpperCase() !== filtroEstadoHist) return false;
+      if (filtroTipoHist !== "TODOS" && String(it.tipo_operacion || "").toUpperCase() !== filtroTipoHist) return false;
+      if (filtroChoferHist !== "TODOS" && String(it.chofer || "").trim() !== filtroChoferHist) return false;
+      const fechaItem = String(it.fecha_revision || it.fecha_hora || "").slice(0, 10);
+      if (filtroFechaInicioHist && fechaItem < filtroFechaInicioHist) return false;
+      if (filtroFechaFinHist && fechaItem > filtroFechaFinHist) return false;
+      if (q) {
+        const match =
+          (it.cliente && it.cliente.toLowerCase().includes(q)) ||
+          (it.chofer && it.chofer.toLowerCase().includes(q)) ||
+          (it.ruta_nombre && it.ruta_nombre.toLowerCase().includes(q)) ||
+          (it.revisado_por && it.revisado_por.toLowerCase().includes(q)) ||
+          (it.numero_referencia && it.numero_referencia.toLowerCase().includes(q)) ||
+          (it.observacion_revision && it.observacion_revision.toLowerCase().includes(q));
+        if (!match) return false;
+      }
+      return true;
+    });
+  }, [historialAprobaciones, busquedaHist, filtroEstadoHist, filtroTipoHist, filtroChoferHist, filtroFechaInicioHist, filtroFechaFinHist]);
+
+  const paginacionHistorial = usePaginacion(historialFiltrado, 12);
 
   const handleResolverOperacionUnificada = async (grupo, aprobado) => {
     try {
@@ -669,10 +731,185 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
             icono: Receipt,
             count: valesCaja.length,
           },
+          {
+            id: "historial",
+            label: "Historial",
+            icono: Clock,
+            count: historialAprobaciones.length || undefined,
+          },
         ]}
         tabActiva={tabActiva}
         alCambiarTab={setTabActiva}
       />
+
+      {/* ========================================================================= */}
+      {/* SECCIÓN HISTORIAL DE APROBACIONES CON FILTROS                             */}
+      {/* ========================================================================= */}
+      {tabActiva === "historial" && (
+        <div className="space-y-3">
+          <div className="bg-white dark:bg-slate-900 p-3 rounded border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2.5">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
+              <Input
+                placeholder="Buscar por cliente, chofer, revisor o referencia..."
+                value={busquedaHist}
+                onChange={(e) => setBusquedaHist(e.target.value)}
+                className="pl-8 h-8 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-full"
+              />
+            </div>
+            <select
+              value={filtroEstadoHist}
+              onChange={(e) => setFiltroEstadoHist(e.target.value)}
+              className="h-8 px-2.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs"
+            >
+              <option value="TODOS">Todos los estados</option>
+              <option value="APROBADO">Aprobados</option>
+              <option value="RECHAZADO">Rechazados</option>
+              <option value="OBSERVADO">Observados</option>
+            </select>
+            <select
+              value={filtroTipoHist}
+              onChange={(e) => setFiltroTipoHist(e.target.value)}
+              className="h-8 px-2.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs"
+            >
+              <option value="TODOS">Todos los tipos</option>
+              <option value="COBRO">Cobros en Ruta</option>
+              <option value="ENTREGA">Entregas</option>
+              <option value="RENDICION">Rendiciones / Cierres</option>
+            </select>
+            <select
+              value={filtroChoferHist}
+              onChange={(e) => setFiltroChoferHist(e.target.value)}
+              className="h-8 px-2.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs"
+            >
+              <option value="TODOS">Todos los conductores</option>
+              {choferesDisponiblesHist.map((ch) => (
+                <option key={ch} value={ch}>{ch}</option>
+              ))}
+            </select>
+            <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+              <span>Desde:</span>
+              <input
+                type="date"
+                value={filtroFechaInicioHist}
+                onChange={(e) => setFiltroFechaInicioHist(e.target.value)}
+                className="h-8 px-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs"
+              />
+              <span>Hasta:</span>
+              <input
+                type="date"
+                value={filtroFechaFinHist}
+                onChange={(e) => setFiltroFechaFinHist(e.target.value)}
+                className="h-8 px-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs"
+              />
+            </div>
+            {(busquedaHist || filtroEstadoHist !== "TODOS" || filtroTipoHist !== "TODOS" || filtroChoferHist !== "TODOS" || filtroFechaInicioHist || filtroFechaFinHist) && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setBusquedaHist("");
+                  setFiltroEstadoHist("TODOS");
+                  setFiltroTipoHist("TODOS");
+                  setFiltroChoferHist("TODOS");
+                  setFiltroFechaInicioHist("");
+                  setFiltroFechaFinHist("");
+                }}
+                className="h-8 text-xs"
+              >
+                Limpiar filtros
+              </Button>
+            )}
+          </div>
+
+          {cargandoHistorial ? (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-8 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
+              Cargando historial de aprobaciones...
+            </div>
+          ) : historialFiltrado.length === 0 ? (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-10 text-center">
+              <Clock className="w-10 h-10 text-slate-400 mx-auto mb-2 opacity-70" />
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                No hay registros históricos con estos filtros
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {paginacionHistorial.itemsPaginados.map((it, idx) => {
+                const est = String(it.estado_revision_web || "APROBADO").toUpperCase();
+                return (
+                  <div
+                    key={`hist-${it.tipo_operacion}-${it.id_operacion}-${idx}`}
+                    className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
+                          {it.cliente || "Operación en Ruta"}
+                        </span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                          {it.tipo_operacion} {it.metodo_pago ? `· ${it.metodo_pago}` : ""}
+                        </span>
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${
+                            est === "APROBADO" || est === "APROBADA"
+                              ? "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-[#15803D] dark:text-emerald-300"
+                              : est === "RECHAZADO" || est === "RECHAZADA"
+                              ? "bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300"
+                              : "bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300"
+                          }`}
+                        >
+                          {est}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 dark:text-slate-400">
+                        Chofer: <strong className="text-slate-800 dark:text-slate-200">{it.chofer || "N/D"}</strong>
+                        <span className="mx-1.5 text-slate-300 dark:text-slate-700">|</span>
+                        Ruta: <span className="text-slate-700 dark:text-slate-300">{it.ruta_nombre || "-"}</span>
+                        <span className="mx-1.5 text-slate-300 dark:text-slate-700">|</span>
+                        Revisado:{" "}
+                        <span className="font-mono text-slate-700 dark:text-slate-300">
+                          {(it.fecha_revision || it.fecha_hora) ? new Date(it.fecha_revision || it.fecha_hora).toLocaleDateString("es-BO") : "-"}
+                        </span>
+                        {it.revisado_por?.trim() ? ` por ${it.revisado_por.trim()}` : ""}
+                      </p>
+                      {(it.observacion_revision || it.observacion || it.numero_referencia) && (
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                          {it.numero_referencia ? `Ref: ${it.numero_referencia} • ` : ""}
+                          {it.observacion_revision || it.observacion || ""}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
+                      <div className="text-right">
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-medium block">Monto</span>
+                        <p className="text-base font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums">
+                          Bs. {Number(it.monto || 0).toFixed(2)}
+                        </p>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setCobroSeleccionado(it);
+                          setObservacionCobro(it.observacion_revision || "");
+                          setModalCobroOpen(true);
+                        }}
+                        className="h-8 gap-1 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-[#1C96C5]" /> Detalle
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+              <PaginacionTabla {...paginacionHistorial} />
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ========================================================================= */}
       {/* SECCIÓN 0: BANDEJA UNIFICADA 2-EN-1 (ENTREGA + COBRO EN UN SOLO PASO)     */}

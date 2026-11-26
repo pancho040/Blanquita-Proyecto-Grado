@@ -528,6 +528,23 @@ export async function ListarOperacionesPendientesGlobales(sucursal = null) {
   return await response.json();
 }
 
+export async function ListarHistorialAprobaciones({ sucursal = null, estado = null, tipo = null, fechaInicio = null, fechaFin = null, chofer = null, limit = 150 } = {}) {
+  const params = new URLSearchParams();
+  if (sucursal && sucursal !== "todas") params.append("sucursal", sucursal);
+  if (estado && estado !== "TODOS") params.append("estado", estado);
+  if (tipo && tipo !== "TODOS") params.append("tipo", tipo);
+  if (fechaInicio) params.append("fecha_inicio", fechaInicio);
+  if (fechaFin) params.append("fecha_fin", fechaFin);
+  if (chofer && chofer !== "TODOS") params.append("chofer", chofer);
+  if (limit) params.append("limit", limit);
+  const q = params.toString();
+  const response = await fetch(`/api/logistica/operaciones/historial${q ? `?${q}` : ""}`);
+  if (!response.ok) {
+    await manejarErrorBackend(response);
+  }
+  return await response.json();
+}
+
 export async function AprobarTodasOperacionesAsignacion(idAsignacion) {
   const response = await fetch(`/api/logistica/asignaciones/${idAsignacion}/aprobar-todo`, {
     method: "POST",
