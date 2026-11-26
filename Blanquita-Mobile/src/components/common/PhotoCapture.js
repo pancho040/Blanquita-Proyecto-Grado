@@ -37,21 +37,6 @@ export const PhotoCapture = ({
     }
   };
 
-  const lanzarConCompatibilidad = async (launchFn, baseOptions) => {
-    try {
-      return await launchFn({
-        ...baseOptions,
-        mediaTypes: ["images"],
-      });
-    } catch (firstErr) {
-      const fallbackMediaType = ImagePicker.MediaTypeOptions?.Images ?? "Images";
-      return await launchFn({
-        ...baseOptions,
-        mediaTypes: fallbackMediaType,
-      });
-    }
-  };
-
   const abrirCamara = async () => {
     try {
       setCargando(true);
@@ -66,7 +51,8 @@ export const PhotoCapture = ({
         }
       }
 
-      const result = await lanzarConCompatibilidad(ImagePicker.launchCameraAsync, {
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ["images"],
         allowsEditing: false,
         quality: 0.75,
       });
@@ -76,13 +62,17 @@ export const PhotoCapture = ({
         handleCallbackFoto(asset.uri, asset.fileName || "Foto de cámara");
       }
     } catch (err) {
-      console.warn("[PhotoCapture] Error cámara:", err?.message || err);
+      const msg = String(err?.message || err || "");
+      const faltaModuloNativo = msg.includes("AppDirectories") || msg.includes("ExponentImagePicker");
+      console.warn("[PhotoCapture] Error cámara:", msg);
       Alert.alert(
-        "No se pudo abrir la cámara",
-        `${err?.message ? `Detalle: ${err.message}\n\n` : ""}Puedes adjuntar una imagen o PDF desde el selector de archivos.`,
+        "Cámara no disponible en esta compilación",
+        faltaModuloNativo
+          ? "El cliente móvil instalado necesita recompilarse con expo-file-system para usar la cámara nativa. Mientras tanto, usa 'Archivo o PDF' para adjuntar el comprobante."
+          : `No se pudo abrir la cámara (${msg}). Puedes usar 'Archivo o PDF' para adjuntar el comprobante.`,
         [
           { text: "Cancelar", style: "cancel" },
-          { text: "Subir Archivo", onPress: abrirSelectorArchivo },
+          { text: "Subir Archivo / PDF", onPress: abrirSelectorArchivo },
         ]
       );
     } finally {
@@ -104,7 +94,8 @@ export const PhotoCapture = ({
         }
       }
 
-      const result = await lanzarConCompatibilidad(ImagePicker.launchImageLibraryAsync, {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
         allowsEditing: false,
         quality: 0.75,
       });
@@ -114,8 +105,19 @@ export const PhotoCapture = ({
         handleCallbackFoto(asset.uri, asset.fileName || "Imagen de galería");
       }
     } catch (err) {
-      console.warn("[PhotoCapture] Error galería, usando selector de archivos:", err?.message || err);
-      await abrirSelectorArchivo();
+      const msg = String(err?.message || err || "");
+      const faltaModuloNativo = msg.includes("AppDirectories") || msg.includes("ExponentImagePicker");
+      console.warn("[PhotoCapture] Error galería:", msg);
+      Alert.alert(
+        "Galería nativa no disponible",
+        faltaModuloNativo
+          ? "El cliente móvil instalado necesita recompilarse con expo-file-system para usar la galería nativa. Usa 'Archivo o PDF' para adjuntar directamente sin abrir doble selector."
+          : `No se pudo seleccionar la imagen (${msg}).`,
+        [
+          { text: "Cancelar", style: "cancel" },
+          { text: "Abrir Archivo / PDF", onPress: abrirSelectorArchivo },
+        ]
+      );
     } finally {
       setCargando(false);
     }
@@ -147,8 +149,8 @@ export const PhotoCapture = ({
       return;
     }
     Alert.alert("Adjuntar Comprobante", "Elige desde dónde deseas subir el comprobante:", [
+      { text: "Archivo o PDF (Recomendado)", onPress: abrirSelectorArchivo },
       { text: "Galería de Fotos", onPress: abrirGaleria },
-      { text: "Archivo o PDF", onPress: abrirSelectorArchivo },
       { text: "Cancelar", style: "cancel" },
     ]);
   };
