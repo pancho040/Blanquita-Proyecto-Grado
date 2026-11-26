@@ -538,8 +538,8 @@ export default function HistorialRepartoTab({
               onClick={() => setSeccionActiva("notas")}
               className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors flex items-center gap-1.5 ${
                 seccionActiva === "notas"
-                  ? "bg-white dark:bg-slate-900 text-slate-900 border border-slate-300 shadow-none"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 shadow-none"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
               }`}
             >
               <FileText className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
@@ -554,8 +554,8 @@ export default function HistorialRepartoTab({
               onClick={() => setSeccionActiva("cierres")}
               className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors flex items-center gap-1.5 ${
                 seccionActiva === "cierres"
-                  ? "bg-white dark:bg-slate-900 text-slate-900 border border-slate-300 shadow-none"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 shadow-none"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
               }`}
             >
               <Clock className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />

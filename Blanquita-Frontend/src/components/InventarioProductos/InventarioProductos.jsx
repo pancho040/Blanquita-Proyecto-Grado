@@ -102,7 +102,7 @@ function TarjetaResumen({ icono: Icono, valor, etiqueta, tono }) {
         <Icono size={22} strokeWidth={2.5} />
       </div>
       <div className="flex flex-col">
-        <div className="text-3xl font-extrabold tabular-nums text-slate-900">
+        <div className="text-3xl font-extrabold tabular-nums text-slate-900 dark:text-slate-100">
           {valor}
         </div>
         <div className="text-[12.5px] font-semibold text-slate-500">
@@ -121,7 +121,7 @@ function AccionesFila({ presentacion, onAgregar, onAjustar }) {
         render={
           <Button
             variant="ghost"
-            className="h-9 w-9 p-0 text-slate-500 hover:text-slate-900"
+            className="h-9 w-9 p-0 text-slate-500 hover:text-slate-900 dark:text-slate-100"
           >
             <MoreVertical size={17} strokeWidth={2.5} />
           </Button>
@@ -189,7 +189,7 @@ function FilaEnCarrito({ linea, presentacion, onCantidad, onQuitar }) {
             >
               {esIngreso ? "Ingreso" : "Salida"}
             </Badge>
-            <span className="font-mono text-sm font-extrabold text-slate-900">
+            <span className="font-mono text-sm font-extrabold text-slate-900 dark:text-slate-100">
               {presentacion.CodigoPresentacion}
             </span>
           </div>
@@ -456,7 +456,7 @@ export default function InventarioProductoTerminado({ usuario }) {
   };
 
   return (
-    <div className="contenido-con-sidebar pt-20 md:pt-0 flex min-h-screen flex-col bg-slate-50 dark:bg-slate-800/70 font-sans text-slate-900">
+    <div className="contenido-con-sidebar pt-20 md:pt-0 flex min-h-screen flex-col bg-slate-50 dark:bg-slate-800/70 font-sans text-slate-900 dark:text-slate-100">
       <Header
         titulo="Almacén · Producto Terminado"
         subtitulo="Inventario de Producto Terminado"
@@ -626,7 +626,7 @@ export default function InventarioProductoTerminado({ usuario }) {
                           <TableCell className="pl-5 font-mono font-bold text-c3">
                             {p.CodigoPresentacion}
                           </TableCell>
-                          <TableCell className="font-semibold text-slate-900">
+                          <TableCell className="font-semibold text-slate-900 dark:text-slate-100">
                             {p.NombreProducto}
                           </TableCell>
                           <TableCell className="text-slate-600">
@@ -646,7 +646,7 @@ export default function InventarioProductoTerminado({ usuario }) {
                               {ESTILO_ESTADO[estado].texto}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-right text-[15px] font-extrabold tabular-nums text-slate-900">
+                          <TableCell className="text-right text-[15px] font-extrabold tabular-nums text-slate-900 dark:text-slate-100">
                             {p.CantidadActual}
                           </TableCell>
                           <TableCell className="pr-5">
@@ -686,7 +686,7 @@ export default function InventarioProductoTerminado({ usuario }) {
                           <div className="font-mono text-[15px] font-extrabold text-c3">
                             {p.CodigoPresentacion}
                           </div>
-                          <div className="text-[13px] font-semibold text-slate-900">
+                          <div className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
                             {p.NombreProducto}
                           </div>
                           <div className="text-[12.5px] text-slate-600">
@@ -694,7 +694,7 @@ export default function InventarioProductoTerminado({ usuario }) {
                           </div>
                         </div>
                         <div className="flex flex-col items-end gap-1.5">
-                          <div className="text-xl font-extrabold tabular-nums text-slate-900">
+                          <div className="text-xl font-extrabold tabular-nums text-slate-900 dark:text-slate-100">
                             {p.CantidadActual}
                           </div>
                           <Badge
@@ -838,7 +838,7 @@ export default function InventarioProductoTerminado({ usuario }) {
               variant="ghost"
               onClick={vaciarCarrito}
               disabled={carrito.length === 0 || enviando}
-              className="h-11 font-bold text-slate-500 hover:text-slate-900"
+              className="h-11 font-bold text-slate-500 hover:text-slate-900 dark:text-slate-100"
             >
               Vaciar
             </Button>
@@ -947,7 +947,7 @@ export default function InventarioProductoTerminado({ usuario }) {
             <Button
               variant="ghost"
               onClick={cerrarAjuste}
-              className="h-11 font-bold text-slate-500 hover:text-slate-900"
+              className="h-11 font-bold text-slate-500 hover:text-slate-900 dark:text-slate-100"
             >
               Cancelar
             </Button>

@@ -47,47 +47,47 @@ describe('Matriz de Navegación por Rol y Respuestas 403 (Sin 302 silencioso)', 
   const MATRIZ_PRUEBAS = [
     // Rol 4 (Contador)
     { rol: 4, rolNombre: 'Contador', ruta: '/perfil', statusEsperado: 200 },
-    { rol: 4, rolNombre: 'Contador', ruta: '/contador/inicio', statusEsperado: 200 },
-    { rol: 4, rolNombre: 'Contador', ruta: '/contador/documentos', statusEsperado: 200 },
-    { rol: 4, rolNombre: 'Contador', ruta: '/contador/firma/mi-firma', statusEsperado: 200 },
-    { rol: 4, rolNombre: 'Contador', ruta: '/contador/seguridad/mfa', statusEsperado: 200 },
-    { rol: 4, rolNombre: 'Contador', ruta: '/contador/aprobaciones', statusEsperado: 200 },
-    { rol: 4, rolNombre: 'Contador', ruta: '/contador/notas-venta', statusEsperado: 200 },
-    { rol: 4, rolNombre: 'Contador', ruta: '/admin/usuarios', statusEsperado: 403 },
-    { rol: 4, rolNombre: 'Contador', ruta: '/supervisor/inicio', statusEsperado: 403 },
+    { rol: 4, rolNombre: 'Contador', ruta: '/contabilidad/inicio', statusEsperado: 200 },
+    { rol: 4, rolNombre: 'Contador', ruta: '/contabilidad/documentos', statusEsperado: 200 },
+    { rol: 4, rolNombre: 'Contador', ruta: '/firma/mi-firma', statusEsperado: 200 },
+    { rol: 4, rolNombre: 'Contador', ruta: '/seguridad/mfa', statusEsperado: 200 },
+    { rol: 4, rolNombre: 'Contador', ruta: '/contabilidad/aprobaciones', statusEsperado: 200 },
+    { rol: 4, rolNombre: 'Contador', ruta: '/contabilidad/notas-venta', statusEsperado: 200 },
+    { rol: 4, rolNombre: 'Contador', ruta: '/administracion/roles', statusEsperado: 403 },
+    { rol: 4, rolNombre: 'Contador', ruta: '/logistica/inicio', statusEsperado: 403 },
 
     // Rol 5 (Supervisor)
     { rol: 5, rolNombre: 'Supervisor', ruta: '/perfil', statusEsperado: 200 },
-    { rol: 5, rolNombre: 'Supervisor', ruta: '/supervisor/inicio', statusEsperado: 200 },
-    { rol: 5, rolNombre: 'Supervisor', ruta: '/contador/inicio', statusEsperado: 403 },
-    { rol: 5, rolNombre: 'Supervisor', ruta: '/contador/notas-venta', statusEsperado: 403 },
-    { rol: 5, rolNombre: 'Supervisor', ruta: '/contador/firma/mi-firma', statusEsperado: 403 },
-    { rol: 5, rolNombre: 'Supervisor', ruta: '/contador/seguridad/mfa', statusEsperado: 403 },
+    { rol: 5, rolNombre: 'Supervisor', ruta: '/logistica/inicio', statusEsperado: 200 },
+    { rol: 5, rolNombre: 'Supervisor', ruta: '/contabilidad/inicio', statusEsperado: 403 },
+    { rol: 5, rolNombre: 'Supervisor', ruta: '/contabilidad/notas-venta', statusEsperado: 403 },
+    { rol: 5, rolNombre: 'Supervisor', ruta: '/contabilidad/aprobaciones', statusEsperado: 403 },
+    { rol: 5, rolNombre: 'Supervisor', ruta: '/contabilidad/caja', statusEsperado: 403 },
 
     // Rol 6 (Repartidor / Chofer)
     { rol: 6, rolNombre: 'Repartidor', ruta: '/repartidor/inicio', statusEsperado: 200 },
-    { rol: 6, rolNombre: 'Repartidor', ruta: '/contador/inicio', statusEsperado: 403 },
-    { rol: 6, rolNombre: 'Repartidor', ruta: '/admin/usuarios', statusEsperado: 403 },
+    { rol: 6, rolNombre: 'Repartidor', ruta: '/contabilidad/inicio', statusEsperado: 403 },
+    { rol: 6, rolNombre: 'Repartidor', ruta: '/administracion/roles', statusEsperado: 403 },
 
     // Rol 1 (Operador)
     { rol: 1, rolNombre: 'Operador', ruta: '/operador/inicio', statusEsperado: 200 },
-    { rol: 1, rolNombre: 'Operador', ruta: '/contador/inicio', statusEsperado: 403 },
+    { rol: 1, rolNombre: 'Operador', ruta: '/contabilidad/inicio', statusEsperado: 403 },
 
     // Rol 2 (Encargado)
     { rol: 2, rolNombre: 'Encargado', ruta: '/encargado/inicio', statusEsperado: 200 },
-    { rol: 2, rolNombre: 'Encargado', ruta: '/contador/inicio', statusEsperado: 403 },
+    { rol: 2, rolNombre: 'Encargado', ruta: '/contabilidad/inicio', statusEsperado: 403 },
 
     // Rol 3 (Gerente General)
-    { rol: 3, rolNombre: 'Gerente General', ruta: '/gerente/inicio', statusEsperado: 200 },
-    { rol: 3, rolNombre: 'Gerente General', ruta: '/admin/roles', statusEsperado: 200 },
-    { rol: 3, rolNombre: 'Gerente General', ruta: '/contador/inicio', statusEsperado: 200 },
+    { rol: 3, rolNombre: 'Gerente General', ruta: '/gerencia/inicio', statusEsperado: 200 },
+    { rol: 3, rolNombre: 'Gerente General', ruta: '/administracion/roles', statusEsperado: 200 },
+    { rol: 3, rolNombre: 'Gerente General', ruta: '/contabilidad/inicio', statusEsperado: 200 },
 
     // IsAdmin (Administrador total)
-    { rol: 5, rolNombre: 'Admin(Rol 5+IsAdmin)', isAdmin: true, ruta: '/contador/inicio', statusEsperado: 200 },
-    { rol: 5, rolNombre: 'Admin(Rol 5+IsAdmin)', isAdmin: true, ruta: '/admin/usuarios', statusEsperado: 200 },
+    { rol: 5, rolNombre: 'Admin(Rol 5+IsAdmin)', isAdmin: true, ruta: '/contabilidad/inicio', statusEsperado: 200 },
+    { rol: 5, rolNombre: 'Admin(Rol 5+IsAdmin)', isAdmin: true, ruta: '/administracion/inicio', statusEsperado: 200 },
 
     // No autenticado
-    { rol: null, rolNombre: 'Anónimo', ruta: '/contador/inicio', statusEsperado: 302 }
+    { rol: null, rolNombre: 'Anónimo', ruta: '/contabilidad/inicio', statusEsperado: 302 }
   ];
 
   MATRIZ_PRUEBAS.forEach(({ rol, rolNombre, isAdmin, ruta, statusEsperado }) => {

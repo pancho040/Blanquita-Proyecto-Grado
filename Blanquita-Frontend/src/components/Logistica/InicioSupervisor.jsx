@@ -163,7 +163,7 @@ export default function InicioSupervisor({ usuario }) {
           <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-600 dark:text-slate-400 ${refrescando ? "animate-spin" : ""}`} />
           {refrescando ? "Sincronizando..." : "Actualizar"}
         </Button>
-        <a href="/supervisor/asignaciones">
+        <a href="/logistica/asignaciones">
           <Button size="sm" className="text-xs bg-slate-900 hover:bg-slate-800 text-white h-8 font-medium rounded shadow-none">
             <Truck className="h-3.5 w-3.5 mr-1.5" />
             Programar Despacho
@@ -196,7 +196,7 @@ export default function InicioSupervisor({ usuario }) {
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
             <span className="text-slate-600 dark:text-slate-400">Rutas y Repartidores</span>
-            <a href="/supervisor/rutas?vista=vivo" className="font-medium text-[#1C96C5] hover:underline flex items-center">
+            <a href="/logistica/rutas?vista=vivo" className="font-medium text-[#1C96C5] hover:underline flex items-center">
               Rastreo GPS <ChevronRight className="h-3 w-3 ml-0.5" />
             </a>
           </div>
@@ -225,7 +225,7 @@ export default function InicioSupervisor({ usuario }) {
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
             <span className="text-slate-600 dark:text-slate-400">Jornada de entregas</span>
-            <a href="/supervisor/asignaciones" className="font-medium text-[#1C96C5] hover:underline flex items-center">
+            <a href="/logistica/asignaciones" className="font-medium text-[#1C96C5] hover:underline flex items-center">
               Despachos <ChevronRight className="h-3 w-3 ml-0.5" />
             </a>
           </div>
@@ -254,7 +254,7 @@ export default function InicioSupervisor({ usuario }) {
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
             <span className="text-slate-600 dark:text-slate-400">Directorio de tiendas</span>
-            <a href="/supervisor/clientes" className="font-medium text-[#1C96C5] hover:underline flex items-center">
+            <a href="/logistica/clientes" className="font-medium text-[#1C96C5] hover:underline flex items-center">
               Clientes <ChevronRight className="h-3 w-3 ml-0.5" />
             </a>
           </div>
@@ -283,7 +283,7 @@ export default function InicioSupervisor({ usuario }) {
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
             <span className="text-slate-600 dark:text-slate-400">Rendición a caja</span>
-            <a href="/contador/caja" className="font-medium text-[#1C96C5] hover:underline flex items-center">
+            <a href="/contabilidad/caja" className="font-medium text-[#1C96C5] hover:underline flex items-center">
               Caja <ChevronRight className="h-3 w-3 ml-0.5" />
             </a>
           </div>
@@ -305,7 +305,7 @@ export default function InicioSupervisor({ usuario }) {
                   Seguimiento operativo de choferes y paradas de entrega
                 </p>
               </div>
-              <a href="/supervisor/asignaciones">
+              <a href="/logistica/asignaciones">
                 <Button variant="outline" size="sm" className="h-8 text-xs border-slate-300 dark:border-slate-700 rounded font-medium">
                   Administrar
                 </Button>
@@ -318,7 +318,7 @@ export default function InicioSupervisor({ usuario }) {
                     <Truck className="h-5 w-5" />
                   </div>
                   <div className="text-xs text-slate-600 dark:text-slate-400">No se registran despachos activos para el día de hoy.</div>
-                  <a href="/supervisor/asignaciones">
+                  <a href="/logistica/asignaciones">
                     <Button variant="link" size="sm" className="text-xs text-[#1C96C5]">
                       Crear nueva asignación de ruta
                     </Button>
@@ -384,7 +384,7 @@ export default function InicioSupervisor({ usuario }) {
                 <MapPin className="h-4 w-4 text-slate-600 dark:text-slate-400" />
                 Zonas de Distribución
               </h3>
-              <a href="/supervisor/rutas">
+              <a href="/logistica/rutas">
                 <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-600 dark:text-slate-400 rounded">
                   Configurar
                 </Button>
@@ -416,7 +416,7 @@ export default function InicioSupervisor({ usuario }) {
           {/* Accesos Rápidos del Supervisor */}
           <div className="space-y-2">
             <a
-              href="/supervisor/clientes"
+              href="/logistica/clientes"
               className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
             >
               <div className="space-y-0.5">
@@ -427,7 +427,7 @@ export default function InicioSupervisor({ usuario }) {
             </a>
 
             <a
-              href="/supervisor/precios"
+              href="/logistica/precios"
               className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
             >
               <div className="space-y-0.5">
@@ -438,7 +438,7 @@ export default function InicioSupervisor({ usuario }) {
             </a>
 
             <a
-              href="/supervisor/reportes"
+              href="/logistica/reportes"
               className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
             >
               <div className="space-y-0.5">

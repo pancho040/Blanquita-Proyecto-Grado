@@ -310,8 +310,8 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
           onClick={() => setPestañaActiva("personal")}
           className={`px-3 py-1.5 rounded transition-colors ${
             pestañaActiva === "personal"
-              ? "bg-white dark:bg-slate-900 text-slate-900 border border-slate-200 font-semibold"
-              : "text-slate-600 hover:text-slate-900"
+              ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 font-semibold"
+              : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
           }`}
         >
           Personal
@@ -320,8 +320,8 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
           onClick={() => setPestañaActiva("planillas")}
           className={`px-3 py-1.5 rounded transition-colors ${
             pestañaActiva === "planillas"
-              ? "bg-white dark:bg-slate-900 text-slate-900 border border-slate-200 font-semibold"
-              : "text-slate-600 hover:text-slate-900"
+              ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 font-semibold"
+              : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
           }`}
         >
           Planillas
@@ -330,8 +330,8 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
           onClick={() => setPestañaActiva("excel")}
           className={`px-3 py-1.5 rounded transition-colors ${
             pestañaActiva === "excel"
-              ? "bg-white dark:bg-slate-900 text-slate-900 border border-slate-200 font-semibold"
-              : "text-slate-600 hover:text-slate-900"
+              ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 font-semibold"
+              : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
           }`}
         >
           Asistencia
@@ -340,8 +340,8 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
           onClick={() => setPestañaActiva("finiquitos")}
           className={`px-3 py-1.5 rounded transition-colors ${
             pestañaActiva === "finiquitos"
-              ? "bg-white dark:bg-slate-900 text-slate-900 border border-slate-200 font-semibold"
-              : "text-slate-600 hover:text-slate-900"
+              ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 font-semibold"
+              : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
           }`}
         >
           Finiquitos
@@ -350,8 +350,8 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
           onClick={() => setPestañaActiva("noventa")}
           className={`px-3 py-1.5 rounded transition-colors ${
             pestañaActiva === "noventa"
-              ? "bg-white dark:bg-slate-900 text-slate-900 border border-slate-200 font-semibold"
-              : "text-slate-600 hover:text-slate-900"
+              ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 font-semibold"
+              : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
           }`}
         >
           No Venta

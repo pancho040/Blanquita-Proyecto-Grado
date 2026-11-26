@@ -137,7 +137,7 @@ export default function InicioContador({ usuario }) {
           <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-500 dark:text-slate-400 ${refrescando ? "animate-spin" : ""}`} />
           {refrescando ? "Sincronizando..." : "Actualizar"}
         </Button>
-        <a href="/contador/caja">
+        <a href="/contabilidad/caja">
           <Button size="sm" className="text-xs bg-[#1C96C5] hover:bg-[#157A9E] text-white h-8 px-3 rounded font-medium border-0 shadow-none">
             <Wallet className="h-3.5 w-3.5 mr-1.5" />
             Libro de Caja
@@ -172,7 +172,7 @@ export default function InicioContador({ usuario }) {
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
             <span className="text-[11px] text-slate-500 dark:text-slate-400">Fondos en cuenta corriente</span>
-            <a href="/contador/bancos" className="text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] flex items-center">
+            <a href="/contabilidad/bancos" className="text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] flex items-center">
               Bancos <ChevronRight className="h-3 w-3 ml-0.5" />
             </a>
           </div>
@@ -201,7 +201,7 @@ export default function InicioContador({ usuario }) {
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
             <span className="text-[11px] text-slate-500 dark:text-slate-400">Efectivo en bóveda</span>
-            <a href="/contador/caja" className="text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] flex items-center">
+            <a href="/contabilidad/caja" className="text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] flex items-center">
               Movimientos <ChevronRight className="h-3 w-3 ml-0.5" />
             </a>
           </div>
@@ -230,7 +230,7 @@ export default function InicioContador({ usuario }) {
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
             <span className="text-[11px] text-slate-500 dark:text-slate-400">Notas de venta pendientes</span>
-            <a href="/contador/cuentas-cobrar" className="text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] flex items-center">
+            <a href="/contabilidad/cuentas-cobrar" className="text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] flex items-center">
               Cobranzas <ChevronRight className="h-3 w-3 ml-0.5" />
             </a>
           </div>
@@ -259,7 +259,7 @@ export default function InicioContador({ usuario }) {
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
             <span className="text-[11px] text-slate-500 dark:text-slate-400">Proveedores e insumos</span>
-            <a href="/contador/cuentas-pagar" className="text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] flex items-center">
+            <a href="/contabilidad/cuentas-pagar" className="text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] flex items-center">
               Proveedores <ChevronRight className="h-3 w-3 ml-0.5" />
             </a>
           </div>
@@ -275,7 +275,7 @@ export default function InicioContador({ usuario }) {
               <Landmark className="h-4 w-4 text-[#1C96C5]" />
               Cuentas Bancarias Registradas
             </div>
-            <a href="/contador/bancos">
+            <a href="/contabilidad/bancos">
               <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 rounded">
                 Conciliación
               </Button>
@@ -324,7 +324,7 @@ export default function InicioContador({ usuario }) {
               <Clock className="h-4 w-4 text-[#1C96C5]" />
               Flujo de Caja en Tiempo Real
             </div>
-            <a href="/contador/caja">
+            <a href="/contabilidad/caja">
               <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 rounded">
                 Libro diario
               </Button>
@@ -372,7 +372,7 @@ export default function InicioContador({ usuario }) {
       {/* 4. ATRIBUTOS Y ACCESOS RÁPIDOS CONTABLES */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
         <a
-          href="/contador/caja-chica"
+          href="/contabilidad/caja-chica"
           className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
         >
           <div className="space-y-0.5">
@@ -383,7 +383,7 @@ export default function InicioContador({ usuario }) {
         </a>
 
         <a
-          href="/contador/notas-venta"
+          href="/contabilidad/notas-venta"
           className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
         >
           <div className="space-y-0.5">
@@ -394,7 +394,7 @@ export default function InicioContador({ usuario }) {
         </a>
 
         <a
-          href="/contador/importacion"
+          href="/contabilidad/importacion"
           className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
         >
           <div className="space-y-0.5">
@@ -405,7 +405,7 @@ export default function InicioContador({ usuario }) {
         </a>
 
         <a
-          href="/contador/reportes"
+          href="/contabilidad/reportes"
           className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
         >
           <div className="space-y-0.5">

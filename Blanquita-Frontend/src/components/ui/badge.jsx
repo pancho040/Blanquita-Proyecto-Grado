@@ -10,9 +10,9 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: "border-transparent bg-slate-900 text-white",
-        secondary: "border-slate-200 bg-slate-100 dark:bg-slate-800 text-slate-800",
+        secondary: "border-slate-200 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100",
         destructive: "border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C]",
-        outline: "border-slate-200 bg-white text-slate-800",
+        outline: "border-slate-200 bg-white text-slate-800 dark:text-slate-100",
         success: "border-[#86EFAC] bg-[#F0FDF4] text-[#15803D]",
         warning: "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]",
         info: "border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1]",

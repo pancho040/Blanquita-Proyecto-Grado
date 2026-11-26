@@ -9,9 +9,9 @@ describe('resolverRutaAprobacionesContabilidad', () => {
       .toBe('/contabilidad/aprobaciones?sucursal=2&tab=entregas');
   });
 
-  it('resuelve /contador/aprobaciones para Contador (Rol 4)', () => {
+  it('resuelve /contabilidad/aprobaciones para Contador (Rol 4)', () => {
     expect(resolverRutaAprobacionesContabilidad({ idRol: 4, tab: 'cobros_ruta', sucursal: 1, foco: 799 }))
-      .toBe('/contador/aprobaciones?sucursal=1&tab=cobros_ruta&foco=799');
+      .toBe('/contabilidad/aprobaciones?sucursal=1&tab=cobros_ruta&foco=799');
   });
 
   it('retorna null para Logística/Supervisor (Rol 5) o Chofer (Rol 6)', () => {

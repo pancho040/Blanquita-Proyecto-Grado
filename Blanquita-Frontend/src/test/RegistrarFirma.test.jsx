@@ -131,7 +131,7 @@ describe('RegistrarFirma Component', () => {
       expect(screen.queryByText(/Re-autenticación Requerida/i)).toBeNull();
     });
     const linkMfa = screen.getByRole('link', { name: /Ir a Seguridad MFA/i });
-    expect(linkMfa.getAttribute('href')).toBe('/contador/seguridad/mfa');
+    expect(linkMfa.getAttribute('href')).toBe('/seguridad/mfa');
   });
 
   it('abre modal step-up si MFA está activo', async () => {

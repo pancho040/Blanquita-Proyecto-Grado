@@ -1,9 +1,0 @@
----
-import Layout from '@/layouts/Layout.astro';
-const { usuario } = Astro.locals;
-import GestionCuentasCobrar from '@/components/Contabilidad/GestionCuentasCobrar';
----
-
-<Layout title="Cuentas por Cobrar | Papelera Blanquita">
-  <GestionCuentasCobrar client:only="react" usuario={usuario} />
-</Layout>

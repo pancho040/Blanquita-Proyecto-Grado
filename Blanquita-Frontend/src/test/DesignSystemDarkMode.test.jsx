@@ -142,8 +142,8 @@ describe("Design System unificado y soporte de Modo Oscuro", () => {
     expect(() => renderToString(<Login />)).not.toThrow();
     expect(() => renderToString(<SideBar idRol={5} esAdmin={false} usuario={usuarioPlantaCustom} rutaInicial="/encargado/bobina-papel/inventario" gruposIniciales={{ "Planta & Producción": true }} />)).not.toThrow();
     expect(() => renderToString(<NavBar idRol={5} esAdmin={false} usuario={usuarioPlantaCustom} rutaInicial="/encargado/bobina-papel/inventario" />)).not.toThrow();
-    expect(() => renderToString(<SideBar idRol={5} esAdmin={false} usuario={usuario} rutaInicial="/supervisor/inicio" />)).not.toThrow();
-    expect(() => renderToString(<NavBar idRol={5} esAdmin={false} usuario={usuario} rutaInicial="/supervisor/inicio" />)).not.toThrow();
+    expect(() => renderToString(<SideBar idRol={5} esAdmin={false} usuario={usuario} rutaInicial="/logistica/inicio" />)).not.toThrow();
+    expect(() => renderToString(<NavBar idRol={5} esAdmin={false} usuario={usuario} rutaInicial="/logistica/inicio" />)).not.toThrow();
     expect(() => renderToString(<InicioSupervisor usuario={usuario} />)).not.toThrow();
     expect(() => renderToString(<PerfilUnificado usuario={usuario} />)).not.toThrow();
     expect(() => renderToString(<GestionRoles usuario={usuario} />)).not.toThrow();

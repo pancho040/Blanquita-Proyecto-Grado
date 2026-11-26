@@ -805,7 +805,7 @@ export default function GestionNotasVenta({ usuario }) {
                     className={`h-6 px-2.5 rounded text-[11px] flex items-center gap-1.5 transition-colors ${
                       formNota.tipo_cliente === "registrado"
                         ? "bg-[#1C96C5] text-white font-medium"
-                        : "text-slate-600 hover:text-slate-900"
+                        : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
                     }`}
                   >
                     <UserCheck className="w-3 h-3" />
@@ -817,7 +817,7 @@ export default function GestionNotasVenta({ usuario }) {
                     className={`h-6 px-2.5 rounded text-[11px] flex items-center gap-1.5 transition-colors ${
                       formNota.tipo_cliente === "ocasional"
                         ? "bg-[#1C96C5] text-white font-medium"
-                        : "text-slate-600 hover:text-slate-900"
+                        : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
                     }`}
                   >
                     <UserPlus className="w-3 h-3" />

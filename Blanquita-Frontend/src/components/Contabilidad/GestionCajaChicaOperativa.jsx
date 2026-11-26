@@ -374,7 +374,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                 className={`px-3 py-1 rounded transition-colors ${
                   vista === "solicitudes"
                     ? "bg-[#1C96C5] text-white font-semibold"
-                    : "text-slate-700 hover:text-slate-900"
+                    : "text-slate-700 hover:text-slate-900 dark:text-slate-100"
                 }`}
               >
                 Bandeja Operativa
@@ -384,7 +384,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                 className={`px-3 py-1 rounded transition-colors flex items-center gap-1.5 ${
                   vista === "gerencial"
                     ? "bg-[#1C96C5] text-white font-semibold"
-                    : "text-slate-700 hover:text-slate-900"
+                    : "text-slate-700 hover:text-slate-900 dark:text-slate-100"
                 }`}
               >
                 <ShieldCheck className="h-3.5 w-3.5" />

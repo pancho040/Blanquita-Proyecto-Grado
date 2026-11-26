@@ -711,7 +711,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
         </div>
 
         <a
-          href="/supervisor/rutas?vista=vivo"
+          href="/logistica/rutas?vista=vivo"
           className="inline-flex items-center h-8 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-semibold gap-1.5 transition-colors shadow-none"
         >
           <Radio className="h-3.5 w-3.5" />
@@ -832,7 +832,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                   type="button"
                   onClick={() => ajustarFechaRapida(0)}
                   className={`px-3 py-1 rounded font-medium transition-colors ${
-                    fecha === hoyStr ? "bg-white dark:bg-slate-900 text-[#1C96C5] shadow-2xs font-bold" : "text-slate-600 hover:text-slate-900"
+                    fecha === hoyStr ? "bg-white dark:bg-slate-900 text-[#1C96C5] shadow-2xs font-bold" : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
                   }`}
                 >
                   Hoy

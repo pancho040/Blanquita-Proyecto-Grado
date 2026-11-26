@@ -1,9 +1,9 @@
 export const PREFIJO_POR_ROL = {
   1: "operador",
   2: "encargado",
-  3: "gerente",
-  4: "contador",
-  5: "supervisor",
+  3: "gerencia",
+  4: "contabilidad",
+  5: "logistica",
   6: "repartidor",
 };
 

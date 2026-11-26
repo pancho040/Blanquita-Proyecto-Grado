@@ -1,9 +1,0 @@
----
-import Layout from '@/layouts/Layout.astro';
-const { usuario } = Astro.locals;
-import GestionCaja from '@/components/Contabilidad/GestionCaja';
----
-
-<Layout title="Flujo de Caja | Papelera Blanquita">
-  <GestionCaja client:only="react" usuario={usuario} />
-</Layout>

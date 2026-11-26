@@ -5,30 +5,30 @@ import { usuarioTieneAccesoRuta, USUARIOS_INICIALES, CLAVE_COOKIE_PERMISOS } fro
 const PREFIJO_POR_ROL = {
   1: "/operador",
   2: "/encargado",
-  3: "/gerente",
-  4: "/contador",
-  5: "/supervisor",
+  3: "/gerencia",
+  4: "/contabilidad",
+  5: "/logistica",
   6: "/repartidor"
 };
 
 const RUTA_POR_ROL = {
   1: "/operador/inicio",
   2: "/encargado/inicio",
-  3: "/gerente/inicio",
-  4: "/contador/inicio",
-  5: "/supervisor/inicio",
+  3: "/gerencia/inicio",
+  4: "/contabilidad/inicio",
+  5: "/logistica/inicio",
   6: "/repartidor/inicio"
 };
 
 const RUTAS_PROTEGIDAS = [
   "/operador",
   "/encargado",
-  "/gerente",
-  "/contador",
-  "/supervisor",
+  "/gerencia",
+  "/contabilidad",
+  "/logistica",
   "/repartidor",
   "/scan",
-  "/admin",
+  "/administracion",
   "/contabilidad",
   "/logistica",
   "/rrhh",
@@ -39,8 +39,8 @@ const RUTAS_PROTEGIDAS = [
   "/verificar",
   "/perfil",
 ];
-const RUTAS_SIN_PREFIJO_ROL = ["/scan", "/admin", "/documentos", "/firma", "/seguridad", "/verificar", "/perfil"];
-const RUTAS_SOLO_ADMIN = ["/admin", "/administracion"];
+const RUTAS_SIN_PREFIJO_ROL = ["/scan", "/administracion", "/documentos", "/firma", "/seguridad", "/verificar", "/perfil"];
+const RUTAS_SOLO_ADMIN = ["/administracion", "/administracion"];
 const RUTAS_PUBLICAS_EXENTAS = [];
 const RUTAS_PUBLICAS_AUTH = ["/"];
 
@@ -122,7 +122,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   if (esRutaPublicaAuth) {
     if (sesion) {
-      const rutaDestino = sesion.IsAdmin ? "/admin/inicio" : (RUTA_POR_ROL[sesion.IdRol] || "/");
+      const rutaDestino = sesion.IsAdmin ? "/administracion/inicio" : (RUTA_POR_ROL[sesion.IdRol] || "/");
       return context.redirect(rutaDestino);
     }
     limpiarSesion(context.cookies);
@@ -148,14 +148,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   // Regla de Seguridad Territorial y RBAC:
-  // La administración de roles y permisos territoriales (/admin/roles) es EXCLUSIVA para el Gerente General (IdRol = 3).
+  // La administración de roles y permisos territoriales (/administracion/roles) es EXCLUSIVA para el Gerente General (IdRol = 3).
   // Ningún usuario con IsAdmin = true de otro rol (ej. Líder de Inventario) puede acceder a esta pantalla.
-  if ((pathname.startsWith("/admin/roles") || pathname.startsWith("/administracion/roles")) && sesion.IdRol !== 3) {
+  if ((pathname.startsWith("/administracion/roles") || pathname.startsWith("/administracion/roles")) && sesion.IdRol !== 3) {
     return crearRespuesta403("La administración de roles es exclusiva de la Gerencia General.", pathname, sesion.IdRol, acceptHeader);
   }
 
   // Permisos de firma: exclusivo para Gerente (Rol 3) o Administrador
-  if (pathname.startsWith("/admin/permisos-firma") && sesion.IdRol !== 3 && !esAdmin) {
+  if (pathname.startsWith("/administracion/permisos-firma") && sesion.IdRol !== 3 && !esAdmin) {
     return crearRespuesta403("La gestión de permisos de firma es exclusiva de Gerencia o Administrador.", pathname, sesion.IdRol, acceptHeader);
   }
 
@@ -215,13 +215,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const tieneAccesoPersonalizado = (ruta) =>
     Boolean(sesion.personalizado && usuarioTieneAccesoRuta(sesion, ruta));
 
-  // Regla de Servidor para /contador/* (Contador IdRol=4, Admin, o permiso personalizado explícito)
-  if (pathname.startsWith("/contador") && sesion.IdRol !== 4 && !esAdmin && !tieneAccesoPersonalizado(pathname)) {
+  // Regla de Servidor para /contabilidad/* (Contador IdRol=4, Admin, o permiso personalizado explícito)
+  if (pathname.startsWith("/contabilidad") && sesion.IdRol !== 4 && !esAdmin && !tieneAccesoPersonalizado(pathname)) {
     return crearRespuesta403("El módulo de contabilidad es exclusivo para usuarios con rol Contador o permiso asignado.", pathname, sesion.IdRol, acceptHeader);
   }
 
-  // Regla de Servidor para /supervisor/* (Supervisor IdRol=5, Admin, o permiso personalizado explícito)
-  if (pathname.startsWith("/supervisor") && sesion.IdRol !== 5 && !esAdmin && !tieneAccesoPersonalizado(pathname)) {
+  // Regla de Servidor para /logistica/* (Supervisor IdRol=5, Admin, o permiso personalizado explícito)
+  if (pathname.startsWith("/logistica") && sesion.IdRol !== 5 && !esAdmin && !tieneAccesoPersonalizado(pathname)) {
     return crearRespuesta403("El módulo de logística es exclusivo para usuarios con rol Supervisor o permiso asignado.", pathname, sesion.IdRol, acceptHeader);
   }
 
@@ -241,7 +241,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   // Regla de Servidor para /gerente/* (Exclusivo Gerente IdRol=3 o Administrador)
-  if (pathname.startsWith("/gerente") && sesion.IdRol !== 3 && !esAdmin && !tieneAccesoPersonalizado(pathname)) {
+  if (pathname.startsWith("/gerencia") && sesion.IdRol !== 3 && !esAdmin && !tieneAccesoPersonalizado(pathname)) {
     return crearRespuesta403("El módulo gerencial es exclusivo para usuarios con rol Gerente General.", pathname, sesion.IdRol, acceptHeader);
   }
 

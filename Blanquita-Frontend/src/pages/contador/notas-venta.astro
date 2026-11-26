@@ -1,9 +1,0 @@
----
-import Layout from '@/layouts/Layout.astro';
-const { usuario } = Astro.locals;
-import GestionNotasVenta from '@/components/Contabilidad/GestionNotasVenta';
----
-
-<Layout title="Notas de Venta | Papelera Blanquita">
-  <GestionNotasVenta client:only="react" usuario={usuario} />
-</Layout>

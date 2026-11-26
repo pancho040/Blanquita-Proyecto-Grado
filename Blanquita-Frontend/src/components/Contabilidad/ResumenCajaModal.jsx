@@ -141,10 +141,10 @@ export default function ResumenCajaModal({ isOpen, onClose, caja, movimientos = 
           <div
             className={`p-3 rounded border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
               Math.abs(diferencia) < 0.01
-                ? "bg-[#F0FDF4] border-[#86EFAC] text-slate-800"
+                ? "bg-[#F0FDF4] border-[#86EFAC] text-slate-800 dark:text-slate-100"
                 : diferencia > 0
-                ? "bg-[#FFFBEB] border-[#FDE68A] text-slate-800"
-                : "bg-[#FEF2F2] border-[#FCA5A5] text-slate-800"
+                ? "bg-[#FFFBEB] border-[#FDE68A] text-slate-800 dark:text-slate-100"
+                : "bg-[#FEF2F2] border-[#FCA5A5] text-slate-800 dark:text-slate-100"
             }`}
           >
             <div className="flex items-center gap-2">

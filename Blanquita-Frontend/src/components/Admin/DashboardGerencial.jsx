@@ -175,7 +175,7 @@ export default function DashboardGerencial({ usuario = null }) {
               <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                 Caja {caja?.Cerrado ? "Cerrada" : "Abierta"}: Bs. {totalCajaFisica.toFixed(2)}
               </span>
-              <a href="/contador/inicio" className="text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 flex items-center">
+              <a href="/contabilidad/inicio" className="text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 flex items-center">
                 Tesorería <ChevronRight className="h-3 w-3 ml-0.5" />
               </a>
             </div>
@@ -208,7 +208,7 @@ export default function DashboardGerencial({ usuario = null }) {
               <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                 CxP: Bs. {totalCxPPendiente.toLocaleString("es-BO", { maximumFractionDigits: 0 })}
               </span>
-              <a href="/contador/cuentas-cobrar" className="text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 flex items-center">
+              <a href="/contabilidad/cuentas-cobrar" className="text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 flex items-center">
                 Detalle <ChevronRight className="h-3 w-3 ml-0.5" />
               </a>
             </div>
@@ -241,7 +241,7 @@ export default function DashboardGerencial({ usuario = null }) {
               <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                 {repartidores.length} choferes de flota
               </span>
-              <a href="/supervisor/inicio" className="text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 flex items-center">
+              <a href="/logistica/inicio" className="text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 flex items-center">
                 Logística <ChevronRight className="h-3 w-3 ml-0.5" />
               </a>
             </div>
@@ -274,7 +274,7 @@ export default function DashboardGerencial({ usuario = null }) {
               <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                 {rrhh?.TotalTurnosConfigurados || 4} turnos fábrica
               </span>
-              <a href="/admin/rrhh/inicio" className="text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 flex items-center">
+              <a href="/rrhh/inicio" className="text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 flex items-center">
                 Personal <ChevronRight className="h-3 w-3 ml-0.5" />
               </a>
             </div>
@@ -299,7 +299,7 @@ export default function DashboardGerencial({ usuario = null }) {
                     Cuentas operativas de la empresa
                   </p>
                 </div>
-                <a href="/contador/bancos">
+                <a href="/contabilidad/bancos">
                   <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-700 dark:text-slate-300 rounded">
                     Ver todos
                   </Button>
@@ -352,7 +352,7 @@ export default function DashboardGerencial({ usuario = null }) {
                     Actividad de distribución del día
                   </p>
                 </div>
-                <a href="/supervisor/asignaciones">
+                <a href="/logistica/asignaciones">
                   <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-700 dark:text-slate-300 rounded">
                     Ver despachos
                   </Button>
@@ -414,7 +414,7 @@ export default function DashboardGerencial({ usuario = null }) {
                     Resumen del personal operativo y administrativo
                   </p>
                 </div>
-                <a href="/admin/rrhh/inicio">
+                <a href="/rrhh/inicio">
                   <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-700 dark:text-slate-300 rounded">
                     Panel RRHH
                   </Button>
@@ -475,7 +475,7 @@ export default function DashboardGerencial({ usuario = null }) {
                     Modificaciones sensibles registradas en el sistema
                   </p>
                 </div>
-                <a href="/admin/auditoria">
+                <a href="/administracion/auditoria">
                   <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-700 dark:text-slate-300 rounded">
                     Bitácora completa
                   </Button>
@@ -522,7 +522,7 @@ export default function DashboardGerencial({ usuario = null }) {
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <a
-            href="/contador/inicio"
+            href="/contabilidad/inicio"
             className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors group flex items-center justify-between"
           >
             <div className="flex items-center gap-2.5">
@@ -538,7 +538,7 @@ export default function DashboardGerencial({ usuario = null }) {
           </a>
 
           <a
-            href="/supervisor/inicio"
+            href="/logistica/inicio"
             className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors group flex items-center justify-between"
           >
             <div className="flex items-center gap-2.5">
@@ -554,7 +554,7 @@ export default function DashboardGerencial({ usuario = null }) {
           </a>
 
           <a
-            href="/admin/rrhh/inicio"
+            href="/rrhh/inicio"
             className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors group flex items-center justify-between"
           >
             <div className="flex items-center gap-2.5">
@@ -570,7 +570,7 @@ export default function DashboardGerencial({ usuario = null }) {
           </a>
 
           <a
-            href="/admin/auditoria"
+            href="/administracion/auditoria"
             className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors group flex items-center justify-between"
           >
             <div className="flex items-center gap-2.5">

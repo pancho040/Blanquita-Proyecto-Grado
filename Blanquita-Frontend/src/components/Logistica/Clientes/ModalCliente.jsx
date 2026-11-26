@@ -194,7 +194,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
               className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
                 tabActiva === "comercial"
                   ? "border-[#1C96C5] text-[#1C96C5]"
-                  : "border-transparent text-slate-600 hover:text-slate-900"
+                  : "border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-100"
               }`}
             >
               <Building2 className="h-3.5 w-3.5" />
@@ -207,7 +207,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
               className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
                 tabActiva === "ubicacion"
                   ? "border-[#1C96C5] text-[#1C96C5]"
-                  : "border-transparent text-slate-600 hover:text-slate-900"
+                  : "border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-100"
               }`}
             >
               <MapPin className="h-3.5 w-3.5" />
@@ -220,7 +220,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
               className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
                 tabActiva === "credito"
                   ? "border-[#1C96C5] text-[#1C96C5]"
-                  : "border-transparent text-slate-600 hover:text-slate-900"
+                  : "border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-100"
               }`}
             >
               <CreditCard className="h-3.5 w-3.5" />

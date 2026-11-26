@@ -21,7 +21,7 @@ function TileReporte({ seccion, sub, href }) {
       </div>
 
       <div className="min-w-0">
-        <div className="text-[15px] font-extrabold leading-tight text-slate-900 break-words">
+        <div className="text-[15px] font-extrabold leading-tight text-slate-900 dark:text-slate-100 break-words">
           {sub.titulo}
         </div>
         <p className="mt-1 text-[13px] leading-snug text-slate-500">
@@ -46,7 +46,7 @@ export default function InicioReportes({ usuario }) {
   const secciones = RutasReportes.filter((item) => item.subrutas);
 
   return (
-    <div className="contenido-con-sidebar mt-20 flex min-h-screen flex-col bg-slate-50 dark:bg-slate-800/70 font-sans text-slate-900 md:mt-0">
+    <div className="contenido-con-sidebar mt-20 flex min-h-screen flex-col bg-slate-50 dark:bg-slate-800/70 font-sans text-slate-900 dark:text-slate-100 md:mt-0">
       <header className="bg-gradient-to-r from-c3 to-c4 px-5 py-5 text-white sm:px-7">
         <div className="mx-auto w-full max-w-5xl">
           <div className="text-xs font-semibold uppercase tracking-[0.14em] text-white/80">
@@ -63,7 +63,7 @@ export default function InicioReportes({ usuario }) {
           <section key={seccion.ruta} className="mb-6">
             <div className="mb-3 flex items-center gap-2">
               <IconoRuta item={seccion} size={18} className="text-c3" />
-              <span className="text-base font-extrabold text-slate-900">
+              <span className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                 {seccion.titulo}
               </span>
             </div>

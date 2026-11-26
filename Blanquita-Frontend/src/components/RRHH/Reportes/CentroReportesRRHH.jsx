@@ -344,7 +344,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
                 className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                   activa
                     ? "border-sky-600 text-sky-600 bg-sky-50/50 rounded-t"
-                    : "border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300"
+                    : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-100 hover:border-slate-300"
                 }`}
               >
                 <Icon className={`w-4 h-4 ${activa ? "text-sky-600" : "text-slate-400"}`} />

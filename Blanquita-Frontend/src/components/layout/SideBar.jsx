@@ -117,28 +117,28 @@ function resolverRuta(basePath, prefijo, rutaItem, rutaSub = null) {
 
 
 const MAPA_PRECARGA = {
-  "/admin": ["/api/tesoreria/dashboard-kpis", "/api/cxc/cartera-resumen"],
-  "/admin/inicio": ["/api/tesoreria/dashboard-kpis", "/api/cxc/cartera-resumen"],
-  "/admin/rrhh": ["/api/rrhh/resumen", "/api/rrhh/empleados"],
-  "/admin/rrhh/inicio": ["/api/rrhh/resumen", "/api/rrhh/empleados"],
-  "/admin/rrhh/empleados": ["/api/rrhh/empleados"],
-  "/admin/rrhh/planillas": ["/api/rrhh/periodos"],
-  "/admin/rrhh/asistencia": ["/api/rrhh/empleados"],
-  "/admin/rrhh/turnos": ["/api/rrhh/turnos"],
-  "/contador/inicio": ["/api/tesoreria/dashboard-kpis"],
-  "/contador/caja": ["/api/tesoreria/categorias-caja"],
-  "/contador/bancos": ["/api/tesoreria/bancos?solo_activas=true"],
-  "/contador/cuentas-cobrar": ["/api/cxc/cartera-resumen"],
-  "/contador/inventario-precios": ["/api/logistica/inventario/sucursal/1"],
-  "/contador/cierre-ruta": ["/api/logistica/repartidores"],
-  "/contador/precios": ["/api/logistica/precios?id_sucursal=1"],
-  "/contador/inventario-camion": ["/api/logistica/repartidores"],
-  "/contador/inventario-comercial": ["/api/logistica/inventario/sucursal/1"],
-  "/contador/cuentas-pagar": ["/api/cxp/kpis-resumen"],
-  "/supervisor/inicio": ["/api/logistica/repartidores", "/api/logistica/zonas"],
-  "/supervisor/inventario-precios": ["/api/logistica/inventario/sucursal/1"],
-  "/supervisor/rutas": ["/api/logistica/rutas", "/api/logistica/zonas"],
-  "/supervisor/clientes": ["/api/logistica/clientes/simple"],
+  "/administracion": ["/api/tesoreria/dashboard-kpis", "/api/cxc/cartera-resumen"],
+  "/administracion/inicio": ["/api/tesoreria/dashboard-kpis", "/api/cxc/cartera-resumen"],
+  "/rrhh": ["/api/rrhh/resumen", "/api/rrhh/empleados"],
+  "/rrhh/inicio": ["/api/rrhh/resumen", "/api/rrhh/empleados"],
+  "/rrhh/empleados": ["/api/rrhh/empleados"],
+  "/rrhh/planillas": ["/api/rrhh/periodos"],
+  "/rrhh/asistencia": ["/api/rrhh/empleados"],
+  "/rrhh/turnos": ["/api/rrhh/turnos"],
+  "/contabilidad/inicio": ["/api/tesoreria/dashboard-kpis"],
+  "/contabilidad/caja": ["/api/tesoreria/categorias-caja"],
+  "/contabilidad/bancos": ["/api/tesoreria/bancos?solo_activas=true"],
+  "/contabilidad/cuentas-cobrar": ["/api/cxc/cartera-resumen"],
+  "/contabilidad/inventario-precios": ["/api/logistica/inventario/sucursal/1"],
+  "/contabilidad/cierre-ruta": ["/api/logistica/repartidores"],
+  "/contabilidad/precios": ["/api/logistica/precios?id_sucursal=1"],
+  "/contabilidad/inventario-camion": ["/api/logistica/repartidores"],
+  "/contabilidad/inventario-comercial": ["/api/logistica/inventario/sucursal/1"],
+  "/contabilidad/cuentas-pagar": ["/api/cxp/kpis-resumen"],
+  "/logistica/inicio": ["/api/logistica/repartidores", "/api/logistica/zonas"],
+  "/logistica/inventario-precios": ["/api/logistica/inventario/sucursal/1"],
+  "/logistica/rutas": ["/api/logistica/rutas", "/api/logistica/zonas"],
+  "/logistica/clientes": ["/api/logistica/clientes/simple"],
   "/contabilidad/inicio": ["/api/tesoreria/dashboard-kpis"],
   "/contabilidad/caja": ["/api/tesoreria/categorias-caja"],
   "/contabilidad/bancos": ["/api/tesoreria/bancos?solo_activas=true"],
@@ -378,15 +378,15 @@ export default function SideBar({
     return obtenerUsuarioConPermisosGuardados(base) || base;
   }, [usuarioProp, idRol, esAdmin]);
 
-  const prefijo = esAdmin ? "admin" : PREFIJO_POR_ROL[idRol] || "admin";
+  const prefijo = esAdmin ? "administracion" : PREFIJO_POR_ROL[idRol] || "administracion";
   const enReportes = seccion === "reportes";
-  const basePath = esAdmin ? "admin" : enReportes ? `${prefijo}/reportes` : prefijo;
+  const basePath = esAdmin ? "administracion" : enReportes ? `${prefijo}/reportes` : prefijo;
 
   const rutas = useMemo(() => {
     if (esAdmin) {
       if (idRol !== Roles.GerenteGeneral) {
         return RutasAdmin.filter((item) => item.ruta !== "gerencia/inicio").map((item) => {
-          if (item.subrutas && item.ruta === "admin") {
+          if (item.subrutas && (item.ruta === "administracion" || item.ruta === "admin")) {
             const subrutasFiltradas = item.subrutas.filter((sub) => sub.ruta !== "roles");
             return { ...item, subrutas: subrutasFiltradas };
           }
@@ -415,7 +415,7 @@ export default function SideBar({
 
     const subrutasLog = RutasSupervisor.filter((item) => {
       if (item.ruta === "inicio" || item.ruta === "perfil") return false;
-      return usuarioTieneAccesoRuta(usuarioActivo, "/supervisor/" + item.ruta);
+      return usuarioTieneAccesoRuta(usuarioActivo, "/logistica/" + item.ruta);
     });
 
     const subrutasConta = RutasContador.filter((item) => {
@@ -423,12 +423,12 @@ export default function SideBar({
       if (!esMulti && (item.ruta === "bancos" || item.ruta === "cuentas-pagar")) {
         return false;
       }
-      return usuarioTieneAccesoRuta(usuarioActivo, "/contador/" + item.ruta);
+      return usuarioTieneAccesoRuta(usuarioActivo, "/contabilidad/" + item.ruta);
     });
 
     const grupoRrhhAdmin = RutasAdmin.find((r) => r.ruta === "rrhh");
     const subrutasRrhh = (grupoRrhhAdmin?.subrutas || []).filter((sub) =>
-      usuarioTieneAccesoRuta(usuarioActivo, "/admin/rrhh/" + sub.ruta)
+      usuarioTieneAccesoRuta(usuarioActivo, "/rrhh/" + sub.ruta)
     );
 
     const subrutasPlanta = [];
@@ -459,7 +459,7 @@ export default function SideBar({
       agrupadas.push({
         titulo: "Logística",
         icono: Truck,
-        ruta: "supervisor",
+        ruta: "logistica",
         subrutas: subrutasLog,
       });
     }
@@ -467,7 +467,7 @@ export default function SideBar({
       agrupadas.push({
         titulo: "Contabilidad",
         icono: Wallet,
-        ruta: "contador",
+        ruta: "contabilidad",
         subrutas: subrutasConta,
       });
     }
@@ -475,7 +475,7 @@ export default function SideBar({
       agrupadas.push({
         titulo: "Recursos Humanos",
         icono: Fingerprint,
-        ruta: "admin/rrhh",
+        ruta: "rrhh",
         subrutas: subrutasRrhh,
       });
     }

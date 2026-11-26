@@ -55,7 +55,7 @@ describe('Permisos Multi-Módulo y Aislamiento por Sucursales', () => {
     return { context, next };
   }
 
-  it('Middleware permite a Rol 5 con permiso personalizado acceder a /contador/caja y bloquea /contador/bancos con 403', async () => {
+  it('Middleware permite a Rol 5 con permiso personalizado acceder a /contabilidad/caja y bloquea /contabilidad/bancos con 403', async () => {
     const sesion = {
       IdUsuario: 50,
       IdRol: 5,
@@ -67,12 +67,12 @@ describe('Permisos Multi-Módulo y Aislamiento por Sucursales', () => {
       },
     };
 
-    const reqPermitido = crearContexto('/contador/caja', { ...sesion });
+    const reqPermitido = crearContexto('/contabilidad/caja', { ...sesion });
     const resPermitido = await onRequest(reqPermitido.context, reqPermitido.next);
     expect(resPermitido.status).toBe(200);
-    expect(reqPermitido.context.locals.rutaActual).toBe('/contador/caja');
+    expect(reqPermitido.context.locals.rutaActual).toBe('/contabilidad/caja');
 
-    const reqDenegado = crearContexto('/contador/bancos', { ...sesion });
+    const reqDenegado = crearContexto('/contabilidad/bancos', { ...sesion });
     const resDenegado = await onRequest(reqDenegado.context, reqDenegado.next);
     expect(resDenegado.status).toBe(403);
   });
@@ -88,11 +88,11 @@ describe('Permisos Multi-Módulo y Aislamiento por Sucursales', () => {
       },
     };
 
-    const ok = validarRolServidor({ usuario, rutaActual: '/contador/caja' }, [4]);
+    const ok = validarRolServidor({ usuario, rutaActual: '/contabilidad/caja' }, [4]);
     expect(ok.permitido).toBe(true);
     expect(ok.status).toBe(200);
 
-    const denegado = validarRolServidor({ usuario, rutaActual: '/contador/bancos' }, [4]);
+    const denegado = validarRolServidor({ usuario, rutaActual: '/contabilidad/bancos' }, [4]);
     expect(denegado.permitido).toBe(false);
     expect(denegado.status).toBe(403);
   });
@@ -112,7 +112,7 @@ describe('Permisos Multi-Módulo y Aislamiento por Sucursales', () => {
       },
     };
 
-    render(<SideBar idRol={5} esAdmin={false} usuario={usuario} rutaInicial="/supervisor/inicio" />);
+    render(<SideBar idRol={5} esAdmin={false} usuario={usuario} rutaInicial="/logistica/inicio" />);
 
     expect(screen.getByText('Logística')).toBeTruthy();
     expect(screen.getByText('Contabilidad')).toBeTruthy();

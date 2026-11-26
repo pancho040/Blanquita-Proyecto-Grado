@@ -451,7 +451,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                 <button
                   onClick={() => setFiltroTipo("TODOS")}
                   className={`px-2.5 py-1 rounded text-xs transition-colors ${
-                    filtroTipo === "TODOS" ? "bg-[#1C96C5] text-white" : "hover:text-slate-900"
+                    filtroTipo === "TODOS" ? "bg-[#1C96C5] text-white" : "hover:text-slate-900 dark:text-slate-100"
                   }`}
                 >
                   Todos
@@ -459,7 +459,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                 <button
                   onClick={() => setFiltroTipo("Ingreso")}
                   className={`px-2.5 py-1 rounded text-xs transition-colors ${
-                    filtroTipo === "Ingreso" ? "bg-[#15803D] text-white" : "hover:text-slate-900"
+                    filtroTipo === "Ingreso" ? "bg-[#15803D] text-white" : "hover:text-slate-900 dark:text-slate-100"
                   }`}
                 >
                   Ingresos
@@ -467,7 +467,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                 <button
                   onClick={() => setFiltroTipo("Egreso")}
                   className={`px-2.5 py-1 rounded text-xs transition-colors ${
-                    filtroTipo === "Egreso" ? "bg-[#B91C1C] text-white" : "hover:text-slate-900"
+                    filtroTipo === "Egreso" ? "bg-[#B91C1C] text-white" : "hover:text-slate-900 dark:text-slate-100"
                   }`}
                 >
                   Egresos
@@ -778,7 +778,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                   className={`flex-1 py-1 text-xs font-semibold rounded transition-colors ${
                     tipoMov === "Ingreso"
                       ? "bg-[#15803D] text-white"
-                      : "text-slate-700 hover:text-slate-900"
+                      : "text-slate-700 hover:text-slate-900 dark:text-slate-100"
                   }`}
                 >
                   + Ingreso de Efectivo
@@ -789,7 +789,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                   className={`flex-1 py-1 text-xs font-semibold rounded transition-colors ${
                     tipoMov === "Egreso"
                       ? "bg-[#B91C1C] text-white"
-                      : "text-slate-700 hover:text-slate-900"
+                      : "text-slate-700 hover:text-slate-900 dark:text-slate-100"
                   }`}
                 >
                   - Egreso / Salida

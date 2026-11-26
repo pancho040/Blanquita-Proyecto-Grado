@@ -151,7 +151,7 @@ export default function ModalDetalleParadasGPS({
                               className={`flex items-center justify-center h-6 w-6 rounded text-xs font-mono font-bold shrink-0 ${
                                 esEntregado
                                   ? "bg-emerald-600 text-white"
-                                  : "bg-slate-200 text-slate-800"
+                                  : "bg-slate-200 text-slate-800 dark:text-slate-100"
                               }`}
                             >
                               {p.OrdenVisita || idx + 1}

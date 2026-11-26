@@ -1,6 +1,6 @@
 /**
  * Helper único para resolver la ruta real de Contabilidad > Aprobaciones por rol.
- * Evita enlaces a /admin/aprobaciones, /admin/despachos o rutas inexistentes (404).
+ * Evita enlaces a /contabilidad/aprobaciones, /logistica/despachos o rutas inexistentes (404).
  */
 export function resolverRutaAprobacionesContabilidad({
   esAdmin = false,
@@ -16,7 +16,7 @@ export function resolverRutaAprobacionesContabilidad({
   if (esAdmin || rolNum === 3) {
     base = "/contabilidad/aprobaciones";
   } else if (rolNum === 4) {
-    base = "/contador/aprobaciones";
+    base = "/contabilidad/aprobaciones";
   }
 
   if (!base) return null;

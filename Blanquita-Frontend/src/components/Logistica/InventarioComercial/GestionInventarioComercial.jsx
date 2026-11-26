@@ -150,7 +150,7 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
           className={`pb-2.5 px-3 text-xs font-semibold transition-colors border-b-2 cursor-pointer ${
             pestaña === "inventario"
               ? "border-[#1C96C5] text-[#1C96C5]"
-              : "border-transparent text-slate-600 hover:text-slate-900"
+              : "border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-100"
           }`}
         >
           Stock Físico Disponible
@@ -160,7 +160,7 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
           className={`pb-2.5 px-3 text-xs font-semibold transition-colors border-b-2 cursor-pointer ${
             pestaña === "reporte"
               ? "border-[#1C96C5] text-[#1C96C5]"
-              : "border-transparent text-slate-600 hover:text-slate-900"
+              : "border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-100"
           }`}
         >
           Reporte Valorizado de Inventario

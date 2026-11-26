@@ -48,7 +48,7 @@ describe('Bloque 3: Topbar, Sidebar, ThemeToggle y PerfilUnificado', () => {
 
   it('NavBar omite rol/nombre y muestra reloj America/La_Paz, campana, tema y salir', () => {
     const usuario = { PrimerNombre: 'Marcos', ApellidoPaterno: 'Condori', IdRol: 4, IsAdmin: false };
-    render(<NavBar idRol={4} esAdmin={false} usuario={usuario} rutaInicial="/contador/inicio" />);
+    render(<NavBar idRol={4} esAdmin={false} usuario={usuario} rutaInicial="/contabilidad/inicio" />);
     expect(screen.queryByText(/Contabilidad & Finanzas/i)).toBeNull();
     expect(screen.queryByText('Marcos Condori')).toBeNull();
     const reloj = screen.getByTestId('reloj-bolivia');
@@ -59,7 +59,7 @@ describe('Bloque 3: Topbar, Sidebar, ThemeToggle y PerfilUnificado', () => {
 
   it('SideBar muestra el nombre del usuario sin rol apuntando a /perfil', () => {
     const usuario = { PrimerNombre: 'Lucia', ApellidoPaterno: 'Vargas', IdRol: 4, IsAdmin: false };
-    render(<SideBar usuario={usuario} idRol={4} esAdmin={false} rutaInicial="/contador/inicio" abiertoInicial={true} />);
+    render(<SideBar usuario={usuario} idRol={4} esAdmin={false} rutaInicial="/contabilidad/inicio" abiertoInicial={true} />);
     const linkPerfil = screen.getByTestId('sidebar-perfil-link');
     expect(linkPerfil.getAttribute('href')).toBe('/perfil');
     expect(linkPerfil.textContent).toContain('Lucia Vargas');
@@ -68,7 +68,7 @@ describe('Bloque 3: Topbar, Sidebar, ThemeToggle y PerfilUnificado', () => {
 
   it('SideBar agrupa siempre opciones de Logística y Contabilidad dentro de su módulo correspondiente', () => {
     const supervisor = { PrimerNombre: 'Marco', ApellidoPaterno: 'Lopez', IdRol: 5, IsAdmin: false };
-    render(<SideBar usuario={supervisor} idRol={5} esAdmin={false} rutaInicial="/supervisor/inicio" abiertoInicial={true} />);
+    render(<SideBar usuario={supervisor} idRol={5} esAdmin={false} rutaInicial="/logistica/inicio" abiertoInicial={true} />);
     expect(screen.getByText('Logística')).toBeTruthy();
     expect(screen.queryByRole('link', { name: /^Perfil$/i })).toBeNull();
   });

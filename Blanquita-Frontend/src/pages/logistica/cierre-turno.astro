@@ -4,7 +4,7 @@ const { usuario } = Astro.locals;
 
 // Cierre y Rendición de Ruta fue trasladado formalmente al área de Contabilidad
 if (usuario?.IdRol === 4 || usuario?.IsAdmin) {
-  return Astro.redirect('/contador/cierre-ruta');
+  return Astro.redirect('/contabilidad/cierre-ruta');
 }
 ---
 
@@ -20,7 +20,7 @@ if (usuario?.IdRol === 4 || usuario?.IsAdmin) {
       <p class="text-sm text-slate-600 mb-6">
         Por control interno y separación de funciones, el cierre de ruta, arqueo de choferes y rendición de valores es gestionado exclusivamente por Contabilidad.
       </p>
-      <a href="/supervisor/asignaciones" class="inline-flex items-center px-4 py-2 bg-[#1C96C5] text-white text-sm font-semibold rounded-lg hover:bg-[#1885b0] transition-colors">
+      <a href="/logistica/asignaciones" class="inline-flex items-center px-4 py-2 bg-[#1C96C5] text-white text-sm font-semibold rounded-lg hover:bg-[#1885b0] transition-colors">
         Volver a Despachos
       </a>
     </div>

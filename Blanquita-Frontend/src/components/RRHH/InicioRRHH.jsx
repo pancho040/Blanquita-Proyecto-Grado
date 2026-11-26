@@ -268,7 +268,7 @@ export default function InicioRRHH({ usuario = null }) {
                 <CardTitle className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Turnos Configurados
                 </CardTitle>
-                <a href="/admin/rrhh/turnos">
+                <a href="/rrhh/turnos">
                   <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 rounded">
                     Cronograma
                   </Button>
@@ -307,7 +307,7 @@ export default function InicioRRHH({ usuario = null }) {
                     Registro de ingresos y control de puntualidad en tiempo real
                   </p>
                 </div>
-                <a href="/admin/rrhh/asistencia">
+                <a href="/rrhh/asistencia">
                   <Button variant="outline" size="sm" className="h-8 text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 rounded">
                     Control completo
                   </Button>
@@ -321,7 +321,7 @@ export default function InicioRRHH({ usuario = null }) {
                     <Clock className="h-5 w-5" />
                   </div>
                   <div className="text-xs text-slate-500 dark:text-slate-400">No hay marcaciones para el día en curso aún.</div>
-                  <a href="/admin/rrhh/asistencia">
+                  <a href="/rrhh/asistencia">
                     <Button variant="link" size="sm" className="text-xs text-sky-700">
                       Ver historial de asistencia del mes
                     </Button>
@@ -374,7 +374,7 @@ export default function InicioRRHH({ usuario = null }) {
           {/* Accesos Rápidos del Módulo */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <a
-              href="/admin/rrhh/empleados"
+              href="/rrhh/empleados"
               className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
             >
               <div className="space-y-0.5">
@@ -385,7 +385,7 @@ export default function InicioRRHH({ usuario = null }) {
             </a>
 
             <a
-              href="/admin/rrhh/turnos"
+              href="/rrhh/turnos"
               className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
             >
               <div className="space-y-0.5">
@@ -396,7 +396,7 @@ export default function InicioRRHH({ usuario = null }) {
             </a>
 
             <a
-              href="/admin/rrhh/planillas"
+              href="/rrhh/planillas"
               className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
             >
               <div className="space-y-0.5">
@@ -407,7 +407,7 @@ export default function InicioRRHH({ usuario = null }) {
             </a>
 
             <a
-              href="/admin/rrhh/configuracion"
+              href="/rrhh/configuracion"
               className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
             >
               <div className="space-y-0.5">

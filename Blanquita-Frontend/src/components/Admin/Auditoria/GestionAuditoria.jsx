@@ -185,7 +185,7 @@ export default function GestionAuditoria({ usuario = null }) {
           <span>Actualizar</span>
         </Button>
 
-        <a href="/admin/auditoria/reportes">
+        <a href="/administracion/auditoria/reportes">
           <Button
             type="button"
             size="sm"

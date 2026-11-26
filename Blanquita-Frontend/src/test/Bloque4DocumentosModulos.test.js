@@ -25,18 +25,18 @@ describe('Bloque 4: Eliminación módulo global Documentos y visor por módulo',
       id: 'abc-1',
       tipoReporte: 'PLANILLA',
       usuario: { IdRol: 3, IsAdmin: true },
-    })).toBe('/admin/rrhh/reportes/documentos/abc-1');
+    })).toBe('/rrhh/reportes/documentos/abc-1');
 
     expect(obtenerRutaVisorDocumento({
       id: 'abc-2',
       tipoReporte: 'FLUJO_CAJA',
       usuario: { IdRol: 4, IsAdmin: false },
-    })).toBe('/contador/reportes/documentos/abc-2');
+    })).toBe('/contabilidad/reportes/documentos/abc-2');
 
     expect(obtenerRutaVisorDocumento({
       id: 'abc-3',
       tipoReporte: 'CIERRE_RUTA',
       usuario: { IdRol: 5, IsAdmin: false },
-    })).toBe('/supervisor/reportes/documentos/abc-3');
+    })).toBe('/logistica/reportes/documentos/abc-3');
   });
 });

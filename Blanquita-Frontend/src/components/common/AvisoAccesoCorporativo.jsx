@@ -36,7 +36,7 @@ export default function AvisoAccesoCorporativo({ modulo = "este módulo", usuari
         </Button>
         <Button
           variant="default"
-          onClick={() => (window.location.href = "/contador/inicio")}
+          onClick={() => (window.location.href = "/contabilidad/inicio")}
         >
           Ir a Inicio Contable
         </Button>

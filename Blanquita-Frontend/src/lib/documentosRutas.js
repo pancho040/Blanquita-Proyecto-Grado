@@ -28,15 +28,15 @@ export function obtenerRutaReportesModulo(modulo, usuario) {
   const mod = String(modulo || "").toLowerCase();
 
   if (mod === "rrhh") {
-    return esAdmin ? "/admin/rrhh/reportes" : "/rrhh/reportes";
+    return esAdmin ? "/rrhh/reportes" : "/rrhh/reportes";
   }
   if (mod === "logistica") {
-    return idRol === 5 && !esAdmin ? "/supervisor/reportes" : "/logistica/reportes";
+    return idRol === 5 && !esAdmin ? "/logistica/reportes" : "/logistica/reportes";
   }
   if (mod === "planta") {
     return "/encargado/reportes/inicio";
   }
-  return idRol === 4 && !esAdmin ? "/contador/reportes" : "/contabilidad/reportes";
+  return idRol === 4 && !esAdmin ? "/contabilidad/reportes" : "/contabilidad/reportes";
 }
 
 export function obtenerRutaVisorDocumento({ id, tipoReporte = null, modulo = null, usuario = null }) {

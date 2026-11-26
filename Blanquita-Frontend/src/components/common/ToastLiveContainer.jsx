@@ -134,7 +134,7 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
     const esContador = basePath === "contador";
     const esSupervisor = basePath === "supervisor" || basePath === "logistica";
     const idRolEfectivo = esAdmin ? 3 : (esContador ? 4 : 5);
-    const rutaDespachos = basePath === "logistica" ? "/logistica/despachos" : "/supervisor/despachos";
+    const rutaDespachos = basePath === "logistica" ? "/logistica/despachos" : "/logistica/despachos";
     const rutaContabilidadBase = resolverRutaAprobacionesContabilidad({ esAdmin, idRol: idRolEfectivo });
     const rutaBase = rutaContabilidadBase || rutaDespachos;
 
@@ -213,7 +213,7 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
             titulo: "Alerta de Chofer en Ruta",
             nombreChofer: chofer,
             detalle: datos.mensaje || `Alerta en parada: ${datos.estado_movimiento || "Detención prolongada"}`,
-            accionUrl: `/supervisor/rutas?vista=vivo${sedeEvento ? `&sucursal=${sedeEvento}` : ""}`,
+            accionUrl: `/logistica/rutas?vista=vivo${sedeEvento ? `&sucursal=${sedeEvento}` : ""}`,
             accionTexto: "Ver en Mapa GPS",
             color: "rose",
             icono: ShieldAlert,
@@ -288,7 +288,7 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
           titulo: "Nuevo Pago QR Pendiente",
           nombreChofer: datos.nombre_chofer || "Reparto / Clientes",
           detalle: datos.mensaje || `Comprobante QR por Bs. ${datos.monto || "0.00"} pendiente de validación contable.`,
-          accionUrl: "/contador/aprobacion-qr",
+          accionUrl: "/contabilidad/aprobacion-qr",
           accionTexto: "Aprobar QR",
           color: "blue",
           icono: QrCode,
@@ -354,7 +354,7 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
           indigo: "border-indigo-400 bg-indigo-50/95 text-indigo-950 dark:bg-indigo-950/90 dark:text-indigo-100",
           rose: "border-rose-500 bg-rose-50/95 text-rose-950 dark:bg-rose-950/90 dark:text-rose-100",
           slate: "border-slate-400 bg-slate-50/95 text-slate-900 dark:bg-slate-900/90 dark:text-slate-100",
-        }[toast.color] || "border-[#20A7DB] bg-white/95 text-slate-900";
+        }[toast.color] || "border-[#20A7DB] bg-white/95 text-slate-900 dark:text-slate-100";
 
         const badgeClasses = {
           amber: "bg-amber-100 text-amber-800 border-amber-300",
@@ -362,7 +362,7 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
           blue: "bg-sky-100 text-sky-800 border-sky-300",
           indigo: "bg-indigo-100 text-indigo-800 border-indigo-300",
           rose: "bg-rose-100 text-rose-800 border-rose-300",
-          slate: "bg-slate-200 text-slate-800 border-slate-300",
+          slate: "bg-slate-200 text-slate-800 dark:text-slate-100 border-slate-300",
         }[toast.color] || "bg-sky-100 text-sky-800";
 
         const buttonClasses = {

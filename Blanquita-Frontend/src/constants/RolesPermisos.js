@@ -7,7 +7,7 @@ export const MODULOS_SISTEMA = [
   {
     id: "contabilidad",
     nombre: "Contabilidad & Tesorería",
-    prefijo: "contador",
+    prefijo: "contabilidad",
     descripcion: "Flujo de caja, arqueos, rendición de rutas, bancos, cuentas por cobrar, pagos y auditoría de inventario",
     partes: [
       { id: "inicio", nombre: "Panel Contable", ruta: "inicio", descripcion: "Dashboard financiero y métricas de tesorería" },
@@ -25,7 +25,7 @@ export const MODULOS_SISTEMA = [
   {
     id: "logistica",
     nombre: "Logística & Rutas",
-    prefijo: "supervisor",
+    prefijo: "logistica",
     descripcion: "Clientes, zonas, rutas de reparto, despachos diarios, stock y flota",
     partes: [
       { id: "inicio", nombre: "Panel Logística", ruta: "inicio", descripcion: "Dashboard de operaciones y flota" },
@@ -41,7 +41,7 @@ export const MODULOS_SISTEMA = [
   {
     id: "rrhh",
     nombre: "Recursos Humanos & Planillas",
-    prefijo: "admin/rrhh",
+    prefijo: "rrhh",
     descripcion: "Personal, control biométrico, cronogramas de turno y planillas salariales",
     partes: [
       { id: "inicio", nombre: "Panel RRHH", ruta: "inicio", descripcion: "Métricas generales de personal" },
@@ -73,7 +73,7 @@ export const MODULOS_SISTEMA = [
   {
     id: "administracion",
     nombre: "Administración & Seguridad",
-    prefijo: "admin",
+    prefijo: "administracion",
     descripcion: "Gestión de roles, permisos, usuarios del sistema y auditoría",
     partes: [
       { id: "inicio", nombre: "Panel General", ruta: "inicio", descripcion: "Visión integral de operaciones" },
@@ -598,7 +598,7 @@ export function obtenerPermisosEfectivosUsuario(usuario) {
 /**
  * Determina si un usuario tiene acceso a una ruta específica del sistema
  * @param {object} usuario - Datos del usuario autenticado
- * @param {string} ruta - Ruta solicitada (ej. "/contador/cuentas-cobrar")
+ * @param {string} ruta - Ruta solicitada (ej. "/contabilidad/cuentas-cobrar")
  * @returns {boolean}
  */
 export function usuarioTieneAccesoRuta(usuario, ruta) {
@@ -608,8 +608,8 @@ export function usuarioTieneAccesoRuta(usuario, ruta) {
 
   const rutaNorm = ("/" + (ruta || "")).replace(/\/+/g, "/").replace(/\/$/, "");
 
-  // Regla absoluta: /admin/roles y /administracion/roles son exclusivos del Gerente General (IdRol = 3)
-  if (rutaNorm.startsWith("/admin/roles") || rutaNorm.startsWith("/administracion/roles")) {
+  // Regla absoluta: /administracion/roles y /administracion/roles son exclusivos del Gerente General (IdRol = 3)
+  if (rutaNorm.startsWith("/administracion/roles") || rutaNorm.startsWith("/administracion/roles")) {
     return idRol === 3;
   }
 

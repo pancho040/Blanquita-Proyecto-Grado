@@ -220,7 +220,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
           <div className="flex items-center gap-2 text-xs text-slate-600 bg-white dark:bg-slate-900 px-3 py-1.5 rounded border border-slate-200 shadow-2xs">
             <Calendar className="h-4 w-4 text-slate-500" />
             <span>Fecha operativa:</span>
-            <span className="font-mono tabular-nums font-bold text-slate-900">
+            <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
               {kpis?.fecha_consulta || new Date().toISOString().split("T")[0]}
             </span>
           </div>
@@ -248,7 +248,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                 placeholder="N° de vale, nota o recibo (ej. 2208, 501)..."
                 value={codigoBusqueda}
                 onChange={(e) => setCodigoBusqueda(e.target.value)}
-                className="w-full h-9 px-3 rounded border border-slate-300 bg-white dark:bg-slate-900 text-slate-900 placeholder:text-slate-400 text-sm font-mono tabular-nums font-medium focus:border-slate-900 focus:ring-1 focus:ring-slate-900 focus:outline-none"
+                className="w-full h-9 px-3 rounded border border-slate-300 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm font-mono tabular-nums font-medium focus:border-slate-900 focus:ring-1 focus:ring-slate-900 focus:outline-none"
               />
             </div>
             <Button
@@ -270,7 +270,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
             className={`px-3 py-1.5 rounded text-xs font-semibold border transition-colors ${
               seccion === "resumen"
                 ? "bg-slate-900 text-white border-slate-900"
-                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 hover:text-slate-900"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:text-slate-100"
             }`}
           >
             Resumen
@@ -281,7 +281,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
             className={`px-3 py-1.5 rounded text-xs font-semibold border transition-colors ${
               seccion === "bancos"
                 ? "bg-slate-900 text-white border-slate-900"
-                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 hover:text-slate-900"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:text-slate-100"
             }`}
           >
             Bancos
@@ -295,7 +295,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
             className={`px-3 py-1.5 rounded text-xs font-semibold border transition-colors ${
               seccion === "planta"
                 ? "bg-slate-900 text-white border-slate-900"
-                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 hover:text-slate-900"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:text-slate-100"
             }`}
           >
             Planta
@@ -309,7 +309,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
             className={`px-3 py-1.5 rounded text-xs font-semibold border transition-colors ${
               seccion === "firmas"
                 ? "bg-slate-900 text-white border-slate-900"
-                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 hover:text-slate-900"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:text-slate-100"
             }`}
           >
             Firmas
@@ -340,8 +340,8 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                   </div>
                   {alt.codigo_referencia === "CAJA_CHICA" && (
                     <a
-                      href="/contador/aprobacion-caja-chica"
-                      className="px-2.5 py-1 bg-white border border-slate-300 text-slate-800 rounded text-xs font-medium hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 shrink-0"
+                      href="/contabilidad/aprobacion-caja-chica"
+                      className="px-2.5 py-1 bg-white border border-slate-300 text-slate-800 dark:text-slate-100 rounded text-xs font-medium hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 shrink-0"
                     >
                       Revisar Vales
                     </a>
@@ -364,7 +364,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                     <TrendingUp className="h-4 w-4" />
                   </span>
                 </div>
-                <div className="text-2xl font-bold tracking-tight text-slate-900 font-mono tabular-nums">
+                <div className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 font-mono tabular-nums">
                   {`Bs. ${Number(kpis?.ventas_hoy_monto || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                 </div>
                 <p className="text-xs text-slate-600 font-mono tabular-nums">
@@ -380,7 +380,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                     <DollarSign className="h-4 w-4" />
                   </span>
                 </div>
-                <div className="text-2xl font-bold tracking-tight text-slate-900 font-mono tabular-nums">
+                <div className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 font-mono tabular-nums">
                   {`Bs. ${Number(kpis?.cuentas_cobrar_saldo_total || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                 </div>
                 <p className="text-xs text-[#B91C1C] font-mono tabular-nums font-medium">
@@ -396,7 +396,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                     <Receipt className="h-4 w-4" />
                   </span>
                 </div>
-                <div className="text-2xl font-bold tracking-tight text-slate-900 font-mono tabular-nums">
+                <div className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 font-mono tabular-nums">
                   {`${kpis?.vales_caja_chica_pendientes_cantidad || 0} pendientes`}
                 </div>
                 <p className="text-xs text-slate-600 font-mono tabular-nums">
@@ -412,7 +412,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                     <Landmark className="h-4 w-4" />
                   </span>
                 </div>
-                <div className="text-2xl font-bold tracking-tight text-slate-900 font-mono tabular-nums">
+                <div className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 font-mono tabular-nums">
                   {`Bs. ${Number(kpis?.saldos_bancarios_total || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                 </div>
                 <p className="text-xs text-[#15803D] font-mono tabular-nums font-medium">
@@ -426,7 +426,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
           <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 space-y-3">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
               <div>
-                <h3 className="font-bold text-sm text-slate-900 uppercase tracking-wide">
+                <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100 uppercase tracking-wide">
                   Cuentas Bancarias
                 </h3>
                 <p className="text-xs text-slate-600">
@@ -450,7 +450,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                   className="p-3.5 rounded border border-slate-200 bg-slate-50 dark:bg-slate-800/70 space-y-2"
                 >
                   <div className="flex justify-between items-start">
-                    <span className="font-bold text-sm text-slate-900">
+                    <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
                       {b.nombre_banco}
                     </span>
                     <Badge variant="outline" className="rounded text-xs font-bold">
@@ -463,7 +463,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                   </Badge>
                   <div className="pt-2 border-t border-slate-200 flex justify-between items-baseline">
                     <span className="text-xs text-slate-500 font-semibold uppercase">SALDO CONCILIADO:</span>
-                    <span className="text-base font-bold font-mono tabular-nums text-slate-900">
+                    <span className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                       Bs. {Number(b.saldo_conciliado || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
                     </span>
                   </div>
@@ -481,7 +481,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
         <div className="space-y-4">
           <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
-              <h3 className="font-bold text-sm text-slate-900">
+              <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
                 Conciliación y Control de Cuentas Bancarias
               </h3>
               <p className="text-xs text-slate-600">
@@ -505,7 +505,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
               >
                 <div className="flex justify-between items-start border-b border-slate-200 pb-2.5">
                   <div>
-                    <h4 className="font-bold text-sm text-slate-900">
+                    <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100">
                       {b.nombre_banco}
                     </h4>
                     <p className="text-xs text-slate-600 font-mono tabular-nums">{b.numero_cuenta}</p>
@@ -516,17 +516,17 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                 <div className="space-y-1.5 text-xs">
                   <div className="flex justify-between">
                     <span className="text-slate-600">Propósito Operativo:</span>
-                    <span className="font-semibold text-slate-900">
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">
                       {b.proposito.replace("_", " ")}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-600">Saldo en Sistema:</span>
-                    <span className="font-mono tabular-nums font-medium text-slate-800">
+                    <span className="font-mono tabular-nums font-medium text-slate-800 dark:text-slate-100">
                       Bs. {Number(b.saldo_actual || 0).toFixed(2)}
                     </span>
                   </div>
-                  <div className="flex justify-between text-sm font-bold font-mono tabular-nums text-slate-900 pt-1.5 border-t border-slate-200">
+                  <div className="flex justify-between text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 pt-1.5 border-t border-slate-200">
                     <span>Saldo Conciliado:</span>
                     <span>Bs. {Number(b.saldo_conciliado || 0).toFixed(2)}</span>
                   </div>
@@ -562,11 +562,11 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                 <Factory className="h-5 w-5" />
               </span>
               <div>
-                <h3 className="font-bold text-sm text-slate-900">
+                <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
                   Consolidación Financiera de Inventario en Planta
                 </h3>
                 <p className="text-xs text-slate-600">
-                  Inspección formal de Materias Primas y Producto Terminado en Sucre vía <code className="font-mono font-semibold text-slate-900">PlantaDataReader</code> (100% Solo Lectura)
+                  Inspección formal de Materias Primas y Producto Terminado en Sucre vía <code className="font-mono font-semibold text-slate-900 dark:text-slate-100">PlantaDataReader</code> (100% Solo Lectura)
                 </p>
               </div>
             </div>
@@ -594,13 +594,13 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="p-4 bg-white dark:bg-slate-900 rounded border border-slate-200 space-y-1">
                   <span className="text-xs font-semibold text-slate-600 uppercase">Total Materias Primas:</span>
-                  <div className="text-xl font-bold font-mono tabular-nums text-slate-900">
+                  <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                     Bs. {Number(reportePlanta.total_materias_primas_valor || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
                   </div>
                 </div>
                 <div className="p-4 bg-white dark:bg-slate-900 rounded border border-slate-200 space-y-1">
                   <span className="text-xs font-semibold text-slate-600 uppercase">Total Producto Terminado:</span>
-                  <div className="text-xl font-bold font-mono tabular-nums text-slate-900">
+                  <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                     Bs. {Number(reportePlanta.total_producto_terminado_valor || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
                   </div>
                 </div>
@@ -633,11 +633,11 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                     <tbody className="divide-y divide-slate-100">
                       {reportePlanta.materias_primas?.map((mp, idx) => (
                         <tr key={idx} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors">
-                          <td className="px-3 py-2 font-medium text-slate-900">{mp.categoria}</td>
-                          <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-800">{mp.cantidad_unidades}</td>
+                          <td className="px-3 py-2 font-medium text-slate-900 dark:text-slate-100">{mp.categoria}</td>
+                          <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-800 dark:text-slate-100">{mp.cantidad_unidades}</td>
                           <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-600">{mp.peso_o_medida}</td>
-                          <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-800">Bs. {Number(mp.costo_unitario_estimado).toFixed(2)}</td>
-                          <td className="px-3 py-2 text-right font-bold font-mono tabular-nums text-slate-900">
+                          <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-800 dark:text-slate-100">Bs. {Number(mp.costo_unitario_estimado).toFixed(2)}</td>
+                          <td className="px-3 py-2 text-right font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                             Bs. {Number(mp.valor_total_estimado).toFixed(2)}
                           </td>
                         </tr>
@@ -667,16 +667,16 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                     <tbody className="divide-y divide-slate-100">
                       {reportePlanta.producto_terminado?.map((pt, idx) => (
                         <tr key={idx} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors">
-                          <td className="px-3 py-2 font-medium text-slate-900">{pt.producto_nombre}</td>
+                          <td className="px-3 py-2 font-medium text-slate-900 dark:text-slate-100">{pt.producto_nombre}</td>
                           <td className="px-3 py-2 font-mono text-slate-600">{pt.presentacion_codigo}</td>
                           <td className="px-3 py-2 text-slate-700">{pt.tipo_contenedor}</td>
-                          <td className="px-3 py-2 text-right font-bold font-mono tabular-nums text-slate-900">
+                          <td className="px-3 py-2 text-right font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                             {Number(pt.stock_paquetes).toFixed(0)}
                           </td>
-                          <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-800">
+                          <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-800 dark:text-slate-100">
                             Bs. {Number(pt.precio_referencial).toFixed(2)}
                           </td>
-                          <td className="px-3 py-2 text-right font-bold font-mono tabular-nums text-slate-900">
+                          <td className="px-3 py-2 text-right font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                             Bs. {Number(pt.valor_total_estimado).toFixed(2)}
                           </td>
                         </tr>
@@ -701,7 +701,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
         <div className="space-y-4">
           <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 flex justify-between items-center">
             <div>
-              <h3 className="font-bold text-sm text-slate-900">
+              <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
                 Historial de Autorizaciones y Firmas Digitales
               </h3>
               <p className="text-xs text-slate-600">
@@ -744,8 +744,8 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                         <td className="px-3 py-2 font-mono tabular-nums text-slate-600">
                           {f.FechaFirma?.replace("T", " ").split(".")[0]}
                         </td>
-                        <td className="px-3 py-2 font-semibold text-slate-900">{f.TipoDocumento}</td>
-                        <td className="px-3 py-2 font-mono tabular-nums font-bold text-slate-900">
+                        <td className="px-3 py-2 font-semibold text-slate-900 dark:text-slate-100">{f.TipoDocumento}</td>
+                        <td className="px-3 py-2 font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                           {f.CodigoReferencia || `ID-${f.IdRegistroDocumento}`}
                         </td>
                         <td className="px-3 py-2 text-slate-700">{f.NombreUsuario || "Gerencia General"}</td>
@@ -771,7 +771,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
       <Dialog open={modalBusquedaOpen} onOpenChange={setModalBusquedaOpen}>
         <DialogContent className="w-full sm:max-w-2xl max-h-[90vh] overflow-y-auto p-5 bg-white dark:bg-slate-900 rounded border border-slate-200">
           <DialogHeader className="border-b border-slate-200 pb-3">
-            <DialogTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Search className="h-4 w-4 text-slate-700" />
               Resultado de Búsqueda: "{resultadoBusqueda?.codigo_buscado}"
             </DialogTitle>
@@ -794,10 +794,10 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                 >
                   <div className="flex justify-between items-start">
                     <div>
-                      <span className="font-mono tabular-nums font-bold text-sm text-slate-900 block">
+                      <span className="font-mono tabular-nums font-bold text-sm text-slate-900 dark:text-slate-100 block">
                         {doc.codigo}
                       </span>
-                      <h4 className="font-semibold text-xs text-slate-900">
+                      <h4 className="font-semibold text-xs text-slate-900 dark:text-slate-100">
                         {doc.titulo}
                       </h4>
                     </div>
@@ -813,9 +813,9 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                   <div className="flex justify-between items-center text-xs pt-2 border-t border-slate-200">
                     <div>
                       <span className="text-slate-500">Estado: </span>
-                      <span className="font-semibold text-slate-900">{doc.estado}</span>
+                      <span className="font-semibold text-slate-900 dark:text-slate-100">{doc.estado}</span>
                     </div>
-                    <div className="text-sm font-bold font-mono tabular-nums text-slate-900">
+                    <div className="text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                       Bs. {Number(doc.monto || 0).toFixed(2)}
                     </div>
                   </div>
@@ -837,7 +837,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                       href={doc.ruta_acceso}
                       target="_blank"
                       rel="noreferrer"
-                      className="h-8 px-3 bg-white border border-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 rounded text-xs font-medium inline-flex items-center gap-1 text-slate-800"
+                      className="h-8 px-3 bg-white border border-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 rounded text-xs font-medium inline-flex items-center gap-1 text-slate-800 dark:text-slate-100"
                     >
                       <ExternalLink className="h-3.5 w-3.5 text-slate-500" />
                       Ver Detalle
@@ -856,8 +856,8 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
       <Dialog open={modalFirmarOpen} onOpenChange={setModalFirmarOpen}>
         <DialogContent className="w-full sm:max-w-md p-5 bg-white dark:bg-slate-900 rounded border border-slate-200">
           <DialogHeader className="border-b border-slate-200 pb-3">
-            <DialogTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-slate-800" />
+            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-slate-800 dark:text-slate-100" />
               Autorización y Firma Digital
             </DialogTitle>
           </DialogHeader>
@@ -867,10 +867,10 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
                 DOCUMENTO A AUTORIZAR:
               </span>
-              <span className="font-bold text-slate-900 text-sm block">
+              <span className="font-bold text-slate-900 dark:text-slate-100 text-sm block">
                 {docParaFirmar?.codigo} - {docParaFirmar?.titulo}
               </span>
-              <p className="font-bold font-mono tabular-nums text-slate-900">
+              <p className="font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                 Monto: Bs. {Number(docParaFirmar?.monto || 0).toFixed(2)}
               </p>
             </div>
@@ -906,8 +906,8 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
       <Dialog open={modalConciliarOpen} onOpenChange={setModalConciliarOpen}>
         <DialogContent className="w-full sm:max-w-sm p-5 bg-white dark:bg-slate-900 rounded border border-slate-200">
           <DialogHeader className="border-b border-slate-200 pb-3">
-            <DialogTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Landmark className="h-4 w-4 text-slate-800" />
+            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Landmark className="h-4 w-4 text-slate-800 dark:text-slate-100" />
               Conciliar {bancoParaConciliar?.nombre_banco}
             </DialogTitle>
           </DialogHeader>

@@ -6,7 +6,7 @@ import TablaAsignaciones from '@/components/Logistica/Asignaciones/TablaAsignaci
 const esChofer = Number(usuario?.IdRol) === 6;
 if (!esChofer && !usuario?.IsAdmin && Number(usuario?.IdRol) === 5) {
   // En supervisión de logística no se aprueban ni realizan cobros de entregas
-  return Astro.redirect('/supervisor/asignaciones');
+  return Astro.redirect('/logistica/asignaciones');
 }
 ---
 

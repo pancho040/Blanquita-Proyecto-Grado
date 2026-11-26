@@ -54,8 +54,8 @@ export default function RegistrarFirma({ usuario }) {
   const [stepUpTicket, setStepUpTicket] = useState(null);
 
   const rutaSeguridadMfa =
-    usuario?.IdRol === 4 || (typeof window !== "undefined" && window.location.pathname.startsWith("/contador"))
-      ? "/contador/seguridad/mfa"
+    usuario?.IdRol === 4 || (typeof window !== "undefined" && window.location.pathname.startsWith("/contabilidad"))
+      ? "/seguridad/mfa"
       : "/seguridad/mfa";
 
   useEffect(() => {

@@ -717,7 +717,7 @@ export default function GestorRutas({ usuario = null }) {
               className={`px-3 py-1 rounded font-medium transition-colors ${
                 fechaFiltro === hoyStr
                   ? "bg-white dark:bg-slate-900 text-[#1C96C5] font-bold shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
               }`}
             >
               Hoy
@@ -728,7 +728,7 @@ export default function GestorRutas({ usuario = null }) {
               className={`px-3 py-1 rounded font-medium transition-colors ${
                 fechaFiltro === sumarDiasBolivia(1)
                   ? "bg-white dark:bg-slate-900 text-[#1C96C5] font-bold shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
               }`}
             >
               Mañana (+1d)
@@ -739,7 +739,7 @@ export default function GestorRutas({ usuario = null }) {
               className={`px-3 py-1 rounded font-medium transition-colors ${
                 fechaFiltro === sumarDiasBolivia(2)
                   ? "bg-white dark:bg-slate-900 text-[#1C96C5] font-bold shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
               }`}
             >
               Pasado (+2d)
@@ -750,7 +750,7 @@ export default function GestorRutas({ usuario = null }) {
               className={`px-3 py-1 rounded font-medium transition-colors ${
                 fechaFiltro === sumarDiasBolivia(7)
                   ? "bg-white dark:bg-slate-900 text-[#1C96C5] font-bold shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
               }`}
             >
               Próx. Semana (+7d)
@@ -1071,56 +1071,18 @@ export default function GestorRutas({ usuario = null }) {
             <div className="p-4">
               {rutaSeleccionada ? (
                 <div className="space-y-3">
-                  <div className="flex items-center gap-1 p-1 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 w-fit">
-                    <button
-                      type="button"
-                      onClick={() => setSubTabRuta("mapa")}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer ${
-                        subTabRuta === "mapa"
-                          ? "bg-white dark:bg-slate-900 text-slate-900 border border-slate-200"
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}
-                    >
-                      <MapIcon className="h-3.5 w-3.5" />
-                      <span>Mapa</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSubTabRuta("paradas")}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer ${
-                        subTabRuta === "paradas"
-                          ? "bg-white dark:bg-slate-900 text-slate-900 border border-slate-200"
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}
-                    >
-                      <ListOrdered className="h-3.5 w-3.5" />
-                      <span>Paradas ({puntosRuta.length})</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSubTabRuta("pedidos_futuros")}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer ${
-                        subTabRuta === "pedidos_futuros"
-                          ? "bg-white dark:bg-slate-900 text-slate-900 border border-slate-200"
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}
-                    >
-                      <Boxes className="h-3.5 w-3.5 text-[#1C96C5]" />
-                      <span>Pedidos</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSubTabRuta("historial")}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer ${
-                        subTabRuta === "historial"
-                          ? "bg-white dark:bg-slate-900 text-slate-900 border border-slate-200"
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}
-                    >
-                      <Clock className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
-                      <span>Historial</span>
-                    </button>
-                  </div>
+                  <TabPills
+                    variant="bar"
+                    tabActiva={subTabRuta}
+                    alCambiarTab={setSubTabRuta}
+                    className="mb-0"
+                    tabs={[
+                      { id: "mapa", label: "Mapa", icon: MapIcon },
+                      { id: "paradas", label: "Paradas", icon: ListOrdered, count: puntosRuta.length },
+                      { id: "pedidos_futuros", label: "Pedidos", icon: Boxes },
+                      { id: "historial", label: "Historial", icon: Clock },
+                    ]}
+                  />
 
                   {/* TAB 1: MAPA */}
                   {subTabRuta === "mapa" && (

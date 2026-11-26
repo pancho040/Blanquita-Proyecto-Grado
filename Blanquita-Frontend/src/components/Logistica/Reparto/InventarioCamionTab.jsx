@@ -654,7 +654,7 @@ export default function InventarioCamionTab({
                           ) : null}
                           <span
                             className={`font-mono tabular-nums font-bold ${
-                              agotado ? "text-amber-800" : "text-slate-900"
+                              agotado ? "text-amber-800" : "text-slate-900 dark:text-slate-100"
                             }`}
                           >
                             {formatearEntero(remanente)}

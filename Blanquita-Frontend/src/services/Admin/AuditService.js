@@ -23,7 +23,7 @@ export async function ObtenerLogsAuditoria({
   if (busqueda) params.append("busqueda", busqueda);
   if (id_sucursal && id_sucursal !== "todas") params.append("id_sucursal", id_sucursal);
 
-  const url = `/api/admin/auditoria?${params.toString()}`;
+  const url = `/api/administracion/auditoria?${params.toString()}`;
   const response = await fetchConCache(url, {}, 30000);
   if (!response.ok) {
     await manejarErrorBackend(response);
@@ -32,7 +32,7 @@ export async function ObtenerLogsAuditoria({
 }
 
 export async function ObtenerDetalleAuditoria(idAudit) {
-  const response = await fetchConCache(`/api/admin/auditoria/${idAudit}`, {}, 45000);
+  const response = await fetchConCache(`/api/administracion/auditoria/${idAudit}`, {}, 45000);
   if (!response.ok) {
     await manejarErrorBackend(response);
   }

@@ -78,7 +78,7 @@ export default function BuscadorSelect({
             ? "bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200 cursor-not-allowed"
             : abierto
             ? "border-[#1C96C5] ring-1 ring-[#1C96C5] bg-white dark:bg-slate-900"
-            : "border-slate-300 hover:border-slate-400 bg-white dark:bg-slate-900 text-slate-800"
+            : "border-slate-300 hover:border-slate-400 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
         }`}
       >
         <div className="flex-1 truncate">

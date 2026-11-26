@@ -38,7 +38,7 @@ const NOTIFICACIONES_SEMILLA = [
     fecha: "Hace 10 min",
     creadoEn: Date.now() - 10 * 60 * 1000,
     leida: false,
-    accionUrl: "/supervisor/despachos?sucursal=1&tab=carga",
+    accionUrl: "/logistica/despachos?sucursal=1&tab=carga",
     accionTexto: "Ver y Aprobar Carga",
     color: "amber",
   },
@@ -53,7 +53,7 @@ const NOTIFICACIONES_SEMILLA = [
     fecha: "Hace 15 min",
     creadoEn: Date.now() - 15 * 60 * 1000,
     leida: false,
-    accionUrl: "/supervisor/despachos?sucursal=2&tab=carga",
+    accionUrl: "/logistica/despachos?sucursal=2&tab=carga",
     accionTexto: "Ver y Aprobar Carga",
     color: "amber",
   },
@@ -68,7 +68,7 @@ const NOTIFICACIONES_SEMILLA = [
     fecha: "Hace 22 min",
     creadoEn: Date.now() - 22 * 60 * 1000,
     leida: false,
-    accionUrl: "/supervisor/despachos?sucursal=2&tab=cobros",
+    accionUrl: "/logistica/despachos?sucursal=2&tab=cobros",
     accionTexto: "Ir a Revisar / Aprobar",
     color: "emerald",
   },
@@ -83,7 +83,7 @@ const NOTIFICACIONES_SEMILLA = [
     fecha: "Hace 45 min",
     creadoEn: Date.now() - 45 * 60 * 1000,
     leida: false,
-    accionUrl: "/contador/aprobacion-qr",
+    accionUrl: "/contabilidad/aprobacion-qr",
     accionTexto: "Revisar Cobro QR",
     color: "blue",
   },
@@ -98,7 +98,7 @@ const NOTIFICACIONES_SEMILLA = [
     fecha: "Hace 1 hora",
     creadoEn: Date.now() - 60 * 60 * 1000,
     leida: false,
-    accionUrl: "/supervisor/rutas?vista=vivo&sucursal=1",
+    accionUrl: "/logistica/rutas?vista=vivo&sucursal=1",
     accionTexto: "Ver en Rastreo GPS",
     color: "rose",
   },
@@ -181,10 +181,10 @@ export default function NotificacionesBell({
         tab: categoria === "COBROS" ? "cobros_ruta" : null,
         sucursal: idSede,
       });
-      const rutaFallback = basePath === "logistica" ? "/logistica/despachos" : "/supervisor/despachos";
+      const rutaFallback = basePath === "logistica" ? "/logistica/despachos" : "/logistica/despachos";
 
       let resolvedAccionUrl = nuevo.accionUrl;
-      if (!resolvedAccionUrl || resolvedAccionUrl.includes("/admin/despachos") || resolvedAccionUrl.includes("/admin/aprobaciones")) {
+      if (!resolvedAccionUrl || resolvedAccionUrl.includes("/logistica/despachos") || resolvedAccionUrl.includes("/contabilidad/aprobaciones")) {
         if (categoria === "COBROS" && rutaContabilidad) {
           resolvedAccionUrl = rutaContabilidad;
         } else {

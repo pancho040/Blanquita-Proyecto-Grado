@@ -73,9 +73,9 @@ function resolverRuta(basePath, prefijo, rutaItem, rutaSub = null) {
 }
 
 const menus = {
-  admin: { basePath: 'admin', prefijo: 'admin', items: RutasAdmin },
-  contador: { basePath: 'contador', prefijo: 'contador', items: RutasContador },
-  supervisor: { basePath: 'supervisor', prefijo: 'supervisor', items: RutasSupervisor },
+  administracion: { basePath: 'administracion', prefijo: 'administracion', items: RutasAdmin },
+  contabilidad: { basePath: 'contabilidad', prefijo: 'contabilidad', items: RutasContador },
+  logistica: { basePath: 'logistica', prefijo: 'logistica', items: RutasSupervisor },
   operador: { basePath: 'operador', prefijo: 'operador', items: RutasNavBar.filter((item) => !item.isLider) },
   encargado: { basePath: 'encargado', prefijo: 'encargado', items: RutasNavBar },
   reportes: { basePath: 'encargado/reportes', prefijo: 'encargado', items: RutasReportes },

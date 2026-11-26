@@ -320,7 +320,7 @@ export default function CentroReportesLogistica({ usuario = null }) {
                 className={`flex items-center gap-2 px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                   activa
                     ? "border-[#1C96C5] text-[#1C96C5]"
-                    : "border-transparent text-slate-600 hover:text-slate-900"
+                    : "border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-100"
                 }`}
               >
                 <Icon className={`w-3.5 h-3.5 ${activa ? "text-[#1C96C5]" : "text-slate-500"}`} />
