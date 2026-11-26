@@ -122,7 +122,7 @@ def _validar_gatekeeper_carga_camion(db: Session, id_pedido: Optional[int], uid:
                    END AS estado_operativo
             FROM public."AsignacionRuta"
             WHERE "IdUsuarioRepartidor" = :uid
-              AND "FechaAsignacion" = CURRENT_DATE
+              AND "FechaAsignacion" = :fecha_bolivia
               AND "Estado" NOT IN ('Completada', 'Cancelada', 'Finalizada')
             ORDER BY 
                 CASE 
@@ -135,7 +135,7 @@ def _validar_gatekeeper_carga_camion(db: Session, id_pedido: Optional[int], uid:
                 END ASC,
                 "IdAsignacionRuta" DESC LIMIT 1;
         """)
-        row = db.execute(sql_asig, {"uid": uid}).fetchone()
+        row = db.execute(sql_asig, {"uid": uid, "fecha_bolivia": fecha_actual_bolivia()}).fetchone()
 
     if row:
         estado_op = str(row.estado_operativo or "").strip().upper()
@@ -718,7 +718,7 @@ def _sincronizar_o_crear_nota_venta_entrega(
                 "ComprobanteQRArchivoId", "FirmaDigitalUrl", "FirmaNombre",
                 "FirmaClienteUrl", "FirmaClienteNombre", "FirmaClienteCi", "FirmaFecha", "FechaRegistro"
             ) VALUES (
-                :num_nv, :nro_ped, CURRENT_DATE, :id_cli,
+                :num_nv, :nro_ped, :fecha_bolivia, :id_cli,
                 :cli_nom, 'Sucre', :uid, :chofer,
                 1.0, :total, 0.0, 0.0,
                 :total, 0.0, :cancelado, :saldo,
@@ -729,6 +729,7 @@ def _sincronizar_o_crear_nota_venta_entrega(
             ) RETURNING "IdNotaVenta";
         """)
         id_nv = db.execute(sql_insert, {
+            "fecha_bolivia": fecha_actual_bolivia(),
             "num_nv": num_nv,
             "nro_ped": nro_pedido,
             "id_cli": id_cliente,
@@ -935,10 +936,10 @@ def _crear_cliente_y_punto_venta_en_ruta(
     asig = db.execute(text("""
         SELECT ar."IdRutaDistribucion"
         FROM public."AsignacionRuta" ar
-        WHERE ar."IdUsuarioRepartidor" = :uid AND ar."FechaAsignacion" = CURRENT_DATE
+        WHERE ar."IdUsuarioRepartidor" = :uid AND ar."FechaAsignacion" = :fecha_bolivia
         ORDER BY ar."IdAsignacionRuta" DESC
         LIMIT 1;
-    """), {"uid": uid}).fetchone()
+    """), {"uid": uid, "fecha_bolivia": fecha_actual_bolivia()}).fetchone()
     if asig:
         id_ruta = asig[0]
         max_orden = db.execute(text("""
@@ -1397,6 +1398,7 @@ async def registrar_entrega_movil(
             if row_pv_cli:
                 id_pv_req = row_pv_cli[0]
 
+        fecha_bolivia = fecha_actual_bolivia()
         if not id_pv_req:
             # Buscar la primera parada asignada al chofer hoy
             sql_pv_asig = text("""
@@ -1405,25 +1407,36 @@ async def registrar_entrega_movil(
                 JOIN public."RutaPuntoVenta" rpv ON ar."IdRutaDistribucion" = rpv."IdRutaDistribucion"
                 JOIN public."PuntoVenta" pv ON rpv."IdPuntoVenta" = pv."IdPuntoVenta"
                 WHERE ar."IdUsuarioRepartidor" = :uid
-                  AND ar."FechaAsignacion" = CURRENT_DATE
+                  AND ar."FechaAsignacion" = :fecha_bolivia
                   AND ar."Estado" NOT IN ('Completada', 'Cancelada', 'Finalizada')
                 ORDER BY rpv."OrdenVisita" ASC LIMIT 1;
             """)
-            row_pv_asig = db.execute(sql_pv_asig, {"uid": uid}).mappings().fetchone()
+            row_pv_asig = db.execute(sql_pv_asig, {"uid": uid, "fecha_bolivia": fecha_bolivia}).mappings().fetchone()
             if row_pv_asig:
                 id_pv_req = row_pv_asig["IdPuntoVenta"]
                 id_cli_req = row_pv_asig["IdCliente"]
 
-        # Obtener asignación activa de hoy del chofer
-        sql_asig_id = text("""
-            SELECT "IdAsignacionRuta"
-            FROM public."AsignacionRuta"
-            WHERE "IdUsuarioRepartidor" = :uid
-              AND "FechaAsignacion" = CURRENT_DATE
-              AND "Estado" NOT IN ('Completada', 'Cancelada', 'Finalizada')
-            ORDER BY "IdAsignacionRuta" DESC LIMIT 1;
-        """)
-        asig_act_id = db.execute(sql_asig_id, {"uid": uid}).scalar()
+        # Obtener asignación activa de hoy del chofer (priorizando dto.id_asignacion si corresponde al chofer)
+        asig_act_id = None
+        if getattr(dto, "id_asignacion", None):
+            asig_act_id = db.execute(text("""
+                SELECT "IdAsignacionRuta"
+                FROM public."AsignacionRuta"
+                WHERE "IdAsignacionRuta" = :aid
+                  AND "IdUsuarioRepartidor" = :uid
+                LIMIT 1;
+            """), {"aid": int(dto.id_asignacion), "uid": uid}).scalar()
+
+        if not asig_act_id:
+            sql_asig_id = text("""
+                SELECT "IdAsignacionRuta"
+                FROM public."AsignacionRuta"
+                WHERE "IdUsuarioRepartidor" = :uid
+                  AND "FechaAsignacion" = :fecha_bolivia
+                  AND "Estado" NOT IN ('Completada', 'Cancelada', 'Finalizada')
+                ORDER BY "IdAsignacionRuta" DESC LIMIT 1;
+            """)
+            asig_act_id = db.execute(sql_asig_id, {"uid": uid, "fecha_bolivia": fecha_bolivia}).scalar()
 
         # Buscar si ya existe un Pedido abierto hoy para ese punto de venta en la sucursal
         if id_pv_req:
@@ -1433,12 +1446,18 @@ async def registrar_entrega_movil(
                 JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
                 WHERE p."IdPuntoVenta" = :pvid
                   AND (c."IdSucursal" = :sid OR :sid IS NULL)
-                  AND (DATE(p."FechaPedido") = CURRENT_DATE OR p."IdAsignacionRuta" = :asig)
+                  AND (
+                      p."IdAsignacionRuta" = :asig
+                      OR (
+                          p."IdAsignacionRuta" IS NULL
+                          AND DATE(p."FechaPedido" AT TIME ZONE 'America/La_Paz') = :fecha_bolivia
+                      )
+                  )
                   AND p."IdEstadoPedido" IN (1, 2)
                 ORDER BY (p."IdAsignacionRuta" = :asig) DESC, p."IdPedido" DESC
                 LIMIT 1;
             """)
-            row_abierto = db.execute(sql_ped_abierto, {"pvid": int(id_pv_req), "sid": sucursal_id, "asig": asig_act_id or 0}).fetchone()
+            row_abierto = db.execute(sql_ped_abierto, {"pvid": int(id_pv_req), "sid": sucursal_id, "asig": asig_act_id or 0, "fecha_bolivia": fecha_bolivia}).fetchone()
             if row_abierto:
                 id_pedido_efectivo = row_abierto[0]
 
@@ -2936,9 +2955,9 @@ def obtener_resumen_sincronizacion_movil(
             FROM public."AsignacionRuta" ar
             JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
             WHERE ar."IdUsuarioRepartidor" = :uid
-              AND (ar."FechaAsignacion" = CURRENT_DATE OR ar."Estado" NOT IN ('Finalizada', 'Cancelada'))
+              AND (ar."FechaAsignacion" = :fecha_bolivia OR ar."Estado" NOT IN ('Finalizada', 'Cancelada'))
             ORDER BY 
-                (ar."FechaAsignacion" = CURRENT_DATE) DESC,
+                (ar."FechaAsignacion" = :fecha_bolivia) DESC,
                 CASE 
                     WHEN UPPER(COALESCE(ar."estado_operativo", 'PENDIENTE_CARGA')) IN ('APROBADA_EN_RUTA', 'EN_RUTA') THEN 1
                     WHEN UPPER(COALESCE(ar."estado_operativo", 'PENDIENTE_CARGA')) = 'CARGA_SOLICITADA' THEN 2
@@ -2949,7 +2968,7 @@ def obtener_resumen_sincronizacion_movil(
                 ar."IdAsignacionRuta" DESC
             LIMIT 1;
         """)
-        asig_row = db.execute(sql_asig, {"uid": uid}).mappings().fetchone()
+        asig_row = db.execute(sql_asig, {"uid": uid, "fecha_bolivia": fecha_actual_bolivia()}).mappings().fetchone()
 
         asignacion_activa = None
         if asig_row:
@@ -3159,10 +3178,13 @@ def obtener_resumen_sincronizacion_movil(
             FROM public."Pedido" p
             JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
             WHERE p."IdUsuarioRepartidor" = :uid
-              AND (DATE(p."FechaEntrega") = CURRENT_DATE OR DATE(p."FechaPedido") = CURRENT_DATE);
+              AND (
+                  DATE(p."FechaEntrega" AT TIME ZONE 'America/La_Paz') = :fecha_bolivia
+                  OR DATE(p."FechaPedido" AT TIME ZONE 'America/La_Paz') = :fecha_bolivia
+              );
         """)
         try:
-            entregas = db.execute(sql_hist_entregas, {"uid": uid}).mappings().fetchall()
+            entregas = db.execute(sql_hist_entregas, {"uid": uid, "fecha_bolivia": fecha_actual_bolivia()}).mappings().fetchall()
         except Exception as e_ent:
             logger.warning(f"Error consultando historial entregas en resumen: {e_ent}")
             entregas = []
@@ -3181,10 +3203,10 @@ def obtener_resumen_sincronizacion_movil(
             JOIN public."Pedido" p ON pp."IdPedido" = p."IdPedido"
             JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
             WHERE p."IdUsuarioRepartidor" = :uid
-              AND DATE(pp."FechaPago") = CURRENT_DATE;
+              AND DATE(pp."FechaPago" AT TIME ZONE 'America/La_Paz') = :fecha_bolivia;
         """)
         try:
-            cobros = db.execute(sql_hist_cobros, {"uid": uid}).mappings().fetchall()
+            cobros = db.execute(sql_hist_cobros, {"uid": uid, "fecha_bolivia": fecha_actual_bolivia()}).mappings().fetchall()
         except Exception as e_cob:
             logger.warning(f"Error consultando historial cobros en resumen: {e_cob}")
             cobros = []
@@ -3341,11 +3363,11 @@ async def registrar_cliente_en_ruta(
         SELECT ar."IdAsignacionRuta", ar."IdRutaDistribucion", ar."estado_operativo"
         FROM public."AsignacionRuta" ar
         WHERE ar."IdUsuarioRepartidor" = :uid
-          AND (ar."FechaAsignacion" = CURRENT_DATE OR ar."Estado" NOT IN ('Finalizada', 'Cancelada'))
+          AND (ar."FechaAsignacion" = :fecha_bolivia OR ar."Estado" NOT IN ('Finalizada', 'Cancelada'))
         ORDER BY ar."FechaAsignacion" DESC, ar."IdAsignacionRuta" DESC
         LIMIT 1;
     """)
-    asig = db.execute(sql_asig, {"uid": uid}).fetchone()
+    asig = db.execute(sql_asig, {"uid": uid, "fecha_bolivia": fecha_actual_bolivia()}).fetchone()
     id_asig = asig.IdAsignacionRuta if asig else None
     id_ruta = asig.IdRutaDistribucion if asig else None
 
