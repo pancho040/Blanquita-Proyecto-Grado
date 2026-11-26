@@ -420,7 +420,8 @@ def _sanitizar_y_enriquecer_paradas(
                     """)
                     ped_row = db.execute(sql_chk, {"pid": id_ped, "pvid": id_pv, "sid": sucursal_id}).mappings().fetchone()
                     if not ped_row:
-                        # El pedido 1 no corresponde a este punto de venta o sucursal! Buscar pedido de hoy para ese PV
+                        # El pedido 1 no corresponde a este punto de venta o sucursal! Buscar pedido de esta asignación o pre-pedido abierto de hoy (hora Bolivia)
+                        fecha_bolivia = fecha_actual_bolivia()
                         sql_ped_dia = text("""
                             SELECT p."IdPedido", p."NumeroPedido", p."MontoTotal", p."IdEstadoPedido",
                                    COALESCE(p."estado_visita", '') as estado_visita,
@@ -429,12 +430,19 @@ def _sanitizar_y_enriquecer_paradas(
                             JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
                             WHERE p."IdPuntoVenta" = :pvid
                               AND (c."IdSucursal" = :sid OR :sid IS NULL)
-                              AND (DATE(p."FechaPedido") = CURRENT_DATE OR p."IdAsignacionRuta" = :asig)
+                              AND (
+                                  p."IdAsignacionRuta" = :asig
+                                  OR (
+                                      p."IdAsignacionRuta" IS NULL
+                                      AND p."IdEstadoPedido" IN (1, 2)
+                                      AND DATE(p."FechaPedido" AT TIME ZONE 'America/La_Paz') = :fecha_bolivia
+                                  )
+                              )
                               AND p."IdEstadoPedido" != 4
-                            ORDER BY (p."IdAsignacionRuta" = :asig) DESC, (DATE(p."FechaPedido") = CURRENT_DATE) DESC, p."IdPedido" DESC
+                            ORDER BY (p."IdAsignacionRuta" = :asig) DESC, p."IdPedido" DESC
                             LIMIT 1;
                         """)
-                        ped_dia = db.execute(sql_ped_dia, {"pvid": id_pv, "sid": sucursal_id, "asig": id_asig or 0}).mappings().fetchone()
+                        ped_dia = db.execute(sql_ped_dia, {"pvid": id_pv, "sid": sucursal_id, "asig": id_asig or 0, "fecha_bolivia": fecha_bolivia}).mappings().fetchone()
                         if ped_dia:
                             p["IdPedido"] = ped_dia["IdPedido"]
                             p["NumeroPedido"] = ped_dia["NumeroPedido"]
@@ -452,8 +460,9 @@ def _sanitizar_y_enriquecer_paradas(
                 except Exception:
                     pass
         elif id_pv:
-            # Si no tenía id_pedido, buscar pedido del día para ese punto de venta
+            # Si no tenía id_pedido, buscar pedido de esta asignación o pre-pedido abierto de hoy (hora Bolivia)
             try:
+                fecha_bolivia = fecha_actual_bolivia()
                 sql_ped_dia = text("""
                     SELECT p."IdPedido", p."NumeroPedido", p."MontoTotal", p."IdEstadoPedido",
                            COALESCE(p."estado_visita", '') as estado_visita,
@@ -462,12 +471,19 @@ def _sanitizar_y_enriquecer_paradas(
                     JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
                     WHERE p."IdPuntoVenta" = :pvid
                       AND (c."IdSucursal" = :sid OR :sid IS NULL)
-                      AND (DATE(p."FechaPedido") = CURRENT_DATE OR p."IdAsignacionRuta" = :asig)
+                      AND (
+                          p."IdAsignacionRuta" = :asig
+                          OR (
+                              p."IdAsignacionRuta" IS NULL
+                              AND p."IdEstadoPedido" IN (1, 2)
+                              AND DATE(p."FechaPedido" AT TIME ZONE 'America/La_Paz') = :fecha_bolivia
+                          )
+                      )
                       AND p."IdEstadoPedido" != 4
-                    ORDER BY (p."IdAsignacionRuta" = :asig) DESC, (DATE(p."FechaPedido") = CURRENT_DATE) DESC, p."IdPedido" DESC
+                    ORDER BY (p."IdAsignacionRuta" = :asig) DESC, p."IdPedido" DESC
                     LIMIT 1;
                 """)
-                ped_dia = db.execute(sql_ped_dia, {"pvid": id_pv, "sid": sucursal_id, "asig": id_asig or 0}).mappings().fetchone()
+                ped_dia = db.execute(sql_ped_dia, {"pvid": id_pv, "sid": sucursal_id, "asig": id_asig or 0, "fecha_bolivia": fecha_bolivia}).mappings().fetchone()
                 if ped_dia:
                     p["IdPedido"] = ped_dia["IdPedido"]
                     p["NumeroPedido"] = ped_dia["NumeroPedido"]

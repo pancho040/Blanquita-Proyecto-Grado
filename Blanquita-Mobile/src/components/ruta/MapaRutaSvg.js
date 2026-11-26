@@ -455,6 +455,10 @@ export const MapaRutaSvg = ({
                   x={p.screenX}
                   y={p.screenY}
                   onPress={() => {
+                    if (isSelected && onIrADetalle) {
+                      onIrADetalle(p);
+                      return;
+                    }
                     setParadaSeleccionadaId(pid);
                     if (onSeleccionarParada) onSeleccionarParada(p);
                   }}
@@ -543,77 +547,85 @@ export const MapaRutaSvg = ({
       {/* Tarjeta Flotante Inferior de la Parada Activa */}
       {paradaActiva && (
         <View style={styles.bottomCard}>
-          <View style={styles.cardHeaderRow}>
-            <View
-              style={[
-                styles.ordenBadge,
-                paradaActiva.esEntregado
-                  ? { backgroundColor: '#ECFDF5' }
-                  : { backgroundColor: '#E0F2FE' },
-              ]}
-            >
-              <Text
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => {
+              if (onIrADetalle) onIrADetalle(paradaActiva);
+            }}
+          >
+            <View style={styles.cardHeaderRow}>
+              <View
                 style={[
-                  styles.ordenBadgeText,
+                  styles.ordenBadge,
                   paradaActiva.esEntregado
-                    ? { color: '#10B981' }
-                    : { color: '#0284C7' },
+                    ? { backgroundColor: '#ECFDF5' }
+                    : { backgroundColor: '#E0F2FE' },
                 ]}
               >
-                #{paradaActiva.secuencia || paradaActiva.OrdenVisita}
-              </Text>
-            </View>
+                <Text
+                  style={[
+                    styles.ordenBadgeText,
+                    paradaActiva.esEntregado
+                      ? { color: '#10B981' }
+                      : { color: '#0284C7' },
+                  ]}
+                >
+                  #{paradaActiva.secuencia || paradaActiva.OrdenVisita}
+                </Text>
+              </View>
 
-            <View style={styles.cardHeaderInfo}>
-              <Text style={styles.clienteTitulo} numberOfLines={1}>
-                {paradaActiva.cliente?.nombre_comercial ||
-                  paradaActiva.NombrePuntoVenta ||
-                  paradaActiva.cliente?.razon_social ||
-                  paradaActiva.NombreCliente}
-              </Text>
-              <Text style={styles.clienteDireccion} numberOfLines={1}>
-                {paradaActiva.cliente?.direccion ||
-                  paradaActiva.Direccion ||
-                  'Sucre, Bolivia'}
-              </Text>
-            </View>
+              <View style={styles.cardHeaderInfo}>
+                <Text style={styles.clienteTitulo} numberOfLines={1}>
+                  {paradaActiva.cliente?.nombre_comercial ||
+                    paradaActiva.NombrePuntoVenta ||
+                    paradaActiva.cliente?.razon_social ||
+                    paradaActiva.NombreCliente}
+                </Text>
+                <Text style={styles.clienteDireccion} numberOfLines={1}>
+                  {paradaActiva.cliente?.direccion ||
+                    paradaActiva.Direccion ||
+                    'Sucre, Bolivia'}
+                </Text>
+              </View>
 
-            <View
-              style={[
-                styles.badgeEstado,
-                paradaActiva.esEntregado ? styles.badgeVerde : styles.badgeAzul,
-              ]}
-            >
-              <Text
+              <View
                 style={[
-                  styles.badgeEstadoText,
-                  paradaActiva.esEntregado
-                    ? { color: '#10B981' }
-                    : { color: '#0284C7' },
+                  styles.badgeEstado,
+                  paradaActiva.esEntregado ? styles.badgeVerde : styles.badgeAzul,
                 ]}
               >
-                {paradaActiva.esEntregado ? 'Entregado' : 'Pendiente'}
-              </Text>
+                <Text
+                  style={[
+                    styles.badgeEstadoText,
+                    paradaActiva.esEntregado
+                      ? { color: '#10B981' }
+                      : { color: '#0284C7' },
+                  ]}
+                >
+                  {paradaActiva.esEntregado ? 'Entregado' : 'Pendiente'}
+                </Text>
+              </View>
             </View>
-          </View>
 
-          {/* Resumen de carga */}
-          <View style={styles.resumenRow}>
-            <View style={styles.resumenItem}>
-              <Package size={14} color="#64748B" />
-              <Text style={styles.resumenTexto}>
-                {calcularPaquetesTotales(paradaActiva)} paq.
+            {/* Resumen de carga */}
+            <View style={styles.resumenRow}>
+              <View style={styles.resumenItem}>
+                <Package size={14} color="#64748B" />
+                <Text style={styles.resumenTexto}>
+                  {calcularPaquetesTotales(paradaActiva)} paq.
+                </Text>
+              </View>
+              <Text style={styles.resumenTotal}>
+                {paradaActiva.esEntregado && Number(paradaActiva.MontoCobrado || paradaActiva.monto_cobrado || 0) > 0
+                  ? `Cobrado: Bs. ${Number(paradaActiva.MontoCobrado || paradaActiva.monto_cobrado || 0).toFixed(2)}`
+                  : `Bs. ${Number(
+                      paradaActiva.pedido?.monto_total ||
+                        paradaActiva.MontoPedido ||
+                        0
+                    ).toFixed(2)}`}
               </Text>
             </View>
-            <Text style={styles.resumenTotal}>
-              Bs.{' '}
-              {Number(
-                paradaActiva.pedido?.monto_total ||
-                  paradaActiva.MontoPedido ||
-                  0
-              ).toFixed(2)}
-            </Text>
-          </View>
+          </TouchableOpacity>
 
           {/* Acciones principales del chofer */}
           <View style={styles.botonesRow}>
@@ -627,14 +639,17 @@ export const MapaRutaSvg = ({
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.btnEntregar}
+              style={[
+                styles.btnEntregar,
+                paradaActiva.esEntregado && { backgroundColor: '#10B981' },
+              ]}
               onPress={() => {
                 if (onIrADetalle) onIrADetalle(paradaActiva);
               }}
               activeOpacity={0.8}
             >
               <Text style={styles.btnEntregarTexto}>
-                {paradaActiva.esEntregado ? 'DETALLE' : 'ENTREGAR'}
+                {paradaActiva.esEntregado ? 'VER QUÉ SE HIZO' : 'ENTREGAR'}
               </Text>
               <ChevronRight size={16} color="#FFFFFF" />
             </TouchableOpacity>

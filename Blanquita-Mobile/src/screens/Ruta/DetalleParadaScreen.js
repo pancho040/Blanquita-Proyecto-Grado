@@ -408,10 +408,55 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
                   Entrega registrada y confirmada.
                 </Text>
               </View>
+
+              <View style={{ backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, padding: 12, gap: 6 }}>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A', textTransform: 'uppercase' }}>
+                  Qué se realizó en esta parada
+                </Text>
+                {(parada.NumeroPedido || pedido.numero_pedido) && (
+                  <Text style={{ fontSize: 12, color: '#334155' }}>
+                    Pedido: <Text style={{ fontWeight: '700' }}>{parada.NumeroPedido || pedido.numero_pedido}</Text>
+                  </Text>
+                )}
+                {(parada.FechaEntrega || pedido.fecha_entrega) && (
+                  <Text style={{ fontSize: 12, color: '#334155' }}>
+                    Fecha/Hora:{' '}
+                    <Text style={{ fontWeight: '700' }}>
+                      {new Date(parada.FechaEntrega || pedido.fecha_entrega).toLocaleString('es-BO', { timeZone: 'America/La_Paz' })}
+                    </Text>
+                  </Text>
+                )}
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 }}>
+                  <Text style={{ fontSize: 12, color: '#334155' }}>Total pedido:</Text>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
+                    Bs. {totalMonto.toFixed(2)}
+                  </Text>
+                </View>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Text style={{ fontSize: 12, color: '#334155' }}>Monto cobrado:</Text>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#15803D' }}>
+                    Bs. {Number(parada.MontoCobrado || parada.monto_cobrado || 0).toFixed(2)}
+                  </Text>
+                </View>
+                {totalMonto - Number(parada.MontoCobrado || parada.monto_cobrado || 0) > 0.01 && (
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 12, color: '#B45309' }}>Saldo / Crédito:</Text>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#B45309' }}>
+                      Bs. {Math.max(0, totalMonto - Number(parada.MontoCobrado || parada.monto_cobrado || 0)).toFixed(2)}
+                    </Text>
+                  </View>
+                )}
+                {(parada.tipo_incidencia || parada.estado_visita) ? (
+                  <Text style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>
+                    Observación: {parada.tipo_incidencia || parada.estado_visita}
+                  </Text>
+                ) : null}
+              </View>
+
               {ventasRealizadasParada.length > 0 && (
                 <View style={{ backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, padding: 12, gap: 8 }}>
                   <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A', textTransform: 'uppercase' }}>
-                    Venta y Cobro Registrado en esta Parada
+                    Operaciones y Cobros Registrados
                   </Text>
                   {ventasRealizadasParada.map((v) => (
                     <View key={v.id} style={{ borderTopWidth: 1, borderTopColor: '#E2E8F0', paddingTop: 6, gap: 4 }}>
