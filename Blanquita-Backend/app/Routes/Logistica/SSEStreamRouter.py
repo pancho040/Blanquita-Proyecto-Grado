@@ -58,38 +58,54 @@ def obtener_direct_db_url() -> str:
 
 class DbNotificationHub:
     """Hub centralizado de notificaciones PostgreSQL LISTEN/NOTIFY sobre puerto 5432 directo.
-    Despierta a todos los clientes SSE al instante (< 50ms) y ofrece sondeo de respaldo a 1.0s.
+    Despierta a todos los clientes SSE al instante (< 50ms) y ofrece sondeo de respaldo sin saturar el pool.
     """
     def __init__(self):
-        self._listeners: set[asyncio.Event] = set()
+        self._listeners: dict[asyncio.Event, Optional[asyncio.AbstractEventLoop]] = {}
         self._lock = threading.Lock()
         self._thread: Optional[threading.Thread] = None
         self._running = False
+        self._detenido = threading.Event()
+        self.conectado = False
+
+    @property
+    def detenido(self) -> bool:
+        return self._detenido.is_set()
 
     def iniciar(self):
         with self._lock:
+            if self._detenido.is_set():
+                return
             if self._thread and self._thread.is_alive():
                 return
             self._running = True
             self._thread = threading.Thread(target=self._run_listener, daemon=True, name="DbNotificationHubThread")
             self._thread.start()
 
-    def registrar_evento(self, event: asyncio.Event):
+    def detener(self):
+        """Detiene el listener y despierta todos los streams SSE activos para cierre inmediato."""
         with self._lock:
-            self._listeners.add(event)
+            self._running = False
+            self._detenido.set()
+            self.conectado = False
+        self._notificar_todos()
+
+    def registrar_evento(self, event: asyncio.Event, loop: Optional[asyncio.AbstractEventLoop] = None):
+        with self._lock:
+            self._listeners[event] = loop
 
     def desregistrar_evento(self, event: asyncio.Event):
         with self._lock:
-            self._listeners.discard(event)
+            self._listeners.pop(event, None)
 
     def _notificar_todos(self):
         with self._lock:
-            listeners = list(self._listeners)
-        for ev in listeners:
+            listeners = list(self._listeners.items())
+        for ev, loop in listeners:
             try:
-                loop = getattr(ev, "_loop", None)
-                if loop and loop.is_running():
-                    loop.call_soon_threadsafe(ev.set)
+                target_loop = loop or getattr(ev, "_loop", None)
+                if target_loop and target_loop.is_running():
+                    target_loop.call_soon_threadsafe(ev.set)
                 else:
                     ev.set()
             except Exception:
@@ -100,15 +116,16 @@ class DbNotificationHub:
         if not db_url:
             return
 
-        while self._running:
+        while self._running and not self._detenido.is_set():
             conn = None
             try:
                 conn = psycopg2.connect(db_url, connect_timeout=10)
                 conn.autocommit = True
                 cur = conn.cursor()
                 cur.execute("LISTEN logistica_eventos; LISTEN evento_logistica;")
-                while self._running:
-                    if select.select([conn], [], [], 1.5) == ([], [], []):
+                self.conectado = True
+                while self._running and not self._detenido.is_set():
+                    if select.select([conn], [], [], 1.0) == ([], [], []):
                         continue
                     conn.poll()
                     notificaciones = []
@@ -117,8 +134,11 @@ class DbNotificationHub:
                     if notificaciones:
                         self._notificar_todos()
             except Exception:
-                time.sleep(3.0)
+                self.conectado = False
+                if not self._detenido.is_set():
+                    time.sleep(3.0)
             finally:
+                self.conectado = False
                 if conn:
                     try:
                         conn.close()
@@ -282,12 +302,12 @@ async def stream_eventos_logistica(
 
         hub_notificaciones.iniciar()
         evento_despertar = asyncio.Event()
-        hub_notificaciones.registrar_evento(evento_despertar)
+        hub_notificaciones.registrar_evento(evento_despertar, asyncio.get_running_loop())
 
         segundos_desde_ping = 0.0
 
         try:
-            while True:
+            while not hub_notificaciones.detenido:
                 if await request.is_disconnected():
                     break
 
@@ -309,14 +329,18 @@ async def stream_eventos_logistica(
                     segundos_desde_ping = 0.0
                 else:
                     evento_despertar.clear()
+                    espera_seg = 15.0 if hub_notificaciones.conectado else 5.0
                     try:
-                        # Despertar inmediato por NOTIFY o fallback a sondeo cada 1.0s
-                        await asyncio.wait_for(evento_despertar.wait(), timeout=1.0)
+                        # Despertar inmediato por NOTIFY o shutdown, o respaldo sin saturar el pool de BD
+                        await asyncio.wait_for(evento_despertar.wait(), timeout=espera_seg)
                         segundos_desde_ping += 0.05
                     except asyncio.TimeoutError:
-                        segundos_desde_ping += 1.0
+                        segundos_desde_ping += espera_seg
 
-                    # Heartbeat cada 15 segundos para mantener vivo el canal
+                    if hub_notificaciones.detenido:
+                        break
+
+                    # Heartbeat cada 15 segundos para mantener vivo el canal en proxies (Render)
                     if segundos_desde_ping >= 15.0:
                         yield ": ping\n\n"
                         segundos_desde_ping = 0.0

@@ -173,7 +173,17 @@ def startup_event():
             if reintentados > 0:
                 print(f"[Startup] Resubidos {reintentados} comprobantes pendientes a Supabase Storage.")
     except Exception as e:
-        print("[Startup] Error al reintentar subida de comprobantes pendientes:", e)
+        print("[Startup] Error reintentando subidas pendientes:", e)
+
+
+@app.on_event("shutdown")
+def shutdown_event():
+    """Cierra streams SSE activos inmediatamente para evitar bloqueos en --reload o deploys."""
+    try:
+        from app.Routes.Logistica.SSEStreamRouter import hub_notificaciones
+        hub_notificaciones.detener()
+    except Exception:
+        pass
 
 
 @app.get("/")
