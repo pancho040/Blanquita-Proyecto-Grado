@@ -18,7 +18,9 @@
       "bundleIdentifier": "com.blanquita.choferes",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Blanquita Choferes necesita acceder a tu ubicación GPS para validar las visitas a clientes y registrar las entregas en campo.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "Blanquita Choferes necesita geolocalización continua durante la jornada de despacho para telemetría en vivo de la flota."
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Blanquita Choferes necesita geolocalización continua durante la jornada de despacho para telemetría en vivo de la flota.",
+        "NSCameraUsageDescription": "Blanquita Choferes necesita acceso a la cámara para fotografiar comprobantes de pago QR y transferencias.",
+        "NSPhotoLibraryUsageDescription": "Blanquita Choferes necesita acceso a la galería para adjuntar comprobantes de depósito o transferencia."
       }
     },
     "android": {
@@ -31,10 +33,13 @@
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
         "ACCESS_BACKGROUND_LOCATION",
+        "CAMERA",
+        "READ_MEDIA_IMAGES",
         "INTERNET",
         "ACCESS_NETWORK_STATE",
         "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_FINE_LOCATION"
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.CAMERA"
       ]
     },
     "web": {
@@ -45,6 +50,13 @@
         "expo-location",
         {
           "locationAlwaysAndWhenInUsePermission": "Permite que la app capture la ubicación GPS al registrar entregas y cobros."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permite seleccionar comprobantes desde la galería.",
+          "cameraPermission": "Permite tomar fotografías de comprobantes de pago."
         }
       ],
       "expo-secure-store"

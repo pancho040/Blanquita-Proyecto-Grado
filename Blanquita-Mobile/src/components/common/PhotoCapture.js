@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { View, Text, TouchableOpacity, Image, StyleSheet } from "react-native";
-import { Camera, Trash2, RefreshCw } from "lucide-react-native";
+import { View, Text, TouchableOpacity, Image, StyleSheet, Alert, Platform } from "react-native";
+import { Camera, Upload, FileText, Trash2, RefreshCw } from "lucide-react-native";
+import * as ImagePicker from "expo-image-picker";
+import * as DocumentPicker from "expo-document-picker";
 import { Colors } from "../../constants/Colors";
 
 export const PhotoCapture = ({
@@ -15,36 +17,128 @@ export const PhotoCapture = ({
   onPhotoRemoved,
 }) => {
   const [cargando, setCargando] = useState(false);
+  const [nombreArchivo, setNombreArchivo] = useState(null);
   const currentUri = photoUri || fotoUri;
   const isRequired = obligatorio || required;
   const labelTitulo = label || titulo;
 
-  const handleCallbackFoto = (uri) => {
+  const handleCallbackFoto = (uri, nombre = null) => {
+    setNombreArchivo(nombre);
     if (onPhotoTaken) onPhotoTaken(uri);
     if (onFotoCapturada) onFotoCapturada(uri);
   };
 
   const handleRemoverFoto = () => {
+    setNombreArchivo(null);
     if (onPhotoRemoved) {
       onPhotoRemoved();
     } else {
-      handleCallbackFoto(null);
+      handleCallbackFoto(null, null);
     }
   };
 
-  const capturarComprobante = () => {
-    setCargando(true);
-    // Modo Desarrollo / Pruebas: genera un comprobante SVG bancario comprimido en memoria.
-    // En producción (EAS build con cámara nativa), este flujo se conecta a expo-camera / expo-image-picker
-    // con compresión JPEG ~1280px para garantizar archivos ligeros bajo 5MB.
-    setTimeout(() => {
-      const timestamp = Date.now();
-      const comprobanteSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="100%" height="100%" fill="#F1F5F9"/><rect x="20" y="20" width="360" height="260" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/><text x="40" y="60" font-family="sans-serif" font-size="16" font-weight="bold" fill="#0F172A">COMPROBANTE DIGITAL QR</text><line x1="40" y1="80" x2="360" y2="80" stroke="#E2E8F0" stroke-width="2"/><text x="40" y="115" font-family="sans-serif" font-size="13" fill="#475569">Fecha: ${new Date().toLocaleDateString("es-BO")}</text><text x="40" y="145" font-family="sans-serif" font-size="13" fill="#475569">Transacción: #TX-${timestamp.toString().slice(-6)}</text><text x="40" y="175" font-family="sans-serif" font-size="13" fill="#475569">Estado: Acreditado en cuenta</text><rect x="40" y="205" width="320" height="40" rx="4" fill="#0E6E92"/><text x="200" y="230" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">DEPÓSITO VERIFICADO</text></svg>`;
-      const localDataUri = `data:image/svg+xml;utf8,${encodeURIComponent(comprobanteSvg)}`;
-      handleCallbackFoto(localDataUri);
+  const abrirCamara = async () => {
+    try {
+      setCargando(true);
+      if (Platform.OS !== "web") {
+        const permiso = await ImagePicker.requestCameraPermissionsAsync();
+        if (!permiso.granted) {
+          Alert.alert(
+            "Permiso de Cámara Requerido",
+            "Habilita el permiso de cámara en la configuración de tu teléfono para tomar la foto del comprobante."
+          );
+          return;
+        }
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ["images"],
+        allowsEditing: false,
+        quality: 0.75,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const asset = result.assets[0];
+        handleCallbackFoto(asset.uri, asset.fileName || "Foto de cámara");
+      }
+    } catch (err) {
+      Alert.alert(
+        "No se pudo abrir la cámara",
+        "Puedes usar el botón 'Subir Archivo / Galería' para adjuntar el comprobante."
+      );
+    } finally {
       setCargando(false);
-    }, 250);
+    }
   };
+
+  const abrirGaleria = async () => {
+    try {
+      setCargando(true);
+      if (Platform.OS !== "web") {
+        const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permiso.granted) {
+          Alert.alert(
+            "Permiso de Galería Requerido",
+            "Habilita el acceso a tus fotos para seleccionar el comprobante."
+          );
+          return;
+        }
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: false,
+        quality: 0.75,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const asset = result.assets[0];
+        handleCallbackFoto(asset.uri, asset.fileName || "Imagen de galería");
+      }
+    } catch (err) {
+      Alert.alert("Error", "No se pudo seleccionar la imagen de la galería.");
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const abrirSelectorArchivo = async () => {
+    try {
+      setCargando(true);
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ["image/*", "application/pdf"],
+        copyToCacheDirectory: true,
+        multiple: false,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const asset = result.assets[0];
+        handleCallbackFoto(asset.uri, asset.name || "Comprobante adjunto");
+      }
+    } catch (err) {
+      Alert.alert("Error", "No se pudo seleccionar el archivo del dispositivo.");
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const elegirMetodoSubida = () => {
+    if (Platform.OS === "web") {
+      abrirSelectorArchivo();
+      return;
+    }
+    Alert.alert("Adjuntar Comprobante", "Elige desde dónde deseas subir el comprobante:", [
+      { text: "Galería de Fotos", onPress: abrirGaleria },
+      { text: "Archivo o PDF", onPress: abrirSelectorArchivo },
+      { text: "Cancelar", style: "cancel" },
+    ]);
+  };
+
+  const esPdf = Boolean(
+    currentUri &&
+      (String(currentUri).toLowerCase().includes(".pdf") ||
+        String(nombreArchivo || "").toLowerCase().endsWith(".pdf"))
+  );
 
   return (
     <View style={styles.container}>
@@ -59,15 +153,35 @@ export const PhotoCapture = ({
 
       {currentUri ? (
         <View style={styles.previewContainer}>
-          <Image source={{ uri: currentUri }} style={styles.previewImage} resizeMode="contain" />
+          {esPdf ? (
+            <View style={styles.pdfPreviewBox}>
+              <FileText size={32} color={Colors.primaryDark} />
+              <Text style={styles.pdfPreviewText} numberOfLines={2}>
+                {nombreArchivo || "Comprobante PDF adjunto"}
+              </Text>
+            </View>
+          ) : (
+            <Image source={{ uri: currentUri }} style={styles.previewImage} resizeMode="contain" />
+          )}
           <View style={styles.accionesPreview}>
             <TouchableOpacity
               style={styles.btnAccionMini}
-              onPress={capturarComprobante}
+              onPress={abrirCamara}
               activeOpacity={0.8}
+              disabled={cargando}
+            >
+              <Camera size={14} color="#0F172A" />
+              <Text style={styles.btnAccionMiniTexto}>Tomar otra</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.btnAccionMini}
+              onPress={elegirMetodoSubida}
+              activeOpacity={0.8}
+              disabled={cargando}
             >
               <RefreshCw size={14} color="#0F172A" />
-              <Text style={styles.btnAccionMiniTexto}>Reemplazar</Text>
+              <Text style={styles.btnAccionMiniTexto}>Subir archivo</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -81,18 +195,31 @@ export const PhotoCapture = ({
           </View>
         </View>
       ) : (
-        <TouchableOpacity
-          style={[styles.btnCaptura, isRequired && styles.btnCapturaObligatoria]}
-          onPress={capturarComprobante}
-          activeOpacity={0.8}
-          disabled={cargando}
-        >
-          <Camera size={26} color={isRequired ? Colors.primaryDark : Colors.textMuted} />
-          <Text style={styles.btnText}>
-            {cargando ? "Procesando comprobante..." : "Tomar Foto del Comprobante (Cámara)"}
-          </Text>
-          <Text style={styles.subtext}>JPEG comprimido (~1280px) - Máx 5MB</Text>
-        </TouchableOpacity>
+        <View style={styles.botonesGrid}>
+          <TouchableOpacity
+            style={[styles.btnCaptura, isRequired && styles.btnCapturaObligatoria]}
+            onPress={abrirCamara}
+            activeOpacity={0.8}
+            disabled={cargando}
+          >
+            <Camera size={24} color={isRequired ? Colors.primaryDark : Colors.textMuted} />
+            <Text style={styles.btnText}>
+              {cargando ? "Abriendo..." : "Tomar Foto"}
+            </Text>
+            <Text style={styles.subtext}>Usar cámara</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.btnCaptura, styles.btnSubirArchivo]}
+            onPress={elegirMetodoSubida}
+            activeOpacity={0.8}
+            disabled={cargando}
+          >
+            <Upload size={24} color={Colors.primaryText} />
+            <Text style={styles.btnText}>Subir Archivo</Text>
+            <Text style={styles.subtext}>Galería o PDF</Text>
+          </TouchableOpacity>
+        </View>
       )}
     </View>
   );
@@ -126,33 +253,44 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: Colors.danger,
   },
+  botonesGrid: {
+    flexDirection: "row",
+    gap: 10,
+  },
   btnCaptura: {
+    flex: 1,
     backgroundColor: Colors.surface,
     borderWidth: 1.5,
     borderColor: Colors.border,
-    borderRadius: 4,
+    borderRadius: 6,
     minHeight: 88,
     justifyContent: "center",
     alignItems: "center",
-    padding: 12,
+    padding: 10,
   },
   btnCapturaObligatoria: {
     borderColor: Colors.primaryDark,
     backgroundColor: "#F0F9FF",
   },
+  btnSubirArchivo: {
+    borderColor: Colors.borderStrong,
+    backgroundColor: "#F8FAFC",
+  },
   btnText: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: "700",
     color: Colors.text,
     marginTop: 6,
+    textAlign: "center",
   },
   subtext: {
-    fontSize: 11,
+    fontSize: 10.5,
     color: Colors.textMuted,
     marginTop: 2,
+    textAlign: "center",
   },
   previewContainer: {
-    borderRadius: 4,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: Colors.border,
     backgroundColor: "#FFFFFF",
@@ -166,9 +304,28 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: "#F8FAFC",
   },
+  pdfPreviewBox: {
+    width: "100%",
+    height: 100,
+    borderRadius: 4,
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+  },
+  pdfPreviewText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: Colors.text,
+    textAlign: "center",
+  },
   accionesPreview: {
     flexDirection: "row",
-    gap: 12,
+    flexWrap: "wrap",
+    gap: 8,
     marginTop: 8,
     width: "100%",
     justifyContent: "flex-end",
