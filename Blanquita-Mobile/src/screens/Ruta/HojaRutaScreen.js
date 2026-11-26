@@ -157,6 +157,7 @@ export const HojaRutaScreen = ({ navigation }) => {
         title="Reparto Blanquita"
         subtitle={user?.NombreCompleto || user?.nombre || 'Chofer'}
         showSyncButton
+        onActualizarPress={onRefresh}
       />
       <OfflineBanner />
       <FrescuraIndicador

@@ -608,17 +608,6 @@ export function RutaProvider({ children }) {
                 };
               }
 
-              if (pLocal && esParadaEntregada(pLocal) && !esParadaEntregada(pServidor)) {
-                return {
-                  ...pServidor,
-                  ...pLocal,
-                  Estado: "ENTREGADO",
-                  estado: "ENTREGADO",
-                  estado_entrega: "Entregado",
-                  EstadoEntrega: "Entregado"
-                };
-              }
-
               const stNorm = normalizarEstadoParada(pServidor);
               return {
                 ...pServidor,
