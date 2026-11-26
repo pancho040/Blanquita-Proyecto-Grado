@@ -119,6 +119,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const tabParam = params.get("tab");
+      if (tabParam === "aprobaciones" || tabParam === "carga") return "aprobaciones";
       if (tabParam === "entregas" || tabParam === "entrega") return "entregas";
       if (tabParam === "cierre" || tabParam === "turnos") return "cierre";
       if (tabParam === "inventario" || tabParam === "camion") return "inventario";
@@ -746,10 +747,32 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
             icono: Truck,
             count: asignaciones.length,
           },
+          {
+            id: "aprobaciones",
+            label: "Aprobaciones",
+            icono: ShieldCheck,
+          },
         ]}
         tabActiva={vistaActiva}
         alCambiarTab={cambiarVista}
       />
+
+      {vistaActiva === "aprobaciones" && (
+        <div className="space-y-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-2xs space-y-3">
+            <div className="border-b border-slate-200 dark:border-slate-800 pb-2">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-[#1C96C5]" />
+                <span>Aprobación de Salidas de Stock a Camión</span>
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Revisa y autoriza las solicitudes de carga de inventario enviadas por los choferes antes de salir a ruta.
+              </p>
+            </div>
+            <AlertaSolicitudesCargaBanner sucursal={sucursal} onAprobado={() => cargarAsignaciones(true)} />
+          </div>
+        </div>
+      )}
 
       {vistaActiva === "cierre" && (
         <div className="space-y-6">

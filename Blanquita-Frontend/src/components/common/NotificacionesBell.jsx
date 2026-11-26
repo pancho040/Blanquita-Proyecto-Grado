@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useBranch } from "@/stores/branchStore";
-import { obtenerPermisosEfectivosUsuario, obtenerUsuarioConPermisosGuardados } from "@/constants/RolesPermisos";
+import { obtenerPermisosEfectivosUsuario, obtenerUsuarioConPermisosGuardados, usuarioTieneAccesoRuta } from "@/constants/RolesPermisos";
 import { resolverRutaAprobacionesContabilidad } from "@/utils/rutasAprobaciones";
 import { abrirAprobarCarga } from "@/stores/aprobacionCargaStore";
 
@@ -38,7 +38,7 @@ const NOTIFICACIONES_SEMILLA = [
     fecha: "Hace 10 min",
     creadoEn: Date.now() - 10 * 60 * 1000,
     leida: false,
-    accionUrl: "/logistica/despachos?sucursal=1&tab=carga",
+    accionUrl: "/logistica/despachos?sucursal=1&tab=aprobaciones",
     accionTexto: "Ver y Aprobar Carga",
     color: "amber",
   },
@@ -53,7 +53,7 @@ const NOTIFICACIONES_SEMILLA = [
     fecha: "Hace 15 min",
     creadoEn: Date.now() - 15 * 60 * 1000,
     leida: false,
-    accionUrl: "/logistica/despachos?sucursal=2&tab=carga",
+    accionUrl: "/logistica/despachos?sucursal=2&tab=aprobaciones",
     accionTexto: "Ver y Aprobar Carga",
     color: "amber",
   },
@@ -68,7 +68,7 @@ const NOTIFICACIONES_SEMILLA = [
     fecha: "Hace 22 min",
     creadoEn: Date.now() - 22 * 60 * 1000,
     leida: false,
-    accionUrl: "/logistica/despachos?sucursal=2&tab=cobros",
+    accionUrl: "/contabilidad/aprobaciones?tab=cobros_ruta&sucursal=2",
     accionTexto: "Ir a Revisar / Aprobar",
     color: "emerald",
   },
@@ -83,7 +83,7 @@ const NOTIFICACIONES_SEMILLA = [
     fecha: "Hace 45 min",
     creadoEn: Date.now() - 45 * 60 * 1000,
     leida: false,
-    accionUrl: "/contabilidad/aprobacion-qr",
+    accionUrl: "/contabilidad/aprobaciones?tab=qr&sucursal=2",
     accionTexto: "Revisar Cobro QR",
     color: "blue",
   },
@@ -132,7 +132,20 @@ export default function NotificacionesBell({
       if (guardadas) {
         const parsed = JSON.parse(guardadas);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          setNotificaciones(parsed);
+          const normalizadas = parsed.map((n) => {
+            const cat = String(n?.categoria || "").toUpperCase();
+            const tipo = String(n?.tipo || "").toLowerCase();
+            let url = String(n?.accionUrl || "");
+            url = url.replace(/^\/supervisor\//, "/logistica/").replace(/^\/contador\//, "/contabilidad/");
+            if (cat === "COBROS" || tipo.includes("cobro") || tipo.includes("entrega") || tipo.includes("operacion")) {
+              const tab = tipo.includes("qr") ? "qr" : "cobros_ruta";
+              url = `/contabilidad/aprobaciones?tab=${tab}${n?.idSucursal ? `&sucursal=${n.idSucursal}` : ""}`;
+            } else if (cat === "CARGA" || tipo.includes("carga")) {
+              url = `/logistica/despachos?tab=aprobaciones${n?.idSucursal ? `&sucursal=${n.idSucursal}` : ""}`;
+            }
+            return { ...n, accionUrl: url };
+          });
+          setNotificaciones(normalizadas);
           return;
         }
       }
@@ -264,26 +277,29 @@ export default function NotificacionesBell({
     };
   }, [abierto]);
 
-  const usuarioPermisos = useMemo(() => {
+  const usuarioActivoPermisos = useMemo(() => {
     const base = { IdRol: idRol, IsAdmin: esAdmin };
-    return obtenerPermisosEfectivosUsuario(obtenerUsuarioConPermisosGuardados(base) || base);
+    return obtenerUsuarioConPermisosGuardados(base) || base;
   }, [idRol, esAdmin]);
 
   const tieneModuloNotificacion = useCallback((notif) => {
     if (esAdmin) return true;
     const cat = String(notif?.categoria || "").toUpperCase();
     const tipo = String(notif?.tipo || "").toLowerCase();
-    let mod = "logistica";
-    if (cat === "COBROS" || tipo.includes("cobro") || tipo.includes("caja")) {
-      mod = "contabilidad";
-    } else if (cat === "RRHH" || tipo.includes("rrhh") || tipo.includes("planilla")) {
-      mod = "rrhh";
-    } else if (cat === "PLANTA" || tipo.includes("bobina") || tipo.includes("produccion")) {
-      mod = "produccion";
+    if (cat === "COBROS" || tipo.includes("cobro") || tipo.includes("entrega") || tipo.includes("operacion") || tipo.includes("caja")) {
+      return usuarioTieneAccesoRuta(usuarioActivoPermisos, "/contabilidad/aprobaciones");
     }
-    const perm = usuarioPermisos?.[mod];
-    return Boolean(perm?.accesoTotal || perm?.ver || Object.values(perm?.partes || {}).some(Boolean));
-  }, [esAdmin, usuarioPermisos]);
+    if (cat === "CARGA" || tipo.includes("carga")) {
+      return usuarioTieneAccesoRuta(usuarioActivoPermisos, "/logistica/despachos");
+    }
+    if (cat === "ALERTAS" || tipo.includes("ruta") || tipo.includes("ubicacion") || tipo.includes("alerta")) {
+      return usuarioTieneAccesoRuta(usuarioActivoPermisos, "/logistica/rutas");
+    }
+    if (cat === "RRHH" || tipo.includes("rrhh") || tipo.includes("planilla")) {
+      return usuarioTieneAccesoRuta(usuarioActivoPermisos, "/rrhh/inicio");
+    }
+    return true;
+  }, [esAdmin, usuarioActivoPermisos]);
 
   const sucursalesPermitidasIds = useMemo(() => {
     const lista = Array.isArray(sucursalesPermitidas) ? sucursalesPermitidas : [];
@@ -504,11 +520,11 @@ export default function NotificacionesBell({
             {/* Pestañas de categoría */}
             <div className="flex items-center gap-1.5 overflow-x-auto">
               {[
-                { id: "TODAS", label: "Todas" },
-                { id: "CARGA", label: "Cargas" },
-                { id: "COBROS", label: "Cobros/QR" },
-                { id: "ALERTAS", label: "Alertas" },
-              ].map((tab) => (
+                { id: "TODAS", label: "Todas", visible: true },
+                { id: "CARGA", label: "Cargas", visible: esAdmin || usuarioTieneAccesoRuta(usuarioActivoPermisos, "/logistica/despachos") },
+                { id: "COBROS", label: "Cobros/QR", visible: esAdmin || usuarioTieneAccesoRuta(usuarioActivoPermisos, "/contabilidad/aprobaciones") },
+                { id: "ALERTAS", label: "Alertas", visible: esAdmin || usuarioTieneAccesoRuta(usuarioActivoPermisos, "/logistica/rutas") },
+              ].filter((t) => t.visible).map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
@@ -516,7 +532,7 @@ export default function NotificacionesBell({
                   className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer shrink-0 ${
                     filtroCategoria === tab.id
                       ? "bg-[#20A7DB] text-white shadow-xs"
-                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800"
+                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
                   }`}
                 >
                   {tab.label}

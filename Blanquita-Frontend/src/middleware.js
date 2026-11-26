@@ -104,6 +104,36 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
   const acceptHeader = context.request.headers.get("accept") || "";
 
+  // Compatibilidad con URLs heredadas basadas en rol (/supervisor/*, /contador/*, /admin/*, /gerente/*)
+  if (!acceptHeader.includes("application/json")) {
+    const search = context.url.search || "";
+    if (pathname.startsWith("/supervisor/")) {
+      const dest = pathname === "/supervisor/perfil" ? "/perfil" : pathname.replace(/^\/supervisor\//, "/logistica/");
+      return context.redirect(dest + search);
+    }
+    if (pathname === "/supervisor") return context.redirect("/logistica/inicio" + search);
+    if (pathname.startsWith("/contador/")) {
+      let dest = pathname.replace(/^\/contador\//, "/contabilidad/");
+      if (pathname === "/contador/perfil") dest = "/perfil";
+      else if (pathname === "/contador/firma/mi-firma") dest = "/firma/mi-firma";
+      else if (pathname === "/contador/seguridad/mfa") dest = "/seguridad/mfa";
+      return context.redirect(dest + search);
+    }
+    if (pathname === "/contador") return context.redirect("/contabilidad/inicio" + search);
+    if (pathname.startsWith("/admin/")) {
+      let dest = pathname.replace(/^\/admin\//, "/administracion/");
+      if (pathname.startsWith("/admin/rrhh")) dest = pathname.replace(/^\/admin\/rrhh/, "/rrhh");
+      else if (pathname.startsWith("/admin/gerencia")) dest = pathname.replace(/^\/admin\/gerencia/, "/gerencia");
+      else if (pathname === "/admin/despachos") dest = "/logistica/despachos";
+      else if (pathname === "/admin/aprobaciones") dest = "/contabilidad/aprobaciones";
+      return context.redirect(dest + search);
+    }
+    if (pathname === "/admin") return context.redirect("/administracion/inicio" + search);
+    if (pathname.startsWith("/gerente/")) {
+      return context.redirect(pathname.replace(/^\/gerente\//, "/gerencia/") + search);
+    }
+  }
+
   // Exención explícita de autenticación UNICAMENTE para verificador público /v/{codigo} (A5)
   if (pathname.startsWith("/v/")) {
     return next();

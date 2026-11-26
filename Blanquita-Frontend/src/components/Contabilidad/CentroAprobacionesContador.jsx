@@ -551,12 +551,6 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "cobr
             icono: Receipt,
             count: valesCaja.length,
           },
-          {
-            id: "salidas_stock",
-            label: "Salidas de Stock a Camión",
-            icono: ShieldCheck,
-            count: salidasStockCamion.length,
-          },
         ]}
         tabActiva={tabActiva}
         alCambiarTab={setTabActiva}
