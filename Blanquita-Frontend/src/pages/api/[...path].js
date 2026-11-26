@@ -68,7 +68,18 @@ export const ALL = async (context) => {
     init.body = await request.arrayBuffer();
   }
 
-  const backendResponse = await fetch(targetUrl, init);
+  let backendResponse;
+  try {
+    backendResponse = await fetch(targetUrl, init);
+  } catch (err) {
+    return new Response(
+      JSON.stringify({
+        detail: "El servidor backend no está disponible en este momento.",
+        codigo: "BACKEND_NO_DISPONIBLE",
+      }),
+      { status: 503, headers: { "Content-Type": "application/json" } }
+    );
+  }
 
   const responseHeaders = {
     "Content-Type": backendResponse.headers.get("content-type") || "application/json"

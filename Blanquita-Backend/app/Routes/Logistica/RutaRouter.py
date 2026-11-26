@@ -2553,8 +2553,8 @@ def listar_operaciones_pendientes_globales(
     filtro_suc_rr = ""
     params = {}
     if suc_filtro:
-        filtro_suc_pp = 'AND COALESCE(r."IdSucursal", p."IdSucursal", c."IdSucursal") = :suc'
-        filtro_suc_ped = 'AND COALESCE(r."IdSucursal", p."IdSucursal", c."IdSucursal") = :suc'
+        filtro_suc_pp = 'AND COALESCE(r."IdSucursal", c."IdSucursal") = :suc'
+        filtro_suc_ped = 'AND COALESCE(r."IdSucursal", c."IdSucursal") = :suc'
         filtro_suc_rr = 'AND rr."IdSucursal" = :suc'
         params["suc"] = suc_filtro
 

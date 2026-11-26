@@ -394,9 +394,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
       await Promise.all(tareas);
       toast.success(
         aprobado
-          ? grupo.tipoGrupo === "2_EN_1"
-            ? "¡Entrega y cobro aprobados en un solo paso!"
-            : "¡Operación aprobada con éxito!"
+          ? "¡Operación aprobada con éxito!"
           : "Operación marcada como rechazada"
       );
       await cargarOperacionesRuta();
@@ -631,7 +629,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
         tabs={[
           {
             id: "operaciones",
-            label: "Operaciones en Ruta (2 en 1)",
+            label: "Operaciones en Ruta",
             icono: ShieldCheck,
             count: operacionesUnificadas.length,
           },
@@ -707,7 +705,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
               className="h-8 px-2.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs"
             >
               <option value="TODOS">Todos los tipos</option>
-              <option value="2_EN_1">Entrega + Cobro (2 en 1)</option>
+              <option value="2_EN_1">Entrega y Cobro</option>
               <option value="SOLO_COBRO">Solo Cobro</option>
               <option value="SOLO_ENTREGA">Solo Entrega</option>
             </select>
@@ -776,7 +774,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                           }`}
                         >
                           {op.tipoGrupo === "2_EN_1"
-                            ? "Entrega + Cobro (2 en 1)"
+                            ? "Entrega y Cobro"
                             : op.tipoGrupo === "SOLO_COBRO"
                             ? `Cobro · ${op.cobro?.metodo_pago || "Efectivo"}`
                             : "Entrega de Producto"}
@@ -839,7 +837,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                           className="h-8 bg-[#15803D] hover:bg-green-800 text-white text-xs gap-1 rounded font-medium border-0"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          {op.tipoGrupo === "2_EN_1" ? "Aprobar Todo (2 en 1)" : "Aprobar"}
+                          {op.tipoGrupo === "2_EN_1" ? "Aprobar Todo" : "Aprobar"}
                         </Button>
                         <Button
                           size="sm"
