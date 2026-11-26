@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -13,6 +13,8 @@ import {
 } from 'react-native';
 import { Colors } from '../../constants/Colors';
 import { useRuta } from '../../context/RutaContext';
+import { ClientesApi } from '../../api/clientesApi';
+import { SyncQueue } from '../../database/syncQueue';
 import { Header } from '../../components/common/Header';
 import { Button } from '../../components/common/Button';
 import {
@@ -68,6 +70,7 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
   const [motivoSeleccionado, setMotivoSeleccionado] = useState(null);
   const [observacionesNoEntrega, setObservacionesNoEntrega] = useState('');
   const [guardandoNoEntrega, setGuardandoNoEntrega] = useState(false);
+  const [ventasRealizadasParada, setVentasRealizadasParada] = useState([]);
 
   const totalParadas = hojaRuta?.paradas?.length || 0;
 
@@ -111,6 +114,67 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
   const esNoEntregado =
     estadoParadaRaw === 'NO_ENTREGADO' || estadoParadaRaw === 'CANCELADO' || parada.IdEstadoPedido === 4;
   const estadoParada = yaEntregado ? 'ENTREGADO' : (esNoEntregado ? 'NO_ENTREGADO' : 'PENDIENTE');
+
+  useEffect(() => {
+    if (!yaEntregado) return;
+    let activo = true;
+    const idClienteP = Number(parada?.cliente?.id ?? parada?.IdCliente ?? 0);
+    const idPvP = Number(parada?.IdPuntoVenta ?? parada?.id ?? 0);
+    const idPedP = Number(pedido?.id ?? pedido?.IdPedido ?? 0);
+    const nombreClienteP = String(parada?.cliente?.nombre || parada?.RazonSocial || '').toLowerCase().trim();
+
+    (async () => {
+      const ops = [];
+      try {
+        const cola = await SyncQueue.obtenerCola();
+        (cola || []).forEach((it) => {
+          if (it.tipo === 'PING_GPS' || it.tipo === 'CIERRE_RUTA' || it.tipo === 'ALTA_CLIENTE') return;
+          const p = it.payload || {};
+          const matchCliente = idClienteP > 0 && Number(p.id_cliente || p.IdCliente) === idClienteP;
+          const matchPv = idPvP > 0 && Number(p.id_punto_venta || p.IdPuntoVenta) === idPvP;
+          const matchPed = idPedP > 0 && Number(p.id_pedido || p.IdPedido) === idPedP;
+          if (matchCliente || matchPv || matchPed) {
+            ops.push({
+              id: `local-${it.id}`,
+              tipo: it.tipo === 'COBRO' ? 'COBRO' : 'ENTREGA',
+              monto: Number(p.cobro?.monto_total ?? p.entrega_con_cobro?.cobro?.monto_total ?? p.monto_total ?? 0),
+              metodo: p.cobro?.pagos?.[0]?.metodo || p.entrega_con_cobro?.cobro?.pagos?.[0]?.metodo || 'EFECTIVO',
+              items: p.items_entregados || p.entrega_con_cobro?.items_entregados || [],
+              estado: 'Pendiente envío',
+            });
+          }
+        });
+      } catch {}
+
+      try {
+        const res = await ClientesApi.obtenerResumenSincronizacion();
+        const hist = res?.data?.historial_operaciones_hoy || res?.data?.historial || [];
+        (hist || []).forEach((op) => {
+          const matchPed = idPedP > 0 && Number(op.id_pedido || op.IdPedido) === idPedP;
+          const matchCli = idClienteP > 0 && Number(op.id_cliente || op.IdCliente) === idClienteP;
+          const matchNom = nombreClienteP && String(op.cliente || '').toLowerCase().includes(nombreClienteP);
+          if (matchPed || matchCli || matchNom) {
+            ops.push({
+              id: `srv-${op.id || op.id_operacion || Math.random()}`,
+              tipo: op.tipo_operacion || op.tipo || 'VENTA',
+              monto: Number(op.monto || op.monto_total || 0),
+              metodo: op.metodo_pago || 'Efectivo',
+              items: op.items || op.detalles || [],
+              estado: op.estado_revision_web || 'REGISTRADO',
+            });
+          }
+        });
+      } catch {}
+
+      if (activo && ops.length > 0) {
+        setVentasRealizadasParada(ops);
+      }
+    })();
+
+    return () => {
+      activo = false;
+    };
+  }, [yaEntregado]);
 
   const handleLlamar = () => {
     const tel = parada.cliente?.telefono || parada.Telefono;
@@ -337,11 +401,37 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
               style={{ marginBottom: 10, minHeight: 46 }}
             />
           ) : (
-            <View style={styles.bannerEntregado}>
-              <FileCheck size={20} color={Colors.success} />
-              <Text style={styles.bannerEntregadoTexto}>
-                Entrega registrada y confirmada.
-              </Text>
+            <View style={{ gap: 10, marginBottom: 10 }}>
+              <View style={styles.bannerEntregado}>
+                <FileCheck size={20} color={Colors.success} />
+                <Text style={styles.bannerEntregadoTexto}>
+                  Entrega registrada y confirmada.
+                </Text>
+              </View>
+              {ventasRealizadasParada.length > 0 && (
+                <View style={{ backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, padding: 12, gap: 8 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A', textTransform: 'uppercase' }}>
+                    Venta y Cobro Registrado en esta Parada
+                  </Text>
+                  {ventasRealizadasParada.map((v) => (
+                    <View key={v.id} style={{ borderTopWidth: 1, borderTopColor: '#E2E8F0', paddingTop: 6, gap: 4 }}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#0369A1' }}>
+                          {v.tipo} · {v.metodo}
+                        </Text>
+                        <Text style={{ fontSize: 13, fontWeight: '800', color: '#15803D' }}>
+                          Bs. {Number(v.monto || 0).toFixed(2)}
+                        </Text>
+                      </View>
+                      {Array.isArray(v.items) && v.items.length > 0 && v.items.map((it, iIdx) => (
+                        <Text key={iIdx} style={{ fontSize: 11, color: '#334155' }}>
+                          • {it.producto_nombre || it.nombre_producto || `Item #${it.presentacion_id}`}: {it.cantidad || it.cantidadAEntregar || 0} u.
+                        </Text>
+                      ))}
+                    </View>
+                  ))}
+                </View>
+              )}
             </View>
           )}
 

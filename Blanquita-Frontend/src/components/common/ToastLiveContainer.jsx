@@ -146,14 +146,14 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
         const queryParams = new URLSearchParams();
         queryParams.set("sucursal", sedeEvento);
         if (idAsig) queryParams.set("asignacion", idAsig);
-        queryParams.set("tab", "carga");
+        queryParams.set("tab", "aprobaciones");
 
         agregarToastRef.current({
           tipo: "solicitud_carga",
           titulo: "Solicitud de Carga de Camión",
           nombreChofer: `${rutaCorta} · ${chofer}`,
           detalle: datos.mensaje || `Solicitó validación de stock para salir a reparto en ${rutaCorta}.`,
-          accionUrl: `${esAdmin ? "/logistica/despachos" : rutaDespachos}?${queryParams.toString()}`,
+          accionUrl: `/logistica/despachos?${queryParams.toString()}`,
           accionTexto: "Ver y Aprobar Carga",
           color: "amber",
           icono: Truck,
@@ -169,9 +169,9 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
         const esCobro = tipo === "COBRO_REGISTRADO" || datos.tipo_operacion === "COBRO" || datos.monto;
         const idFoco = datos.id_pago || datos.id_operacion || datos.id_pedido;
         const queryParams = new URLSearchParams();
-        queryParams.set("sucursal", sedeEvento);
+        queryParams.set("tab", "operaciones");
+        if (sedeEvento) queryParams.set("sucursal", sedeEvento);
         if (idAsig) queryParams.set("asignacion", idAsig);
-        queryParams.set("tab", esCobro ? "cobros_ruta" : "entregas");
         if (idFoco) queryParams.set("foco", idFoco);
 
         const montoStr = Number(datos.monto || 0).toFixed(2);
@@ -179,16 +179,7 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
           ? `Cobro registrado · ${rutaCorta} · ${chofer} · Bs. ${montoStr}`
           : `Entrega registrada · ${rutaCorta} · ${chofer} · Bs. ${montoStr}`);
 
-        const urlFinal = rutaContabilidadBase
-          ? resolverRutaAprobacionesContabilidad({
-              esAdmin,
-              idRol: idRolEfectivo,
-              tab: esCobro ? "cobros_ruta" : "entregas",
-              sucursal: sedeEvento,
-              asignacion: idAsig,
-              foco: idFoco,
-            })
-          : `${rutaDespachos}?${queryParams.toString()}`;
+        const urlFinal = `/contabilidad/aprobaciones?${queryParams.toString()}`;
 
         agregarToastRef.current({
           tipo: esCobro ? "cobro_ruta" : "entrega_ruta",

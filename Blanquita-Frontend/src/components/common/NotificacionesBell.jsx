@@ -188,24 +188,14 @@ export default function NotificacionesBell({
         return;
       }
 
-      const rutaContabilidad = resolverRutaAprobacionesContabilidad({
-        esAdmin,
-        idRol: idRol || (basePath === "contador" ? 4 : null),
-        tab: categoria === "COBROS" ? "cobros_ruta" : null,
-        sucursal: idSede,
-      });
-      const rutaFallback = basePath === "logistica" ? "/logistica/despachos" : "/logistica/despachos";
-
       let resolvedAccionUrl = nuevo.accionUrl;
-      if (!resolvedAccionUrl || resolvedAccionUrl.includes("/logistica/despachos") || resolvedAccionUrl.includes("/contabilidad/aprobaciones")) {
-        if (categoria === "COBROS" && rutaContabilidad) {
-          resolvedAccionUrl = rutaContabilidad;
-        } else {
-          resolvedAccionUrl = rutaContabilidad || rutaFallback;
-          if (idSede && !resolvedAccionUrl.includes("sucursal=")) {
-            resolvedAccionUrl += `${resolvedAccionUrl.includes("?") ? "&" : "?"}sucursal=${idSede}`;
-          }
-        }
+      if (categoria === "COBROS") {
+        const foco = nuevo.payload?.id_operacion || nuevo.payload?.id_pago || nuevo.payload?.id_pedido;
+        resolvedAccionUrl = `/contabilidad/aprobaciones?tab=${nuevo.tipo === "cobro_qr" ? "qr" : "operaciones"}${idSede ? `&sucursal=${idSede}` : ""}${foco ? `&foco=${foco}` : ""}`;
+      } else if (categoria === "CARGA") {
+        resolvedAccionUrl = `/logistica/despachos?tab=aprobaciones${idSede ? `&sucursal=${idSede}` : ""}`;
+      } else if (!resolvedAccionUrl) {
+        resolvedAccionUrl = `/logistica/rutas?vista=vivo${idSede ? `&sucursal=${idSede}` : ""}`;
       }
 
       const itemFormateado = {
@@ -449,10 +439,7 @@ export default function NotificacionesBell({
       {/* Dropdown Flotante de Notificaciones */}
       {abierto && (
         <div
-          className="absolute right-0 top-full mt-2 w-80 sm:w-96 md:w-[420px] rounded-2xl bg-white dark:bg-slate-900 border-2 border-[#A0D9EF] shadow-2xl z-[100] text-slate-800 dark:text-slate-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150 select-text"
-          style={{
-            boxShadow: "0 20px 45px -10px rgba(28, 150, 197, 0.35), 0 0 1px 1px rgba(0, 0, 0, 0.05)",
-          }}
+          className="absolute right-0 top-full mt-2 w-80 sm:w-96 md:w-[420px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg z-[100] text-slate-800 dark:text-slate-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150 select-text"
         >
           {/* Cabecera del Dropdown */}
           <div className="p-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/50 flex items-center justify-between gap-2">
@@ -600,10 +587,10 @@ export default function NotificacionesBell({
                           </span>
                           <Badge
                             variant="outline"
-                            className={`text-[9px] font-extrabold uppercase px-1 py-0 border shrink-0 ${
+                            className={`text-[9px] font-extrabold uppercase px-1.5 py-0 border shrink-0 ${
                               esPotosiNotif
-                                ? "border-purple-300 text-purple-700 bg-purple-50"
-                                : "border-sky-300 text-sky-700 bg-sky-50"
+                                ? "border-purple-300 dark:border-purple-800 text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/70"
+                                : "border-sky-300 dark:border-sky-800 text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/70"
                             }`}
                           >
                             [{sedeLabel}]

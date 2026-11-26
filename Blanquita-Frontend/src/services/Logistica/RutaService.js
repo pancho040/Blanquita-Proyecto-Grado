@@ -521,7 +521,7 @@ export async function ListarOperacionesPendientesGlobales(sucursal = null) {
   const url = sucursal && sucursal !== "todas"
     ? `/api/logistica/operaciones/pendientes?sucursal=${sucursal}`
     : `/api/logistica/operaciones/pendientes`;
-  const response = await fetchConCache(url, {}, 45000);
+  const response = await fetch(url);
   if (!response.ok) {
     await manejarErrorBackend(response);
   }
