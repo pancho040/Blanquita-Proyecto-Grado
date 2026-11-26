@@ -9,23 +9,27 @@ import { cn } from "@/lib/utils";
 export default function ActionButton({
   variant = "brand",
   size = "default",
-  icono: Icono = null,
+  icono = null,
+  icon = null,
   cargando = false,
+  loading = false,
   children,
   className = "",
   ...props
 }) {
+  const Icono = icono || icon;
+  const estaCargando = Boolean(cargando || loading);
   return (
     <Button
       variant={variant}
       size={size}
-      disabled={cargando || props.disabled}
+      disabled={estaCargando || props.disabled}
       className={cn("font-semibold cursor-pointer", className)}
       {...props}
     >
       {Icono && (
         <Icono
-          className={cn("h-3.5 w-3.5 shrink-0", cargando && "animate-spin")}
+          className={cn("h-3.5 w-3.5 shrink-0", estaCargando && "animate-spin")}
           aria-hidden="true"
         />
       )}

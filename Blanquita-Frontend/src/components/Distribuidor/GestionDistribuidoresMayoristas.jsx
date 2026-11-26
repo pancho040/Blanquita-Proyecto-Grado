@@ -203,10 +203,10 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
         subtitle="Gestión mayorista para Oruro, Tarija, La Paz y Tupiza con validación estricta en planta"
         actions={
           <ActionButton
-            variant="secondary"
+            variant="outline"
             size="sm"
-            icon={RefreshCw}
-            loading={refrescando}
+            icono={RefreshCw}
+            cargando={refrescando}
             onClick={() => cargarDatos(true)}
           >
             Actualizar
@@ -290,8 +290,8 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
                   {ped.estado === "PROFORMA_AJUSTADA" && (
                     <ActionButton
                       size="sm"
-                      variant="secondary"
-                      icon={UploadCloud}
+                      variant="outline"
+                      icono={UploadCloud}
                       onClick={() => setModalBoleta(ped)}
                     >
                       Adjuntar Boleta de Depósito
@@ -311,7 +311,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
                     <ActionButton
                       size="sm"
                       variant="success"
-                      icon={Check}
+                      icono={Check}
                       onClick={() => handleAprobarDespacho(ped.id)}
                     >
                       Autorizar Despacho
@@ -399,8 +399,8 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
 
             <ActionButton
               type="submit"
-              variant="primary"
-              loading={enviandoPedido}
+              variant="brand"
+              cargando={enviandoPedido}
               className="w-full justify-center h-9"
             >
               {enviandoPedido ? "Enviando Pedido..." : "Enviar Pedido a Revisión"}
@@ -472,8 +472,8 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
               />
               <ActionButton
                 onClick={handleGuardarAjuste}
-                loading={guardandoAjuste}
-                variant="primary"
+                cargando={guardandoAjuste}
+                variant="brand"
                 className="w-full justify-center h-8"
               >
                 {guardandoAjuste ? "Guardando..." : "Confirmar Ajuste de Proforma"}
