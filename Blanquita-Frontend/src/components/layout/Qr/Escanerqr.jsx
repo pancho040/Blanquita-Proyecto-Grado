@@ -227,7 +227,7 @@ export default function EscanerQR({ abierto, onCerrar, onDetectar }) {
       {/* Controles y mensajes */}
       <div className="relative z-10 flex flex-col gap-4 bg-linear-to-t from-black/80 to-transparent px-5 pt-10 pb-[max(env(safe-area-inset-bottom),1.25rem)]">
         {estado === "error" ? (
-          <div className="mx-auto w-full max-w-sm rounded-2xl bg-white/10 p-4 text-center backdrop-blur">
+          <div className="mx-auto w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 p-4 text-center backdrop-blur">
             <p className="font-sans text-sm font-medium text-white">{error}</p>
             <button
               type="button"
@@ -247,7 +247,7 @@ export default function EscanerQR({ abierto, onCerrar, onDetectar }) {
         ) : null}
 
         {estado === "activo" && hayZoom ? (
-          <div className="mx-auto flex w-full max-w-sm items-center gap-3 rounded-full bg-white/10 px-3 py-2 backdrop-blur">
+          <div className="mx-auto flex w-full max-w-sm items-center gap-3 rounded-full bg-white dark:bg-slate-900 px-3 py-2 backdrop-blur">
             <button
               type="button"
               onClick={() => aplicarZoom(zoom - limitesZoom.paso * 2)}
@@ -265,7 +265,7 @@ export default function EscanerQR({ abierto, onCerrar, onDetectar }) {
               value={zoom}
               onChange={(evento) => aplicarZoom(Number(evento.target.value))}
               aria-label="Nivel de acercamiento"
-              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/30 accent-c3"
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white dark:bg-slate-900 accent-c3"
             />
 
             <button

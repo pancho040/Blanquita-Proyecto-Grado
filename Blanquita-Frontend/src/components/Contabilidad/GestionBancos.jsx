@@ -277,7 +277,7 @@ export default function GestionBancos({ usuario }) {
               className={`cursor-pointer rounded p-4 transition-colors relative border ${
                 esSeleccionado
                   ? "border-[#1C96C5] bg-[#F0F9FF]"
-                  : "border-slate-200 hover:border-slate-300 bg-white"
+                  : "border-slate-200 hover:border-slate-300 bg-white dark:bg-slate-900"
               }`}
             >
               {/* Encabezado Tarjeta */}

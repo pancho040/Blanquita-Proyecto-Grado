@@ -97,7 +97,7 @@ const descripcionContenido = (p) => {
 
 function TarjetaResumen({ icono: Icono, valor, etiqueta, tono }) {
   return (
-    <div className="flex items-center gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <div className="flex items-center gap-4 rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-sm ring-1 ring-slate-200">
       <div className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-xl", tono)}>
         <Icono size={22} strokeWidth={2.5} />
       </div>
@@ -174,7 +174,7 @@ function FilaEnCarrito({ linea, presentacion, onCantidad, onQuitar }) {
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3.5">
+    <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white dark:bg-slate-900 p-3.5">
       <div className="flex items-start justify-between gap-2.5">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
@@ -485,7 +485,7 @@ export default function InventarioProductoTerminado({ usuario }) {
           />
         </div>
 
-        <div className="mt-6 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+        <div className="mt-6 overflow-hidden rounded-2xl bg-white dark:bg-slate-900 shadow-sm ring-1 ring-slate-200">
           <div className="flex flex-col gap-3.5 border-b border-slate-100 px-5 py-4">
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="relative min-w-[220px] flex-1">
@@ -517,7 +517,7 @@ export default function InventarioProductoTerminado({ usuario }) {
                 <ShoppingCart size={16} strokeWidth={2.75} />
                 Movimientos
                 {carrito.length > 0 && (
-                  <span className="ml-0.5 rounded-full bg-white/20 px-2 py-0.5 text-[12px] tabular-nums">
+                  <span className="ml-0.5 rounded-full bg-white dark:bg-slate-900 px-2 py-0.5 text-[12px] tabular-nums">
                     {carrito.length}
                   </span>
                 )}
@@ -678,7 +678,7 @@ export default function InventarioProductoTerminado({ usuario }) {
                         "flex flex-col gap-3 rounded-2xl border-2 p-3.5",
                         enCarrito
                           ? "border-c4/30 bg-c4/8"
-                          : "border-slate-200 bg-white",
+                          : "border-slate-200 bg-white dark:bg-slate-900",
                       )}
                     >
                       <div className="flex items-start justify-between gap-2.5">
@@ -885,7 +885,7 @@ export default function InventarioProductoTerminado({ usuario }) {
                     "flex flex-col items-start gap-1 rounded-xl border-2 px-3.5 py-3 text-left transition-colors",
                     ajuste.Tipo === "positivo"
                       ? "border-emerald-500 bg-emerald-50"
-                      : "border-slate-200 bg-white",
+                      : "border-slate-200 bg-white dark:bg-slate-900",
                   )}
                 >
                   <div className="flex items-center gap-1.5 text-sm font-extrabold text-emerald-700">
@@ -902,7 +902,7 @@ export default function InventarioProductoTerminado({ usuario }) {
                     "flex flex-col items-start gap-1 rounded-xl border-2 px-3.5 py-3 text-left transition-colors",
                     ajuste.Tipo === "negativo"
                       ? "border-red-400 bg-red-50"
-                      : "border-slate-200 bg-white",
+                      : "border-slate-200 bg-white dark:bg-slate-900",
                   )}
                 >
                   <div className="flex items-center gap-1.5 text-sm font-extrabold text-red-600">

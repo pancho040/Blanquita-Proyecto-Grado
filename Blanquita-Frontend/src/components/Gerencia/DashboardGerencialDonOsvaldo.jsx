@@ -217,7 +217,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
         sucursal={sucursal}
         setSucursal={setSucursal}
         acciones={
-          <div className="flex items-center gap-2 text-xs text-slate-600 bg-white px-3 py-1.5 rounded border border-slate-200 shadow-2xs">
+          <div className="flex items-center gap-2 text-xs text-slate-600 bg-white dark:bg-slate-900 px-3 py-1.5 rounded border border-slate-200 shadow-2xs">
             <Calendar className="h-4 w-4 text-slate-500" />
             <span>Fecha operativa:</span>
             <span className="font-mono tabular-nums font-bold text-slate-900">
@@ -227,7 +227,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
         }
       />
 
-      <div className="bg-white p-4 rounded border border-slate-200 space-y-3">
+      <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 space-y-3">
         {/* BUSCADOR POR CÓDIGO */}
         <div className="p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 rounded space-y-1.5">
           <div className="flex items-center justify-between">
@@ -248,7 +248,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                 placeholder="N° de vale, nota o recibo (ej. 2208, 501)..."
                 value={codigoBusqueda}
                 onChange={(e) => setCodigoBusqueda(e.target.value)}
-                className="w-full h-9 px-3 rounded border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-sm font-mono tabular-nums font-medium focus:border-slate-900 focus:ring-1 focus:ring-slate-900 focus:outline-none"
+                className="w-full h-9 px-3 rounded border border-slate-300 bg-white dark:bg-slate-900 text-slate-900 placeholder:text-slate-400 text-sm font-mono tabular-nums font-medium focus:border-slate-900 focus:ring-1 focus:ring-slate-900 focus:outline-none"
               />
             </div>
             <Button
@@ -357,7 +357,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {/* Ventas Hoy */}
-              <div className="bg-white p-4 rounded border border-slate-200 space-y-2">
+              <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 space-y-2">
                 <div className="flex justify-between items-center text-slate-600">
                   <span className="text-xs font-semibold uppercase tracking-wider">Ventas Globales Hoy</span>
                   <span className="p-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 rounded text-slate-700">
@@ -373,7 +373,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
               </div>
 
               {/* Cuentas por Cobrar & Mora */}
-              <div className="bg-white p-4 rounded border border-slate-200 space-y-2">
+              <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 space-y-2">
                 <div className="flex justify-between items-center text-slate-600">
                   <span className="text-xs font-semibold uppercase tracking-wider">Cartera por Cobrar</span>
                   <span className="p-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 rounded text-slate-700">
@@ -389,7 +389,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
               </div>
 
               {/* Vales Caja Chica Pendientes */}
-              <div className="bg-white p-4 rounded border border-slate-200 space-y-2">
+              <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 space-y-2">
                 <div className="flex justify-between items-center text-slate-600">
                   <span className="text-xs font-semibold uppercase tracking-wider">Vales por Autorizar</span>
                   <span className="p-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 rounded text-slate-700">
@@ -405,7 +405,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
               </div>
 
               {/* Saldos Bancarios */}
-              <div className="bg-white p-4 rounded border border-slate-200 space-y-2">
+              <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 space-y-2">
                 <div className="flex justify-between items-center text-slate-600">
                   <span className="text-xs font-semibold uppercase tracking-wider">Saldos en Bancos</span>
                   <span className="p-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 rounded text-slate-700">
@@ -423,7 +423,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
           )}
 
           {/* VISTA RESUMIDA DE LOS 3 BANCOS REFERENCIALES */}
-          <div className="bg-white p-4 rounded border border-slate-200 space-y-3">
+          <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 space-y-3">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
               <div>
                 <h3 className="font-bold text-sm text-slate-900 uppercase tracking-wide">
@@ -479,7 +479,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
       {/* ========================================================================= */}
       {seccion === "bancos" && (
         <div className="space-y-4">
-          <div className="bg-white p-4 rounded border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
               <h3 className="font-bold text-sm text-slate-900">
                 Conciliación y Control de Cuentas Bancarias
@@ -501,7 +501,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
             {kpis?.bancos?.map((b) => (
               <div
                 key={b.id_cuenta}
-                className="bg-white p-4 rounded border border-slate-200 space-y-3"
+                className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 space-y-3"
               >
                 <div className="flex justify-between items-start border-b border-slate-200 pb-2.5">
                   <div>
@@ -556,7 +556,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
       {/* ========================================================================= */}
       {seccion === "planta" && (
         <div className="space-y-4">
-          <div className="bg-white p-4 rounded border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div className="flex items-center gap-2.5">
               <span className="p-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 rounded text-slate-700">
                 <Factory className="h-5 w-5" />
@@ -581,24 +581,24 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
           </div>
 
           {cargandoPlanta ? (
-            <div className="p-12 text-center text-xs text-slate-500 bg-white rounded border border-slate-200 font-mono">
+            <div className="p-12 text-center text-xs text-slate-500 bg-white dark:bg-slate-900 rounded border border-slate-200 font-mono">
               Cargando saldos físicos de planta en modo solo lectura...
             </div>
           ) : !reportePlanta ? (
-            <div className="p-12 text-center text-xs text-slate-500 bg-white rounded border border-slate-200">
+            <div className="p-12 text-center text-xs text-slate-500 bg-white dark:bg-slate-900 rounded border border-slate-200">
               Presione "Actualizar Informe" para generar la consolidación financiera.
             </div>
           ) : (
             <div className="space-y-4">
               {/* Tarjetas de Totales Valorizados */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-4 bg-white rounded border border-slate-200 space-y-1">
+                <div className="p-4 bg-white dark:bg-slate-900 rounded border border-slate-200 space-y-1">
                   <span className="text-xs font-semibold text-slate-600 uppercase">Total Materias Primas:</span>
                   <div className="text-xl font-bold font-mono tabular-nums text-slate-900">
                     Bs. {Number(reportePlanta.total_materias_primas_valor || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
                   </div>
                 </div>
-                <div className="p-4 bg-white rounded border border-slate-200 space-y-1">
+                <div className="p-4 bg-white dark:bg-slate-900 rounded border border-slate-200 space-y-1">
                   <span className="text-xs font-semibold text-slate-600 uppercase">Total Producto Terminado:</span>
                   <div className="text-xl font-bold font-mono tabular-nums text-slate-900">
                     Bs. {Number(reportePlanta.total_producto_terminado_valor || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
@@ -615,7 +615,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
               </div>
 
               {/* Tabla Materias Primas */}
-              <div className="bg-white rounded border border-slate-200 overflow-hidden">
+              <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 overflow-hidden">
                 <div className="px-3 py-2 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 font-bold text-xs uppercase text-slate-700 tracking-wider">
                   I. Materias Primas en Almacén Fábrica (Bobinas y Rodelas)
                 </div>
@@ -648,7 +648,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
               </div>
 
               {/* Tabla Producto Terminado */}
-              <div className="bg-white rounded border border-slate-200 overflow-hidden">
+              <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 overflow-hidden">
                 <div className="px-3 py-2 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 font-bold text-xs uppercase text-slate-700 tracking-wider">
                   II. Producto Terminado en Fábrica Sucre
                 </div>
@@ -699,7 +699,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
       {/* ========================================================================= */}
       {seccion === "firmas" && (
         <div className="space-y-4">
-          <div className="bg-white p-4 rounded border border-slate-200 flex justify-between items-center">
+          <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 flex justify-between items-center">
             <div>
               <h3 className="font-bold text-sm text-slate-900">
                 Historial de Autorizaciones y Firmas Digitales
@@ -718,7 +718,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
             </Button>
           </div>
 
-          <div className="bg-white rounded border border-slate-200 overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 dark:bg-slate-800/70 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider border-b border-slate-200">
@@ -769,7 +769,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
       {/* MODAL RESULTADO DE BÚSQUEDA GLOBAL */}
       {/* ========================================================================= */}
       <Dialog open={modalBusquedaOpen} onOpenChange={setModalBusquedaOpen}>
-        <DialogContent className="w-full sm:max-w-2xl max-h-[90vh] overflow-y-auto p-5 bg-white rounded border border-slate-200">
+        <DialogContent className="w-full sm:max-w-2xl max-h-[90vh] overflow-y-auto p-5 bg-white dark:bg-slate-900 rounded border border-slate-200">
           <DialogHeader className="border-b border-slate-200 pb-3">
             <DialogTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Search className="h-4 w-4 text-slate-700" />
@@ -854,7 +854,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
       {/* MODAL FIRMA Y SELLO DIGITAL DE GERENCIA */}
       {/* ========================================================================= */}
       <Dialog open={modalFirmarOpen} onOpenChange={setModalFirmarOpen}>
-        <DialogContent className="w-full sm:max-w-md p-5 bg-white rounded border border-slate-200">
+        <DialogContent className="w-full sm:max-w-md p-5 bg-white dark:bg-slate-900 rounded border border-slate-200">
           <DialogHeader className="border-b border-slate-200 pb-3">
             <DialogTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-slate-800" />
@@ -904,7 +904,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
       {/* MODAL CONCILIACIÓN REFERENCIAL DE BANCO */}
       {/* ========================================================================= */}
       <Dialog open={modalConciliarOpen} onOpenChange={setModalConciliarOpen}>
-        <DialogContent className="w-full sm:max-w-sm p-5 bg-white rounded border border-slate-200">
+        <DialogContent className="w-full sm:max-w-sm p-5 bg-white dark:bg-slate-900 rounded border border-slate-200">
           <DialogHeader className="border-b border-slate-200 pb-3">
             <DialogTitle className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Landmark className="h-4 w-4 text-slate-800" />

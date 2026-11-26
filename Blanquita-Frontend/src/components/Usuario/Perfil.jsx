@@ -385,7 +385,7 @@ export default function Perfil() {
                   Editar
                 </Button>
 
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded border border-white/20 bg-white/10 text-xl font-bold font-mono tracking-wider">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded border border-white/20 bg-white dark:bg-slate-900 text-xl font-bold font-mono tracking-wider">
                   {iniciales(perfil.PrimerNombre, perfil.ApellidoPaterno)}
                 </div>
                 <div className="min-w-0">

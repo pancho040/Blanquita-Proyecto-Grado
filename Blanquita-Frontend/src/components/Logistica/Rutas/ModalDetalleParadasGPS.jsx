@@ -141,7 +141,7 @@ export default function ModalDetalleParadasGPS({
                         className={`p-3 rounded border transition-colors ${
                           esEntregado
                             ? "bg-emerald-50/20 border-emerald-200"
-                            : "bg-white border-slate-200 hover:border-slate-300"
+                            : "bg-white dark:bg-slate-900 border-slate-200 hover:border-slate-300"
                         }`}
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

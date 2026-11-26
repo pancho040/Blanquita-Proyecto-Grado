@@ -406,7 +406,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
               variant="ghost"
               onClick={() => handleGenerarPlanilla("ASEGURADO")}
               disabled={generando || !periodoSeleccionado}
-              className="text-[11px] h-7 px-2 text-slate-700 dark:text-slate-300 hover:bg-white"
+              className="text-[11px] h-7 px-2 text-slate-700 dark:text-slate-300 hover:bg-white dark:bg-slate-900"
               title="Calcular solo personal en planilla legal (12.71% AFP)"
             >
               Solo Asegurados
@@ -416,7 +416,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
               variant="ghost"
               onClick={() => handleGenerarPlanilla("EXTERNO")}
               disabled={generando || !periodoSeleccionado}
-              className="text-[11px] h-7 px-2 text-slate-700 dark:text-slate-300 hover:bg-white"
+              className="text-[11px] h-7 px-2 text-slate-700 dark:text-slate-300 hover:bg-white dark:bg-slate-900"
               title="Calcular solo personal externo (0% AFP)"
             >
               Solo Externos

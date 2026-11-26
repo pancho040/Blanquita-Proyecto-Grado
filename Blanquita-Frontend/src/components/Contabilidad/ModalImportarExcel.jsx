@@ -204,7 +204,7 @@ export default function ModalImportarExcel({
               size="sm"
               disabled={procesando}
               onClick={() => ejecutarImportacion(false)}
-              className="text-xs h-8 border-slate-300 dark:border-slate-700 hover:bg-white shrink-0 font-medium rounded text-slate-700 dark:text-slate-300"
+              className="text-xs h-8 border-slate-300 dark:border-slate-700 hover:bg-white dark:bg-slate-900 shrink-0 font-medium rounded text-slate-700 dark:text-slate-300"
             >
               Procesar Oficial
             </Button>

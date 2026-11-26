@@ -312,7 +312,7 @@ export default function ActivarMfa({ usuario }) {
           <CardContent className="space-y-6">
             <div className="flex flex-col md:flex-row items-center gap-6 justify-center">
               {/* QR Renderizado Localmente en Canvas */}
-              <div className="p-3 bg-white border border-slate-200 rounded-xl shadow-sm flex flex-col items-center">
+              <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 rounded-xl shadow-sm flex flex-col items-center">
                 <canvas ref={canvasQrRef} className="rounded" />
                 <span className="text-[11px] text-slate-500 mt-2 font-medium">Renderizado en tu navegador (Sin servicios externos)</span>
               </div>

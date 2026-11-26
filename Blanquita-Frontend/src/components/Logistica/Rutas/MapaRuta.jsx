@@ -412,7 +412,7 @@ export default function MapaRuta({
             className={`flex items-center gap-1 px-2.5 py-1.5 rounded border text-xs font-semibold transition-colors ${
               mostrarOtrosComercios
                 ? "bg-slate-900 text-white border-slate-900"
-                : "bg-white text-slate-800 border-slate-300 hover:border-slate-400"
+                : "bg-white dark:bg-slate-900 text-slate-800 border-slate-300 hover:border-slate-400"
             }`}
             title="Mostrar u ocultar los otros puntos de venta de la ciudad"
           >

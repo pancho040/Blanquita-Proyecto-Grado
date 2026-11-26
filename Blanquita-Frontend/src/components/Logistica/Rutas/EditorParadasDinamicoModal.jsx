@@ -447,7 +447,7 @@ export default function EditorParadasDinamicoModal({
                       className={`flex items-center justify-between p-2.5 rounded-lg border transition-all ${
                         esEjecutada
                           ? "bg-slate-50 dark:bg-slate-800/70 border-slate-200/80"
-                          : "bg-white border-slate-200 hover:border-slate-300"
+                          : "bg-white dark:bg-slate-900 border-slate-200 hover:border-slate-300"
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">

@@ -581,24 +581,24 @@ export default function GestorRutas({ usuario = null }) {
         <AlertaSolicitudesCargaBanner sucursal={sucursal} onAprobado={() => cargarDatos(true)} />
       </PanelErrorBoundary>
 
-      {/* SELECTOR DE VISTA UNIFICADA: RASTREO EN VIVO vs PLANIFICACIÓN DE RUTAS */}
+      {/* SELECTOR DE VISTA UNIFICADA: PLANIFICACIÓN DE RUTAS vs SEGUIMIENTO */}
       <TabPills
         variant="bar"
         tabActiva={vistaPrincipal}
         alCambiarTab={cambiarVista}
         tabs={[
-          { id: "vivo", label: "En vivo", icon: Radio, dot: true },
           { id: "planificacion", label: "Planificación", icon: Route },
+          { id: "vivo", label: "Seguimiento", icon: Radio, dot: true },
         ]}
         rightContent={
           <span className="hidden md:inline">
-            Vista: <strong className="text-slate-800 dark:text-slate-200">{vistaPrincipal === "vivo" ? "Telemetría de flota" : "Diseño vial"}</strong>
+            Vista: <strong className="text-slate-800 dark:text-slate-200">{vistaPrincipal === "vivo" ? "Seguimiento de flota" : "Diseño vial"}</strong>
           </span>
         }
       />
 
       {vistaPrincipal === "vivo" ? (
-        <PanelErrorBoundary titulo="Rastreo en Vivo">
+        <PanelErrorBoundary titulo="Seguimiento de Flota">
           <RastreoChoferesGPS usuario={usuario} />
         </PanelErrorBoundary>
       ) : (
@@ -716,7 +716,7 @@ export default function GestorRutas({ usuario = null }) {
               onClick={() => setFechaFiltro(hoyStr)}
               className={`px-3 py-1 rounded font-medium transition-colors ${
                 fechaFiltro === hoyStr
-                  ? "bg-white text-[#1C96C5] font-bold shadow-2xs"
+                  ? "bg-white dark:bg-slate-900 text-[#1C96C5] font-bold shadow-2xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -727,7 +727,7 @@ export default function GestorRutas({ usuario = null }) {
               onClick={() => setFechaFiltro(sumarDiasBolivia(1))}
               className={`px-3 py-1 rounded font-medium transition-colors ${
                 fechaFiltro === sumarDiasBolivia(1)
-                  ? "bg-white text-[#1C96C5] font-bold shadow-2xs"
+                  ? "bg-white dark:bg-slate-900 text-[#1C96C5] font-bold shadow-2xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -738,7 +738,7 @@ export default function GestorRutas({ usuario = null }) {
               onClick={() => setFechaFiltro(sumarDiasBolivia(2))}
               className={`px-3 py-1 rounded font-medium transition-colors ${
                 fechaFiltro === sumarDiasBolivia(2)
-                  ? "bg-white text-[#1C96C5] font-bold shadow-2xs"
+                  ? "bg-white dark:bg-slate-900 text-[#1C96C5] font-bold shadow-2xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -749,7 +749,7 @@ export default function GestorRutas({ usuario = null }) {
               onClick={() => setFechaFiltro(sumarDiasBolivia(7))}
               className={`px-3 py-1 rounded font-medium transition-colors ${
                 fechaFiltro === sumarDiasBolivia(7)
-                  ? "bg-white text-[#1C96C5] font-bold shadow-2xs"
+                  ? "bg-white dark:bg-slate-900 text-[#1C96C5] font-bold shadow-2xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -863,10 +863,10 @@ export default function GestorRutas({ usuario = null }) {
                     <div
                       key={r.IdRutaDistribucion}
                       onClick={() => seleccionarRuta(r)}
-                      className={`p-3 rounded border transition-colors cursor-pointer space-y-2 ${
+                      className={`p-3 rounded-lg border transition-colors cursor-pointer space-y-2 ${
                         seleccionada
-                          ? "border-[#1C96C5] bg-sky-50/50 text-slate-900"
-                          : "border-slate-200 bg-white hover:border-slate-300"
+                          ? "border-[#1C96C5] bg-sky-50/70 dark:bg-sky-950/40 text-slate-900 dark:text-slate-100"
+                          : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700"
                       }`}
                     >
                       <div className="flex justify-between items-start gap-2">
@@ -877,7 +877,7 @@ export default function GestorRutas({ usuario = null }) {
                             <span>{r.NombreZona}</span>
                           </p>
                         </div>
-                        <span className="bg-sky-100 text-sky-900 border border-sky-200 font-medium text-[11px] px-1.5 py-0.5 rounded shrink-0">
+                        <span className="bg-sky-100 dark:bg-sky-950/70 text-sky-900 dark:text-sky-300 border border-sky-200 dark:border-sky-800 font-medium text-[11px] px-1.5 py-0.5 rounded shrink-0">
                           {DIAS_SEMANA[r.DiaSemana] || "Flexible"}
                         </span>
                       </div>
@@ -897,11 +897,11 @@ export default function GestorRutas({ usuario = null }) {
                                 <span className="truncate font-semibold">{asigMatch.NombreRepartidor}</span>
                               )}
                             </span>
-                            <Badge variant="outline" className={`text-[10px] px-1 py-0 ${
-                              ["incompleta", "abandonada"].includes(String(asigMatch.Estado || "").toLowerCase()) ? "bg-amber-50 text-amber-800 border-amber-300 font-semibold" :
-                              asigMatch.Estado === "Finalizada" ? "bg-emerald-50 text-emerald-700 border-emerald-300" :
-                              asigMatch.Estado === "En Ruta" ? "bg-sky-50 text-sky-700 border-sky-300" :
-                              "bg-amber-50 text-amber-800 border-amber-300"
+                            <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${
+                              ["incompleta", "abandonada"].includes(String(asigMatch.Estado || "").toLowerCase()) ? "bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800 font-semibold" :
+                              asigMatch.Estado === "Finalizada" ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800" :
+                              asigMatch.Estado === "En Ruta" ? "bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-800" :
+                              "bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800"
                             }`}>
                               {asigMatch.Estado}
                             </Badge>
@@ -956,7 +956,7 @@ export default function GestorRutas({ usuario = null }) {
                               setRutaParaAsignar(r);
                               setModalAsignarRuta(true);
                             }}
-                            className="h-6 px-1.5 text-[10px] text-emerald-700 border-emerald-300 hover:bg-emerald-50 rounded"
+                            className="h-6 px-1.5 text-[10px] text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded"
                             title="Asignar esta ruta a un chofer para la fecha seleccionada"
                           >
                             <Truck className="h-3 w-3 mr-0.5" />
@@ -969,7 +969,7 @@ export default function GestorRutas({ usuario = null }) {
                               setRutaSeleccionada(r);
                               setModalEditorParadas(true);
                             }}
-                            className="h-6 px-1.5 text-[10px] text-[#1C96C5] border-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/50 rounded font-semibold"
+                            className="h-6 px-1.5 text-[10px] text-[#1C96C5] dark:text-sky-400 border-sky-300 dark:border-sky-800 hover:bg-sky-50 dark:hover:bg-sky-950/50 rounded font-semibold"
                             title="Editar paradas de la ruta"
                           >
                             <ListOrdered className="h-3 w-3 mr-0.5" />
@@ -1077,7 +1077,7 @@ export default function GestorRutas({ usuario = null }) {
                       onClick={() => setSubTabRuta("mapa")}
                       className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer ${
                         subTabRuta === "mapa"
-                          ? "bg-white text-slate-900 border border-slate-200"
+                          ? "bg-white dark:bg-slate-900 text-slate-900 border border-slate-200"
                           : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
@@ -1089,7 +1089,7 @@ export default function GestorRutas({ usuario = null }) {
                       onClick={() => setSubTabRuta("paradas")}
                       className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer ${
                         subTabRuta === "paradas"
-                          ? "bg-white text-slate-900 border border-slate-200"
+                          ? "bg-white dark:bg-slate-900 text-slate-900 border border-slate-200"
                           : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
@@ -1101,7 +1101,7 @@ export default function GestorRutas({ usuario = null }) {
                       onClick={() => setSubTabRuta("pedidos_futuros")}
                       className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer ${
                         subTabRuta === "pedidos_futuros"
-                          ? "bg-white text-slate-900 border border-slate-200"
+                          ? "bg-white dark:bg-slate-900 text-slate-900 border border-slate-200"
                           : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
@@ -1113,7 +1113,7 @@ export default function GestorRutas({ usuario = null }) {
                       onClick={() => setSubTabRuta("historial")}
                       className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer ${
                         subTabRuta === "historial"
-                          ? "bg-white text-slate-900 border border-slate-200"
+                          ? "bg-white dark:bg-slate-900 text-slate-900 border border-slate-200"
                           : "text-slate-600 hover:text-slate-900"
                       }`}
                     >

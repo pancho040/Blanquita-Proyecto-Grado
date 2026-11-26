@@ -14,7 +14,7 @@ function TileReporte({ seccion, sub, href }) {
   return (
     <a
       href={href}
-      className="group flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 transition-all hover:-translate-y-0.5 hover:shadow-md"
+      className="group flex flex-col gap-3 rounded-2xl bg-white dark:bg-slate-900 p-4 shadow-sm ring-1 ring-slate-200 transition-all hover:-translate-y-0.5 hover:shadow-md"
     >
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-c4/10">
         <IconoRuta item={sub} size={20} className="text-c3" />

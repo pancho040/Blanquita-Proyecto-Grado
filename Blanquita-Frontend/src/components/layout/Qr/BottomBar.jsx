@@ -77,7 +77,7 @@ export default function BottomBar({ idRol, subRuta, idOpcionSelect }) {
   const derecha = opciones.slice(mitad);
 
   const claseBarra =
-    "rounded-t-3xl border-t border-c2/60 bg-white/95 shadow-[0_-6px_24px_-12px_rgba(28,150,197,0.45)] backdrop-blur";
+    "rounded-t-3xl border-t border-c2/60 bg-white dark:bg-slate-900 shadow-[0_-6px_24px_-12px_rgba(28,150,197,0.45)] backdrop-blur";
 
   const claseBoton =
     "absolute -top-6 left-1/2 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full border-4 border-white bg-linear-to-br from-c4 to-c3 text-white shadow-lg shadow-c3/40 transition-transform duration-200 active:scale-95";

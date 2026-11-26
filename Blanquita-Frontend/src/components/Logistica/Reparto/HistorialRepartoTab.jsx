@@ -538,7 +538,7 @@ export default function HistorialRepartoTab({
               onClick={() => setSeccionActiva("notas")}
               className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors flex items-center gap-1.5 ${
                 seccionActiva === "notas"
-                  ? "bg-white text-slate-900 border border-slate-300 shadow-none"
+                  ? "bg-white dark:bg-slate-900 text-slate-900 border border-slate-300 shadow-none"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -554,7 +554,7 @@ export default function HistorialRepartoTab({
               onClick={() => setSeccionActiva("cierres")}
               className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors flex items-center gap-1.5 ${
                 seccionActiva === "cierres"
-                  ? "bg-white text-slate-900 border border-slate-300 shadow-none"
+                  ? "bg-white dark:bg-slate-900 text-slate-900 border border-slate-300 shadow-none"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
