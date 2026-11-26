@@ -811,13 +811,13 @@ def _asegurar_cxc_y_abono_bancario_chofer(
                     "IdNotaVenta": None,
                     "NumeroNotaVenta": str(nro_ped),
                     "NumeroNotaEntrega": f"NE-{id_pedido}",
-                    "FechaDespacho": date.today(),
+                    "FechaDespacho": fecha_actual_bolivia(),
                     "DiasMora": 0,
                     "IdEstadoCuentaCobrar": 1,
                     "MontoTotal": monto,
                     "SaldoPendiente": monto,
-                    "FechaEmision": date.today(),
-                    "FechaVencimiento": date.today() + timedelta(days=15),
+                    "FechaEmision": fecha_actual_bolivia(),
+                    "FechaVencimiento": fecha_actual_bolivia() + timedelta(days=15),
                     "IdUsuarioRegistro": uid,
                     "Observacion": f"Cuenta generada por cobro móvil de pedido #{id_pedido}"
                 })
@@ -835,7 +835,7 @@ def _asegurar_cxc_y_abono_bancario_chofer(
             IdMetodoPago=id_metodo_pago,
             MetodoPago=metodo.upper(),
             MontoAbonado=monto,
-            FechaAbono=date.today(),
+            FechaAbono=fecha_actual_bolivia(),
             NumeroReferencia=numero_referencia,
             IdComprobanteArchivo=id_comprobante_archivo,
             Observacion=f"Cobro móvil chofer #{uid} para Pedido #{id_pedido} - {observacion or ''}".strip()
@@ -1875,7 +1875,7 @@ async def registrar_entrega_movil(
                 id_cli = ped_info[0]
                 suc_ped = ped_info[1] or sucursal_id
                 plazo = dto.cobro.credito.plazo_dias or 15
-                vencimiento = date.today() + timedelta(days=plazo)
+                vencimiento = fecha_actual_bolivia() + timedelta(days=plazo)
 
                 cxc_existente = db.execute(text("""
                     SELECT "IdCuentaCobrar" FROM public."CuentaCobrar" WHERE "IdPedido" = :id_ped LIMIT 1;
@@ -1896,12 +1896,12 @@ async def registrar_entrega_movil(
                         "IdNotaVenta": None,
                         "NumeroNotaVenta": str(ped_info[2] or f"PED-{dto.id_pedido}"),
                         "NumeroNotaEntrega": f"NE-{dto.id_pedido}",
-                        "FechaDespacho": date.today(),
+                        "FechaDespacho": fecha_actual_bolivia(),
                         "DiasMora": 0,
                         "IdEstadoCuentaCobrar": 1,
                         "MontoTotal": dto.cobro.monto_total,
                         "SaldoPendiente": dto.cobro.credito.saldo,
-                        "FechaEmision": date.today(),
+                        "FechaEmision": fecha_actual_bolivia(),
                         "FechaVencimiento": vencimiento,
                         "IdUsuarioRegistro": uid,
                         "Observacion": f"Crédito otorgado en entrega móvil (plazo: {plazo} días)"
@@ -3309,13 +3309,13 @@ async def registrar_cliente_en_ruta(
         elif isinstance(fecha_prog_str, date):
             fecha_prog_date = fecha_prog_str
     elif dto.dia_semana_programado:
-        hoy = date.today()
+        hoy = fecha_actual_bolivia()
         dias_adelante = (int(dto.dia_semana_programado) - hoy.isoweekday()) % 7
         if dias_adelante <= 0:
             dias_adelante += 7
         fecha_prog_date = hoy + timedelta(days=dias_adelante)
     else:
-        fecha_prog_date = date.today() + timedelta(days=1)
+        fecha_prog_date = fecha_actual_bolivia() + timedelta(days=1)
 
     items_prog_list = [it.model_dump() if hasattr(it, "model_dump") else it for it in (dto.items_programados or [])]
     items_prog_json = json.dumps(items_prog_list)

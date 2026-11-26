@@ -568,15 +568,26 @@ export function RutaProvider({ children }) {
             asignacionActiva?.paradas ||
             [];
 
-          // Merge defensivo de paradas para no pisar entregas locales ni cola de sincronización
+          // Merge defensivo de paradas SOLO si pertenecen a la MISMA asignación (evita arrastrar entregas del día anterior)
           let paradasFusionadas = paradasMapeadas;
           try {
             const rutaLocal = await LocalDB.obtenerRutaActiva();
-            const paradasLocales = rutaLocal?.paradas || asignacionActiva?.paradas || [];
+            const idAsigLocal = rutaLocal?.IdAsignacion || rutaLocal?.IdAsignacionRuta || rutaLocal?.id || null;
+            const idAsigMem = asignacionActiva?.IdAsignacion || asignacionActiva?.IdAsignacionRuta || asignacionActiva?.id || null;
+            const paradasLocales =
+              Number(idAsigLocal) === Number(idAsig)
+                ? (rutaLocal?.paradas || [])
+                : Number(idAsigMem) === Number(idAsig)
+                ? (asignacionActiva?.paradas || [])
+                : [];
             const operacionesCola = await SyncQueue.obtenerCola();
             const idsPuntosVentaEnCola = new Set(
               (operacionesCola || [])
-                .filter((op) => op.tipo === "ENTREGA" || op.tipo === "ENTREGA_CON_COBRO")
+                .filter((op) => {
+                  if (op.tipo !== "ENTREGA" && op.tipo !== "ENTREGA_CON_COBRO") return false;
+                  const opAsig = op.datos?.id_asignacion || op.datos?.idAsignacion || op.payload?.id_asignacion;
+                  return !opAsig || Number(opAsig) === Number(idAsig);
+                })
                 .map((op) => op.datos?.id_punto_venta || op.datos?.idPuntoVenta)
                 .filter(Boolean)
             );
