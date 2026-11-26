@@ -52,7 +52,7 @@ export default function ModalStockCamion({
       <DialogContent showCloseButton={false} className="max-w-xl w-full p-0 overflow-hidden">
         <div className="shrink-0 flex items-start justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-3.5 bg-white dark:bg-slate-900">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-sky-100 text-[#1C96C5] rounded-lg">
+            <div className="p-2 bg-sky-100 dark:bg-sky-900/80 text-[#1C96C5] rounded-lg">
               <Boxes className="h-4 w-4" />
             </div>
             <div>
@@ -90,7 +90,7 @@ export default function ModalStockCamion({
         <div className="p-5 space-y-4 text-xs bg-slate-50/50 dark:bg-slate-800/50">
           <div className="flex items-center justify-between p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
             <span className="font-semibold text-slate-700 dark:text-slate-300">Stock total a bordo:</span>
-            <Badge variant="outline" className="text-xs font-bold bg-emerald-50 text-emerald-800 border-emerald-300">
+            <Badge variant="outline" className="text-xs font-bold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-300">
               {desgloseRemanente || "0 disponible"}
             </Badge>
           </div>

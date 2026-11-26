@@ -69,7 +69,7 @@ function TileAcceso({ subruta, href, destacado }) {
           />
         </div>
         {destacado && (
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#1C96C5] bg-sky-50 px-2 py-0.5 rounded border border-sky-100">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#1C96C5] bg-sky-50 dark:bg-sky-950/70 px-2 py-0.5 rounded border border-sky-100">
             Frecuente
           </span>
         )}

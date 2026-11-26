@@ -261,7 +261,7 @@ export default function ModalPermisosUsuario({
         <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-center justify-between pr-10">
             <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-lg border border-sky-200 bg-sky-50 text-[#1C96C5] flex items-center justify-center font-bold">
+              <div className="h-9 w-9 rounded-lg border border-sky-200 bg-sky-50 dark:bg-sky-950/70 text-[#1C96C5] flex items-center justify-center font-bold">
                 <ShieldCheck size={20} />
               </div>
               <div>
@@ -275,11 +275,11 @@ export default function ModalPermisosUsuario({
             </div>
             <div className="flex items-center pr-2">
               {personalizado ? (
-                <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border border-amber-300 bg-amber-50 text-amber-800 shadow-2xs">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border border-amber-300 bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 shadow-2xs">
                   Permisos Dinámicos
                 </span>
               ) : (
-                <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border border-emerald-300 bg-emerald-50 text-emerald-800 shadow-2xs">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 shadow-2xs">
                   Heredado de Rol
                 </span>
               )}

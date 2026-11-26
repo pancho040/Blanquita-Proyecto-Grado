@@ -316,15 +316,15 @@ export default function CierreTurnoChoferComponent({
                           </td>
                           <td className="px-3 py-2 text-center">
                             {faltante > 0 ? (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-red-50 text-red-700 border border-red-200">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-red-50 dark:bg-rose-950/70 text-red-700 dark:text-rose-300 border border-red-200">
                                 -{faltante} u. (Faltante)
                               </span>
                             ) : sobrante > 0 ? (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200">
                                 +{sobrante} u. (Sobrante)
                               </span>
                             ) : (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200">
                                 Exacto (0)
                               </span>
                             )}
@@ -426,8 +426,8 @@ export default function CierreTurnoChoferComponent({
           <div
             className={`p-3.5 rounded border flex items-start gap-3 ${
               resultadoCierre.EstadoConciliacion === "CONCILIADO"
-                ? "bg-emerald-50 border-emerald-200 text-emerald-900"
-                : "bg-amber-50 border-amber-200 text-amber-900"
+                ? "bg-emerald-50 dark:bg-emerald-950/70 border-emerald-200 text-emerald-900 dark:text-emerald-300"
+                : "bg-amber-50 dark:bg-amber-950/70 border-amber-200 text-amber-900 dark:text-amber-300"
             }`}
           >
             {resultadoCierre.EstadoConciliacion === "CONCILIADO" ? (
@@ -462,7 +462,7 @@ export default function CierreTurnoChoferComponent({
                 Bs. {Number(resultadoCierre.TotalVentasBs || 0).toFixed(2)}
               </p>
             </div>
-            <div className="p-3 bg-emerald-50 rounded border border-emerald-200 text-center">
+            <div className="p-3 bg-emerald-50 dark:bg-emerald-950/70 rounded border border-emerald-200 text-center">
               <span className="text-[11px] text-emerald-700 font-medium uppercase tracking-wider block">
                 Efectivo Rendido en Caja
               </span>
@@ -470,7 +470,7 @@ export default function CierreTurnoChoferComponent({
                 Bs. {Number(resultadoCierre.MontoEfectivoEntregado || 0).toFixed(2)}
               </p>
             </div>
-            <div className="p-3 bg-red-50 rounded border border-red-200 text-center">
+            <div className="p-3 bg-red-50 dark:bg-rose-950/70 rounded border border-red-200 text-center">
               <span className="text-[11px] text-red-700 font-medium uppercase tracking-wider block">
                 Faltante Imputable
               </span>

@@ -673,7 +673,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                           href={sol.UrlComprobante}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-50 text-[#0369A1] hover:bg-blue-100 border border-blue-200 shrink-0"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/70 text-[#0369A1] hover:bg-blue-100 border border-blue-200 shrink-0"
                           title="Abrir comprobante digital"
                         >
                           <Eye className="h-3 w-3" /> Ver Comprobante
@@ -985,7 +985,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                       size="sm"
                       onClick={() => eliminarItemRendicion(idx)}
                       title="Eliminar esta fila de gasto"
-                      className="h-7 w-7 p-0 text-slate-400 dark:text-slate-500 hover:text-red-600 hover:bg-red-50 rounded"
+                      className="h-7 w-7 p-0 text-slate-400 dark:text-slate-500 hover:text-red-600 hover:bg-red-50 dark:bg-rose-950/70 rounded"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
@@ -1047,7 +1047,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                   )}
                 </div>
               ) : (
-                <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded flex justify-between items-center">
+                <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 rounded flex justify-between items-center">
                   <div className="flex items-center gap-2 min-w-0">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
                     <div className="min-w-0">
@@ -1055,7 +1055,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                         <span className="font-semibold text-xs text-slate-800 dark:text-slate-200 truncate max-w-[240px]">
                           {comprobanteSubido.NombreOriginal}
                         </span>
-                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/80 text-emerald-800 dark:text-emerald-300">
                           Digitalizado
                         </span>
                       </div>
@@ -1083,7 +1083,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                         setComprobanteSubido(null);
                         setArchivoComprobante(null);
                       }}
-                      className="h-7 px-2 text-xs text-red-600 hover:bg-red-50 rounded"
+                      className="h-7 px-2 text-xs text-red-600 hover:bg-red-50 dark:bg-rose-950/70 rounded"
                       title="Cambiar comprobante"
                     >
                       Cambiar

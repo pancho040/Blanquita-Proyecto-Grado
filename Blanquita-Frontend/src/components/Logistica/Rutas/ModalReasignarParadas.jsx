@@ -96,7 +96,7 @@ export default function ModalReasignarParadas({
         {/* Header Impecable (DESIGN.md) */}
         <div className="shrink-0 flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 px-6 py-4 bg-white dark:bg-slate-900">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2.5 rounded-xl bg-sky-100 text-[#1C96C5] shrink-0">
+            <div className="p-2.5 rounded-xl bg-sky-100 dark:bg-sky-900/80 text-[#1C96C5] shrink-0">
               <Users className="h-5 w-5 shrink-0" />
             </div>
             <div className="min-w-0">
@@ -110,7 +110,7 @@ export default function ModalReasignarParadas({
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <Badge variant="outline" className="border-amber-300 text-amber-800 bg-amber-50 text-xs px-2.5 py-1 font-semibold">
+            <Badge variant="outline" className="border-amber-300 text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70 text-xs px-2.5 py-1 font-semibold">
               {paradasPendientes.length} pendientes
             </Badge>
 
@@ -138,7 +138,7 @@ export default function ModalReasignarParadas({
                 Chofer actual: <strong className="text-slate-700 dark:text-slate-300">{asignacion?.NombreRepartidor}</strong>
               </span>
             </div>
-            <Badge variant="outline" className="border-amber-300 text-amber-800 bg-amber-50">
+            <Badge variant="outline" className="border-amber-300 text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70">
               {paradasPendientes.length} paradas sin entregar
             </Badge>
           </div>
@@ -188,7 +188,7 @@ export default function ModalReasignarParadas({
                       onClick={() => toggleParada(idPv)}
                       className={`flex items-center gap-2.5 p-2.5 rounded-lg cursor-pointer transition-all border ${
                         seleccionado
-                          ? "bg-sky-50 border-sky-300 text-slate-800"
+                          ? "bg-sky-50 dark:bg-sky-950/70 border-sky-300 text-slate-800"
                           : "bg-white border-transparent text-slate-600 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70"
                       }`}
                     >

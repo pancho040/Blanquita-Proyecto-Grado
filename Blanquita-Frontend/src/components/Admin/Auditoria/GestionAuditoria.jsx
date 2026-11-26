@@ -41,7 +41,7 @@ const ACCIONES_COLOR = {
   ELIMINACION: "bg-[#FEF2F2] text-[#B91C1C] border-[#FCA5A5]",
   DELETE: "bg-[#FEF2F2] text-[#B91C1C] border-[#FCA5A5]",
   CIERRE: "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]",
-  AUTORIZACION: "bg-purple-50 text-purple-800 border-purple-200"
+  AUTORIZACION: "bg-purple-50 dark:bg-purple-950/70 text-purple-800 dark:text-purple-300 border-purple-200"
 };
 
 export default function GestionAuditoria({ usuario = null }) {
@@ -457,7 +457,7 @@ export default function GestionAuditoria({ usuario = null }) {
                           <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#1C96C5]"></span>
                           Modificaciones Realizadas ({diffs.length} {diffs.length === 1 ? "campo" : "campos"})
                         </span>
-                        <span className="inline-flex px-2 py-0.5 rounded text-[11px] font-semibold border border-sky-200 bg-sky-50 text-sky-800">
+                        <span className="inline-flex px-2 py-0.5 rounded text-[11px] font-semibold border border-sky-200 bg-sky-50 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300">
                           Acción: {logSeleccionado.Accion}
                         </span>
                       </div>
@@ -467,8 +467,8 @@ export default function GestionAuditoria({ usuario = null }) {
                           <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] font-semibold text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 uppercase">
                             <tr>
                               <th className="py-2 px-2.5">Campo / Propiedad</th>
-                              <th className="py-2 px-2.5 bg-red-50 text-red-800">Valor Anterior</th>
-                              <th className="py-2 px-2.5 bg-emerald-50 text-emerald-800">Valor Modificado / Nuevo</th>
+                              <th className="py-2 px-2.5 bg-red-50 dark:bg-rose-950/70 text-red-800 dark:text-rose-300">Valor Anterior</th>
+                              <th className="py-2 px-2.5 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300">Valor Modificado / Nuevo</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -477,10 +477,10 @@ export default function GestionAuditoria({ usuario = null }) {
                                 <td className="py-2 px-2.5 font-semibold text-slate-800 dark:text-slate-200">
                                   {d.campo}
                                 </td>
-                                <td className="py-2 px-2.5 text-red-700 bg-red-50/20 font-mono">
+                                <td className="py-2 px-2.5 text-red-700 dark:text-rose-300 bg-red-50/20 dark:bg-rose-950/70 font-mono">
                                   <span className="line-through opacity-85 mr-1">{d.anterior}</span>
                                 </td>
-                                <td className="py-2 px-2.5 text-emerald-700 font-medium bg-emerald-50/20 font-mono">
+                                <td className="py-2 px-2.5 text-emerald-700 dark:text-emerald-300 font-medium bg-emerald-50/20 dark:bg-emerald-950/70 font-mono">
                                   {d.nuevo}
                                 </td>
                               </tr>

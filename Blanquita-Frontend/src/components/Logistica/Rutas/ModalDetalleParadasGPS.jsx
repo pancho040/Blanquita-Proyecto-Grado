@@ -140,7 +140,7 @@ export default function ModalDetalleParadasGPS({
                         key={idx}
                         className={`p-3 rounded border transition-colors ${
                           esEntregado
-                            ? "bg-emerald-50/20 border-emerald-200"
+                            ? "bg-emerald-50/20 dark:bg-emerald-950/70 border-emerald-200"
                             : "bg-white dark:bg-slate-900 border-slate-200 hover:border-slate-300"
                         }`}
                       >
@@ -186,7 +186,7 @@ export default function ModalDetalleParadasGPS({
                                 )}
 
                                 {p.LatitudEntrega && (
-                                  <span className="text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded flex items-center gap-1 font-mono">
+                                  <span className="text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 px-1.5 py-0.5 rounded flex items-center gap-1 font-mono">
                                     <ShieldCheck className="h-3 w-3 text-emerald-600" />
                                     GPS Entrega: {parseFloat(p.LatitudEntrega).toFixed(4)},{" "}
                                     {parseFloat(p.LongitudEntrega).toFixed(4)}
@@ -200,7 +200,7 @@ export default function ModalDetalleParadasGPS({
                                 )}
 
                                 {tieneCobro && (
-                                  <span className="font-bold font-mono tabular-nums text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                                  <span className="font-bold font-mono tabular-nums text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 px-2 py-0.5 rounded border border-emerald-200">
                                     Cobrado: {formatearMonto(p.MontoCobrado)}
                                   </span>
                                 )}
@@ -216,14 +216,14 @@ export default function ModalDetalleParadasGPS({
                                 )}
 
                                 {(p.tipo_incidencia || p.estado_visita) && (
-                                  <span className="text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded flex items-center gap-1 font-medium">
+                                  <span className="text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70 border border-amber-200 px-1.5 py-0.5 rounded flex items-center gap-1 font-medium">
                                     <AlertCircle className="h-3 w-3 text-amber-600" />
                                     {p.tipo_incidencia || p.estado_visita}
                                   </span>
                                 )}
 
                                 {p.EsParadaExtra && (
-                                  <span className="text-sky-800 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded font-medium">
+                                  <span className="text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/70 border border-sky-200 px-1.5 py-0.5 rounded font-medium">
                                     Parada extra
                                   </span>
                                 )}

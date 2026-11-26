@@ -738,7 +738,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
               onClick={() => setMostrarPruebas((prev) => !prev)}
               className={`text-xs px-2.5 py-1 rounded border font-medium transition-colors ${
                 mostrarPruebas
-                  ? "bg-amber-100 text-amber-900 border-amber-300"
+                  ? "bg-amber-100 dark:bg-amber-900/80 text-amber-900 dark:text-amber-300 border-amber-300"
                   : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70"
               }`}
               title="Mostrar u ocultar choferes de prueba (TEST_*)"
@@ -803,7 +803,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                     onClick={() => centrarEnChofer(ch)}
                     className={`p-3 bg-white dark:bg-slate-900 border rounded cursor-pointer transition-all ${
                       esSeleccionado
-                        ? "border-[#1C96C5] ring-1 ring-[#1C96C5] bg-sky-50/20"
+                        ? "border-[#1C96C5] ring-1 ring-[#1C96C5] bg-sky-50/20 dark:bg-sky-950/70"
                         : "border-slate-200 hover:border-slate-300"
                     }`}
                   >
@@ -820,7 +820,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                       </div>
 
                       {frescura.enLinea ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-300">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-300">
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                           <span>En línea ({frescura.texto})</span>
                         </span>
@@ -901,7 +901,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                                 setIdAsignacionParaModal(ch.IdAsignacionRuta);
                                 setModalLiquidacionAbierto(true);
                               }}
-                              className="h-7 text-xs font-medium px-2 rounded text-emerald-700 hover:bg-emerald-50 border-emerald-200"
+                              className="h-7 text-xs font-medium px-2 rounded text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:bg-emerald-950/70 border-emerald-200"
                               title="Liquidar ruta para caja"
                             >
                               <FileCheck className="h-3 w-3 mr-1" />

@@ -94,7 +94,7 @@ export default function BuscadorSelect({
                 </span>
               )}
               {opcionSeleccionada.badge && (
-                <span className="text-[11px] px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-medium shrink-0">
+                <span className="text-[11px] px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300 border border-sky-200 font-medium shrink-0">
                   {opcionSeleccionada.badge}
                 </span>
               )}
@@ -147,7 +147,7 @@ export default function BuscadorSelect({
                     onClick={() => seleccionar(opt.value)}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-xs rounded transition-colors ${
                       esActivo
-                        ? "bg-sky-50 text-sky-950 font-semibold"
+                        ? "bg-sky-50 dark:bg-sky-950/70 text-sky-950 dark:text-sky-300 font-semibold"
                         : "hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 text-slate-700"
                     }`}
                   >

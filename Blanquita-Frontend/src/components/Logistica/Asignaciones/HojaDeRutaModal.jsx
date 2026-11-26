@@ -110,7 +110,7 @@ export default function HojaDeRutaModal({ asignacion, abierto, onCerrar }) {
             </div>
 
             {asignacion?.Observacion && (
-              <div className="p-2.5 rounded bg-sky-50/50 border border-sky-100 text-xs">
+              <div className="p-2.5 rounded bg-sky-50/50 dark:bg-sky-950/70 border border-sky-100 text-xs">
                 <span className="font-bold text-sky-900">Instrucciones Operativas:</span> {asignacion.Observacion}
               </div>
             )}

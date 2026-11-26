@@ -495,7 +495,7 @@ export default function ControlAsistencia({ usuario = null }) {
 
                       <td className="py-3 px-4 text-center">
                         {tieneAtraso ? (
-                          <span className="px-2 py-0.5 rounded border border-amber-300 text-[10px] font-mono tabular-nums font-semibold bg-amber-50 text-amber-800">
+                          <span className="px-2 py-0.5 rounded border border-amber-300 text-[10px] font-mono tabular-nums font-semibold bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300">
                             +{a.MinutosAtraso} min
                           </span>
                         ) : (
@@ -505,7 +505,7 @@ export default function ControlAsistencia({ usuario = null }) {
 
                       <td className="py-3 px-4 text-center">
                         {tieneHE ? (
-                          <span className="px-2 py-0.5 rounded border border-sky-300 text-[10px] font-mono tabular-nums font-semibold bg-sky-50 text-sky-800">
+                          <span className="px-2 py-0.5 rounded border border-sky-300 text-[10px] font-mono tabular-nums font-semibold bg-sky-50 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300">
                             +{Number(a.HorasExtraTrabajadas || a.HorasExtras || 0).toFixed(1)} h
                           </span>
                         ) : (

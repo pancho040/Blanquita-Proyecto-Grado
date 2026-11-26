@@ -945,7 +945,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
             </div>
 
             {formNoVenta.monto_total && formNoVenta.empleados_seleccionados.length > 0 && (
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded text-xs font-semibold text-amber-800 font-mono tabular-nums">
+              <div className="p-3 bg-amber-50 dark:bg-amber-950/70 border border-amber-200 rounded text-xs font-semibold text-amber-800 dark:text-amber-300 font-mono tabular-nums">
                 Cuota por trabajador: Bs.{" "}
                 {(
                   parseFloat(formNoVenta.monto_total) /

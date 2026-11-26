@@ -82,8 +82,8 @@ const estadoStock = (cantidad) => {
 };
 
 const ESTILO_ESTADO = {
-  disponible: { texto: "Disponible", clase: "bg-emerald-50 text-emerald-700" },
-  bajo: { texto: "Stock bajo", clase: "bg-amber-50 text-amber-700" },
+  disponible: { texto: "Disponible", clase: "bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300" },
+  bajo: { texto: "Stock bajo", clase: "bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300" },
   agotado: { texto: "Sin stock", clase: "bg-slate-100 dark:bg-slate-800 text-slate-500" },
 };
 
@@ -183,7 +183,7 @@ function FilaEnCarrito({ linea, presentacion, onCantidad, onQuitar }) {
               className={cn(
                 "border-0 text-[11px] font-extrabold uppercase",
                 esIngreso
-                  ? "bg-emerald-50 text-emerald-700"
+                  ? "bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300"
                   : "bg-c4/10 text-c3",
               )}
             >
@@ -481,7 +481,7 @@ export default function InventarioProductoTerminado({ usuario }) {
             icono={AlertTriangle}
             valor={totalAgotadas}
             etiqueta="Presentaciones sin stock"
-            tono="bg-amber-50 text-amber-700"
+            tono="bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300"
           />
         </div>
 
@@ -884,7 +884,7 @@ export default function InventarioProductoTerminado({ usuario }) {
                   className={cn(
                     "flex flex-col items-start gap-1 rounded-xl border-2 px-3.5 py-3 text-left transition-colors",
                     ajuste.Tipo === "positivo"
-                      ? "border-emerald-500 bg-emerald-50"
+                      ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/70"
                       : "border-slate-200 bg-white dark:bg-slate-900",
                   )}
                 >
@@ -901,7 +901,7 @@ export default function InventarioProductoTerminado({ usuario }) {
                   className={cn(
                     "flex flex-col items-start gap-1 rounded-xl border-2 px-3.5 py-3 text-left transition-colors",
                     ajuste.Tipo === "negativo"
-                      ? "border-red-400 bg-red-50"
+                      ? "border-red-400 bg-red-50 dark:bg-rose-950/70"
                       : "border-slate-200 bg-white dark:bg-slate-900",
                   )}
                 >

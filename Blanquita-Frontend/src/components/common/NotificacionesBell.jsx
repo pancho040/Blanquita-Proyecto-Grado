@@ -463,7 +463,7 @@ export default function NotificacionesBell({
               <button
                 type="button"
                 onClick={marcarTodasComoLeidas}
-                className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-[#1C96C5] hover:text-[#0f6080] hover:bg-sky-50 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-[#1C96C5] hover:text-[#0f6080] hover:bg-sky-50 dark:bg-sky-950/70 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
                 title="Marcar todas las notificaciones como leídas"
               >
                 <CheckCheck size={14} className="shrink-0" />
@@ -554,7 +554,7 @@ export default function NotificacionesBell({
                   emerald: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
                   blue: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
                   rose: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
-                }[notif.color] || "bg-sky-100 text-sky-700";
+                }[notif.color] || "bg-sky-100 dark:bg-sky-900/80 text-sky-700 dark:text-sky-300";
 
                 return (
                   <div

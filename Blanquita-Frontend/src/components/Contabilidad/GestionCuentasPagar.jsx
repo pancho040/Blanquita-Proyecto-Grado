@@ -570,7 +570,7 @@ export default function GestionCuentasPagar({ usuario }) {
                               variant="ghost"
                               size="sm"
                               onClick={() => abrirModalDevolucion(c)}
-                              className="h-7 px-1.5 text-xs rounded text-[#B45309] hover:bg-amber-50"
+                              className="h-7 px-1.5 text-xs rounded text-[#B45309] hover:bg-amber-50 dark:bg-amber-950/70"
                               title="Compensar Devolución"
                             >
                               <CornerDownLeft className="h-3.5 w-3.5" />

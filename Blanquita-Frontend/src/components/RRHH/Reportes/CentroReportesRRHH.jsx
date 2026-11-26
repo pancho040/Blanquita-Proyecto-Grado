@@ -343,7 +343,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
                 onClick={() => setTabActiva(tab.id)}
                 className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                   activa
-                    ? "border-sky-600 text-sky-600 bg-sky-50/50 rounded-t"
+                    ? "border-sky-600 text-sky-600 bg-sky-50/50 dark:bg-sky-950/70 rounded-t"
                     : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-100 hover:border-slate-300"
                 }`}
               >
@@ -513,7 +513,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
                         </td>
                         <td className="py-2.5 px-3 text-center font-mono tabular-nums">
                           {atraso > 0 ? (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-100 dark:bg-amber-900/80 text-amber-800 dark:text-amber-300 border border-amber-200">
                               {atraso} min
                             </span>
                           ) : (
@@ -613,10 +613,10 @@ export default function CentroReportesRRHH({ usuario = null }) {
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums text-rose-600">
                         {formatCurrency(item.anticipos_bs || 0)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-rose-700 bg-rose-50/30">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-rose-700 dark:text-rose-300 bg-rose-50/30 dark:bg-rose-950/70">
                         {formatCurrency(item.total_descuento || 0)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-emerald-700 bg-emerald-50/40">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50/40 dark:bg-emerald-950/70">
                         {formatCurrency(item.liquido_pagable || 0)}
                       </td>
                       <td className="py-2.5 px-3 text-center font-mono tabular-nums">

@@ -399,7 +399,7 @@ export default function InventarioCamionTab({
                     <tr
                       key={rc.chofer_id}
                       onClick={() => setChoferId(Number(rc.chofer_id))}
-                      className={`cursor-pointer hover:bg-sky-50/60 dark:hover:bg-sky-950/50 ${sel ? "bg-sky-50 font-semibold" : ""}`}
+                      className={`cursor-pointer hover:bg-sky-50/60 dark:bg-sky-950/70 dark:hover:bg-sky-950/50 ${sel ? "bg-sky-50 font-semibold" : ""}`}
                     >
                       <td className="px-3 py-2 text-slate-900 dark:text-slate-100">{rc.chofer_nombre}</td>
                       <td className="px-3 py-2 text-right font-mono">{rc.carga_por_unidad || formatearEntero(rc.carga_inicial)}</td>
@@ -477,7 +477,7 @@ export default function InventarioCamionTab({
         </div>
 
         {/* KPI 5: Valor Revalorizado Vigente */}
-        <div className="col-span-2 sm:col-span-4 bg-emerald-50/50 border border-emerald-200 rounded p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="col-span-2 sm:col-span-4 bg-emerald-50/50 dark:bg-emerald-950/70 border border-emerald-200 rounded p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-emerald-700" strokeWidth={2} />
             <div>
@@ -548,7 +548,7 @@ export default function InventarioCamionTab({
 
         {/* ESTADO: ERROR */}
         {!cargandoInventario && errorInventario && (
-          <div className="p-6 text-center text-red-700 bg-red-50 border-b border-red-200 space-y-2">
+          <div className="p-6 text-center text-red-700 dark:text-rose-300 bg-red-50 dark:bg-rose-950/70 border-b border-red-200 space-y-2">
             <AlertCircle className="h-5 w-5 mx-auto text-red-600" />
             <p className="text-xs font-semibold">{errorInventario}</p>
             <button
@@ -606,7 +606,7 @@ export default function InventarioCamionTab({
                     <tr
                       key={item.id || item.presentacion_id}
                       className={`hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/80 transition-colors ${
-                        agotado ? "bg-amber-50/30" : ""
+                        agotado ? "bg-amber-50/30 dark:bg-amber-950/70" : ""
                       }`}
                     >
                       {/* 1. Presentación / Producto */}
@@ -647,7 +647,7 @@ export default function InventarioCamionTab({
                       <td className="px-3 py-2 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           {agotado ? (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-300 print:text-black">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300 print:text-black">
                               <AlertTriangle className="h-2.5 w-2.5 text-amber-600 print:hidden" />
                               Agotado en ruta
                             </span>

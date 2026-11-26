@@ -38,7 +38,7 @@ export default function GestionCierreRuta({ usuario }) {
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
         <div className="border-b border-slate-200 dark:border-slate-800 pb-3 mb-5">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+            <div className="h-8 w-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 flex items-center justify-center font-bold">
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div>

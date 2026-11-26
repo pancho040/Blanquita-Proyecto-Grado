@@ -494,7 +494,7 @@ export default function EntregaChoferMovil({
           </div>
 
           {productosDisponibles.length === 0 ? (
-            <div className="p-3 bg-amber-50 rounded border border-amber-200 text-xs text-amber-800 flex items-center gap-2">
+            <div className="p-3 bg-amber-50 dark:bg-amber-950/70 rounded border border-amber-200 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>No se encontraron presentaciones activas en el catálogo ni en el camión.</span>
             </div>

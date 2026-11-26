@@ -623,7 +623,7 @@ export default function HistorialRepartoTab({
                 <ShieldCheck className="h-3.5 w-3.5" />
                 <span>Finalizar / Aprobar Ruta del Día</span>
                 {operacionesPendientesCount > 0 && (
-                  <span className="px-1.5 py-0.2 bg-amber-100 text-amber-800 text-[10px] font-mono rounded">
+                  <span className="px-1.5 py-0.2 bg-amber-100 dark:bg-amber-900/80 text-amber-800 dark:text-amber-300 text-[10px] font-mono rounded">
                     {operacionesPendientesCount} pendientes
                   </span>
                 )}
@@ -824,7 +824,7 @@ export default function HistorialRepartoTab({
           )}
 
           {!cargandoNotas && errorNotas && (
-            <div className="p-6 text-center text-red-700 bg-red-50 border-b border-red-200 space-y-2">
+            <div className="p-6 text-center text-red-700 dark:text-rose-300 bg-red-50 dark:bg-rose-950/70 border-b border-red-200 space-y-2">
               <AlertCircle className="h-5 w-5 mx-auto text-red-600" />
               <p className="text-xs font-semibold">{errorNotas}</p>
               <button
@@ -888,11 +888,11 @@ export default function HistorialRepartoTab({
                     // Badge de Forma de Pago
                     let metodoClase = "bg-slate-100 dark:bg-slate-800 text-slate-700 border-slate-200";
                     if (metodo.toLowerCase().includes("efectivo")) {
-                      metodoClase = "bg-emerald-50 text-emerald-700 border-emerald-200";
+                      metodoClase = "bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-200";
                     } else if (metodo.toLowerCase().includes("qr")) {
-                      metodoClase = "bg-sky-50 text-sky-700 border-sky-200";
+                      metodoClase = "bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border-sky-200";
                     } else if (metodo.toLowerCase().includes("credito") || metodo.toLowerCase().includes("crédito")) {
-                      metodoClase = "bg-amber-50 text-amber-800 border-amber-200";
+                      metodoClase = "bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-200";
                     }
 
                     // Estado del cobro
@@ -950,17 +950,17 @@ export default function HistorialRepartoTab({
                         {/* 6. Estado del Cobro */}
                         <td className="px-3 py-2 text-center whitespace-nowrap">
                           {esAprobado ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
                               Aprobado
                             </span>
                           ) : esPendienteQR ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-300">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300">
                               <span className="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
                               Pendiente QR
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200">
                               <span className="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
                               Saldo Bs. {formatearBs(saldo)}
                             </span>
@@ -973,7 +973,7 @@ export default function HistorialRepartoTab({
                             <button
                               type="button"
                               onClick={() => handleVerDetalle(n)}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 hover:bg-emerald-100 transition-colors cursor-pointer"
                               title={`Firmado por: ${n.FirmaNombre || "Cliente receptor"}`}
                             >
                               <PenTool className="h-3 w-3 text-emerald-700" />
@@ -996,13 +996,13 @@ export default function HistorialRepartoTab({
                             return (
                               <div className="flex items-center justify-center gap-1.5">
                                 {rev === "APROBADO" ? (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-300">
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-300">
                                     <CheckCircle2 className="h-3 w-3" />
                                     <span>Aprobado</span>
                                   </span>
                                 ) : rev === "OBSERVADO" ? (
                                   <span
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-300 cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300 cursor-pointer"
                                     onClick={() => abrirModalObservar(n)}
                                     title={n.ObservacionRevision || "Operación observada"}
                                   >
@@ -1010,7 +1010,7 @@ export default function HistorialRepartoTab({
                                     <span>Observado</span>
                                   </span>
                                 ) : rev === "RECHAZADO" ? (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-300">
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-300">
                                     <X className="h-3 w-3" />
                                     <span>Rechazado</span>
                                   </span>
@@ -1028,7 +1028,7 @@ export default function HistorialRepartoTab({
                                     <button
                                       type="button"
                                       onClick={() => abrirModalObservar(n)}
-                                      className="px-2 py-0.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded text-[10px] font-medium transition-colors cursor-pointer flex items-center gap-0.5"
+                                      className="px-2 py-0.5 bg-amber-50 dark:bg-amber-950/70 hover:bg-amber-100 text-amber-800 dark:text-amber-300 border border-amber-300 rounded text-[10px] font-medium transition-colors cursor-pointer flex items-center gap-0.5"
                                       title="Ingresar observación"
                                     >
                                       <AlertCircle className="h-3 w-3 text-amber-600 shrink-0" />
@@ -1037,7 +1037,7 @@ export default function HistorialRepartoTab({
                                     <button
                                       type="button"
                                       onClick={() => abrirModalRechazar(n)}
-                                      className="px-2 py-0.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 rounded text-[10px] font-medium transition-colors cursor-pointer flex items-center gap-0.5"
+                                      className="px-2 py-0.5 bg-rose-50 dark:bg-rose-950/70 hover:bg-rose-100 text-rose-700 dark:text-rose-300 border border-rose-300 rounded text-[10px] font-medium transition-colors cursor-pointer flex items-center gap-0.5"
                                       title="Rechazar entrega o cobro"
                                     >
                                       <X className="h-3 w-3 text-rose-600 shrink-0" />
@@ -1068,7 +1068,7 @@ export default function HistorialRepartoTab({
                               <button
                                 type="button"
                                 onClick={() => handleVerComprobanteQR(n)}
-                                className="p-1 text-sky-700 hover:text-sky-900 hover:bg-sky-50 dark:hover:bg-sky-950/50 border border-sky-200 rounded transition-colors cursor-pointer"
+                                className="p-1 text-sky-700 dark:text-sky-300 hover:text-sky-900 hover:bg-sky-50 dark:bg-sky-950/70 dark:hover:bg-sky-950/50 border border-sky-200 rounded transition-colors cursor-pointer"
                                 title="Ver comprobante de transferencia / QR"
                               >
                                 <QrCode className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -1150,8 +1150,8 @@ export default function HistorialRepartoTab({
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
                               finalizada
-                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                : "bg-sky-50 text-sky-700 border-sky-200"
+                                ? "bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-200"
+                                : "bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border-sky-200"
                             }`}
                           >
                             {asig.Estado || (finalizada ? "Cerrada" : "En Tránsito")}
@@ -1261,7 +1261,7 @@ export default function HistorialRepartoTab({
                                 {it.NombreProducto || it.presentacion || "Papelera Blanquita"}
                               </span>
                               {it.EsBonificacionBandeo && (
-                                <span className="ml-2 inline-flex px-1.5 py-0.2 rounded text-[10px] bg-emerald-50 text-emerald-800 border border-emerald-300 font-semibold">
+                                <span className="ml-2 inline-flex px-1.5 py-0.2 rounded text-[10px] bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 font-semibold">
                                   Bandeo Promocional
                                 </span>
                               )}
@@ -1640,7 +1640,7 @@ export default function HistorialRepartoTab({
             </div>
 
             <div className="space-y-3 text-xs text-slate-600 dark:text-slate-400">
-              <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-emerald-800 flex items-center gap-1.5">
+              <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 rounded text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
                 <span><strong>0 operaciones en PENDIENTE.</strong> Todas las entregas y cobros de la jornada han sido auditados y revisados.</span>
               </div>

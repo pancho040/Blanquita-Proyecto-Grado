@@ -191,7 +191,7 @@ export default function GestionPermisosFirma({ usuario }) {
                           variant="ghost"
                           size="sm"
                           onClick={() => handleRevocar(p.id)}
-                          className="h-7 text-xs text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950"
+                          className="h-7 text-xs text-red-600 hover:text-red-700 dark:text-rose-300 hover:bg-red-50 dark:bg-rose-950/70 dark:hover:bg-red-950"
                         >
                           <Trash2 className="w-3.5 h-3.5 mr-1" />
                           Revocar

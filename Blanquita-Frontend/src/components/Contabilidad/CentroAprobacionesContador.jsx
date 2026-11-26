@@ -1445,7 +1445,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">{rend.chofer}</span>
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono border bg-purple-50 text-purple-700 border-purple-200">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono border bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border-purple-200">
                         {rend.ruta_nombre || `Asignación #${rend.id_asignacion}`}
                       </span>
                     </div>
@@ -1543,13 +1543,13 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                             Bs. {Number(sol.MontoEntregado || 0).toFixed(2)}
                           </span>
                         </div>
-                        <div className="p-1.5 bg-sky-50 rounded border border-sky-100">
+                        <div className="p-1.5 bg-sky-50 dark:bg-sky-950/70 rounded border border-sky-100">
                           <span className="text-[10px] text-sky-700 block uppercase">Gasto Real</span>
                           <span className="font-mono font-bold text-[#0369A1]">
                             Bs. {Number(sol.MontoGastoReal || 0).toFixed(2)}
                           </span>
                         </div>
-                        <div className="p-1.5 bg-emerald-50 rounded border border-emerald-100">
+                        <div className="p-1.5 bg-emerald-50 dark:bg-emerald-950/70 rounded border border-emerald-100">
                           <span className="text-[10px] text-emerald-700 block uppercase">Reintegro</span>
                           <span className="font-mono font-bold text-[#15803D]">
                             Bs. {Number(sol.MontoReintegro || 0).toFixed(2)}
@@ -1563,7 +1563,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                             href={sol.UrlComprobante}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-xs text-[#0369A1] hover:underline font-semibold bg-sky-50/60 p-1.5 rounded border border-sky-200 w-full justify-center"
+                            className="inline-flex items-center gap-1.5 text-xs text-[#0369A1] hover:underline font-semibold bg-sky-50/60 dark:bg-sky-950/70 p-1.5 rounded border border-sky-200 w-full justify-center"
                           >
                             <FileText className="h-3.5 w-3.5" />
                             <span>Ver Comprobante Digital</span>

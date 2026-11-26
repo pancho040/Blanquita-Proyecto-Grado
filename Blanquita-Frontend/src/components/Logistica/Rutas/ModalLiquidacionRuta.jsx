@@ -123,7 +123,7 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* ALERTA DE ERROR DEL BACKEND */}
             {errorBackend && (
-              <div className="bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded text-xs flex items-center justify-between gap-2">
+              <div className="bg-rose-50 dark:bg-rose-950/70 border border-rose-200 text-rose-800 dark:text-rose-300 p-3 rounded text-xs flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
                   <span className="font-medium">{errorBackend}</span>
@@ -183,7 +183,7 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
                 </span>
               </div>
 
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded">
+              <div className="p-3 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 rounded">
                 <span className="text-xs font-semibold text-emerald-900 block">Cobrado en Efectivo</span>
                 <span className="text-base font-bold font-mono tabular-nums text-emerald-800 mt-0.5 block">
                   {formatearMonto(data.TotalCobradoEfectivo)}
@@ -191,7 +191,7 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
                 <span className="text-[11px] text-emerald-700 mt-0.5 block">Físico a caja</span>
               </div>
 
-              <div className="p-3 bg-sky-50 border border-sky-200 rounded">
+              <div className="p-3 bg-sky-50 dark:bg-sky-950/70 border border-sky-200 rounded">
                 <span className="text-xs font-semibold text-sky-900 block">Cobrado Digital / QR</span>
                 <span className="text-base font-bold font-mono tabular-nums text-sky-800 mt-0.5 block">
                   {formatearMonto(data.TotalCobradoTransferenciaQr)}
@@ -199,7 +199,7 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
                 <span className="text-[11px] text-sky-700 mt-0.5 block">Comprobante</span>
               </div>
 
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded">
+              <div className="p-3 bg-amber-50 dark:bg-amber-950/70 border border-amber-200 rounded">
                 <span className="text-xs font-semibold text-amber-900 block">Saldo Pendiente</span>
                 <span className="text-base font-bold font-mono tabular-nums text-amber-800 mt-0.5 block">
                   {formatearMonto(data.SaldoPendiente)}
@@ -289,10 +289,10 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
               <div
                 className={`p-3 rounded border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 ${
                   Math.abs(diferencia) < 0.01
-                    ? "bg-emerald-50 border-emerald-300 text-emerald-900"
+                    ? "bg-emerald-50 dark:bg-emerald-950/70 border-emerald-300 text-emerald-900 dark:text-emerald-300"
                     : diferencia > 0
-                    ? "bg-blue-50 border-blue-300 text-blue-900"
-                    : "bg-red-50 border-red-300 text-red-900"
+                    ? "bg-blue-50 dark:bg-blue-950/70 border-blue-300 text-blue-900 dark:text-blue-300"
+                    : "bg-red-50 dark:bg-rose-950/70 border-red-300 text-red-900 dark:text-rose-300"
                 }`}
               >
                 <div className="flex items-center gap-2">

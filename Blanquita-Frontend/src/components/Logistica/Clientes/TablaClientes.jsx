@@ -369,7 +369,7 @@ export default function TablaClientes({ usuario = null }) {
                             variant="outline"
                             size="sm"
                             onClick={() => setClienteDetalleId(c.IdCliente)}
-                            className="h-7 text-xs text-[#1C96C5] border-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/50 gap-1.5 font-medium rounded"
+                            className="h-7 text-xs text-[#1C96C5] border-sky-300 hover:bg-sky-50 dark:bg-sky-950/70 dark:hover:bg-sky-950/50 gap-1.5 font-medium rounded"
                             title="Ver sucursales y ficha técnica"
                           >
                             <Store className="h-3.5 w-3.5" />

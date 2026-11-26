@@ -192,7 +192,7 @@ export default function BandejaDocumentos({ usuario, modulo = null, soloPendient
           );
         })}
         {tieneNegativa && (
-          <Badge className="bg-amber-100 text-amber-800 border-amber-400 text-[10px] px-1.5 py-0 font-medium">
+          <Badge className="bg-amber-100 dark:bg-amber-900/80 text-amber-800 dark:text-amber-300 border-amber-400 text-[10px] px-1.5 py-0 font-medium">
             NEGATIVA
           </Badge>
         )}
@@ -279,7 +279,7 @@ export default function BandejaDocumentos({ usuario, modulo = null, soloPendient
           >
             <PenTool className="w-3.5 h-3.5" />
             Pendientes de mi firma
-            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${soloPendientes ? "bg-white/20 text-white" : "bg-indigo-100 text-indigo-700"}`}>
+            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${soloPendientes ? "bg-white/20 text-white" : "bg-indigo-100 dark:bg-indigo-900/80 text-indigo-700 dark:text-indigo-300"}`}>
               {documentos.filter((d) => (d.slots || []).some((s) => s.puede_firmar_usuario && s.estado !== "FIRMADO")).length}
             </span>
           </button>
@@ -458,7 +458,7 @@ export default function BandejaDocumentos({ usuario, modulo = null, soloPendient
                           <a
                             href={`/api/documentos-firmables/${doc.id}/evidencia?formato=zip`}
                             title="Descargar Paquete de Evidencia Forense (ZIP)"
-                            className="inline-flex items-center justify-center rounded h-7 px-2 text-xs text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/30"
+                            className="inline-flex items-center justify-center rounded h-7 px-2 text-xs text-indigo-600 hover:text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:bg-indigo-950/70 dark:hover:bg-indigo-950/30"
                           >
                             <Archive className="w-3.5 h-3.5" />
                           </a>

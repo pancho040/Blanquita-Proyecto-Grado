@@ -64,7 +64,7 @@ export default function ModalReasignarRuta({
       <DialogContent showCloseButton={false} className="max-w-md w-full p-0 overflow-hidden">
         <div className="shrink-0 flex items-start justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-3.5 bg-white dark:bg-slate-900">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-amber-100 text-amber-700 rounded-lg">
+            <div className="p-2 bg-amber-100 dark:bg-amber-900/80 text-amber-700 dark:text-amber-300 rounded-lg">
               <Users className="h-4 w-4" />
             </div>
             <div>
@@ -99,7 +99,7 @@ export default function ModalReasignarRuta({
 
           {/* Advertencia si hay entregas previas */}
           {tieneEntregas && (
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 flex items-start gap-2">
+            <div className="p-3 bg-amber-50 dark:bg-amber-950/70 border border-amber-200 rounded-lg text-amber-900 dark:text-amber-300 flex items-start gap-2">
               <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
               <div className="text-[11px] leading-relaxed">
                 <strong>Atención:</strong> Esta ruta ya cuenta con entregas completadas hoy. Las notas de venta emitidas se mantendrán registradas a nombre del chofer actual, y las entregas pendientes pasarán al nuevo chofer.

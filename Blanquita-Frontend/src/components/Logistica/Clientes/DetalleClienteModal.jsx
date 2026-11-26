@@ -154,7 +154,7 @@ export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
                 )}
               </div>
 
-              <div className="p-3.5 rounded bg-sky-50 border border-sky-200">
+              <div className="p-3.5 rounded bg-sky-50 dark:bg-sky-950/70 border border-sky-200">
                 <span className="text-xs font-semibold text-sky-900 uppercase tracking-wider block">
                   Límite de Crédito
                 </span>
@@ -195,7 +195,7 @@ export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
                   size="sm"
                   variant="outline"
                   onClick={() => setMostrandoFormPV(!mostrandoFormPV)}
-                  className="gap-1.5 border-[#1C96C5] text-[#1C96C5] hover:bg-sky-50 dark:hover:bg-sky-950/50 font-medium rounded text-xs h-8"
+                  className="gap-1.5 border-[#1C96C5] text-[#1C96C5] hover:bg-sky-50 dark:bg-sky-950/70 dark:hover:bg-sky-950/50 font-medium rounded text-xs h-8"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>{mostrandoFormPV ? "Ocultar Formulario" : "Nueva Sucursal con Mapa"}</span>
@@ -204,7 +204,7 @@ export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
 
               {/* Formulario Nueva Sucursal con Mapa Selector de Sucre */}
               {mostrandoFormPV && (
-                <form onSubmit={handleCrearPV} className="p-4 rounded border border-sky-300 bg-sky-50/50 space-y-3">
+                <form onSubmit={handleCrearPV} className="p-4 rounded border border-sky-300 bg-sky-50/50 dark:bg-sky-950/70 space-y-3">
                   <div className="flex items-center justify-between border-b border-sky-200 pb-2">
                     <p className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
                       <Navigation className="h-4 w-4 text-[#1C96C5]" />
@@ -284,7 +284,7 @@ export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-xs text-slate-900 dark:text-slate-100">{pv.NombrePuntoVenta}</span>
-                          <span className="text-[11px] px-1.5 py-0.5 rounded text-sky-800 bg-sky-50 border border-sky-200 font-medium">
+                          <span className="text-[11px] px-1.5 py-0.5 rounded text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/70 border border-sky-200 font-medium">
                             Activa
                           </span>
                         </div>
@@ -300,7 +300,7 @@ export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
                             href={`https://www.openstreetmap.org/?mlat=${pv.Latitud}&mlon=${pv.Longitud}#map=17/${pv.Latitud}/${pv.Longitud}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium text-[#1C96C5] bg-sky-50 border border-sky-200 hover:bg-sky-100 transition-colors"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium text-[#1C96C5] bg-sky-50 dark:bg-sky-950/70 border border-sky-200 hover:bg-sky-100 transition-colors"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
                             <span>Abrir Mapa GPS</span>

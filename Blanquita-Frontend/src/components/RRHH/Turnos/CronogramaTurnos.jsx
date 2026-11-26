@@ -438,7 +438,7 @@ export default function CronogramaTurnos({ usuario = null }) {
                                 size="sm"
                                 variant="ghost"
                                 onClick={() => abrirModalAsignar(dia, area)}
-                                className="w-full h-6 text-[10px] font-semibold text-slate-500 dark:text-slate-400 hover:text-[#1C96C5] hover:bg-sky-50 dark:hover:bg-sky-950/50 border border-dashed border-slate-200 dark:border-slate-800 gap-1 rounded"
+                                className="w-full h-6 text-[10px] font-semibold text-slate-500 dark:text-slate-400 hover:text-[#1C96C5] hover:bg-sky-50 dark:bg-sky-950/70 dark:hover:bg-sky-950/50 border border-dashed border-slate-200 dark:border-slate-800 gap-1 rounded"
                               >
                                 <Plus className="h-2.5 w-2.5" />
                                 <span>Asignar</span>

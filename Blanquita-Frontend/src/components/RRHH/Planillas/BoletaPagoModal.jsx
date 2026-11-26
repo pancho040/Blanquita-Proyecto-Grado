@@ -93,7 +93,7 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
               {per.NombrePeriodo || `Periodo ${per.Mes || ""}/${per.Anio || ""}`}
             </span>
             <span className={`block text-[10px] font-semibold mt-0.5 px-2 py-0.5 rounded border ${
-              esAsegurado ? "bg-blue-50 text-blue-700 border-blue-200" : "bg-amber-50 text-amber-700 border-amber-200"
+              esAsegurado ? "bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border-blue-200" : "bg-amber-50 text-amber-700 border-amber-200"
             }`}>
               {esAsegurado ? "P. ASEGURADO (12.71% LEY)" : "P. EXTERNO (0% AFP)"}
             </span>
@@ -152,7 +152,7 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
         {/* I. Ingresos y Haberes */}
         <div className="border border-slate-300 dark:border-slate-700 rounded overflow-hidden">
-          <div className="bg-emerald-50 px-3 py-1 border-b border-emerald-200 font-bold text-emerald-900 uppercase text-[10px] tracking-wider flex justify-between items-center">
+          <div className="bg-emerald-50 dark:bg-emerald-950/70 px-3 py-1 border-b border-emerald-200 font-bold text-emerald-900 dark:text-emerald-300 uppercase text-[10px] tracking-wider flex justify-between items-center">
             <span>I. Remuneraciones / Haberes</span>
             <span>Importe Bs.</span>
           </div>
@@ -173,7 +173,7 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
               )}
             </tbody>
             <tfoot>
-              <tr className="bg-emerald-100/60 font-bold border-t border-emerald-300">
+              <tr className="bg-emerald-100/60 dark:bg-emerald-900/80 font-bold border-t border-emerald-300">
                 <td className="py-1.5 px-3 text-emerald-950 uppercase text-[11px]">TOTAL GANADO</td>
                 <td className="py-1.5 px-3 text-right font-mono tabular-nums text-emerald-950 font-bold">
                   {totalGanado.toFixed(2)}
@@ -185,7 +185,7 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
 
         {/* II. Descuentos y Retenciones */}
         <div className="border border-slate-300 dark:border-slate-700 rounded overflow-hidden">
-          <div className="bg-rose-50 px-3 py-1 border-b border-rose-200 font-bold text-rose-900 uppercase text-[10px] tracking-wider flex justify-between items-center">
+          <div className="bg-rose-50 dark:bg-rose-950/70 px-3 py-1 border-b border-rose-200 font-bold text-rose-900 dark:text-rose-300 uppercase text-[10px] tracking-wider flex justify-between items-center">
             <span>II. Deducciones / Descuentos</span>
             <span>Importe Bs.</span>
           </div>
@@ -206,7 +206,7 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
               )}
             </tbody>
             <tfoot>
-              <tr className="bg-rose-100/60 font-bold border-t border-rose-300">
+              <tr className="bg-rose-100/60 dark:bg-rose-900/80 font-bold border-t border-rose-300">
                 <td className="py-1.5 px-3 text-rose-950 uppercase text-[11px]">TOTAL DESCUENTOS</td>
                 <td className="py-1.5 px-3 text-right font-mono tabular-nums text-rose-950 font-bold">
                   {totalDescuentos.toFixed(2)}

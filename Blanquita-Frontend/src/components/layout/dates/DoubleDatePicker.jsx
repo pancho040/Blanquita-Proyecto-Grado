@@ -124,7 +124,7 @@ export default function DoubleDatePicker({
             numberOfMonths={numberOfMonths}
             modifiers={{ destacado: esDestacado }}
             modifiersClassNames={{
-              destacado: "bg-amber-100 text-amber-900 font-bold",
+              destacado: "bg-amber-100 dark:bg-amber-900/80 text-amber-900 dark:text-amber-300 font-bold",
             }}
             components={{ DayButton: DayButtonPersonalizado }}
           />

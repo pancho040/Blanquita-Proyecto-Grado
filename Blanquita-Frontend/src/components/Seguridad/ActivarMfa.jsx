@@ -213,7 +213,7 @@ export default function ActivarMfa({ usuario }) {
             variant={estadoMfa.activo ? "default" : "secondary"}
             className={
               estadoMfa.estado === "NO_VERIFICABLE"
-                ? "bg-amber-100 text-amber-800 border-amber-300"
+                ? "bg-amber-100 dark:bg-amber-900/80 text-amber-800 dark:text-amber-300 border-amber-300"
                 : estadoMfa.activo
                   ? "bg-emerald-600 hover:bg-emerald-700 text-white"
                   : "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
@@ -275,7 +275,7 @@ export default function ActivarMfa({ usuario }) {
               </Button>
               <Button
                 variant="outline"
-                className="text-red-600 border-red-200 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950"
+                className="text-red-600 border-red-200 hover:bg-red-50 dark:bg-rose-950/70 dark:border-red-900 dark:hover:bg-red-950"
                 onClick={() => {
                   setModoModalMfa("desactivar");
                   setModalDesactivar(true);

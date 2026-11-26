@@ -348,13 +348,13 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
         }[toast.color] || "border-[#20A7DB] bg-white/95 text-slate-900 dark:text-slate-100";
 
         const badgeClasses = {
-          amber: "bg-amber-100 text-amber-800 border-amber-300",
-          emerald: "bg-emerald-100 text-emerald-800 border-emerald-300",
-          blue: "bg-sky-100 text-sky-800 border-sky-300",
-          indigo: "bg-indigo-100 text-indigo-800 border-indigo-300",
-          rose: "bg-rose-100 text-rose-800 border-rose-300",
+          amber: "bg-amber-100 dark:bg-amber-900/80 text-amber-800 dark:text-amber-300 border-amber-300",
+          emerald: "bg-emerald-100 dark:bg-emerald-900/80 text-emerald-800 dark:text-emerald-300 border-emerald-300",
+          blue: "bg-sky-100 dark:bg-sky-900/80 text-sky-800 dark:text-sky-300 border-sky-300",
+          indigo: "bg-indigo-100 dark:bg-indigo-900/80 text-indigo-800 dark:text-indigo-300 border-indigo-300",
+          rose: "bg-rose-100 dark:bg-rose-900/80 text-rose-800 dark:text-rose-300 border-rose-300",
           slate: "bg-slate-200 text-slate-800 dark:text-slate-100 border-slate-300",
-        }[toast.color] || "bg-sky-100 text-sky-800";
+        }[toast.color] || "bg-sky-100 dark:bg-sky-900/80 text-sky-800 dark:text-sky-300";
 
         const buttonClasses = {
           amber: "bg-amber-600 hover:bg-amber-700 text-white",

@@ -146,7 +146,7 @@ export default function AlertaSolicitudesCargaBanner({ sucursal = null, onAproba
 
   return (
     <>
-      <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 text-amber-900 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all">
+      <div className="bg-amber-50 dark:bg-amber-950/70 border border-amber-300 rounded-xl p-3 text-amber-900 dark:text-amber-300 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all">
         <div className="flex items-center gap-3 min-w-0">
           <div className="p-2 bg-amber-500 text-white rounded-lg shrink-0">
             <Truck className="h-4 w-4 shrink-0" />
@@ -160,8 +160,8 @@ export default function AlertaSolicitudesCargaBanner({ sucursal = null, onAproba
                 variant="outline"
                 className={`text-[10px] font-medium px-1.5 py-0 border ${
                   esPotosi
-                    ? "border-purple-300 text-purple-800 bg-purple-50"
-                    : "border-sky-300 text-sky-800 bg-sky-50"
+                    ? "border-purple-300 text-purple-800 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/70"
+                    : "border-sky-300 text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/70"
                 }`}
               >
                 <Building2 className="h-3 w-3 mr-1 shrink-0 inline" />

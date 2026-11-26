@@ -477,7 +477,7 @@ export default function BandejaSolicitudCargaModal({
         {/* Header */}
         <div className="shrink-0 flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 px-6 py-4 bg-white dark:bg-slate-900">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="p-2.5 bg-sky-100 text-[#1C96C5] rounded-xl shrink-0 mt-0.5">
+            <div className="p-2.5 bg-sky-100 dark:bg-sky-900/80 text-[#1C96C5] rounded-xl shrink-0 mt-0.5">
               <Truck className="h-5 w-5 shrink-0" />
             </div>
             <div className="min-w-0">
@@ -493,8 +493,8 @@ export default function BandejaSolicitudCargaModal({
                   variant="outline"
                   className={`text-[10px] font-semibold px-1.5 py-0 border ${
                     idSucursal === 2
-                      ? "border-purple-300 text-purple-700 bg-purple-50"
-                      : "border-sky-300 text-sky-700 bg-sky-50"
+                      ? "border-purple-300 text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/70"
+                      : "border-sky-300 text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/70"
                   }`}
                 >
                   <Building2 className="h-3 w-3 mr-1 shrink-0 inline" />
@@ -517,7 +517,7 @@ export default function BandejaSolicitudCargaModal({
               <span>Acta de Despacho</span>
             </Button>
 
-            <Badge variant="outline" className="border-amber-300 text-amber-800 bg-amber-50 text-xs px-2.5 py-1 font-medium">
+            <Badge variant="outline" className="border-amber-300 text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70 text-xs px-2.5 py-1 font-medium">
               <Clock className="h-3 w-3 mr-1.5 shrink-0 inline" />
               Pendiente
             </Badge>
@@ -540,8 +540,8 @@ export default function BandejaSolicitudCargaModal({
             <div
               className={`p-4 rounded-xl border-2 transition-all ${
                 modoAccion === "RECHAZAR"
-                  ? "bg-rose-50 border-rose-300 text-rose-950"
-                  : "bg-amber-50 border-amber-300 text-amber-950"
+                  ? "bg-rose-50 dark:bg-rose-950/70 border-rose-300 text-rose-950 dark:text-rose-300"
+                  : "bg-amber-50 dark:bg-amber-950/70 border-amber-300 text-amber-950 dark:text-amber-300"
               }`}
             >
               <div className="flex items-center justify-between mb-2">
@@ -724,7 +724,7 @@ export default function BandejaSolicitudCargaModal({
                   setMostrarAgregar(nuevo);
                   if (nuevo) cargarCatalogoSiEsNecesario();
                 }}
-                className="h-7 text-xs border-sky-300 text-[#1C96C5] hover:bg-sky-50 dark:hover:bg-sky-950/50 gap-1 px-2 cursor-pointer"
+                className="h-7 text-xs border-sky-300 text-[#1C96C5] hover:bg-sky-50 dark:bg-sky-950/70 dark:hover:bg-sky-950/50 gap-1 px-2 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Agregar producto</span>
@@ -733,7 +733,7 @@ export default function BandejaSolicitudCargaModal({
 
             {/* Formulario desplegable para agregar producto del catálogo */}
             {mostrarAgregar && (
-              <div className="p-3 bg-sky-50/70 border border-sky-200 rounded-xl space-y-2">
+              <div className="p-3 bg-sky-50/70 dark:bg-sky-950/70 border border-sky-200 rounded-xl space-y-2">
                 <span className="text-[11px] font-semibold text-sky-900 block">
                   Seleccionar producto del catálogo para cargar:
                 </span>
@@ -788,7 +788,7 @@ export default function BandejaSolicitudCargaModal({
 
             <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-2xs">
               <table className="w-full text-left">
-                <thead className="bg-sky-50 border-b border-sky-100 text-sky-900 text-[11px]">
+                <thead className="bg-sky-50 dark:bg-sky-950/70 border-b border-sky-100 text-sky-900 dark:text-sky-300 text-[11px]">
                   <tr>
                     <th className="py-2 px-3 font-semibold">Producto</th>
                     <th className="py-2 px-3 font-semibold text-right">Solicitado</th>
@@ -894,7 +894,7 @@ export default function BandejaSolicitudCargaModal({
               setMotivoAccion("");
             }}
             disabled={resolviendo}
-            className="text-xs border-rose-300 text-rose-700 hover:bg-rose-50 hover:text-rose-800 gap-1.5"
+            className="text-xs border-rose-300 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:bg-rose-950/70 hover:text-rose-800 gap-1.5"
           >
             <XCircle className="h-4 w-4 shrink-0" />
             <span>Rechazar</span>
@@ -910,7 +910,7 @@ export default function BandejaSolicitudCargaModal({
               setMotivoAccion("");
             }}
             disabled={resolviendo}
-            className="text-xs border-amber-300 text-amber-800 hover:bg-amber-50 hover:text-amber-900 gap-1.5"
+            className="text-xs border-amber-300 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:bg-amber-950/70 hover:text-amber-900 gap-1.5"
           >
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>Observar</span>

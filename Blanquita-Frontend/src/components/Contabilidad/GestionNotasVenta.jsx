@@ -454,7 +454,7 @@ export default function GestionNotasVenta({ usuario }) {
 
       {/* Alerta informativa en modo Todas */}
       {esModoTodas && (
-        <div className="bg-sky-50 border border-sky-200 text-sky-800 text-xs px-3.5 py-2.5 rounded flex items-center justify-between gap-2">
+        <div className="bg-sky-50 dark:bg-sky-950/70 border border-sky-200 text-sky-800 dark:text-sky-300 text-xs px-3.5 py-2.5 rounded flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-sky-600 shrink-0" />
             <span>
@@ -1245,7 +1245,7 @@ export default function GestionNotasVenta({ usuario }) {
                             <td className="py-2 px-3 font-semibold text-slate-900 dark:text-slate-100">
                               {d.Presentacion || d.NombreProducto || d.presentacion || d.nombre_producto || "Producto"}
                               {d.EsBonificacionBandeo && (
-                                <span className="ml-2 inline-flex px-1.5 py-0.5 rounded text-[10px] bg-emerald-50 text-emerald-800 border border-emerald-300 font-semibold">
+                                <span className="ml-2 inline-flex px-1.5 py-0.5 rounded text-[10px] bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 font-semibold">
                                   Bandeo Promocional
                                 </span>
                               )}

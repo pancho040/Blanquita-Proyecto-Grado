@@ -664,7 +664,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
         <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-sm">
           <div className="border-b border-slate-200 dark:border-slate-800 pb-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold border border-emerald-200">
+              <div className="h-9 w-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 flex items-center justify-center font-bold border border-emerald-200">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <div>
@@ -677,11 +677,11 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
               </div>
             </div>
             {cajaActual && cajaActual.Estado === "Abierta" ? (
-              <Badge className="bg-emerald-50 text-emerald-700 border-emerald-300 text-xs px-2.5 py-1">
+              <Badge className="bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-300 text-xs px-2.5 py-1">
                 Caja Abierta (ID #{cajaActual.IdAperturaCierre})
               </Badge>
             ) : (
-              <Badge className="bg-amber-50 text-amber-800 border-amber-300 text-xs px-2.5 py-1">
+              <Badge className="bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-300 text-xs px-2.5 py-1">
                 Atención: La caja debe estar abierta para recibir efectivo
               </Badge>
             )}

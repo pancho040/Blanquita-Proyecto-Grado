@@ -167,7 +167,7 @@ export default function Login() {
 
             {/* Alerta de Error Minimalista */}
             {error && (
-              <div className="p-2.5 text-xs font-medium text-red-700 bg-red-50 rounded border border-red-200 text-center">
+              <div className="p-2.5 text-xs font-medium text-red-700 dark:text-rose-300 bg-red-50 dark:bg-rose-950/70 rounded border border-red-200 text-center">
                 {error}
               </div>
             )}

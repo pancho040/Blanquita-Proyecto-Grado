@@ -372,7 +372,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
             size="sm"
             onClick={() => setModalBoletasMasivasAbierto(true)}
             disabled={!planillaData?.Detalles?.length}
-            className="text-xs font-semibold text-blue-700 border-blue-300 hover:bg-blue-50 flex items-center gap-1.5 shadow-xs"
+            className="text-xs font-semibold text-blue-700 dark:text-blue-300 border-blue-300 hover:bg-blue-50 dark:bg-blue-950/70 flex items-center gap-1.5 shadow-xs"
             title="Generar e imprimir todas las boletas oficiales del mes"
           >
             <Printer className="h-3.5 w-3.5 text-blue-600" />
@@ -460,7 +460,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                 size="sm"
                 variant="outline"
                 onClick={handleAprobar}
-                className="h-8 text-xs font-semibold text-emerald-700 border-emerald-300 hover:bg-emerald-50 dark:text-emerald-400 dark:border-emerald-800 dark:hover:bg-emerald-950/40"
+                className="h-8 text-xs font-semibold text-emerald-700 border-emerald-300 hover:bg-emerald-50 dark:bg-emerald-950/70 dark:text-emerald-400 dark:border-emerald-800 dark:hover:bg-emerald-950/40"
               >
                 <ShieldCheck className="h-3.5 w-3.5 mr-1 text-emerald-600" />
                 Aprobar Nómina
@@ -542,7 +542,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
               className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center gap-1.5 ${
                 filtroRegimen === "ASEGURADO"
                   ? "bg-blue-600 text-white shadow-xs"
-                  : "bg-blue-50 text-blue-700 hover:bg-blue-100"
+                  : "bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 hover:bg-blue-100"
               }`}
             >
               <ShieldCheck className="h-3.5 w-3.5" />
@@ -555,7 +555,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
               className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center gap-1.5 ${
                 filtroRegimen === "EXTERNO"
                   ? "bg-amber-600 text-white shadow-xs"
-                  : "bg-amber-50 text-amber-700 hover:bg-amber-100"
+                  : "bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 hover:bg-amber-100"
               }`}
             >
               <Users className="h-3.5 w-3.5" />
@@ -568,7 +568,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
               className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center gap-1.5 ${
                 filtroRegimen === "RESUMEN"
                   ? "bg-emerald-700 text-white shadow-xs"
-                  : "bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                  : "bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100"
               }`}
             >
               <Landmark className="h-3.5 w-3.5" />
@@ -615,7 +615,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
               </div>
 
               {/* Bloque de Conciliación General */}
-              <div className="bg-emerald-50 p-4 rounded border border-emerald-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div className="bg-emerald-50 dark:bg-emerald-950/70 p-4 rounded border border-emerald-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
                   <h4 className="text-xs font-bold text-emerald-900 uppercase tracking-wide">
                     Conciliación Matemática de Desembolso de Haberes
@@ -667,7 +667,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                           <td className="py-2 px-3 font-mono text-slate-700 dark:text-slate-300">{it.CuentaBancaria}</td>
                           <td className="py-2 px-3 text-center">
                             <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                              it.EsAsegurado ? "bg-blue-50 text-blue-700 border border-blue-200" : "bg-amber-50 text-amber-700 border border-amber-200"
+                              it.EsAsegurado ? "bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200" : "bg-amber-50 text-amber-700 border border-amber-200"
                             }`}>
                               {it.TipoPersonal}
                             </span>
@@ -772,7 +772,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
 
                     <td className="py-2.5 px-3 text-center">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                        d.EsAsegurado ? "bg-blue-50 text-blue-700 border border-blue-200" : "bg-amber-50 text-amber-700 border border-amber-200"
+                        d.EsAsegurado ? "bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200" : "bg-amber-50 text-amber-700 border border-amber-200"
                       }`}>
                         {d.EsAsegurado ? "Asegurado" : "Externo"}
                       </span>
@@ -901,7 +901,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
               <th className="border border-black p-1 text-right">Atrasos/Faltas</th>
               <th className="border border-black p-1 text-right">Anticipos</th>
               <th className="border border-black p-1 text-right bg-gray-200">Total Desc.</th>
-              <th className="border border-black p-1 text-right bg-emerald-50 font-black">Líquido Pagable</th>
+              <th className="border border-black p-1 text-right bg-emerald-50 dark:bg-emerald-950/70 font-black">Líquido Pagable</th>
               <th className="border border-black p-1 w-20">Firma</th>
             </tr>
           </thead>
@@ -924,7 +924,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                   <td className="border border-black p-1 text-right">{atrasosFaltas.toFixed(2)}</td>
                   <td className="border border-black p-1 text-right">{Number(det.OtrasDeducciones || 0).toFixed(2)}</td>
                   <td className="border border-black p-1 text-right font-bold bg-gray-50 dark:bg-slate-800/70">{Number(det.TotalDescuento || 0).toFixed(2)}</td>
-                  <td className="border border-black p-1 text-right font-black bg-emerald-50 text-[10px]">{Number(det.LiquidoPagable || 0).toFixed(2)}</td>
+                  <td className="border border-black p-1 text-right font-black bg-emerald-50 dark:bg-emerald-950/70 text-[10px]">{Number(det.LiquidoPagable || 0).toFixed(2)}</td>
                   <td className="border border-black p-1"></td>
                 </tr>
               );
@@ -957,7 +957,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
               <td className="border border-black p-1 text-right bg-gray-300">
                 {Number(planillaData?.Planilla?.TotalDeducciones || 0).toFixed(2)}
               </td>
-              <td className="border border-black p-1 text-right font-black bg-emerald-100 text-[10px]">
+              <td className="border border-black p-1 text-right font-black bg-emerald-100 dark:bg-emerald-900/80 text-[10px]">
                 {Number(planillaData?.Planilla?.TotalLiquido || 0).toFixed(2)}
               </td>
               <td className="border border-black p-1"></td>

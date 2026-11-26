@@ -649,7 +649,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
       case "Cancelada":
         return <Badge variant="destructive" className="rounded text-[11px] px-2 py-0.5">Cancelada</Badge>;
       default:
-        return <Badge variant="outline" className="text-amber-800 border-amber-300 bg-amber-50 font-medium rounded text-[11px] px-2 py-0.5">Pendiente</Badge>;
+        return <Badge variant="outline" className="text-amber-800 dark:text-amber-300 border-amber-300 bg-amber-50 dark:bg-amber-950/70 font-medium rounded text-[11px] px-2 py-0.5">Pendiente</Badge>;
     }
   };
 
@@ -1092,7 +1092,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                       const esKebabAbierto = menuKebabAsignacion?.IdAsignacionRuta === a.IdAsignacionRuta;
 
                       return (
-                        <tr key={a.IdAsignacionRuta} className="hover:bg-sky-50/40 dark:hover:bg-slate-800/70 transition-colors">
+                        <tr key={a.IdAsignacionRuta} className="hover:bg-sky-50/40 dark:bg-sky-950/70 dark:hover:bg-slate-800/70 transition-colors">
                           <td className="px-4 py-3.5 min-w-[260px] max-w-[320px]">
                             <div className="space-y-0.5 whitespace-normal">
                               <div className="font-bold text-sm text-slate-900 dark:text-slate-100 leading-snug">
@@ -1369,7 +1369,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                             setMenuKebabAnchor(null);
                             cambiarEstadoRapido(asig, "En Ruta");
                           }}
-                          className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-sky-50 dark:hover:bg-sky-950/50 text-[#1C96C5] font-bold cursor-pointer"
+                          className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-sky-50 dark:bg-sky-950/70 dark:hover:bg-sky-950/50 text-[#1C96C5] font-bold cursor-pointer"
                         >
                           <PlayCircle className="h-4 w-4 text-[#1C96C5] shrink-0" />
                           <span>Marcar como En Ruta</span>

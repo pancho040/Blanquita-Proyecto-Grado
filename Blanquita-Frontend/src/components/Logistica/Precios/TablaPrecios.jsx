@@ -202,7 +202,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
             <span className="text-xs text-slate-600 dark:text-slate-400 font-semibold uppercase">Con Tarifa Vigente</span>
             <p className="text-2xl font-bold font-mono text-emerald-700 tabular-nums">{totalConPrecio}</p>
           </div>
-          <div className="p-2 bg-emerald-50 text-emerald-700 rounded border border-emerald-200">
+          <div className="p-2 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 rounded border border-emerald-200">
             <CheckCircle2 className="h-4 w-4" />
           </div>
         </div>
@@ -211,7 +211,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
             <span className="text-xs text-slate-600 dark:text-slate-400 font-semibold uppercase">Pendientes de Asignar</span>
             <p className="text-2xl font-bold font-mono text-amber-700 tabular-nums">{totalSinPrecio}</p>
           </div>
-          <div className="p-2 bg-amber-50 text-amber-700 rounded border border-amber-200">
+          <div className="p-2 bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 rounded border border-amber-200">
             <Tag className="h-4 w-4" />
           </div>
         </div>
@@ -314,7 +314,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                           <div className="flex items-center gap-2">
                             <span className="font-semibold text-slate-900 dark:text-slate-100">{p.NombreProducto}</span>
                             {esReciente && (
-                              <span className="bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-medium px-1.5 py-0.2 rounded inline-flex items-center gap-1">
+                              <span className="bg-amber-100 dark:bg-amber-900/80 text-amber-800 dark:text-amber-300 border border-amber-300 text-[11px] font-medium px-1.5 py-0.2 rounded inline-flex items-center gap-1">
                                 <Sparkles className="h-2.5 w-2.5" />
                                 Editado
                               </span>
@@ -367,7 +367,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                               size="sm"
                               variant="outline"
                               onClick={() => abrirEditar(p)}
-                              className="h-7 text-xs gap-1 text-[#1C96C5] border-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/50 rounded"
+                              className="h-7 text-xs gap-1 text-[#1C96C5] border-sky-300 hover:bg-sky-50 dark:bg-sky-950/70 dark:hover:bg-sky-950/50 rounded"
                             >
                               <Edit2 className="h-3.5 w-3.5" />
                               <span>{tienePrecio ? "Modificar" : "Asignar"}</span>

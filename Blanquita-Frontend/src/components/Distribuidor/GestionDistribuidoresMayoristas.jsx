@@ -501,7 +501,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
               accept="image/*"
               onChange={handleSubirBoleta}
               disabled={subiendoBoleta}
-              className="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-sky-50 dark:file:bg-sky-950 file:text-[#1C96C5] dark:file:text-sky-300 file:font-semibold hover:file:bg-sky-100 dark:hover:file:bg-sky-900 cursor-pointer"
+              className="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-sky-50 dark:bg-sky-950/70 dark:file:bg-sky-950 file:text-[#1C96C5] dark:file:text-sky-300 file:font-semibold hover:file:bg-sky-100 dark:hover:file:bg-sky-900 cursor-pointer"
             />
             {subiendoBoleta && (
               <p className="text-xs text-[#1C96C5] dark:text-sky-400 font-medium">

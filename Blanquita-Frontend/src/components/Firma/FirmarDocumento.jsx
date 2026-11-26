@@ -547,7 +547,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
                     type="button"
                     variant="outline"
                     onClick={() => setModalRechazo(true)}
-                    className="w-full text-red-600 border-red-200 hover:bg-red-50 text-xs h-8"
+                    className="w-full text-red-600 border-red-200 hover:bg-red-50 dark:bg-rose-950/70 text-xs h-8"
                   >
                     Rechazar Documento
                   </Button>

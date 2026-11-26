@@ -761,11 +761,11 @@ export default function GestorRutas({ usuario = null }) {
         <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
           <span>Fecha activa: <strong className="text-slate-800 dark:text-slate-200 font-mono">{fechaFiltro}</strong></span>
           {fechaFiltro === hoyStr ? (
-            <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 text-[10px]">
+            <Badge className="bg-emerald-100 dark:bg-emerald-900/80 text-emerald-800 dark:text-emerald-300 border-emerald-300 text-[10px]">
               Hoy (Reparto en Vivo)
             </Badge>
           ) : fechaFiltro > hoyStr ? (
-            <Badge className="bg-sky-100 text-[#1C96C5] border-sky-300 text-[10px] font-semibold">
+            <Badge className="bg-sky-100 dark:bg-sky-900/80 text-[#1C96C5] border-sky-300 text-[10px] font-semibold">
               Rutas Futuras & Pedidos Programados
             </Badge>
           ) : (
@@ -830,7 +830,7 @@ export default function GestorRutas({ usuario = null }) {
 
             <div className="p-3 space-y-2 max-h-[600px] overflow-y-auto">
               {errorAlcance ? (
-                <div className="py-8 px-4 text-center bg-red-50/50 rounded border border-red-200">
+                <div className="py-8 px-4 text-center bg-red-50/50 dark:bg-rose-950/70 rounded border border-red-200">
                   <AlertCircle className="mx-auto h-6 w-6 text-red-500 mb-1.5" />
                   <p className="text-xs font-semibold text-red-800">No se pudo cargar tu sede</p>
                   <p className="text-[11px] text-red-600 mt-0.5 mb-2.5">Ocurrió un error al verificar tu alcance territorial de sucursales.</p>
@@ -877,7 +877,7 @@ export default function GestorRutas({ usuario = null }) {
                             <span>{r.NombreZona}</span>
                           </p>
                         </div>
-                        <span className="bg-sky-100 dark:bg-sky-950/70 text-sky-900 dark:text-sky-300 border border-sky-200 dark:border-sky-800 font-medium text-[11px] px-1.5 py-0.5 rounded shrink-0">
+                        <span className="bg-sky-100 dark:bg-sky-900 text-sky-900 dark:text-sky-100 border border-sky-200 dark:border-sky-700 font-semibold text-[11px] px-2 py-0.5 rounded shrink-0">
                           {DIAS_SEMANA[r.DiaSemana] || "Flexible"}
                         </span>
                       </div>
@@ -956,7 +956,7 @@ export default function GestorRutas({ usuario = null }) {
                               setRutaParaAsignar(r);
                               setModalAsignarRuta(true);
                             }}
-                            className="h-6 px-1.5 text-[10px] text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded"
+                            className="h-6 px-1.5 text-[10px] text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-50 dark:bg-emerald-950/70 dark:hover:bg-emerald-950/50 rounded"
                             title="Asignar esta ruta a un chofer para la fecha seleccionada"
                           >
                             <Truck className="h-3 w-3 mr-0.5" />
@@ -969,7 +969,7 @@ export default function GestorRutas({ usuario = null }) {
                               setRutaSeleccionada(r);
                               setModalEditorParadas(true);
                             }}
-                            className="h-6 px-1.5 text-[10px] text-[#1C96C5] dark:text-sky-400 border-sky-300 dark:border-sky-800 hover:bg-sky-50 dark:hover:bg-sky-950/50 rounded font-semibold"
+                            className="h-6 px-1.5 text-[10px] text-[#1C96C5] dark:text-sky-400 border-sky-300 dark:border-sky-800 hover:bg-sky-50 dark:bg-sky-950/70 dark:hover:bg-sky-950/50 rounded font-semibold"
                             title="Editar paradas de la ruta"
                           >
                             <ListOrdered className="h-3 w-3 mr-0.5" />
@@ -1035,7 +1035,7 @@ export default function GestorRutas({ usuario = null }) {
                     return (
                       <div className="flex items-center gap-2">
                         {asigPrevia && (["incompleta", "abandonada"].includes(String(asigPrevia.Estado || "").toLowerCase()) || asigPrevia.Estado === "Finalizada") && (
-                          <span className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 px-2 py-1 rounded font-medium">
+                          <span className="text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70 border border-amber-200 px-2 py-1 rounded font-medium">
                             Último chofer: <strong className="font-semibold">{asigPrevia.NombreRepartidor}</strong> ({asigPrevia.Estado})
                           </span>
                         )}
@@ -1141,7 +1141,7 @@ export default function GestorRutas({ usuario = null }) {
                               className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-3 hover:border-sky-300 transition-colors"
                             >
                               <div className="flex items-center gap-3">
-                                <span className="flex items-center justify-center w-7 h-7 rounded bg-sky-50 text-[#1C96C5] border border-sky-200 font-mono font-bold text-xs shrink-0">
+                                <span className="flex items-center justify-center w-7 h-7 rounded bg-sky-50 dark:bg-sky-950/70 text-[#1C96C5] border border-sky-200 font-mono font-bold text-xs shrink-0">
                                   #{idx + 1}
                                 </span>
                                 <div>
@@ -1196,7 +1196,7 @@ export default function GestorRutas({ usuario = null }) {
                                       size="sm"
                                       variant="ghost"
                                       onClick={() => eliminarParada(idx)}
-                                      className="h-7 w-7 p-0 text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded"
+                                      className="h-7 w-7 p-0 text-rose-600 hover:text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:bg-rose-950/70 rounded"
                                       title="Quitar parada"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
@@ -1222,7 +1222,7 @@ export default function GestorRutas({ usuario = null }) {
                               <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wide">
                                 Proyección de Pedidos Programados para el {fechaFiltro}
                               </h4>
-                              <Badge className="bg-sky-100 text-[#1C96C5] border-sky-300 text-[10px]">
+                              <Badge className="bg-sky-100 dark:bg-sky-900/80 text-[#1C96C5] border-sky-300 text-[10px]">
                                 {fechaFiltro > hoyStr ? "Fecha Futura" : fechaFiltro === hoyStr ? "Fecha Actual" : "Histórico"}
                               </Badge>
                             </div>
@@ -1284,7 +1284,7 @@ export default function GestorRutas({ usuario = null }) {
                               className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs hover:border-slate-300 transition-all"
                             >
                               <div className="flex items-start gap-3 min-w-0">
-                                <div className="w-7 h-7 rounded-lg bg-sky-50 text-[#1C96C5] border border-sky-200 font-bold text-xs flex items-center justify-center shrink-0">
+                                <div className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/70 text-[#1C96C5] border border-sky-200 font-bold text-xs flex items-center justify-center shrink-0">
                                   #{p.OrdenVisita || idx + 1}
                                 </div>
                                 <div className="min-w-0 space-y-0.5">
@@ -1297,7 +1297,7 @@ export default function GestorRutas({ usuario = null }) {
                                         • {p.NombrePuntoVenta}
                                       </span>
                                     )}
-                                    <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-sky-300 text-sky-800 bg-sky-50">
+                                    <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-sky-300 text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/70">
                                       {p.frecuencia === "DIARIO" ? "Diario" : p.frecuencia === "CADA_2_DIAS" ? "Cada 2 Días" : "Semanal"}
                                     </Badge>
                                   </div>
@@ -1313,7 +1313,7 @@ export default function GestorRutas({ usuario = null }) {
                               </div>
 
                               <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
-                                <Badge className="bg-emerald-50 text-emerald-800 border-emerald-300 text-[10px] py-1 px-2">
+                                <Badge className="bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-300 text-[10px] py-1 px-2">
                                   <CheckCircle2 className="h-3 w-3 mr-1 inline" />
                                   Visita Programada
                                 </Badge>
@@ -1346,7 +1346,7 @@ export default function GestorRutas({ usuario = null }) {
                               <Badge className={`text-xs ${
                                 asigRuta.Estado === "Finalizada" ? "bg-emerald-600 text-white" :
                                 asigRuta.Estado === "En Ruta" ? "bg-[#1C96C5] text-white" :
-                                "bg-amber-100 text-amber-900 border-amber-300"
+                                "bg-amber-100 dark:bg-amber-900/80 text-amber-900 dark:text-amber-300 border-amber-300"
                               }`}>
                                 {asigRuta.Estado}
                               </Badge>
@@ -1392,7 +1392,7 @@ export default function GestorRutas({ usuario = null }) {
                                     setAsignacionParaReasignar(asigRuta);
                                     setModalReasignar(true);
                                   }}
-                                  className="h-8 text-xs text-amber-800 border-amber-300 hover:bg-amber-50 gap-1.5"
+                                  className="h-8 text-xs text-amber-800 dark:text-amber-300 border-amber-300 hover:bg-amber-50 dark:bg-amber-950/70 gap-1.5"
                                 >
                                   <Users className="h-3.5 w-3.5 text-amber-600" />
                                   <span>Reasignar Paradas Pendientes</span>

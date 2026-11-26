@@ -32,7 +32,7 @@ export class PanelErrorBoundary extends React.Component {
         return this.props.fallback;
       }
       return (
-        <div className="p-4 sm:p-6 bg-rose-50 border border-rose-200 rounded-lg text-center my-2">
+        <div className="p-4 sm:p-6 bg-rose-50 dark:bg-rose-950/70 border border-rose-200 rounded-lg text-center my-2">
           <div className="flex items-center justify-center gap-2 text-rose-700 font-semibold mb-2">
             <AlertCircle className="w-5 h-5 text-rose-600" />
             <span>Algo salió mal al cargar este panel{this.props.titulo ? ` (${this.props.titulo})` : ""}</span>

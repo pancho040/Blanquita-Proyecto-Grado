@@ -448,12 +448,12 @@ export default function GestionRoles({ usuario: usuarioActual }) {
 
                         <td className="py-2.5 px-3">
                           {u.idSucursal === 1 ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 text-sky-800 border border-sky-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300 border border-sky-200">
                               <MapPin size={11} />
                               Sucre (Central)
                             </span>
                           ) : u.idSucursal === 2 ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-200">
                               <MapPin size={11} />
                               Potosí
                             </span>
@@ -467,7 +467,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
 
                         <td className="py-2.5 px-3">
                           {u.personalizado ? (
-                            <span className="text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded text-[11px] font-medium">
+                            <span className="text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70 border border-amber-200 px-2 py-0.5 rounded text-[11px] font-medium">
                               Personalizado
                             </span>
                           ) : (
@@ -495,7 +495,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => handleAbrirModalPin(u)}
-                                className="gap-1 h-7 text-xs font-medium rounded text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 border-emerald-300 cursor-pointer"
+                                className="gap-1 h-7 text-xs font-medium rounded text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 hover:bg-emerald-50 dark:bg-emerald-950/70 border-emerald-300 cursor-pointer"
                                 title="Configurar o Restablecer PIN de firma móvil"
                               >
                                 <Lock size={12} />
@@ -606,7 +606,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                         return (
                           <td key={r.id} className="py-2 px-3 text-center">
                             {tieneLectura ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 px-2 py-0.5 rounded border border-emerald-200">
                                 <CheckCircle2 size={11} />
                                 {tieneAprobacion ? "Total" : tieneEscritura ? "Edición" : "Lectura"}
                               </span>
