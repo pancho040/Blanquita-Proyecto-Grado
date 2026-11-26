@@ -37,6 +37,21 @@ export const PhotoCapture = ({
     }
   };
 
+  const lanzarConCompatibilidad = async (launchFn, baseOptions) => {
+    try {
+      return await launchFn({
+        ...baseOptions,
+        mediaTypes: ["images"],
+      });
+    } catch (firstErr) {
+      const fallbackMediaType = ImagePicker.MediaTypeOptions?.Images ?? "Images";
+      return await launchFn({
+        ...baseOptions,
+        mediaTypes: fallbackMediaType,
+      });
+    }
+  };
+
   const abrirCamara = async () => {
     try {
       setCargando(true);
@@ -51,8 +66,7 @@ export const PhotoCapture = ({
         }
       }
 
-      const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ["images"],
+      const result = await lanzarConCompatibilidad(ImagePicker.launchCameraAsync, {
         allowsEditing: false,
         quality: 0.75,
       });
@@ -62,9 +76,14 @@ export const PhotoCapture = ({
         handleCallbackFoto(asset.uri, asset.fileName || "Foto de cámara");
       }
     } catch (err) {
+      console.warn("[PhotoCapture] Error cámara:", err?.message || err);
       Alert.alert(
         "No se pudo abrir la cámara",
-        "Puedes usar el botón 'Subir Archivo / Galería' para adjuntar el comprobante."
+        `${err?.message ? `Detalle: ${err.message}\n\n` : ""}Puedes adjuntar una imagen o PDF desde el selector de archivos.`,
+        [
+          { text: "Cancelar", style: "cancel" },
+          { text: "Subir Archivo", onPress: abrirSelectorArchivo },
+        ]
       );
     } finally {
       setCargando(false);
@@ -85,8 +104,7 @@ export const PhotoCapture = ({
         }
       }
 
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ["images"],
+      const result = await lanzarConCompatibilidad(ImagePicker.launchImageLibraryAsync, {
         allowsEditing: false,
         quality: 0.75,
       });
@@ -96,7 +114,8 @@ export const PhotoCapture = ({
         handleCallbackFoto(asset.uri, asset.fileName || "Imagen de galería");
       }
     } catch (err) {
-      Alert.alert("Error", "No se pudo seleccionar la imagen de la galería.");
+      console.warn("[PhotoCapture] Error galería, usando selector de archivos:", err?.message || err);
+      await abrirSelectorArchivo();
     } finally {
       setCargando(false);
     }
