@@ -23,7 +23,7 @@ import {
   CheckCircle2,
   Clock,
 } from 'lucide-react-native';
-import { Colors } from '../../constants/Colors';
+import { Colors, getThemeColors } from '../../constants/Colors';
 import { Header } from '../../components/common/Header';
 import { OfflineBanner } from '../../components/common/OfflineBanner';
 import { logisticaApi } from '../../api/logisticaApi';
@@ -34,6 +34,10 @@ import { Button } from '../../components/common/Button';
 import { SolicitarCargaModal } from './SolicitarCargaModal';
 
 export const MiInventarioScreen = () => {
+  // Modo claro institucional activo por defecto; cambiar a useColorScheme() === 'dark' cuando se habilite tema oscuro en mobile
+  const isDarkTheme = false;
+  const theme = useMemo(() => getThemeColors(isDarkTheme), [isDarkTheme]);
+  const styles = useMemo(() => crearEstilos(theme, isDarkTheme), [theme, isDarkTheme]);
   const { user } = useAuth();
   const rutaCtx = useRuta?.() || {};
   const {
@@ -268,7 +272,7 @@ export const MiInventarioScreen = () => {
                 {/* TARJETA TOTAL A RENDIR MINIMALISTA */}
                 <View style={styles.kpiTotalRendirCard}>
                   <View style={styles.kpiTotalRendirHeader}>
-                    <DollarSign size={16} color="#38BDF8" />
+                    <DollarSign size={16} color={theme.primaryText} />
                     <Text style={styles.kpiTotalRendirTitulo}>TOTAL A RENDIR</Text>
                   </View>
                   <Text style={styles.kpiTotalRendirMonto}>
@@ -486,10 +490,10 @@ export const MiInventarioScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const crearEstilos = (theme, isDark = false) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.backgroundDark,
+    backgroundColor: theme.background,
   },
   loaderContainer: {
     flex: 1,
@@ -497,7 +501,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   loaderText: {
-    color: Colors.textSecondary,
+    color: theme.textSecondary,
     fontSize: 13,
     marginTop: 10,
   },
@@ -510,16 +514,16 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   kpiTotalRendirCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1.5,
-    borderColor: '#38BDF8',
+    borderColor: theme.primary,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: isDark ? 0.2 : 0.05,
+    shadowRadius: 3,
+    elevation: 2,
   },
   kpiTotalRendirHeader: {
     flexDirection: 'row',
@@ -528,13 +532,13 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   kpiTotalRendirTitulo: {
-    color: '#38BDF8',
+    color: theme.primaryText,
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
   kpiTotalRendirMonto: {
-    color: '#F8FAFC',
+    color: theme.text,
     fontSize: 26,
     fontWeight: '900',
     fontVariant: ['tabular-nums'],
@@ -544,7 +548,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#334155',
+    borderTopColor: theme.border,
     gap: 4,
   },
   desgloseRendirRow: {
@@ -553,22 +557,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   desgloseRendirLabel: {
-    color: '#94A3B8',
+    color: theme.textMuted,
     fontSize: 11,
     fontWeight: '500',
   },
   desgloseRendirValor: {
-    color: '#E2E8F0',
+    color: theme.textSecondary,
     fontSize: 12,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   kpiCard: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: theme.border,
   },
   kpiRow: {
     flexDirection: 'row',
@@ -576,7 +580,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#334155',
+    borderBottomColor: theme.border,
   },
   kpiCol: {
     alignItems: 'center',
@@ -584,16 +588,16 @@ const styles = StyleSheet.create({
   kpiDivider: {
     width: 1,
     height: 30,
-    backgroundColor: '#334155',
+    backgroundColor: theme.border,
   },
   kpiSub: {
-    color: '#94A3B8',
+    color: theme.textMuted,
     fontSize: 11,
     fontWeight: '600',
     textTransform: 'uppercase',
   },
   kpiValor: {
-    color: '#FFFFFF',
+    color: theme.text,
     fontSize: 18,
     fontWeight: '800',
     marginTop: 2,
@@ -605,12 +609,12 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   kpiTotalLabel: {
-    color: '#CBD5E1',
+    color: theme.textSecondary,
     fontSize: 13,
     fontWeight: '600',
   },
   kpiTotalValor: {
-    color: '#38BDF8',
+    color: theme.primaryText,
     fontSize: 16,
     fontWeight: '800',
   },
@@ -624,40 +628,42 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   revalCardUp: {
-    backgroundColor: 'rgba(22, 163, 74, 0.1)',
-    borderColor: 'rgba(22, 163, 74, 0.3)',
+    backgroundColor: theme.successLight,
+    borderColor: theme.successBorder,
   },
   revalCardDown: {
-    backgroundColor: 'rgba(220, 38, 38, 0.1)',
-    borderColor: 'rgba(220, 38, 38, 0.3)',
+    backgroundColor: theme.dangerLight,
+    borderColor: theme.dangerBorder,
   },
   revalCardNeutral: {
-    backgroundColor: 'rgba(2, 132, 199, 0.1)',
-    borderColor: 'rgba(2, 132, 199, 0.3)',
+    backgroundColor: theme.infoLight,
+    borderColor: theme.infoBorder,
   },
   revalIconWrapper: {
     padding: 6,
     borderRadius: 8,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.surface,
+    borderWidth: 1,
+    borderColor: theme.border,
   },
   revalTitle: {
-    color: '#F8FAFC',
+    color: theme.text,
     fontSize: 13,
     fontWeight: '700',
   },
   revalDesc: {
-    color: '#94A3B8',
+    color: theme.textMuted,
     fontSize: 11,
     marginTop: 2,
     lineHeight: 15,
   },
   cardItem: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: theme.border,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -665,58 +671,60 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   iconProducto: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.primaryLight,
     padding: 8,
     borderRadius: 8,
   },
   nombreProducto: {
-    color: '#FFFFFF',
+    color: theme.text,
     fontSize: 14,
     fontWeight: '700',
   },
   subProducto: {
-    color: '#94A3B8',
+    color: theme.textMuted,
     fontSize: 11,
     marginTop: 2,
   },
   badgeSaldo: {
-    backgroundColor: 'rgba(56, 189, 248, 0.15)',
+    backgroundColor: theme.infoLight,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.3)',
+    borderColor: theme.infoBorder,
   },
   badgeSaldoNumero: {
-    color: '#38BDF8',
+    color: theme.primaryText,
     fontSize: 16,
     fontWeight: '800',
   },
   badgeSaldoLabel: {
-    color: '#7DD3FC',
+    color: theme.info,
     fontSize: 9,
     fontWeight: '600',
   },
   metricasRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.backgroundDark,
     borderRadius: 10,
     padding: 8,
     marginTop: 10,
+    borderWidth: 1,
+    borderColor: theme.border,
   },
   metricaMini: {
     alignItems: 'center',
     flex: 1,
   },
   metricaMiniLabel: {
-    color: '#64748B',
+    color: theme.textMuted,
     fontSize: 10,
     fontWeight: '600',
   },
   metricaMiniValor: {
-    color: '#E2E8F0',
+    color: theme.text,
     fontSize: 12,
     fontWeight: '700',
     marginTop: 2,
@@ -724,17 +732,17 @@ const styles = StyleSheet.create({
   bandeoBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(22, 163, 74, 0.15)',
+    backgroundColor: theme.successLight,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
     marginTop: 8,
     gap: 6,
     borderWidth: 1,
-    borderColor: 'rgba(22, 163, 74, 0.3)',
+    borderColor: theme.successBorder,
   },
   bandeoTexto: {
-    color: '#4ADE80',
+    color: theme.success,
     fontSize: 11,
     fontWeight: '600',
     flex: 1,
@@ -746,19 +754,19 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#334155',
+    borderTopColor: theme.border,
   },
   footerLabel: {
-    color: '#94A3B8',
+    color: theme.textMuted,
     fontSize: 12,
   },
   footerMonto: {
-    color: '#38BDF8',
+    color: theme.primaryText,
     fontSize: 14,
     fontWeight: '800',
   },
   footerDif: {
-    color: '#22C55E',
+    color: theme.success,
     fontSize: 10,
     fontWeight: '600',
   },
@@ -768,13 +776,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   emptyTitle: {
-    color: '#F8FAFC',
+    color: theme.text,
     fontSize: 16,
     fontWeight: '700',
     marginTop: 12,
   },
   emptySubtitle: {
-    color: '#94A3B8',
+    color: theme.textMuted,
     fontSize: 13,
     textAlign: 'center',
     marginTop: 6,
@@ -783,7 +791,7 @@ const styles = StyleSheet.create({
   btnActualizar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.primary,
+    backgroundColor: theme.primary,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 10,
@@ -798,9 +806,9 @@ const styles = StyleSheet.create({
   errorAvisoBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    backgroundColor: theme.warningLight,
     borderLeftWidth: 3,
-    borderLeftColor: Colors.warning,
+    borderLeftColor: theme.warning,
     paddingHorizontal: 16,
     paddingVertical: 10,
     marginHorizontal: 16,
@@ -809,16 +817,16 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   errorAvisoTexto: {
-    color: '#F8FAFC',
+    color: theme.text,
     fontSize: 12,
     flex: 1,
     lineHeight: 16,
   },
   bannerSolicitudEnviadaInv: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.card,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: '#059669',
+    borderColor: theme.success,
     padding: 14,
     marginTop: 4,
     gap: 8,
@@ -826,14 +834,14 @@ const styles = StyleSheet.create({
   badgeSolicitudEnviadaInv: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(5, 150, 105, 0.15)',
+    backgroundColor: theme.successLight,
     borderRadius: 8,
     paddingVertical: 6,
     paddingHorizontal: 10,
     gap: 6,
   },
   badgeSolicitudTextoInv: {
-    color: '#34D399',
+    color: theme.success,
     fontSize: 12,
     fontWeight: '800',
     flex: 1,
@@ -845,10 +853,10 @@ const styles = StyleSheet.create({
   },
   solicitudSubInv: {
     fontSize: 11.5,
-    color: '#94A3B8',
+    color: theme.textMuted,
   },
   resumenItemsInv: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.backgroundDark,
     borderRadius: 8,
     padding: 10,
     gap: 4,
@@ -856,20 +864,20 @@ const styles = StyleSheet.create({
   resumenItemsTituloInv: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#38BDF8',
+    color: theme.primaryText,
     marginBottom: 2,
   },
   resumenItemTextoInv: {
     fontSize: 11.5,
-    color: '#CBD5E1',
+    color: theme.textSecondary,
   },
   btnActualizarEstadoPequeno: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(56, 189, 248, 0.12)',
+    backgroundColor: theme.infoLight,
     borderWidth: 1,
-    borderColor: '#38BDF8',
+    borderColor: theme.primary,
     borderRadius: 8,
     paddingVertical: 8,
     paddingHorizontal: 12,
@@ -878,16 +886,16 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   btnActualizarEstadoTexto: {
-    color: '#38BDF8',
+    color: theme.primaryText,
     fontSize: 12,
     fontWeight: '700',
   },
   bannerRutaAprobadaInv: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(22, 163, 74, 0.15)',
+    backgroundColor: theme.successLight,
     borderWidth: 1,
-    borderColor: '#16A34A',
+    borderColor: theme.success,
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 14,
@@ -895,17 +903,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   bannerRutaAprobadaTexto: {
-    color: '#4ADE80',
+    color: theme.success,
     fontSize: 12.5,
     fontWeight: '700',
     flex: 1,
   },
   // Estilos de Carga Observada en Mi Inventario
   bannerObservadaInv: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.warningLight,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: '#F59E0B',
+    borderColor: theme.warning,
     padding: 14,
     gap: 8,
   },
@@ -915,22 +923,22 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   badgeObservadaTextoInv: {
-    color: '#FBBF24',
+    color: theme.warning,
     fontSize: 13,
     fontWeight: '800',
   },
   motivoObservadaTextoInv: {
-    color: '#FDE68A',
+    color: theme.textSecondary,
     fontSize: 12,
     fontStyle: 'italic',
     lineHeight: 16,
   },
   // Estilos de Carga Rechazada en Mi Inventario
   bannerRechazadaInv: {
-    backgroundColor: '#1E293B',
+    backgroundColor: theme.dangerLight,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: '#EF4444',
+    borderColor: theme.danger,
     padding: 14,
     gap: 8,
   },
@@ -940,12 +948,12 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   badgeRechazadaTextoInv: {
-    color: '#F87171',
+    color: theme.danger,
     fontSize: 13,
     fontWeight: '800',
   },
   motivoRechazadaTextoInv: {
-    color: '#FECACA',
+    color: theme.textSecondary,
     fontSize: 12,
     fontStyle: 'italic',
     lineHeight: 16,

@@ -73,6 +73,9 @@ export function normalizarProductoCamion(item) {
     item.nombre_presentacion ??
     item.nombre ??
     item.NombrePresentacion ??
+    item.producto ??
+    item.Producto ??
+    item.presentacion?.nombre_producto ??
     item.presentacion?.nombre ??
     item.descripcion ??
     (presentacion_id > 0 ? `Producto #${presentacion_id}` : 'Producto')
@@ -308,30 +311,62 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
     if (inventarioContext && Array.isArray(inventarioContext) && inventarioContext.length > 0) {
       itemsCamion = inventarioContext.map(normalizarProductoCamion).filter(Boolean);
     }
-    // 2. Si está vacío o desactualizado, consultar directamente a la API central
-    if (itemsCamion.length === 0) {
+
+    const faltanNombres =
+      itemsCamion.length === 0 ||
+      itemsCamion.some((it) => !it.producto_nombre || String(it.producto_nombre).startsWith('Producto #'));
+
+    // 2. Si está vacío o faltan nombres reales, consultar a la API de Mi Inventario (que sí incluye nombre_producto)
+    if (faltanNombres) {
+      let itemsEnriquecidos = [];
       try {
         const datos = await LogisticaApi.obtenerMiInventarioCamion();
         const raw = Array.isArray(datos) ? datos : (datos?.items || []);
         if (raw && raw.length > 0) {
-          itemsCamion = raw.map(normalizarProductoCamion).filter(Boolean);
-          // Persistir en local para consistencia offline
+          itemsEnriquecidos = raw.map(normalizarProductoCamion).filter(Boolean);
           LocalDB.guardarInventarioCamion({
-            items: itemsCamion,
-            total_saldo_camion: itemsCamion.reduce((s, it) => s + (it.saldo_camion || 0), 0),
+            items: itemsEnriquecidos,
+            total_saldo_camion: itemsEnriquecidos.reduce((s, it) => s + (it.saldo_camion || 0), 0),
           });
         }
       } catch (_e) {}
-    }
-    // 3. Fallback al caché local de inventario en LocalDB
-    if (itemsCamion.length === 0) {
-      try {
-        const localInv = await LocalDB.obtenerInventarioCamion();
-        const raw = Array.isArray(localInv) ? localInv : (localInv?.items || []);
-        if (raw && raw.length > 0) {
-          itemsCamion = raw.map(normalizarProductoCamion).filter(Boolean);
+
+      // 3. Fallback a caché local si falló la API
+      if (itemsEnriquecidos.length === 0) {
+        try {
+          const localInv = await LocalDB.obtenerInventarioCamion();
+          const raw = Array.isArray(localInv) ? localInv : (localInv?.items || []);
+          if (raw && raw.length > 0) {
+            itemsEnriquecidos = raw.map(normalizarProductoCamion).filter(Boolean);
+          }
+        } catch (_e) {}
+      }
+
+      if (itemsEnriquecidos.length > 0) {
+        if (itemsCamion.length === 0) {
+          itemsCamion = itemsEnriquecidos;
+        } else {
+          itemsCamion = itemsCamion.map((it) => {
+            const match = itemsEnriquecidos.find(
+              (enr) => Number(enr.presentacion_id) === Number(it.presentacion_id)
+            );
+            if (!match) return it;
+            const nombreValido =
+              it.producto_nombre && !String(it.producto_nombre).startsWith('Producto #')
+                ? it.producto_nombre
+                : match.producto_nombre;
+            return {
+              ...match,
+              ...it,
+              producto_nombre: nombreValido,
+              nombre_producto: nombreValido,
+              nombre: nombreValido,
+              codigo_presentacion: it.codigo_presentacion || match.codigo_presentacion || '',
+              tipo_contenedor: it.tipo_contenedor || match.tipo_contenedor || '',
+            };
+          });
         }
-      } catch (_e) {}
+      }
     }
 
     if (itemsCamion.length > 0) {
