@@ -1,6 +1,10 @@
+# Excluir monorepo y archivos bloqueados del tarball de EAS Build
+../.codegraph/
+../Blanquita-Backend/
+../Blanquita-Frontend/
+../docs/
+.codegraph/
 node_modules/
 .expo/
-android/
-ios/
 dist/
-*.apk
+*.log
