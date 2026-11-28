@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo } from "react";
+import React, { useState, useRef, useMemo } from "react";
 import {
   View,
   Text,
@@ -7,7 +7,9 @@ import {
   PanResponder,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { Colors } from "../../constants/Colors";
+import { useThemeColors } from "../../context/ThemeContext";
+
+const IS_DEV_MODE = typeof __DEV__ !== "undefined" && Boolean(__DEV__);
 
 export const SignaturePad = ({
   titulo = "Firma Digital Táctil",
@@ -18,6 +20,7 @@ export const SignaturePad = ({
   onSign,
   onDrawingChange,
 }) => {
+  const colors = useThemeColors();
   const labelTitulo = title || titulo;
   const callbackFirma = onSign || onFirmaGuardada;
 
@@ -26,7 +29,6 @@ export const SignaturePad = ({
   const [firmado, setFirmado] = useState(false);
   const [errorValidacion, setErrorValidacion] = useState(null);
 
-  // Referencias para acumular coordenadas durante el gesto táctil
   const currentPathRef = useRef([]);
 
   const panResponder = useMemo(
@@ -94,7 +96,6 @@ export const SignaturePad = ({
       return;
     }
 
-    // Generar vector SVG válido y ligero
     const allPaths = [...paths];
     if (currentPath) {
       allPaths.push(currentPath);
@@ -117,7 +118,7 @@ export const SignaturePad = ({
     }
   };
 
-  // Helper para simular trazo en entornos sin gestos de pantalla (como pruebas automatizadas)
+  // Solo disponible en modo desarrollo (__DEV__) para pruebas en emulador
   const handleSimularTrazo = () => {
     const dummyPath = `M20,${Math.round(height / 2)} Q80,${Math.round(height / 4)} 150,${Math.round(height / 2)} T280,${Math.round(height / 2)}`;
     const svgString = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="${height}" viewBox="0 0 300 ${height}"><path d="${dummyPath}" fill="none" stroke="#0F172A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -133,31 +134,45 @@ export const SignaturePad = ({
   return (
     <View style={styles.container}>
       <View style={styles.headerRow}>
-        <Text style={styles.label}>{labelTitulo}</Text>
+        <Text style={[styles.label, { color: colors.textSecondary }]}>{labelTitulo}</Text>
         {obligatoria && (
-          <View style={styles.badgeObligatorio}>
-            <Text style={styles.badgeText}>OBLIGATORIA</Text>
+          <View
+            style={[
+              styles.badgeObligatorio,
+              {
+                backgroundColor: colors.dangerLight,
+                borderColor: colors.dangerBorder,
+              },
+            ]}
+          >
+            <Text style={[styles.badgeText, { color: colors.danger }]}>OBLIGATORIA</Text>
           </View>
         )}
       </View>
 
+      {/* Lienzo blanco de papel para firma (garantiza legibilidad de tinta #0F172A en PDF/comprobantes) */}
       <View
         style={[
           styles.canvasBox,
-          { height },
-          firmado && styles.canvasFirmado,
-          Boolean(errorValidacion) && styles.canvasError,
+          {
+            height,
+            borderColor: errorValidacion
+              ? colors.danger
+              : firmado
+              ? colors.success
+              : colors.borderStrong,
+            backgroundColor: firmado ? "#F0FDF4" : "#FFFFFF",
+          },
         ]}
         {...(!firmado ? panResponder.panHandlers : {})}
       >
-        {/* Renderizado de trazos SVG en tiempo real */}
         <Svg height={height} width="100%" style={StyleSheet.absoluteFill}>
           {paths.map((p, idx) => (
             <Path
               key={idx}
               d={p}
               fill="none"
-              stroke={Colors.secondary}
+              stroke="#0F172A"
               strokeWidth={2.5}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -167,7 +182,7 @@ export const SignaturePad = ({
             <Path
               d={currentPath}
               fill="none"
-              stroke={Colors.primary}
+              stroke="#1C96C5"
               strokeWidth={2.5}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -175,7 +190,6 @@ export const SignaturePad = ({
           )}
         </Svg>
 
-        {/* Guía visual o estado firmado */}
         {!firmado && paths.length === 0 && !currentPath && (
           <View style={styles.placeholderContainer} pointerEvents="none">
             <Text style={styles.canvasPlaceholder}>Dibuje su firma con el dedo aquí</Text>
@@ -185,36 +199,53 @@ export const SignaturePad = ({
 
         {firmado && (
           <View style={styles.badgeFirmadoFlotante} pointerEvents="none">
-            <Text style={styles.firmaTexto}>✓ Firma Registrada</Text>
+            <Text style={styles.firmaTexto}>Firma Registrada</Text>
           </View>
         )}
       </View>
 
       {errorValidacion && (
-        <Text style={styles.errorText}>{errorValidacion}</Text>
+        <Text style={[styles.errorText, { color: colors.danger }]}>{errorValidacion}</Text>
       )}
 
       <View style={styles.actionsRow}>
         {!firmado ? (
           <>
-            <TouchableOpacity
-              style={styles.btnSimularDev}
-              onPress={handleSimularTrazo}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.btnSimularTexto}>Trazo Rápido</Text>
-            </TouchableOpacity>
+            {IS_DEV_MODE && (
+              <TouchableOpacity
+                style={styles.btnSimularDev}
+                onPress={handleSimularTrazo}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Simular trazo de firma en desarrollo"
+              >
+                <Text style={[styles.btnSimularTexto, { color: colors.textMuted }]}>
+                  Trazo Rápido
+                </Text>
+              </TouchableOpacity>
+            )}
 
             <TouchableOpacity
-              style={styles.btnLimpiar}
+              style={[
+                styles.btnLimpiar,
+                {
+                  borderColor: colors.borderStrong,
+                  backgroundColor: colors.surface,
+                },
+              ]}
               onPress={handleLimpiarFirma}
               disabled={paths.length === 0 && !currentPath}
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Limpiar firma"
             >
               <Text
                 style={[
                   styles.btnLimpiarTexto,
-                  paths.length === 0 && !currentPath && styles.btnDisabled,
+                  {
+                    color:
+                      paths.length === 0 && !currentPath ? colors.textMuted : colors.danger,
+                  },
                 ]}
               >
                 LIMPIAR
@@ -222,20 +253,37 @@ export const SignaturePad = ({
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.btnConfirmar}
+              style={[
+                styles.btnConfirmar,
+                {
+                  backgroundColor: colors.isDark ? colors.primary : colors.primaryDark,
+                },
+              ]}
               onPress={handleConfirmarFirma}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Confirmar firma"
             >
               <Text style={styles.btnConfirmarTexto}>CONFIRMAR FIRMA</Text>
             </TouchableOpacity>
           </>
         ) : (
           <TouchableOpacity
-            style={styles.btnLimpiar}
+            style={[
+              styles.btnLimpiar,
+              {
+                borderColor: colors.borderStrong,
+                backgroundColor: colors.surface,
+              },
+            ]}
             onPress={handleLimpiarFirma}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Volver a firmar"
           >
-            <Text style={styles.btnLimpiarTexto}>VOLVER A FIRMAR</Text>
+            <Text style={[styles.btnLimpiarTexto, { color: colors.danger }]}>
+              VOLVER A FIRMAR
+            </Text>
           </TouchableOpacity>
         )}
       </View>
@@ -256,36 +304,23 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: "700",
-    color: Colors.textSecondary,
   },
   badgeObligatorio: {
-    backgroundColor: Colors.dangerLight,
-    borderColor: Colors.dangerBorder,
     borderWidth: 1,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 2,
+    borderRadius: 4,
   },
   badgeText: {
     fontSize: 10,
     fontWeight: "800",
-    color: Colors.danger,
   },
   canvasBox: {
     width: "100%",
-    backgroundColor: "#FFFFFF",
     borderWidth: 1.5,
-    borderColor: Colors.border,
     borderRadius: 4,
     overflow: "hidden",
     position: "relative",
-  },
-  canvasFirmado: {
-    borderColor: Colors.success,
-    backgroundColor: "#F0FDF4",
-  },
-  canvasError: {
-    borderColor: Colors.danger,
   },
   placeholderContainer: {
     position: "absolute",
@@ -295,7 +330,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   canvasPlaceholder: {
-    color: Colors.textMuted,
+    color: "#475569",
     fontSize: 12,
     fontStyle: "italic",
     marginBottom: 4,
@@ -304,28 +339,27 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 1,
     borderBottomWidth: 1,
-    borderBottomColor: "#CBD5E1",
+    borderBottomColor: "#94A3B8",
     borderStyle: "dashed",
   },
   badgeFirmadoFlotante: {
     position: "absolute",
     top: 8,
     right: 8,
-    backgroundColor: "rgba(255, 255, 255, 0.9)",
+    backgroundColor: "#F0FDF4",
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: Colors.success,
+    borderColor: "#15803D",
   },
   firmaTexto: {
     fontSize: 12,
     fontWeight: "800",
-    color: Colors.success,
+    color: "#15803D",
   },
   errorText: {
-    color: Colors.danger,
-    fontSize: 11,
+    fontSize: 11.5,
     marginTop: 4,
     fontWeight: "600",
   },
@@ -337,41 +371,39 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   btnLimpiar: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    minHeight: 44,
+    paddingHorizontal: 14,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
   },
   btnLimpiarTexto: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: "700",
-    color: Colors.danger,
   },
   btnConfirmar: {
-    paddingVertical: 8,
+    minHeight: 44,
     paddingHorizontal: 16,
     borderRadius: 4,
-    backgroundColor: Colors.primaryDark,
+    alignItems: "center",
+    justifyContent: "center",
   },
   btnConfirmarTexto: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: "800",
     color: "#FFFFFF",
   },
   btnSimularDev: {
-    paddingVertical: 8,
-    paddingHorizontal: 8,
+    minHeight: 44,
+    paddingHorizontal: 10,
     borderRadius: 4,
+    alignItems: "center",
+    justifyContent: "center",
   },
   btnSimularTexto: {
     fontSize: 11,
     fontWeight: "600",
-    color: Colors.textMuted,
-  },
-  btnDisabled: {
-    color: Colors.textMuted,
   },
 });
 

@@ -1,5 +1,7 @@
+import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Colors } from '../constants/Colors';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useThemeColors } from '../context/ThemeContext';
 import { useNetwork } from '../context/NetworkContext';
 import { useNotificaciones } from '../context/NotificacionesContext';
 import { HojaRutaScreen } from '../screens/Ruta/HojaRutaScreen';
@@ -12,23 +14,29 @@ import { Truck, Boxes, DollarSign, Database, Bell } from 'lucide-react-native';
 const Tab = createBottomTabNavigator();
 
 export const TabNavigator = () => {
+  const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
   const { pendientes } = useNetwork();
   const { conteoNoLeidas } = useNotificaciones();
+
+  const bottomPad = Math.max(insets.bottom || 0, 8);
+  const tabHeight = 56 + bottomPad;
 
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: Colors.surface,
-          borderTopColor: Colors.border,
+          backgroundColor: colors.tabBarBg,
+          borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: 64,
-          paddingBottom: 8,
+          height: tabHeight,
+          paddingBottom: bottomPad,
           paddingTop: 8,
+          elevation: 0,
         },
-        tabBarActiveTintColor: Colors.primary,
-        tabBarInactiveTintColor: Colors.textSecondary,
+        tabBarActiveTintColor: colors.isDark ? colors.primaryText : colors.primaryDark,
+        tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '700',
@@ -50,7 +58,8 @@ export const TabNavigator = () => {
           tabBarLabel: 'Avisos',
           tabBarBadge: conteoNoLeidas > 0 ? conteoNoLeidas : undefined,
           tabBarBadgeStyle: {
-            backgroundColor: Colors.accent,
+            backgroundColor: colors.isDark ? '#B45309' : colors.accent,
+            color: '#FFFFFF',
             fontSize: 10,
             fontWeight: '800',
           },
@@ -80,7 +89,8 @@ export const TabNavigator = () => {
           tabBarLabel: 'Conexión',
           tabBarBadge: pendientes > 0 ? pendientes : undefined,
           tabBarBadgeStyle: {
-            backgroundColor: Colors.accent,
+            backgroundColor: colors.isDark ? '#B45309' : colors.accent,
+            color: '#FFFFFF',
             fontSize: 10,
             fontWeight: '800',
           },

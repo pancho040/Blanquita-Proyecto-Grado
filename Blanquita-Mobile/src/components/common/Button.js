@@ -1,4 +1,4 @@
-// import React from "react";
+import React from "react";
 import {
   TouchableOpacity,
   Text,
@@ -6,7 +6,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { Colors } from "../../constants/Colors";
+import { useThemeColors } from "../../context/ThemeContext";
 
 export const Button = ({
   title,
@@ -18,70 +18,87 @@ export const Button = ({
   icon: IconComponent = null,
   style = {},
   textStyle = {},
+  accessibilityLabel,
 }) => {
+  const colors = useThemeColors();
+  const isDisabled = Boolean(disabled || loading);
+
   const getBackgroundColor = () => {
-    if (disabled) return "#94A3B8";
+    if (disabled) return colors.disabledBg;
     switch (variant) {
       case "primary":
-        return Colors.primary;
+        // AA contrast: #157A9E en claro (>= 4.5:1 con blanco) / #1C96C5 en oscuro
+        return colors.isDark ? colors.primary : colors.primaryDark;
       case "secondary":
-        return Colors.surface;
+        return colors.surface;
       case "success":
-        return Colors.success;
+        return colors.isDark ? "#15803D" : colors.success;
       case "danger":
-        return Colors.danger;
+        return colors.isDark ? "#B91C1C" : colors.danger;
       case "outline":
         return "transparent";
       default:
-        return Colors.primary;
+        return colors.isDark ? colors.primary : colors.primaryDark;
     }
   };
 
   const getTextColor = () => {
-    if (disabled) return "#FFFFFF";
-    if (variant === "outline") return Colors.primary;
-    if (variant === "secondary") return Colors.text;
+    if (disabled) return colors.disabledText;
+    if (variant === "outline") return colors.primaryText;
+    if (variant === "secondary") return colors.text;
     return "#FFFFFF";
+  };
+
+  const getBorderColor = () => {
+    if (disabled) return colors.disabledBg;
+    if (variant === "secondary") return colors.borderStrong;
+    if (variant === "outline") return colors.isDark ? colors.primaryDark : colors.primaryDark;
+    return "transparent";
   };
 
   const getPadding = () => {
     switch (size) {
       case "sm":
       case "small":
-        return { paddingVertical: 8, paddingHorizontal: 12, minHeight: 40 };
+        return { paddingVertical: 8, paddingHorizontal: 12, minHeight: 44 };
       case "lg":
       case "large":
         return { paddingVertical: 14, paddingHorizontal: 20, minHeight: 52 };
       default:
-        return { paddingVertical: 12, paddingHorizontal: 16, minHeight: 48 }; // Target táctil >= 48px
+        return { paddingVertical: 12, paddingHorizontal: 16, minHeight: 48 };
     }
   };
+
+  const fgColor = getTextColor();
 
   return (
     <TouchableOpacity
       onPress={onPress}
-      disabled={disabled || loading}
+      disabled={isDisabled}
       activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || title}
+      accessibilityState={{ disabled: isDisabled, busy: Boolean(loading) }}
       style={[
         styles.base,
         getPadding(),
         { backgroundColor: getBackgroundColor() },
         (variant === "outline" || variant === "secondary") && {
           borderWidth: 1,
-          borderColor: disabled ? "#94A3B8" : (variant === "secondary" ? Colors.border : Colors.primary),
+          borderColor: getBorderColor(),
         },
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={getTextColor()} size="small" />
+        <ActivityIndicator color={fgColor} size="small" />
       ) : (
         <View style={styles.contentRow}>
           {IconComponent && (
             <View style={styles.iconContainer}>
               <IconComponent
                 size={size === "sm" || size === "small" ? 16 : 18}
-                color={getTextColor()}
+                color={fgColor}
               />
             </View>
           )}
@@ -89,7 +106,7 @@ export const Button = ({
             style={[
               styles.text,
               {
-                color: getTextColor(),
+                color: fgColor,
                 fontSize:
                   size === "sm" || size === "small"
                     ? 13
@@ -113,7 +130,7 @@ const styles = StyleSheet.create({
     borderRadius: 4, // DESIGN.md: Máximo 4px de radio
     alignItems: "center",
     justifyContent: "center",
-    elevation: 0, // Sin sombras AI-slop
+    elevation: 0,
     shadowOpacity: 0,
   },
   contentRow: {

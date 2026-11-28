@@ -1,14 +1,15 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { formatearFrescura } from "../../utils/frescuraHelper";
 import { Clock, AlertTriangle, RefreshCw } from "lucide-react-native";
+import { useThemeColors } from "../../context/ThemeContext";
 
 export const FrescuraIndicador = ({ ultimaSincronizacion, onActualizar, cargando = false }) => {
+  const colors = useThemeColors();
   const [frescura, setFrescura] = useState(() => formatearFrescura(ultimaSincronizacion));
 
   useEffect(() => {
     setFrescura(formatearFrescura(ultimaSincronizacion));
-    // Actualizar el contador de tiempo cada 30 segundos
     const timer = setInterval(() => {
       setFrescura(formatearFrescura(ultimaSincronizacion));
     }, 30000);
@@ -17,26 +18,38 @@ export const FrescuraIndicador = ({ ultimaSincronizacion, onActualizar, cargando
   }, [ultimaSincronizacion]);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.tiempoFila}>
-        <Clock size={12} color="#64748B" />
-        <Text style={styles.tiempoTexto}>{frescura.texto}</Text>
+        <Clock size={12} color={colors.textMuted} />
+        <Text style={[styles.tiempoTexto, { color: colors.textMuted }]}>{frescura.texto}</Text>
       </View>
 
       {frescura.desactualizado && (
         <TouchableOpacity
-          style={styles.avisoDesactualizado}
+          style={[
+            styles.avisoDesactualizado,
+            {
+              backgroundColor: colors.warningLight,
+              borderColor: colors.warningBorder,
+            },
+          ]}
           onPress={onActualizar}
           disabled={cargando}
           activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Actualizar datos desactualizados"
         >
           <View style={styles.avisoContenido}>
-            <AlertTriangle size={14} color="#B45309" />
-            <Text style={styles.avisoTexto}>
+            <AlertTriangle size={14} color={colors.warning} />
+            <Text style={[styles.avisoTexto, { color: colors.warning }]}>
               {frescura.mensajeAdvertencia}
             </Text>
           </View>
-          <RefreshCw size={13} color="#B45309" style={cargando ? styles.rotando : null} />
+          <RefreshCw
+            size={13}
+            color={colors.warning}
+            style={cargando ? styles.rotando : null}
+          />
         </TouchableOpacity>
       )}
     </View>
@@ -47,7 +60,6 @@ const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 12,
     paddingVertical: 4,
-    backgroundColor: "#F8FAFC",
   },
   tiempoFila: {
     flexDirection: "row",
@@ -56,17 +68,15 @@ const styles = StyleSheet.create({
   },
   tiempoTexto: {
     fontSize: 11,
-    color: "#64748B",
     fontWeight: "500",
   },
   avisoDesactualizado: {
     marginTop: 4,
-    backgroundColor: "#FEF3C7",
     borderWidth: 1,
-    borderColor: "#FCD34D",
-    borderRadius: 6,
+    borderRadius: 4,
     paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingVertical: 8,
+    minHeight: 36,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -80,7 +90,6 @@ const styles = StyleSheet.create({
   avisoTexto: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#B45309",
     flex: 1,
   },
   rotando: {

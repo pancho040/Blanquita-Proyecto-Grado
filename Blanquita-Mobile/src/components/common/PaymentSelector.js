@@ -1,6 +1,6 @@
-// import React from "react";
+import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
-import { Colors } from "../../constants/Colors";
+import { useThemeColors } from "../../context/ThemeContext";
 import { validarPagoComprobante } from "../../utils/paymentValidator";
 
 export { validarPagoComprobante };
@@ -11,33 +11,58 @@ export const PaymentSelector = ({
   selectedMethod,
   onSelectMethod,
 }) => {
+  const colors = useThemeColors();
   const metodoActual = metodoSeleccionado || selectedMethod;
   const handlerSeleccion = onSeleccionarMetodo || onSelectMethod || (() => {});
 
   const metodos = [
-    { id: "EFECTIVO", label: "Efectivo", icon: "💵" },
-    { id: "QR", label: "QR Bancario", icon: "📱", badge: "Foto Obligatoria" },
-    { id: "CREDITO", label: "Crédito", icon: "📝" },
-    { id: "MIXTO", label: "Mixto", icon: "⚖️" },
+    { id: "EFECTIVO", label: "Efectivo" },
+    { id: "QR", label: "QR Bancario", badge: "Foto Obligatoria" },
+    { id: "CREDITO", label: "Crédito" },
+    { id: "MIXTO", label: "Mixto" },
   ];
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Método de Pago</Text>
+      <Text style={[styles.label, { color: colors.textSecondary }]}>Método de Pago</Text>
       <View style={styles.grid}>
         {metodos.map((m) => {
           const activo = metodoActual === m.id;
           return (
             <TouchableOpacity
               key={m.id}
-              style={[styles.opcion, activo && styles.opcionActiva]}
+              style={[
+                styles.opcion,
+                {
+                  backgroundColor: activo ? colors.primaryLight : colors.surface,
+                  borderColor: activo ? colors.primaryDark : colors.border,
+                },
+              ]}
               onPress={() => handlerSeleccion(m.id)}
-              activeOpacity={0.7}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={`Método de pago ${m.label}`}
+              accessibilityState={{ selected: activo }}
             >
-              <Text style={styles.opcionTexto}>{m.label}</Text>
+              <Text
+                style={[
+                  styles.opcionTexto,
+                  { color: activo ? colors.primaryText : colors.text },
+                ]}
+              >
+                {m.label}
+              </Text>
               {m.badge && (
-                <View style={styles.badgeWarning}>
-                  <Text style={styles.badgeText}>{m.badge}</Text>
+                <View
+                  style={[
+                    styles.badgeWarning,
+                    {
+                      backgroundColor: colors.warningLight,
+                      borderColor: colors.warningBorder,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.badgeText, { color: colors.warning }]}>{m.badge}</Text>
                 </View>
               )}
             </TouchableOpacity>
@@ -55,7 +80,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: "600",
-    color: Colors.textSecondary,
     marginBottom: 8,
   },
   grid: {
@@ -65,9 +89,7 @@ const styles = StyleSheet.create({
   },
   opcion: {
     flexBasis: "48%",
-    backgroundColor: Colors.surface,
     borderWidth: 1,
-    borderColor: Colors.border,
     borderRadius: 4,
     paddingVertical: 12,
     paddingHorizontal: 10,
@@ -75,28 +97,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  opcionActiva: {
-    borderColor: Colors.primaryDark,
-    backgroundColor: Colors.primaryLight,
-  },
   opcionTexto: {
     fontSize: 13,
     fontWeight: "700",
-    color: Colors.text,
   },
   badgeWarning: {
     marginTop: 4,
-    backgroundColor: Colors.warningLight,
-    borderColor: Colors.warningBorder,
     borderWidth: 1,
-    borderRadius: 2,
-    paddingHorizontal: 4,
+    borderRadius: 4,
+    paddingHorizontal: 5,
     paddingVertical: 1,
   },
   badgeText: {
-    fontSize: 9,
+    fontSize: 9.5,
     fontWeight: "700",
-    color: Colors.warning,
   },
 });
 

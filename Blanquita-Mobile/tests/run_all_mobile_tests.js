@@ -33,6 +33,7 @@ const testFiles = [
   "test_detail_objeto.test.js",
   "test_bloque5_precios_pedido_fardos.test.js",
   "test_bloque5_catalogo_desnormalizado.test.js",
+  "test_tema_dark_mode_y_componentes.test.js",
 ];
 
 console.log("==================================================================");

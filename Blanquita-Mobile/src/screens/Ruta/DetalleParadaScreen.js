@@ -1,22 +1,24 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   ScrollView,
   TouchableOpacity,
   Linking,
   Alert,
-  Modal,
   TextInput,
 } from 'react-native';
-import { Colors } from '../../constants/Colors';
+import { useThemeColors } from '../../context/ThemeContext';
 import { useRuta } from '../../context/RutaContext';
 import { ClientesApi } from '../../api/clientesApi';
 import { SyncQueue } from '../../database/syncQueue';
-import { Header } from '../../components/common/Header';
+import { ScreenShell } from '../../components/common/ScreenShell';
+import { ModalShell } from '../../components/common/ModalShell';
+import { Card } from '../../components/common/Card';
+import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
+import { ErrorState } from '../../components/common/ErrorState';
 import {
   MapPin,
   Phone,
@@ -26,7 +28,6 @@ import {
   FileCheck,
   Package,
   XCircle,
-  X,
   AlertTriangle,
   Clock,
   Store,
@@ -35,7 +36,6 @@ import {
   CheckCircle2,
 } from 'lucide-react-native';
 
-// Catálogo de motivos de incidencia
 const MOTIVOS_INCIDENCIA = [
   {
     clave: 'CLIENTE_AUSENTE',
@@ -64,7 +64,8 @@ const MOTIVOS_INCIDENCIA = [
 ];
 
 export const DetalleParadaScreen = ({ route, navigation }) => {
-  const { paradaId, parada: initialParada } = route.params;
+  const colors = useThemeColors();
+  const { paradaId, parada: initialParada } = route.params || {};
   const { hojaRuta, registrarNoEntrega } = useRuta();
   const [modalNoEntregaVisible, setModalNoEntregaVisible] = useState(false);
   const [motivoSeleccionado, setMotivoSeleccionado] = useState(null);
@@ -74,7 +75,6 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
 
   const totalParadas = hojaRuta?.paradas?.length || 0;
 
-  // Búsqueda robusta por id o IdPuntoVenta en la hoja de ruta reordenada
   const parada =
     hojaRuta?.paradas?.find(
       (p) =>
@@ -82,63 +82,66 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
         String(paradaId ?? initialParada?.id ?? initialParada?.IdPuntoVenta ?? '')
     ) || initialParada;
 
-  if (!parada) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <Header title="Detalle de Entrega" showBackButton />
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorText}>No se encontró la parada.</Text>
-          <Button title="Volver" onPress={() => navigation.goBack()} />
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  // Número de orden actualizado post-reordenamiento o inserción de clientes
-  const numeroOrden =
-    parada.secuencia ??
-    parada.orden ??
-    parada.OrdenVisita ??
-    1;
-
-  const pedido = parada.pedido || {};
-  const items =
-    pedido.items ||
-    parada.PedidosPendientes ||
-    [];
   const estadoParadaRaw = String(
-    parada.Estado || parada.estado || parada.EstadoEntrega || parada.estado_entrega || 'PENDIENTE'
+    parada?.Estado || parada?.estado || parada?.EstadoEntrega || parada?.estado_entrega || 'PENDIENTE'
   ).toUpperCase();
   const yaEntregado =
-    estadoParadaRaw === 'ENTREGADO' || estadoParadaRaw === 'ENTREGADA' || parada.IdEstadoPedido === 3;
+    estadoParadaRaw === 'ENTREGADO' ||
+    estadoParadaRaw === 'ENTREGADA' ||
+    parada?.IdEstadoPedido === 3;
   const esNoEntregado =
-    estadoParadaRaw === 'NO_ENTREGADO' || estadoParadaRaw === 'CANCELADO' || parada.IdEstadoPedido === 4;
-  const estadoParada = yaEntregado ? 'ENTREGADO' : (esNoEntregado ? 'NO_ENTREGADO' : 'PENDIENTE');
+    estadoParadaRaw === 'NO_ENTREGADO' ||
+    estadoParadaRaw === 'CANCELADO' ||
+    parada?.IdEstadoPedido === 4;
+  const estadoParada = yaEntregado
+    ? 'ENTREGADO'
+    : esNoEntregado
+    ? 'NO_ENTREGADO'
+    : 'PENDIENTE';
+
+  const pedido = parada?.pedido || {};
 
   useEffect(() => {
-    if (!yaEntregado) return;
+    if (!parada || !yaEntregado) return;
     let activo = true;
     const idClienteP = Number(parada?.cliente?.id ?? parada?.IdCliente ?? 0);
     const idPvP = Number(parada?.IdPuntoVenta ?? parada?.id ?? 0);
     const idPedP = Number(pedido?.id ?? pedido?.IdPedido ?? 0);
-    const nombreClienteP = String(parada?.cliente?.nombre || parada?.RazonSocial || '').toLowerCase().trim();
+    const nombreClienteP = String(parada?.cliente?.nombre || parada?.RazonSocial || '')
+      .toLowerCase()
+      .trim();
 
     (async () => {
       const ops = [];
       try {
         const cola = await SyncQueue.obtenerCola();
-        (cola || []).forEach((it) => {
-          if (it.tipo === 'PING_GPS' || it.tipo === 'CIERRE_RUTA' || it.tipo === 'ALTA_CLIENTE') return;
+        (cola || []).forEach((it, idx) => {
+          if (
+            it.tipo === 'PING_GPS' ||
+            it.tipo === 'CIERRE_RUTA' ||
+            it.tipo === 'ALTA_CLIENTE'
+          ) {
+            return;
+          }
           const p = it.payload || {};
-          const matchCliente = idClienteP > 0 && Number(p.id_cliente || p.IdCliente) === idClienteP;
+          const matchCliente =
+            idClienteP > 0 && Number(p.id_cliente || p.IdCliente) === idClienteP;
           const matchPv = idPvP > 0 && Number(p.id_punto_venta || p.IdPuntoVenta) === idPvP;
           const matchPed = idPedP > 0 && Number(p.id_pedido || p.IdPedido) === idPedP;
           if (matchCliente || matchPv || matchPed) {
             ops.push({
-              id: `local-${it.id}`,
+              id: `local-${it.id || idx}`,
               tipo: it.tipo === 'COBRO' ? 'COBRO' : 'ENTREGA',
-              monto: Number(p.cobro?.monto_total ?? p.entrega_con_cobro?.cobro?.monto_total ?? p.monto_total ?? 0),
-              metodo: p.cobro?.pagos?.[0]?.metodo || p.entrega_con_cobro?.cobro?.pagos?.[0]?.metodo || 'EFECTIVO',
+              monto: Number(
+                p.cobro?.monto_total ??
+                  p.entrega_con_cobro?.cobro?.monto_total ??
+                  p.monto_total ??
+                  0
+              ),
+              metodo:
+                p.cobro?.pagos?.[0]?.metodo ||
+                p.entrega_con_cobro?.cobro?.pagos?.[0]?.metodo ||
+                'EFECTIVO',
               items: p.items_entregados || p.entrega_con_cobro?.items_entregados || [],
               estado: 'Pendiente envío',
             });
@@ -149,13 +152,14 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
       try {
         const res = await ClientesApi.obtenerResumenSincronizacion();
         const hist = res?.data?.historial_operaciones_hoy || res?.data?.historial || [];
-        (hist || []).forEach((op) => {
+        (hist || []).forEach((op, idx) => {
           const matchPed = idPedP > 0 && Number(op.id_pedido || op.IdPedido) === idPedP;
           const matchCli = idClienteP > 0 && Number(op.id_cliente || op.IdCliente) === idClienteP;
-          const matchNom = nombreClienteP && String(op.cliente || '').toLowerCase().includes(nombreClienteP);
+          const matchNom =
+            nombreClienteP && String(op.cliente || '').toLowerCase().includes(nombreClienteP);
           if (matchPed || matchCli || matchNom) {
             ops.push({
-              id: `srv-${op.id || op.id_operacion || Math.random()}`,
+              id: `srv-${op.id || op.id_operacion || idx}`,
               tipo: op.tipo_operacion || op.tipo || 'VENTA',
               monto: Number(op.monto || op.monto_total || 0),
               metodo: op.metodo_pago || 'Efectivo',
@@ -175,6 +179,24 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
       activo = false;
     };
   }, [yaEntregado]);
+
+  if (!parada) {
+    return (
+      <ScreenShell title="Detalle de Entrega" headerProps={{ showBackButton: true }}>
+        <View style={styles.errorWrap}>
+          <ErrorState
+            titulo="Parada no encontrada"
+            mensaje="No se encontró la parada seleccionada."
+            textoBoton="VOLVER"
+            onReintentar={() => navigation.goBack()}
+          />
+        </View>
+      </ScreenShell>
+    );
+  }
+
+  const numeroOrden = parada.secuencia ?? parada.orden ?? parada.OrdenVisita ?? 1;
+  const items = pedido.items || parada.PedidosPendientes || [];
 
   const handleLlamar = () => {
     const tel = parada.cliente?.telefono || parada.Telefono;
@@ -210,7 +232,6 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
     (sum, it) => sum + Number(it.cantidad || it.Cantidad || 0),
     0
   );
-  const totalFardos = totalPaquetes;
 
   const handleAbrirModalIncidencia = () => {
     setMotivoSeleccionado(null);
@@ -220,7 +241,10 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
 
   const handleConfirmarIncidenciaNoEntrega = async () => {
     if (!motivoSeleccionado) {
-      Alert.alert('Seleccione un Motivo', 'Por favor seleccione uno de los motivos del catálogo de incidencias.');
+      Alert.alert(
+        'Seleccione un Motivo',
+        'Por favor seleccione uno de los motivos del catálogo de incidencias.'
+      );
       return;
     }
 
@@ -247,56 +271,46 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
     }
   };
 
-  return (
-    <SafeAreaView style={styles.container}>
-      <Header
-        title={`Parada #${numeroOrden}${totalParadas > 0 ? ` de ${totalParadas}` : ''}`}
-        subtitle={
-          parada.cliente?.nombre_comercial ||
-          parada.NombrePuntoVenta ||
-          parada.cliente?.razon_social ||
-          parada.NombreCliente
-        }
-        showBackButton
-      />
+  const primaryBtnBg = colors.isDark ? colors.primary : colors.primaryDark;
 
+  return (
+    <ScreenShell
+      title={`Parada #${numeroOrden}${totalParadas > 0 ? ` de ${totalParadas}` : ''}`}
+      subtitle={
+        parada.cliente?.nombre_comercial ||
+        parada.NombrePuntoVenta ||
+        parada.cliente?.razon_social ||
+        parada.NombreCliente
+      }
+      headerProps={{ showBackButton: true }}
+    >
       <ScrollView contentContainerStyle={styles.content}>
-        {/* Tarjeta del Cliente y Botones Rápidos de Chofer */}
-        <View style={styles.clienteCard}>
+        {/* Tarjeta del Cliente */}
+        <Card style={styles.sectionCard}>
           <View style={styles.cardTopRow}>
-            <View style={styles.badgeOrdenVisual}>
-              <Text style={styles.badgeOrdenVisualText}>#{numeroOrden}</Text>
+            <View
+              style={[
+                styles.badgeOrdenVisual,
+                {
+                  backgroundColor: colors.primaryLight,
+                  borderColor: colors.primaryBorder,
+                },
+              ]}
+            >
+              <Text style={[styles.badgeOrdenVisualText, { color: colors.primaryText }]}>
+                #{numeroOrden}
+              </Text>
             </View>
 
             <View style={styles.badgesEstadoRow}>
               {Boolean(parada.EsNuevoEnCampo) && (
-                <View style={styles.badgeNuevoCampo}>
-                  <Text style={styles.badgeNuevoCampoText}>NUEVO EN RUTA</Text>
-                </View>
+                <Badge text="NUEVO EN RUTA" variant="warning" />
               )}
-              <View
-                style={[
-                  styles.badgeEstadoBase,
-                  yaEntregado && styles.badgeEstadoEntregado,
-                  esNoEntregado && styles.badgeEstadoNoEntregado,
-                  !yaEntregado && !esNoEntregado && styles.badgeEstadoPendiente,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.badgeEstadoTexto,
-                    yaEntregado && { color: '#15803D' },
-                    esNoEntregado && { color: '#B91C1C' },
-                    !yaEntregado && !esNoEntregado && { color: '#0369A1' },
-                  ]}
-                >
-                  {estadoParada}
-                </Text>
-              </View>
+              <Badge text={estadoParada} variant={estadoParada} />
             </View>
           </View>
 
-          <Text style={styles.clienteNombre}>
+          <Text style={[styles.clienteNombre, { color: colors.text }]}>
             {parada.cliente?.nombre_comercial ||
               parada.NombrePuntoVenta ||
               parada.cliente?.razon_social ||
@@ -304,45 +318,48 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
           </Text>
 
           <View style={styles.direccionFila}>
-            <MapPin size={16} color={Colors.primary} style={{ marginRight: 6 }} />
-            <Text style={styles.direccionTexto}>
+            <MapPin size={16} color={colors.primaryText} style={{ marginRight: 6 }} />
+            <Text style={[styles.direccionTexto, { color: colors.textSecondary }]}>
               {parada.cliente?.direccion || parada.Direccion || 'Sucre, Bolivia'}
             </Text>
           </View>
 
-          {/* Botones de Acción de Ruta */}
           <View style={styles.accionesFila}>
             <TouchableOpacity
-              style={styles.btnGps}
+              style={[styles.btnAccion, { backgroundColor: primaryBtnBg }]}
               onPress={handleAbrirNavegadorGPS}
               activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Abrir navegación GPS"
             >
               <Navigation size={16} color="#FFFFFF" />
-              <Text style={styles.btnGpsTexto}>GPS</Text>
+              <Text style={styles.btnAccionTexto}>GPS</Text>
             </TouchableOpacity>
 
             {(parada.cliente?.telefono || parada.Telefono) && (
               <TouchableOpacity
-                style={styles.btnLlamar}
+                style={[
+                  styles.btnAccion,
+                  { backgroundColor: colors.isDark ? '#0E6E92' : '#0F172A' },
+                ]}
                 onPress={handleLlamar}
                 activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel="Llamar al cliente"
               >
                 <Phone size={16} color="#FFFFFF" />
-                <Text style={styles.btnLlamarTexto}>LLAMAR</Text>
+                <Text style={styles.btnAccionTexto}>LLAMAR</Text>
               </TouchableOpacity>
             )}
           </View>
-        </View>
+        </Card>
 
-        {/* Detalle de Productos a Entregar */}
-        <View style={styles.productosCard}>
-          <View style={styles.productosHeader}>
-            <Package size={18} color={Colors.primary} style={{ marginRight: 8 }} />
-            <Text style={styles.productosTitulo}>
-              Productos ({totalPaquetes} paquetes)
-            </Text>
-          </View>
-
+        {/* Detalle de Productos */}
+        <Card
+          title={`Productos (${totalPaquetes} paquetes)`}
+          icon={Package}
+          style={styles.sectionCard}
+        >
           {items.map((item, index) => {
             const cant = item.cantidad || item.Cantidad || 1;
             const precio = Number(item.precio_unitario || item.PrecioUnitario || 0);
@@ -353,30 +370,43 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
               'Producto de Papel';
 
             return (
-              <View key={index} style={styles.productoItem}>
-                <View style={styles.itemBullet}>
-                  <Text style={styles.itemBulletText}>{index + 1}</Text>
-                </View>
-                <View style={styles.itemDetalle}>
-                  <Text style={styles.itemNombre}>{nom}</Text>
-                  <Text style={styles.itemCant}>
-                    {cant} paq. × Bs. {precio.toFixed(2)}
+              <View
+                key={index}
+                style={[styles.productoItem, { borderBottomColor: colors.border }]}
+              >
+                <View
+                  style={[
+                    styles.itemBullet,
+                    {
+                      backgroundColor: colors.surfaceSubtle,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.itemBulletText, { color: colors.textSecondary }]}>
+                    {index + 1}
                   </Text>
                 </View>
-                <Text style={styles.itemTotal}>
+                <View style={styles.itemDetalle}>
+                  <Text style={[styles.itemNombre, { color: colors.text }]}>{nom}</Text>
+                  <Text style={[styles.itemCant, { color: colors.textMuted }]}>
+                    {cant} paq. x Bs. {precio.toFixed(2)}
+                  </Text>
+                </View>
+                <Text style={[styles.itemTotal, { color: colors.text }]}>
                   Bs. {(cant * precio).toFixed(2)}
                 </Text>
               </View>
             );
           })}
 
-          <View style={styles.totalCaja}>
-            <Text style={styles.totalEtiqueta}>TOTAL:</Text>
-            <Text style={styles.totalImporte}>
+          <View style={[styles.totalCaja, { borderTopColor: colors.border }]}>
+            <Text style={[styles.totalEtiqueta, { color: colors.textSecondary }]}>TOTAL:</Text>
+            <Text style={[styles.totalImporte, { color: colors.primaryText }]}>
               Bs. {totalMonto.toFixed(2)}
             </Text>
           </View>
-        </View>
+        </Card>
 
         {/* Botones de Operación */}
         <View style={styles.footerBotones}>
@@ -398,84 +428,117 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
                   esNuevoClienteEnRuta: Boolean(parada?.EsNuevoEnCampo),
                 })
               }
-              style={{ marginBottom: 10, minHeight: 46 }}
+              style={{ marginBottom: 10 }}
             />
           ) : (
             <View style={{ gap: 10, marginBottom: 10 }}>
-              <View style={styles.bannerEntregado}>
-                <FileCheck size={20} color={Colors.success} />
-                <Text style={styles.bannerEntregadoTexto}>
+              <View
+                style={[
+                  styles.bannerEntregado,
+                  {
+                    backgroundColor: colors.successLight,
+                    borderColor: colors.successBorder,
+                  },
+                ]}
+              >
+                <FileCheck size={20} color={colors.success} />
+                <Text style={[styles.bannerEntregadoTexto, { color: colors.success }]}>
                   Entrega registrada y confirmada.
                 </Text>
               </View>
 
-              <View style={{ backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, padding: 12, gap: 6 }}>
-                <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A', textTransform: 'uppercase' }}>
+              <Card style={styles.resumenCard}>
+                <Text style={[styles.resumenTitulo, { color: colors.text }]}>
                   Qué se realizó en esta parada
                 </Text>
                 {(parada.NumeroPedido || pedido.numero_pedido) && (
-                  <Text style={{ fontSize: 12, color: '#334155' }}>
-                    Pedido: <Text style={{ fontWeight: '700' }}>{parada.NumeroPedido || pedido.numero_pedido}</Text>
-                  </Text>
-                )}
-                {(parada.FechaEntrega || pedido.fecha_entrega) && (
-                  <Text style={{ fontSize: 12, color: '#334155' }}>
-                    Fecha/Hora:{' '}
-                    <Text style={{ fontWeight: '700' }}>
-                      {new Date(parada.FechaEntrega || pedido.fecha_entrega).toLocaleString('es-BO', { timeZone: 'America/La_Paz' })}
+                  <Text style={[styles.resumenLine, { color: colors.textSecondary }]}>
+                    Pedido:{' '}
+                    <Text style={{ fontWeight: '700', color: colors.text }}>
+                      {parada.NumeroPedido || pedido.numero_pedido}
                     </Text>
                   </Text>
                 )}
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 }}>
-                  <Text style={{ fontSize: 12, color: '#334155' }}>Total pedido:</Text>
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
+                {(parada.FechaEntrega || pedido.fecha_entrega) && (
+                  <Text style={[styles.resumenLine, { color: colors.textSecondary }]}>
+                    Fecha/Hora:{' '}
+                    <Text style={{ fontWeight: '700', color: colors.text }}>
+                      {new Date(parada.FechaEntrega || pedido.fecha_entrega).toLocaleString(
+                        'es-BO',
+                        { timeZone: 'America/La_Paz' }
+                      )}
+                    </Text>
+                  </Text>
+                )}
+                <View style={styles.resumenSplit}>
+                  <Text style={[styles.resumenLine, { color: colors.textSecondary }]}>
+                    Total pedido:
+                  </Text>
+                  <Text style={[styles.resumenVal, { color: colors.text }]}>
                     Bs. {totalMonto.toFixed(2)}
                   </Text>
                 </View>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text style={{ fontSize: 12, color: '#334155' }}>Monto cobrado:</Text>
-                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#15803D' }}>
+                <View style={styles.resumenSplit}>
+                  <Text style={[styles.resumenLine, { color: colors.textSecondary }]}>
+                    Monto cobrado:
+                  </Text>
+                  <Text style={[styles.resumenVal, { color: colors.success }]}>
                     Bs. {Number(parada.MontoCobrado || parada.monto_cobrado || 0).toFixed(2)}
                   </Text>
                 </View>
                 {totalMonto - Number(parada.MontoCobrado || parada.monto_cobrado || 0) > 0.01 && (
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 12, color: '#B45309' }}>Saldo / Crédito:</Text>
-                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#B45309' }}>
-                      Bs. {Math.max(0, totalMonto - Number(parada.MontoCobrado || parada.monto_cobrado || 0)).toFixed(2)}
+                  <View style={styles.resumenSplit}>
+                    <Text style={[styles.resumenLine, { color: colors.warning }]}>
+                      Saldo / Crédito:
+                    </Text>
+                    <Text style={[styles.resumenVal, { color: colors.warning }]}>
+                      Bs.{' '}
+                      {Math.max(
+                        0,
+                        totalMonto - Number(parada.MontoCobrado || parada.monto_cobrado || 0)
+                      ).toFixed(2)}
                     </Text>
                   </View>
                 )}
-                {(parada.tipo_incidencia || parada.estado_visita) ? (
-                  <Text style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>
+                {parada.tipo_incidencia || parada.estado_visita ? (
+                  <Text style={[styles.resumenLine, { color: colors.textMuted, marginTop: 2 }]}>
                     Observación: {parada.tipo_incidencia || parada.estado_visita}
                   </Text>
                 ) : null}
-              </View>
+              </Card>
 
               {ventasRealizadasParada.length > 0 && (
-                <View style={{ backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 12, padding: 12, gap: 8 }}>
-                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A', textTransform: 'uppercase' }}>
+                <Card style={styles.resumenCard}>
+                  <Text style={[styles.resumenTitulo, { color: colors.text }]}>
                     Operaciones y Cobros Registrados
                   </Text>
                   {ventasRealizadasParada.map((v) => (
-                    <View key={v.id} style={{ borderTopWidth: 1, borderTopColor: '#E2E8F0', paddingTop: 6, gap: 4 }}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#0369A1' }}>
+                    <View
+                      key={v.id}
+                      style={[styles.opRow, { borderTopColor: colors.border }]}
+                    >
+                      <View style={styles.resumenSplit}>
+                        <Text style={[styles.opTipo, { color: colors.primaryText }]}>
                           {v.tipo} · {v.metodo}
                         </Text>
-                        <Text style={{ fontSize: 13, fontWeight: '800', color: '#15803D' }}>
+                        <Text style={[styles.opMonto, { color: colors.success }]}>
                           Bs. {Number(v.monto || 0).toFixed(2)}
                         </Text>
                       </View>
-                      {Array.isArray(v.items) && v.items.length > 0 && v.items.map((it, iIdx) => (
-                        <Text key={iIdx} style={{ fontSize: 11, color: '#334155' }}>
-                          • {it.producto_nombre || it.nombre_producto || `Item #${it.presentacion_id}`}: {it.cantidad || it.cantidadAEntregar || 0} u.
-                        </Text>
-                      ))}
+                      {Array.isArray(v.items) &&
+                        v.items.length > 0 &&
+                        v.items.map((it, iIdx) => (
+                          <Text
+                            key={iIdx}
+                            style={[styles.opItemSub, { color: colors.textSecondary }]}
+                          >
+                            • {it.producto_nombre || it.nombre_producto || `Item #${it.presentacion_id}`}
+                            : {it.cantidad || it.cantidadAEntregar || 0} u.
+                          </Text>
+                        ))}
                     </View>
                   ))}
-                </View>
+                </Card>
               )}
             </View>
           )}
@@ -487,13 +550,13 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
               variant="outline"
               size="large"
               onPress={handleAbrirModalIncidencia}
-              style={{ marginBottom: 10, minHeight: 46, borderColor: '#DC2626' }}
-              textStyle={{ color: '#DC2626', fontWeight: '800' }}
+              style={{ marginBottom: 10, borderColor: colors.danger }}
+              textStyle={{ color: colors.danger, fontWeight: '800' }}
             />
           )}
 
           <Button
-            title={yaEntregado ? "REGISTRAR OTRO COBRO" : "REGISTRAR SOLO COBRO"}
+            title={yaEntregado ? 'REGISTRAR OTRO COBRO' : 'REGISTRAR SOLO COBRO'}
             icon={CreditCard}
             variant="outline"
             size="large"
@@ -509,155 +572,139 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
                 pedido,
               })
             }
-            style={{ marginBottom: 10, minHeight: 48 }}
+            style={{ marginBottom: 10 }}
           />
         </View>
       </ScrollView>
 
-      {/* Modal de Catálogo Cerrado para Incidencias y No Entrega (DESIGN.md - Touch Targets >= 48px, Radio 4px) */}
-      <Modal
+      {/* Modal de Incidencia con ModalShell + KeyboardAvoidingView */}
+      <ModalShell
         visible={modalNoEntregaVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => !guardandoNoEntrega && setModalNoEntregaVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            {/* Header sin solapamiento (touch target >= 48px) */}
-            <View style={styles.modalHeader}>
-              <View style={styles.modalHeaderLeft}>
-                <AlertTriangle size={20} color="#DC2626" style={{ marginRight: 8 }} />
-                <Text style={styles.modalTitulo} numberOfLines={1}>
-                  Reportar Incidencia / No Entrega
-                </Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => !guardandoNoEntrega && setModalNoEntregaVisible(false)}
-                style={styles.modalBotonCerrarX}
-                accessibilityLabel="Cerrar modal"
-                accessibilityRole="button"
-                activeOpacity={0.7}
-              >
-                <X size={20} color="#475569" />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView
-              style={styles.modalScroll}
-              contentContainerStyle={styles.modalScrollContent}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={true}
-            >
-              <Text style={styles.modalSubtitulo}>
-                Seleccione el motivo de la visita no concretada del catálogo oficial:
-              </Text>
-
-              {/* Lista de Motivos con Touch Target >= 48px y estado seleccionado */}
-              <View style={styles.modalListaMotivos}>
-                {MOTIVOS_INCIDENCIA.map((m) => {
-                  const IconoMotivo = m.icono;
-                  const seleccionado = motivoSeleccionado === m.clave;
-                  return (
-                    <TouchableOpacity
-                      key={m.clave}
-                      style={[
-                        styles.modalOpcionMotivo,
-                        seleccionado && styles.modalOpcionMotivoActiva,
-                      ]}
-                      onPress={() => setMotivoSeleccionado(m.clave)}
-                      disabled={guardandoNoEntrega}
-                      activeOpacity={0.75}
-                    >
-                      <View style={styles.modalOpcionIconCol}>
-                        <IconoMotivo
-                          size={20}
-                          color={seleccionado ? Colors.primaryDark : '#64748B'}
-                        />
-                      </View>
-                      <View style={styles.modalOpcionTextoCol}>
-                        <Text
-                          style={[
-                            styles.modalOpcionTitulo,
-                            seleccionado && styles.modalOpcionTituloActivo,
-                          ]}
-                        >
-                          {m.etiqueta}
-                        </Text>
-                        <Text style={styles.modalOpcionSub}>{m.detalle}</Text>
-                      </View>
-                      {seleccionado && (
-                        <View style={styles.modalOpcionCheckCol}>
-                          <CheckCircle2 size={18} color={Colors.primaryDark} />
-                        </View>
-                      )}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
-              {/* Campo Opcional de Observaciones */}
-              <View style={styles.modalCampoObservaciones}>
-                <Text style={styles.modalLabelObservaciones}>
-                  Observaciones adicionales (opcional):
-                </Text>
-                <TextInput
-                  style={styles.modalInputObservaciones}
-                  placeholder="Detalle alguna instrucción o situación de la visita..."
-                  placeholderTextColor="#94A3B8"
-                  value={observacionesNoEntrega}
-                  onChangeText={setObservacionesNoEntrega}
-                  multiline
-                  numberOfLines={3}
-                  editable={!guardandoNoEntrega}
-                />
-              </View>
-
-              {/* Acciones del Modal */}
-              <View style={styles.modalAccionesFila}>
-                <Button
-                  title={guardandoNoEntrega ? "Guardando..." : "Confirmar Incidencia / No Entrega"}
-                  icon={XCircle}
-                  variant="primary"
-                  size="large"
-                  disabled={guardandoNoEntrega || !motivoSeleccionado}
-                  loading={guardandoNoEntrega}
-                  onPress={handleConfirmarIncidenciaNoEntrega}
-                  style={styles.modalBotonConfirmar}
-                />
-
-                <TouchableOpacity
-                  style={styles.modalBotonCancelar}
-                  onPress={() => setModalNoEntregaVisible(false)}
-                  disabled={guardandoNoEntrega}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.modalBotonCancelarTexto}>Cancelar y Volver</Text>
-                </TouchableOpacity>
-              </View>
-            </ScrollView>
+        onClose={() => !guardandoNoEntrega && setModalNoEntregaVisible(false)}
+        title="Reportar Incidencia / No Entrega"
+        icon={AlertTriangle}
+        iconColor={colors.danger}
+        dismissible={!guardandoNoEntrega}
+        keyboardAvoiding
+        footer={
+          <View style={styles.modalAccionesCol}>
+            <Button
+              title={guardandoNoEntrega ? 'Guardando...' : 'Confirmar Incidencia / No Entrega'}
+              icon={XCircle}
+              variant="danger"
+              size="large"
+              disabled={guardandoNoEntrega || !motivoSeleccionado}
+              loading={guardandoNoEntrega}
+              onPress={handleConfirmarIncidenciaNoEntrega}
+            />
+            <Button
+              title="Cancelar y Volver"
+              variant="outline"
+              size="md"
+              disabled={guardandoNoEntrega}
+              onPress={() => setModalNoEntregaVisible(false)}
+            />
           </View>
-        </View>
-      </Modal>
-    </SafeAreaView>
+        }
+      >
+        <ScrollView
+          style={styles.modalScroll}
+          contentContainerStyle={styles.modalScrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text style={[styles.modalSubtitulo, { color: colors.textSecondary }]}>
+            Seleccione el motivo de la visita no concretada del catálogo oficial:
+          </Text>
+
+          <View style={styles.modalListaMotivos}>
+            {MOTIVOS_INCIDENCIA.map((m) => {
+              const IconoMotivo = m.icono;
+              const seleccionado = motivoSeleccionado === m.clave;
+              return (
+                <TouchableOpacity
+                  key={m.clave}
+                  style={[
+                    styles.modalOpcionMotivo,
+                    {
+                      backgroundColor: seleccionado ? colors.primaryLight : colors.surfaceSubtle,
+                      borderColor: seleccionado ? colors.primaryDark : colors.border,
+                    },
+                  ]}
+                  onPress={() => setMotivoSeleccionado(m.clave)}
+                  disabled={guardandoNoEntrega}
+                  activeOpacity={0.75}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: seleccionado }}
+                >
+                  <View style={styles.modalOpcionIconCol}>
+                    <IconoMotivo
+                      size={20}
+                      color={seleccionado ? colors.primaryText : colors.textMuted}
+                    />
+                  </View>
+                  <View style={styles.modalOpcionTextoCol}>
+                    <Text
+                      style={[
+                        styles.modalOpcionTitulo,
+                        { color: seleccionado ? colors.primaryText : colors.text },
+                      ]}
+                    >
+                      {m.etiqueta}
+                    </Text>
+                    <Text style={[styles.modalOpcionSub, { color: colors.textSecondary }]}>
+                      {m.detalle}
+                    </Text>
+                  </View>
+                  {seleccionado && (
+                    <View style={styles.modalOpcionCheckCol}>
+                      <CheckCircle2 size={18} color={colors.primaryText} />
+                    </View>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <View style={styles.modalCampoObservaciones}>
+            <Text style={[styles.modalLabelObservaciones, { color: colors.textSecondary }]}>
+              Observaciones adicionales (opcional):
+            </Text>
+            <TextInput
+              style={[
+                styles.modalInputObservaciones,
+                {
+                  backgroundColor: colors.inputBg,
+                  borderColor: colors.borderStrong,
+                  color: colors.text,
+                },
+              ]}
+              placeholder="Detalle alguna instrucción o situación de la visita..."
+              placeholderTextColor={colors.textMuted}
+              value={observacionesNoEntrega}
+              onChangeText={setObservacionesNoEntrega}
+              multiline
+              numberOfLines={3}
+              editable={!guardandoNoEntrega}
+            />
+          </View>
+        </ScrollView>
+      </ModalShell>
+    </ScreenShell>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  errorWrap: {
     flex: 1,
-    backgroundColor: Colors.backgroundDark,
+    padding: 16,
+    justifyContent: 'center',
   },
   content: {
     padding: 14,
-    paddingBottom: 30,
+    paddingBottom: 32,
   },
-  clienteCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 16,
+  sectionCard: {
     marginBottom: 12,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
   },
   cardTopRow: {
     flexDirection: 'row',
@@ -666,62 +713,24 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   badgeOrdenVisual: {
-    backgroundColor: Colors.primaryMuted,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: Colors.primary,
   },
   badgeOrdenVisualText: {
     fontSize: 13,
     fontWeight: '900',
-    color: Colors.primary,
+    fontVariant: ['tabular-nums'],
   },
   badgesEstadoRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  badgeNuevoCampo: {
-    backgroundColor: '#FEF3C7',
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#F59E0B',
-  },
-  badgeNuevoCampoText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#B45309',
-  },
-  badgeEstadoBase: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-    borderWidth: 1,
-  },
-  badgeEstadoEntregado: {
-    backgroundColor: '#DCFCE7',
-    borderColor: '#BBF7D0',
-  },
-  badgeEstadoNoEntregado: {
-    backgroundColor: '#FEE2E2',
-    borderColor: '#F87171',
-  },
-  badgeEstadoPendiente: {
-    backgroundColor: '#E0F2FE',
-    borderColor: '#BAE6FD',
-  },
-  badgeEstadoTexto: {
-    fontSize: 10,
-    fontWeight: '800',
-  },
   clienteNombre: {
     fontSize: 18,
     fontWeight: '900',
-    color: Colors.text,
     marginBottom: 4,
   },
   direccionFila: {
@@ -731,121 +740,80 @@ const styles = StyleSheet.create({
   },
   direccionTexto: {
     fontSize: 13,
-    color: Colors.textSecondary,
     flex: 1,
   },
   accionesFila: {
     flexDirection: 'row',
     gap: 10,
   },
-  btnGps: {
+  btnAccion: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.primary,
-    paddingVertical: 12,
-    borderRadius: 10,
+    minHeight: 46,
+    borderRadius: 4,
     gap: 6,
   },
-  btnGpsTexto: {
+  btnAccionTexto: {
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '900',
-  },
-  btnLlamar: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.primaryDark,
-    paddingVertical: 12,
-    borderRadius: 10,
-    gap: 6,
-  },
-  btnLlamarTexto: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  productosCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 14,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
-  },
-  productosHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-    paddingBottom: 8,
-  },
-  productosTitulo: {
-    fontSize: 14,
     fontWeight: '800',
-    color: Colors.text,
   },
   productoItem: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#F8FAFC',
   },
   itemBullet: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: Colors.primaryLight,
+    width: 26,
+    height: 26,
+    borderRadius: 4,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
   },
   itemBulletText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: Colors.primaryDark,
+    fontSize: 11.5,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   itemDetalle: {
     flex: 1,
+    paddingRight: 8,
   },
   itemNombre: {
-    fontSize: 13.5,
+    fontSize: 13,
     fontWeight: '700',
-    color: Colors.text,
   },
   itemCant: {
     fontSize: 11.5,
-    color: Colors.textSecondary,
-    marginTop: 1,
+    marginTop: 2,
+    fontVariant: ['tabular-nums'],
   },
   itemTotal: {
-    fontSize: 13.5,
+    fontSize: 13,
     fontWeight: '800',
-    color: Colors.text,
+    fontVariant: ['tabular-nums'],
   },
   totalCaja: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 12,
+    marginTop: 10,
     paddingTop: 10,
-    borderTopWidth: 1.5,
-    borderTopColor: Colors.border,
+    borderTopWidth: 1,
   },
   totalEtiqueta: {
     fontSize: 13,
     fontWeight: '800',
-    color: Colors.textSecondary,
   },
   totalImporte: {
-    fontSize: 20,
+    fontSize: 17,
     fontWeight: '900',
-    color: Colors.success,
+    fontVariant: ['tabular-nums'],
   },
   footerBotones: {
     marginTop: 4,
@@ -853,181 +821,115 @@ const styles = StyleSheet.create({
   bannerEntregado: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.successLight,
-    padding: 14,
-    borderRadius: 10,
+    gap: 8,
+    padding: 12,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: Colors.success,
-    marginBottom: 10,
-    gap: 10,
   },
   bannerEntregadoTexto: {
-    flex: 1,
     fontSize: 13,
-    color: Colors.success,
+    fontWeight: '700',
+    flex: 1,
+  },
+  resumenCard: {
+    padding: 12,
+    gap: 6,
+    marginBottom: 0,
+  },
+  resumenTitulo: {
+    fontSize: 12,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+  },
+  resumenLine: {
+    fontSize: 12,
+  },
+  resumenSplit: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  resumenVal: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  opRow: {
+    borderTopWidth: 1,
+    paddingTop: 6,
+    gap: 4,
+  },
+  opTipo: {
+    fontSize: 12,
     fontWeight: '700',
   },
-  errorContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  errorText: {
-    color: Colors.danger,
-    fontSize: 15,
-    marginBottom: 16,
-  },
-  // Estilos del Modal de No Entrega (DESIGN.md - Touch Targets >= 48px, Bordes Rectos)
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.75)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 16,
-  },
-  modalContent: {
-    backgroundColor: '#FFFFFF',
-    width: '100%',
-    maxWidth: 420,
-    maxHeight: '80%',
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    overflow: 'hidden',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-  },
-  modalHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    flexShrink: 1,
-    paddingRight: 8,
-  },
-  modalTitulo: {
-    fontSize: 15,
+  opMonto: {
+    fontSize: 13,
     fontWeight: '800',
-    color: '#0F172A',
-    flexShrink: 1,
+    fontVariant: ['tabular-nums'],
   },
-  modalBotonCerrarX: {
-    width: 48,
-    height: 48,
-    borderRadius: 4,
-    backgroundColor: '#F1F5F9',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
+  opItemSub: {
+    fontSize: 11.5,
   },
   modalScroll: {
-    maxHeight: '100%',
+    maxHeight: 380,
   },
   modalScrollContent: {
-    padding: 16,
+    padding: 14,
   },
   modalSubtitulo: {
-    fontSize: 13,
-    color: '#334155',
-    marginBottom: 14,
+    fontSize: 12.5,
+    marginBottom: 10,
     lineHeight: 18,
-    flexShrink: 1,
-    flexWrap: 'wrap',
   },
   modalListaMotivos: {
     gap: 8,
-    marginBottom: 16,
   },
   modalOpcionMotivo: {
-    minHeight: 52,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1.5,
-    borderColor: '#E2E8F0',
-    borderRadius: 4,
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  modalOpcionMotivoActiva: {
-    backgroundColor: '#F0F9FF',
-    borderColor: Colors.primaryDark,
+    padding: 12,
+    borderRadius: 4,
+    borderWidth: 1,
+    minHeight: 56,
+    gap: 10,
   },
   modalOpcionIconCol: {
-    marginRight: 10,
+    width: 28,
+    alignItems: 'center',
   },
   modalOpcionTextoCol: {
     flex: 1,
-    flexDirection: 'column',
-  },
-  modalOpcionCheckCol: {
-    marginLeft: 8,
   },
   modalOpcionTitulo: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '700',
-    color: '#0F172A',
-    flexShrink: 1,
-  },
-  modalOpcionTituloActivo: {
-    color: Colors.primaryDark,
   },
   modalOpcionSub: {
-    fontSize: 12,
-    color: '#475569',
+    fontSize: 11.5,
     marginTop: 2,
-    flexShrink: 1,
-    flexWrap: 'wrap',
+  },
+  modalOpcionCheckCol: {
+    marginLeft: 6,
   },
   modalCampoObservaciones: {
-    marginBottom: 16,
+    marginTop: 14,
   },
   modalLabelObservaciones: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
-    color: '#1E293B',
     marginBottom: 6,
   },
   modalInputObservaciones: {
-    minHeight: 70,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
     borderRadius: 4,
-    backgroundColor: '#FFFFFF',
     padding: 10,
-    fontSize: 13,
-    color: '#0F172A',
+    minHeight: 80,
     textAlignVertical: 'top',
-  },
-  modalAccionesFila: {
-    gap: 10,
-  },
-  modalBotonConfirmar: {
-    minHeight: 48,
-    backgroundColor: '#DC2626',
-    borderRadius: 4,
-  },
-  modalBotonCancelar: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: '#94A3B8',
-    borderRadius: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  modalBotonCancelarTexto: {
     fontSize: 13,
-    fontWeight: '700',
-    color: '#0F172A',
+  },
+  modalAccionesCol: {
+    gap: 8,
   },
 });
 

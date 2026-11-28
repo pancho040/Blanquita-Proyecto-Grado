@@ -1,12 +1,13 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from "react-native";
 import { CloudOff, RefreshCw, Lock } from "lucide-react-native";
-import { Colors } from "../../constants/Colors";
+import { useThemeColors } from "../../context/ThemeContext";
 import { useNetwork } from "../../context/NetworkContext";
 import { useAuth } from "../../context/AuthContext";
 import { setServerWakingUpListener } from "../../api/client";
 
 export const OfflineBanner = () => {
+  const colors = useThemeColors();
   const { isOnline, pendientes, sincronizando, syncInProgress, sincronizarAhora } = useNetwork();
   const { sesionExpirada } = useAuth();
   const cargando = sincronizando || syncInProgress;
@@ -21,10 +22,16 @@ export const OfflineBanner = () => {
     return () => setServerWakingUpListener(null);
   }, []);
 
-  // 1. Prioridad: Sesión expirada (offline-first: chofer sigue trabajando con datos seguros)
+  // Fondos de barra de estado con contraste AA garantizado con texto blanco (#FFFFFF)
+  const bgExpirada = "#B45309";
+  const bgWakingUp = colors.isDark ? "#0369A1" : colors.info;
+  const bgOffline = colors.isDark ? "#991B1B" : colors.danger;
+  const bgPending = "#B45309";
+
+  // 1. Prioridad: Sesión expirada
   if (sesionExpirada) {
     return (
-      <View style={[styles.banner, styles.bannerExpirada]}>
+      <View style={[styles.banner, { backgroundColor: bgExpirada }]}>
         <View style={styles.contentRow}>
           <Lock size={16} color="#FFFFFF" />
           <Text style={styles.texto}>
@@ -38,7 +45,7 @@ export const OfflineBanner = () => {
   // 2. Prioridad: Notificación de arranque en frío de Render
   if (despertandoServidor) {
     return (
-      <View style={[styles.banner, styles.bannerWakingUp]}>
+      <View style={[styles.banner, { backgroundColor: bgWakingUp }]}>
         <View style={styles.contentRow}>
           <ActivityIndicator size="small" color="#FFFFFF" />
           <Text style={styles.texto}>
@@ -56,7 +63,7 @@ export const OfflineBanner = () => {
     <View
       style={[
         styles.banner,
-        isOnline ? styles.bannerSyncPending : styles.bannerOffline,
+        { backgroundColor: isOnline ? bgPending : bgOffline },
       ]}
     >
       <View style={styles.contentRow}>
@@ -67,7 +74,7 @@ export const OfflineBanner = () => {
         )}
         <Text style={styles.texto}>
           {!isOnline
-            ? `Modo Fuera de Línea • Guardado en el teléfono, pendiente de enviar (${pendientes || 0})`
+            ? `Modo Fuera de Línea - Guardado en el teléfono, pendiente de enviar (${pendientes || 0})`
             : `${pendientes} guardado(s) en el teléfono, pendiente de enviar`}
         </Text>
       </View>
@@ -78,6 +85,8 @@ export const OfflineBanner = () => {
           disabled={cargando}
           style={styles.btnSync}
           activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Sincronizar operaciones pendientes"
         >
           <Text style={styles.btnSyncTexto}>
             {cargando ? "Subiendo..." : "Sincronizar"}
@@ -96,18 +105,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  bannerOffline: {
-    backgroundColor: Colors.danger,
-  },
-  bannerSyncPending: {
-    backgroundColor: Colors.accent,
-  },
-  bannerWakingUp: {
-    backgroundColor: Colors.info,
-  },
-  bannerExpirada: {
-    backgroundColor: "#B45309", // Ámbar de advertencia
-  },
   contentRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -118,12 +115,16 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 12,
     fontWeight: "700",
+    flexShrink: 1,
   },
   btnSync: {
-    backgroundColor: "rgba(255,255,255,0.25)",
+    backgroundColor: "rgba(255,255,255,0.22)",
     paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 4, // DESIGN.md: Máximo 4px
+    paddingVertical: 6,
+    minHeight: 32,
+    justifyContent: "center",
+    borderRadius: 4,
+    marginLeft: 8,
   },
   btnSyncTexto: {
     color: "#FFFFFF",

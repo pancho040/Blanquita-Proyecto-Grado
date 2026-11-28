@@ -1,16 +1,12 @@
-// import React from "react";
+import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Linking } from "react-native";
-import {
-  MapPin,
-  Phone,
-  DollarSign,
-  ChevronRight,
-} from "lucide-react-native";
-import { Colors } from "../../constants/Colors";
+import { MapPin, Phone, DollarSign, ChevronRight } from "lucide-react-native";
+import { useThemeColors } from "../../context/ThemeContext";
 import { Card } from "../common/Card";
 import { Badge } from "../common/Badge";
 
 export const ParadaCard = ({ parada, onPress, onDetalle, _onEntregar, _onCobrar }) => {
+  const colors = useThemeColors();
   const handlePress = onPress || onDetalle;
 
   const estadoRaw = String(
@@ -24,7 +20,6 @@ export const ParadaCard = ({ parada, onPress, onDetalle, _onEntregar, _onCobrar 
   const esNoEntregado =
     !esRequiereCorreccion &&
     (estadoRaw === "NO_ENTREGADO" || estadoRaw === "CANCELADO" || parada.IdEstadoPedido === 4);
-  const _esPendiente = !esEntregado && !esNoEntregado && !esRequiereCorreccion;
   const pendienteSincronizar = Boolean(parada.pendienteSincronizar);
 
   const orden = parada.OrdenVisita || parada.secuencia || parada.orden || "1";
@@ -55,7 +50,11 @@ export const ParadaCard = ({ parada, onPress, onDetalle, _onEntregar, _onCobrar 
     <Card
       style={[
         styles.card,
-        esRequiereCorreccion && styles.cardRequiereCorreccion,
+        esRequiereCorreccion && {
+          borderColor: colors.danger,
+          borderWidth: 1.5,
+          backgroundColor: colors.dangerLight,
+        },
       ]}
       onPress={handlePress}
     >
@@ -64,13 +63,16 @@ export const ParadaCard = ({ parada, onPress, onDetalle, _onEntregar, _onCobrar 
         <View
           style={[
             styles.ordenBadge,
-            esRequiereCorreccion && styles.ordenBadgeCorreccion,
+            {
+              backgroundColor: esRequiereCorreccion ? colors.dangerLight : colors.primaryLight,
+              borderColor: esRequiereCorreccion ? colors.dangerBorder : colors.primaryBorder,
+            },
           ]}
         >
           <Text
             style={[
               styles.ordenText,
-              esRequiereCorreccion && styles.ordenTextCorreccion,
+              { color: esRequiereCorreccion ? colors.danger : colors.primaryText },
             ]}
           >
             #{orden}
@@ -78,11 +80,11 @@ export const ParadaCard = ({ parada, onPress, onDetalle, _onEntregar, _onCobrar 
         </View>
 
         <View style={styles.clienteInfo}>
-          <Text style={styles.nombrePunto} numberOfLines={1}>
+          <Text style={[styles.nombrePunto, { color: colors.text }]} numberOfLines={1}>
             {nombrePunto}
           </Text>
           {nombreCliente && nombreCliente !== nombrePunto && (
-            <Text style={styles.nombreCliente} numberOfLines={1}>
+            <Text style={[styles.nombreCliente, { color: colors.textSecondary }]} numberOfLines={1}>
               {nombreCliente}
             </Text>
           )}
@@ -106,31 +108,41 @@ export const ParadaCard = ({ parada, onPress, onDetalle, _onEntregar, _onCobrar 
 
       {/* Dirección */}
       <View style={styles.detailRow}>
-        <MapPin size={15} color={Colors.primary} style={styles.detailIcon} />
-        <Text style={styles.detailText} numberOfLines={1}>
+        <MapPin size={15} color={colors.primaryText} style={styles.detailIcon} />
+        <Text style={[styles.detailText, { color: colors.textSecondary }]} numberOfLines={1}>
           {direccion}
         </Text>
       </View>
 
       {/* Monto y Teléfono */}
-      <View style={styles.footerRow}>
+      <View style={[styles.footerRow, { borderTopColor: colors.border }]}>
         <View style={styles.montoBox}>
-          <DollarSign size={15} color={Colors.success} />
-          <Text style={styles.montoText}>Bs. {monto.toFixed(2)}</Text>
+          <DollarSign size={15} color={colors.success} />
+          <Text style={[styles.montoText, { color: colors.success }]}>
+            Bs. {monto.toFixed(2)}
+          </Text>
         </View>
 
         <View style={styles.rightActions}>
           {telefono && (
             <TouchableOpacity
               onPress={llamarCliente}
-              style={styles.callBtn}
+              style={[
+                styles.callBtn,
+                {
+                  backgroundColor: colors.surfaceSubtle,
+                  borderColor: colors.borderStrong,
+                },
+              ]}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={`Llamar a ${nombrePunto}`}
             >
-              <Phone size={14} color={Colors.primary} />
-              <Text style={styles.callText}>Llamar</Text>
+              <Phone size={14} color={colors.primaryText} />
+              <Text style={[styles.callText, { color: colors.primaryText }]}>Llamar</Text>
             </TouchableOpacity>
           )}
-          <ChevronRight size={18} color={Colors.textMuted} />
+          <ChevronRight size={18} color={colors.textMuted} />
         </View>
       </View>
     </Card>
@@ -140,8 +152,6 @@ export const ParadaCard = ({ parada, onPress, onDetalle, _onEntregar, _onCobrar 
 const styles = StyleSheet.create({
   card: {
     marginBottom: 12,
-    backgroundColor: Colors.card,
-    borderColor: Colors.border,
   },
   headerRow: {
     flexDirection: "row",
@@ -149,10 +159,11 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   ordenBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: Colors.primaryMuted,
+    minWidth: 34,
+    height: 34,
+    paddingHorizontal: 6,
+    borderRadius: 4,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 10,
@@ -160,7 +171,7 @@ const styles = StyleSheet.create({
   ordenText: {
     fontSize: 13,
     fontWeight: "800",
-    color: Colors.primary,
+    fontVariant: ["tabular-nums"],
   },
   clienteInfo: {
     flex: 1,
@@ -169,11 +180,9 @@ const styles = StyleSheet.create({
   nombrePunto: {
     fontSize: 15,
     fontWeight: "800",
-    color: Colors.text,
   },
   nombreCliente: {
     fontSize: 12,
-    color: Colors.textSecondary,
     marginTop: 1,
   },
   detailRow: {
@@ -186,7 +195,6 @@ const styles = StyleSheet.create({
   },
   detailText: {
     fontSize: 12,
-    color: Colors.textSecondary,
     flex: 1,
   },
   footerRow: {
@@ -195,7 +203,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: Colors.border,
   },
   montoBox: {
     flexDirection: "row",
@@ -205,7 +212,7 @@ const styles = StyleSheet.create({
   montoText: {
     fontSize: 14,
     fontWeight: "800",
-    color: Colors.success,
+    fontVariant: ["tabular-nums"],
   },
   rightActions: {
     flexDirection: "row",
@@ -215,30 +222,15 @@ const styles = StyleSheet.create({
   callBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.surface,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    paddingHorizontal: 10,
+    minHeight: 34,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: Colors.border,
     gap: 4,
   },
   callText: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: Colors.primary,
-  },
-  cardRequiereCorreccion: {
-    borderColor: "#EF4444",
-    borderWidth: 1.5,
-    backgroundColor: "#FFF5F5",
-  },
-  ordenBadgeCorreccion: {
-    backgroundColor: "#FEE2E2",
-  },
-  ordenTextCorreccion: {
-    color: "#DC2626",
-    fontWeight: "800",
+    fontSize: 11.5,
+    fontWeight: "700",
   },
 });
 

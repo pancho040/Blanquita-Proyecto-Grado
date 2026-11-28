@@ -1,6 +1,6 @@
-// import React from "react";
+import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
-import { Colors } from "../../constants/Colors";
+import { useThemeColors } from "../../context/ThemeContext";
 
 export const Card = ({
   children,
@@ -8,18 +8,25 @@ export const Card = ({
   icon: IconComponent = null,
   style = {},
   onPress = null,
-  activeOpacity = 0.7,
+  activeOpacity = 0.75,
 }) => {
+  const colors = useThemeColors();
+
+  const cardThemeStyle = {
+    backgroundColor: colors.card,
+    borderColor: colors.border,
+  };
+
   const content = (
     <>
       {(title || IconComponent) && (
-        <View style={styles.header}>
+        <View style={[styles.header, { borderBottomColor: colors.border }]}>
           {IconComponent && (
             <View style={styles.iconBox}>
-              <IconComponent size={18} color={Colors.primary} />
+              <IconComponent size={18} color={colors.primaryText} />
             </View>
           )}
-          {title ? <Text style={styles.title}>{title}</Text> : null}
+          {title ? <Text style={[styles.title, { color: colors.text }]}>{title}</Text> : null}
         </View>
       )}
       {children}
@@ -31,24 +38,23 @@ export const Card = ({
       <TouchableOpacity
         onPress={onPress}
         activeOpacity={activeOpacity}
-        style={[styles.card, style]}
+        accessibilityRole="button"
+        style={[styles.card, cardThemeStyle, style]}
       >
         {content}
       </TouchableOpacity>
     );
   }
 
-  return <View style={[styles.card, style]}>{content}</View>;
+  return <View style={[styles.card, cardThemeStyle, style]}>{content}</View>;
 };
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: Colors.card,
     borderRadius: 4, // DESIGN.md: Máximo 4px de radio
     padding: 16,
     borderWidth: 1,
-    borderColor: Colors.border,
-    shadowOpacity: 0, // DESIGN.md: Cero sombras difusas
+    shadowOpacity: 0,
     elevation: 0,
     marginBottom: 12,
   },
@@ -57,7 +63,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
     paddingBottom: 8,
   },
   iconBox: {
@@ -66,7 +71,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 14,
     fontWeight: "700",
-    color: Colors.text,
     letterSpacing: -0.1,
   },
 });

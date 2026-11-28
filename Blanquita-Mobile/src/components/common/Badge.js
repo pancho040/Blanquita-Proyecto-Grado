@@ -1,6 +1,6 @@
-// import React from "react";
+import React from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { Colors } from "../../constants/Colors";
+import { useThemeColors } from "../../context/ThemeContext";
 
 export const Badge = ({
   text,
@@ -12,50 +12,74 @@ export const Badge = ({
   style = {},
   textStyle = {},
 }) => {
+  const colors = useThemeColors();
   const label = text || texto || "";
-  const v = variant || variante || "neutral";
+  const rawVariant = variant || variante || "neutral";
+  const v = String(rawVariant).trim().toUpperCase();
 
   const getColores = () => {
     switch (v) {
-      case "success":
+      case "SUCCESS":
       case "ENTREGADO":
+      case "ENTREGADA":
       case "PAGADO":
+      case "APROBADO":
+      case "RENDIDO":
+      case "COMPLETADO":
+      case "COMPLETADA":
+      case "SINCRONIZADO":
       case "ONLINE":
         return {
-          bg: Colors.successLight,
-          text: Colors.success,
-          border: Colors.successBorder,
+          bg: colors.successLight,
+          text: colors.success,
+          border: colors.successBorder,
         };
-      case "danger":
+      case "DANGER":
+      case "ERROR":
       case "NO_ENTREGADO":
+      case "RECHAZADO":
+      case "ANULADO":
       case "CANCELADO":
+      case "VENCIDO":
+      case "FALTANTE":
+      case "REQUIERE_CORRECCION":
       case "OFFLINE":
         return {
-          bg: Colors.dangerLight,
-          text: Colors.danger,
-          border: Colors.dangerBorder,
+          bg: colors.dangerLight,
+          text: colors.danger,
+          border: colors.dangerBorder,
         };
-      case "warning":
+      case "WARNING":
       case "PENDIENTE":
+      case "PENDIENTE_APROBACION":
+      case "EN_RUTA":
+      case "EN_TRANSITO":
+      case "OBSERVADO":
+      case "PARCIAL":
       case "CREDITO":
         return {
-          bg: Colors.warningLight,
-          text: Colors.warning,
-          border: Colors.warningBorder,
+          bg: colors.warningLight,
+          text: colors.warning,
+          border: colors.warningBorder,
         };
-      case "primary":
+      case "PRIMARY":
+      case "INFO":
       case "EN_CAMINO":
       case "EN_CURSO":
+      case "BANDEO":
+      case "FIRMADO":
+      case "HISTORIAL":
+      case "ACTIVO":
         return {
-          bg: Colors.primaryLight,
-          text: Colors.primaryDark,
-          border: Colors.borderStrong,
+          bg: colors.infoLight,
+          text: colors.info,
+          border: colors.infoBorder,
         };
       default:
         return {
-          bg: Colors.backgroundDark,
-          text: Colors.textSecondary,
-          border: Colors.border,
+          bg: colors.surfaceSubtle,
+          text: colors.textSecondary,
+          border: colors.border,
         };
     }
   };
@@ -106,7 +130,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.1,
   },
   tabularText: {
-    fontVariant: ["tabular-nums"], // DESIGN.md: Cifras numéricas tabulares
+    fontVariant: ["tabular-nums"],
   },
 });
 

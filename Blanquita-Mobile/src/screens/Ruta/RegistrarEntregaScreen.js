@@ -1,24 +1,25 @@
-import { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   ScrollView,
   Alert,
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  Modal,
   TextInput,
 } from 'react-native';
-import { Colors } from '../../constants/Colors';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useThemeColors } from '../../context/ThemeContext';
 import { useRuta } from '../../context/RutaContext';
 import { useLocation } from '../../context/LocationContext';
 import { Header } from '../../components/common/Header';
 import { Card } from '../../components/common/Card';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
+import { ModalShell } from '../../components/common/ModalShell';
+import { QuantityStepper } from '../../components/common/QuantityStepper';
 import { SignaturePad } from '../../components/common/SignaturePad';
 import { PhotoCapture } from '../../components/common/PhotoCapture';
 import { ComprobanteModal } from '../../components/ruta/ComprobanteModal';
@@ -118,6 +119,8 @@ export function normalizarProductoCamion(item) {
 }
 
 export const RegistrarEntregaScreen = ({ route, navigation }) => {
+  const colors = useThemeColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { parada, pedido } = route.params || {};
   const {
     registrarEntrega,
@@ -1143,7 +1146,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView
           scrollEnabled={scrollEnabled}
@@ -1153,7 +1156,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
           {/* Banner de Modo Corrección de Error 422 del Servidor */}
           {modoCorreccion && (
             <View style={styles.bannerModoCorreccion}>
-              <AlertTriangle size={24} color="#B91C1C" style={{ marginRight: 10 }} />
+              <AlertTriangle size={24} color={colors.danger} style={{ marginRight: 10 }} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.bannerModoCorreccionTitulo}>
                   Corrección requerida por el servidor
@@ -1204,8 +1207,10 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                 style={styles.refreshGpsBtn}
                 onPress={handleRefrescarGps}
                 disabled={gettingGps}
+                accessibilityRole="button"
+                accessibilityLabel="Refrescar ubicación GPS"
               >
-                <RotateCw size={18} color={Colors.primaryDark} />
+                <RotateCw size={18} color={colors.primaryText} />
               </TouchableOpacity>
             </View>
           </Card>
@@ -1231,7 +1236,6 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
               );
               const subtotalItem = item.es_bandeo ? 0 : item.cantidadAEntregar * item.precio_unitario;
 
-              // Etiquetas automáticas por producto respetando cantidad esperada
               const cantEsperada = item.cantidadEsperada ?? item.cantidadPedida ?? 0;
               const esCompleta =
                 !item.es_agregado_camion &&
@@ -1248,7 +1252,6 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
 
               return (
                 <View key={item.id} style={styles.itemBox}>
-                  {/* Encabezado del producto */}
                   <View style={styles.itemHeader}>
                     <Text style={styles.itemTitle}>{item.producto_nombre}</Text>
                     <Text style={styles.itemPrice}>
@@ -1256,35 +1259,33 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                     </Text>
                   </View>
 
-                  {/* Badges de Estado Automático del Producto */}
                   <View style={styles.badgesProductoRow}>
                     {item.es_agregado_camion && (
                       <View style={styles.badgeAgregadoCamion}>
-                        <Layers size={12} color="#7E22CE" style={{ marginRight: 4 }} />
+                        <Layers size={12} color={colors.primaryText} style={{ marginRight: 4 }} />
                         <Text style={styles.badgeAgregadoCamionText}>Agregado del camión</Text>
                       </View>
                     )}
                     {esCompleta && (
                       <View style={styles.badgeEntregaCompleta}>
-                        <CheckCircle2 size={12} color="#15803D" style={{ marginRight: 4 }} />
+                        <CheckCircle2 size={12} color={colors.success} style={{ marginRight: 4 }} />
                         <Text style={styles.badgeEntregaCompletaText}>Entrega completa</Text>
                       </View>
                     )}
                     {esPidioMas && (
                       <View style={styles.badgePidioMas}>
-                        <PlusCircle size={12} color="#0369A1" style={{ marginRight: 4 }} />
+                        <PlusCircle size={12} color={colors.info} style={{ marginRight: 4 }} />
                         <Text style={styles.badgePidioMasText}>Pidió más</Text>
                       </View>
                     )}
                     {esPidioMenos && (
                       <View style={styles.badgePidioMenos}>
-                        <AlertTriangle size={12} color="#B45309" style={{ marginRight: 4 }} />
+                        <AlertTriangle size={12} color={colors.warning} style={{ marginRight: 4 }} />
                         <Text style={styles.badgePidioMenosText}>Entrega parcial / Pidió menos</Text>
                       </View>
                     )}
                   </View>
 
-                  {/* Detalle de cantidades: Pedida y Stock en camión */}
                   <View style={styles.cantidadesInfoRow}>
                     {!item.es_agregado_camion && (
                       <View style={styles.infoPill}>
@@ -1295,39 +1296,36 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                       </View>
                     )}
                     <View style={styles.infoPillStock}>
-                      <Truck size={13} color="#0F172A" style={{ marginRight: 4 }} />
+                      <Truck size={13} color={colors.text} style={{ marginRight: 4 }} />
                       <Text style={styles.infoPillLabelStock}>Stock camión (tope):</Text>
                       <Text style={styles.infoPillValorStock}>{saldoCamion} disp.</Text>
                     </View>
                   </View>
 
-                  {/* Bandeo de cortesía si aplica */}
                   {(item.es_bandeo || item.valor_bandeo > 0) && (
                     <View style={styles.bandeoBadge}>
-                      <Gift size={13} color={Colors.accent} />
+                      <Gift size={13} color={colors.warning} />
                       <Text style={styles.bandeoText}>
                         Promo Bandeo: Cortesía a costo Bs. 0.00
                       </Text>
                     </View>
                   )}
 
-                  {/* CONTROL DE CANTIDAD 100% EDITABLE: Botones grandes [-] y [+] + TextInput directo */}
                   <View style={styles.controlCantidadContenedor}>
                     <Text style={styles.controlCantidadLabel}>A entregar ahora:</Text>
 
                     <View style={styles.stepperDirectoRow}>
-                      {/* Botón Grande Decrementar [-] >= 48px */}
                       <TouchableOpacity
                         style={styles.stepperBotonMenos}
                         onPress={() => handleDecrementarCantidad(index)}
                         disabled={item.cantidadAEntregar <= 0}
                         activeOpacity={0.7}
+                        accessibilityRole="button"
                         accessibilityLabel="Disminuir cantidad"
                       >
-                        <Minus size={22} color={item.cantidadAEntregar <= 0 ? '#94A3B8' : '#0F172A'} />
+                        <Minus size={22} color={item.cantidadAEntregar <= 0 ? colors.textMuted : colors.text} />
                       </TouchableOpacity>
 
-                      {/* TextInput Directo Editable para tipear cualquier número */}
                       <TextInput
                         style={styles.stepperInputNumerico}
                         value={String(item.cantidadAEntregar)}
@@ -1337,20 +1335,19 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                         accessibilityLabel={`Cantidad a entregar de ${item.producto_nombre}`}
                       />
 
-                      {/* Botón Grande Incrementar [+] >= 48px */}
                       <TouchableOpacity
                         style={styles.stepperBotonMas}
                         onPress={() => handleIncrementarCantidad(index)}
                         disabled={item.cantidadAEntregar >= saldoCamion}
                         activeOpacity={0.7}
+                        accessibilityRole="button"
                         accessibilityLabel="Aumentar cantidad"
                       >
-                        <Plus size={22} color={item.cantidadAEntregar >= saldoCamion ? '#94A3B8' : '#0F172A'} />
+                        <Plus size={22} color={item.cantidadAEntregar >= saldoCamion ? colors.textMuted : colors.text} />
                       </TouchableOpacity>
                     </View>
                   </View>
 
-                  {/* Botones de acción rápida por producto */}
                   <View style={styles.botonesAccionRapidaRow}>
                     <TouchableOpacity
                       style={styles.btnAccionRapida}
@@ -1361,8 +1358,9 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                         )
                       }
                       activeOpacity={0.7}
+                      accessibilityRole="button"
                     >
-                      <CheckCircle2 size={13} color="#15803D" style={{ marginRight: 4 }} />
+                      <CheckCircle2 size={13} color={colors.success} style={{ marginRight: 4 }} />
                       <Text style={styles.btnAccionRapidaTexto}>
                         Entregar todo ({Math.min(item.cantidadPedida > 0 ? item.cantidadPedida : saldoCamion, saldoCamion)})
                       </Text>
@@ -1372,15 +1370,15 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                       style={[styles.btnAccionRapida, styles.btnAccionRapidaCero]}
                       onPress={() => handleFijarCantidad(index, 0)}
                       activeOpacity={0.7}
+                      accessibilityRole="button"
                     >
-                      <X size={13} color="#64748B" style={{ marginRight: 4 }} />
+                      <X size={13} color={colors.textMuted} style={{ marginRight: 4 }} />
                       <Text style={[styles.btnAccionRapidaTexto, styles.btnAccionRapidaCeroTexto]}>
                         No entregué (0)
                       </Text>
                     </TouchableOpacity>
                   </View>
 
-                  {/* Subtotal del item */}
                   <View style={styles.subtotalRow}>
                     <Text style={styles.subtotalLabel}>Subtotal producto:</Text>
                     <Text style={styles.subtotalNum}>Bs. {subtotalItem.toFixed(2)}</Text>
@@ -1389,19 +1387,18 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
               );
             })}
 
-            {/* BOTÓN DESTACADO: "+ Agregar otro producto del camión" */}
             <TouchableOpacity
               style={styles.btnAgregarProductoCamion}
               onPress={handleAbrirModalAgregarCamion}
               activeOpacity={0.8}
+              accessibilityRole="button"
             >
-              <PlusCircle size={20} color="#0F172A" style={{ marginRight: 8 }} />
+              <PlusCircle size={20} color={colors.primaryText} style={{ marginRight: 8 }} />
               <Text style={styles.btnAgregarProductoCamionTexto}>
                 + Agregar otro producto del camión
               </Text>
             </TouchableOpacity>
 
-            {/* Totales del lote de entrega */}
             <View style={styles.totalBox}>
               <View>
                 <Text style={styles.totalBoxLabel}>Bultos a entregar:</Text>
@@ -1414,7 +1411,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
             </View>
           </Card>
 
-          {/* PASO 2 — Estado / Incidencia Flexible de la Visita */}
+          {/* PASO 2 — Situación de la Visita */}
           <Card title="Situación de la Visita" icon={AlertTriangle} style={styles.cardSection}>
             <Text style={styles.seccionSubtitulo}>
               Indique cómo se desarrolló la parada o reporte una contingencia:
@@ -1436,6 +1433,8 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                     ]}
                     onPress={() => handleSeleccionarSituacion(opc.clave)}
                     activeOpacity={0.75}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: activo }}
                   >
                     <IconoOpc
                       size={18}
@@ -1443,8 +1442,8 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                         activo
                           ? '#FFFFFF'
                           : esAlertaReprogramar
-                          ? '#DC2626'
-                          : '#334155'
+                          ? colors.danger
+                          : colors.textSecondary
                       }
                       style={{ marginRight: 6 }}
                     />
@@ -1452,7 +1451,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                       style={[
                         styles.chipSituacionTexto,
                         activo && styles.chipSituacionTextoActivo,
-                        !activo && esAlertaReprogramar && { color: '#DC2626', fontWeight: '800' },
+                        !activo && esAlertaReprogramar && { color: colors.danger, fontWeight: '800' },
                       ]}
                     >
                       {opc.etiqueta}
@@ -1463,7 +1462,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
             </View>
           </Card>
 
-          {/* PASO 3 — Condición de Pago Clara y Totales Monoespaciados */}
+          {/* PASO 3 — Condición de Pago */}
           <Card title="Condición y Método de Pago" icon={DollarSign} style={styles.cardSection}>
             <View style={styles.condicionGrid}>
               <TouchableOpacity
@@ -1521,7 +1520,6 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
               </TouchableOpacity>
             </View>
 
-            {/* Métodos de Pago si hay pago hoy */}
             {condicionPago !== 'CREDITO' && (
               <View style={styles.metodosContainer}>
                 <Text style={styles.subseccionTitulo}>Método de cobro:</Text>
@@ -1553,7 +1551,6 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                   ))}
                 </View>
 
-                {/* Desglose de importes según método */}
                 {(metodoPago === 'EFECTIVO' || metodoPago === 'MIXTO') && (
                   <Input
                     label="Monto en Efectivo (Bs.)"
@@ -1561,6 +1558,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                     value={montoEfectivo}
                     onChangeText={setMontoEfectivo}
                     placeholder="0.00"
+                    isNumeric
                   />
                 )}
 
@@ -1572,6 +1570,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                       value={montoQr}
                       onChangeText={setMontoQr}
                       placeholder="0.00"
+                      isNumeric
                     />
                     <Input
                       label="N° de Referencia QR (Opcional)"
@@ -1588,7 +1587,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                     />
                     {faltaFotoQr && (
                       <View style={styles.alertaFotoRequerida}>
-                        <AlertTriangle size={14} color={Colors.danger} />
+                        <AlertTriangle size={14} color={colors.danger} />
                         <Text style={styles.alertaFotoTexto}>
                           Foto de comprobante requerida para confirmar cobro con QR.
                         </Text>
@@ -1605,6 +1604,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                       value={montoTransf}
                       onChangeText={setMontoTransf}
                       placeholder="0.00"
+                      isNumeric
                     />
                     <Input
                       label="N° de Referencia Transferencia"
@@ -1621,7 +1621,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                     />
                     {faltaFotoTransf && (
                       <View style={styles.alertaFotoRequerida}>
-                        <AlertTriangle size={14} color={Colors.danger} />
+                        <AlertTriangle size={14} color={colors.danger} />
                         <Text style={styles.alertaFotoTexto}>
                           Foto de comprobante requerida para transferencia bancaria.
                         </Text>
@@ -1632,11 +1632,10 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
               </View>
             )}
 
-            {/* Configuración de Crédito si aplica */}
             {(condicionPago === 'PARCIAL' || condicionPago === 'CREDITO') && (
               <View style={styles.bloqueCredito}>
                 <View style={styles.creditoHeader}>
-                  <CreditCard size={18} color={Colors.primaryDark} />
+                  <CreditCard size={18} color={colors.primaryText} />
                   <Text style={styles.creditoTitulo}>
                     Saldo a Crédito: Bs. {saldoCreditoCalculado.toFixed(2)}
                   </Text>
@@ -1650,6 +1649,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                       value={plazoDias}
                       onChangeText={setPlazoDias}
                       placeholder="15"
+                      isNumeric
                     />
                   </View>
                   <View style={{ flex: 1 }}>
@@ -1659,13 +1659,13 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                       value={cuotasCredito}
                       onChangeText={setCuotasCredito}
                       placeholder="1"
+                      isNumeric
                     />
                   </View>
                 </View>
               </View>
             )}
 
-            {/* RESUMEN FINANCIERO EN FUENTE MONOESPACIADA / TABULAR (DESIGN.md) */}
             <View style={styles.resumenFinancieroCaja}>
               <View style={styles.resumenFinancieroFila}>
                 <Text style={styles.resumenFinancieroEtiqueta}>Subtotal Entrega:</Text>
@@ -1676,7 +1676,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
 
               <View style={styles.resumenFinancieroFila}>
                 <Text style={styles.resumenFinancieroEtiqueta}>Monto Pagado Ahora:</Text>
-                <Text style={[styles.resumenFinancieroMonto, { color: '#15803D' }]}>
+                <Text style={[styles.resumenFinancieroMonto, { color: colors.success }]}>
                   Bs. {totalPagadoAhora.toFixed(2)}
                 </Text>
               </View>
@@ -1686,7 +1686,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                 <Text
                   style={[
                     styles.resumenFinancieroMontoTotal,
-                    saldoCreditoCalculado > 0 && { color: '#B45309' },
+                    saldoCreditoCalculado > 0 && { color: colors.warning },
                   ]}
                 >
                   Bs. {saldoCreditoCalculado.toFixed(2)}
@@ -1694,11 +1694,10 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
               </View>
             </View>
 
-            {/* ALERTA PREVENTIVA SI EL COBRO EXCEDE EL TOTAL ENTREGADO (Fase 2 y 4) */}
             {cobroExcedeEntrega && (
               <View style={styles.alertaExcedenteCard}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
-                  <AlertTriangle size={20} color="#DC2626" style={{ marginRight: 8 }} />
+                  <AlertTriangle size={20} color={colors.danger} style={{ marginRight: 8 }} />
                   <Text style={styles.alertaExcedenteTitulo}>
                     Cobro (Bs. {totalPagadoAhora.toFixed(2)}) supera lo entregado (Bs. {totalMontoEntrega.toFixed(2)})
                   </Text>
@@ -1732,7 +1731,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                         saldoAFavorHabilitado && styles.btnSaldoFavorTextoActivo,
                       ]}
                     >
-                      {saldoAFavorHabilitado ? '✓ Saldo a favor activado' : '+ Saldo a favor del cliente'}
+                      {saldoAFavorHabilitado ? 'Saldo a favor activado' : '+ Saldo a favor del cliente'}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -1745,7 +1744,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                     <TextInput
                       style={styles.inputMotivoExcedente}
                       placeholder="Ej: Anticipo para siguiente pedido / Deuda previa"
-                      placeholderTextColor="#94A3B8"
+                      placeholderTextColor={colors.textMuted}
                       value={motivoExcedente}
                       onChangeText={setMotivoExcedente}
                     />
@@ -1779,7 +1778,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
             />
           </Card>
 
-          {/* PASO 4 — Lienzos de Firma Digital con bloqueo de scroll */}
+          {/* PASO 4 — Firmas */}
           <Card title="1. Firma Digital Táctil del Chofer *" icon={FileCheck2} style={styles.cardSection}>
             <Text style={styles.firmaDesc}>
               Certificación obligatoria de entrega de bultos por parte del chofer.
@@ -1792,7 +1791,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
             />
             {firmaChofer && (
               <View style={styles.firmaOkRow}>
-                <CheckCircle2 size={16} color={Colors.success} style={{ marginRight: 6 }} />
+                <CheckCircle2 size={16} color={colors.success} style={{ marginRight: 6 }} />
                 <Text style={styles.firmaOkText}>Firma del chofer registrada</Text>
               </View>
             )}
@@ -1801,7 +1800,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
               <TextInput
                 style={styles.inputPin}
                 placeholder="PIN numérico (4-6 dígitos)"
-                placeholderTextColor={Colors.textMuted}
+                placeholderTextColor={colors.textMuted}
                 value={pinChofer}
                 onChangeText={setPinChofer}
                 keyboardType="numeric"
@@ -1813,17 +1812,23 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
           </Card>
 
           <Card title="2. Conformidad del Cliente Receptor *" icon={FileCheck2} style={styles.cardSection}>
-            <View style={styles.toggleNegativaRow}>
-              <TouchableOpacity
-                style={[styles.checkboxNegativa, clienteRechazaFirma && styles.checkboxNegativaChecked]}
-                onPress={() => setClienteRechazaFirma(!clienteRechazaFirma)}
+            <TouchableOpacity
+              style={styles.toggleNegativaRow}
+              onPress={() => setClienteRechazaFirma(!clienteRechazaFirma)}
+              activeOpacity={0.75}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: clienteRechazaFirma }}
+            >
+              <View
+                style={[
+                  styles.checkboxNegativa,
+                  clienteRechazaFirma && styles.checkboxNegativaChecked,
+                ]}
               >
-                {clienteRechazaFirma && <Text style={styles.checkMark}>✓</Text>}
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => setClienteRechazaFirma(!clienteRechazaFirma)} style={{ flex: 1 }}>
-                <Text style={styles.toggleNegativaText}>El cliente no puede / rechaza firmar</Text>
-              </TouchableOpacity>
-            </View>
+                {clienteRechazaFirma && <Text style={styles.checkMark}>X</Text>}
+              </View>
+              <Text style={styles.toggleNegativaText}>El cliente no puede / rechaza firmar</Text>
+            </TouchableOpacity>
 
             {clienteRechazaFirma ? (
               <View style={{ marginTop: 8 }}>
@@ -1831,7 +1836,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                 <TextInput
                   style={styles.inputMotivoNegativa}
                   placeholder="Ej: Cliente sin tiempo / delegó recepción sin CI"
-                  placeholderTextColor={Colors.textMuted}
+                  placeholderTextColor={colors.textMuted}
                   value={motivoNegativaCliente}
                   onChangeText={setMotivoNegativaCliente}
                   multiline
@@ -1851,7 +1856,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                 />
                 {firmaCliente && (
                   <View style={styles.firmaOkRow}>
-                    <CheckCircle2 size={16} color={Colors.success} style={{ marginRight: 6 }} />
+                    <CheckCircle2 size={16} color={colors.success} style={{ marginRight: 6 }} />
                     <Text style={styles.firmaOkText}>Firma del cliente receptor registrada</Text>
                   </View>
                 )}
@@ -1879,180 +1884,144 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
       </View>
 
       {/* MODAL: Selector para "+ Agregar otro producto del camión" */}
-      <Modal
+      <ModalShell
         visible={modalAgregarCamionVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setModalAgregarCamionVisible(false)}
+        onClose={() => setModalAgregarCamionVisible(false)}
+        title="Productos Disponibles en Camión"
+        icon={Truck}
+        keyboardAvoiding
+        footer={
+          <Button
+            title="Cerrar"
+            variant="outline"
+            onPress={() => setModalAgregarCamionVisible(false)}
+          />
+        }
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <View style={styles.modalHeaderLeft}>
-                <Truck size={20} color={Colors.primaryDark} style={{ marginRight: 8 }} />
-                <Text style={styles.modalTitulo} numberOfLines={1}>
-                  Productos Disponibles en Camión
-                </Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => setModalAgregarCamionVisible(false)}
-                style={styles.modalBotonCerrarX}
-                accessibilityLabel="Cerrar selector de productos"
-                accessibilityRole="button"
-                activeOpacity={0.7}
-              >
-                <X size={20} color="#475569" />
-              </TouchableOpacity>
-            </View>
+        <ScrollView
+          style={styles.modalScroll}
+          contentContainerStyle={styles.modalScrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text style={styles.modalSubtitulo}>
+            Busque un producto en stock del camión, elija la cantidad y agréguelo a la entrega:
+          </Text>
 
-            <ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalScrollContent}>
-              <Text style={styles.modalSubtitulo}>
-                Busque un producto en stock del camión, elija la cantidad y agréguelo a la entrega:
-              </Text>
+          <TextInput
+            style={styles.modalBuscadorInput}
+            placeholder="Buscar producto por nombre o código..."
+            placeholderTextColor={colors.textMuted}
+            value={busquedaModalCamion}
+            onChangeText={setBusquedaModalCamion}
+            autoCorrect={false}
+          />
 
-              <TextInput
-                style={styles.modalBuscadorInput}
-                placeholder="Buscar producto por nombre o código..."
-                placeholderTextColor="#94A3B8"
-                value={busquedaModalCamion}
-                onChangeText={setBusquedaModalCamion}
-                autoCorrect={false}
-              />
+          {(() => {
+            const termino = busquedaModalCamion.trim().toLowerCase();
+            const listaFiltrada = termino
+              ? productosDisponiblesCamion.filter((p) => {
+                  const n = String(p.producto_nombre || p.nombre_producto || p.nombre || '').toLowerCase();
+                  const c = String(p.codigo_presentacion || '').toLowerCase();
+                  return n.includes(termino) || c.includes(termino);
+                })
+              : productosDisponiblesCamion;
 
-              {(() => {
-                const termino = busquedaModalCamion.trim().toLowerCase();
-                const listaFiltrada = termino
-                  ? productosDisponiblesCamion.filter((p) => {
-                      const n = String(p.producto_nombre || p.nombre_producto || p.nombre || '').toLowerCase();
-                      const c = String(p.codigo_presentacion || '').toLowerCase();
-                      return n.includes(termino) || c.includes(termino);
-                    })
-                  : productosDisponiblesCamion;
+            if (listaFiltrada.length === 0) {
+              return (
+                <View style={styles.modalSinStockCaja}>
+                  <Text style={styles.modalSinStockTexto}>
+                    {termino
+                      ? `No se encontraron productos para "${busquedaModalCamion}".`
+                      : 'No hay otros productos con stock disponible en el camión.'}
+                  </Text>
+                </View>
+              );
+            }
 
-                if (listaFiltrada.length === 0) {
-                  return (
-                    <View style={styles.modalSinStockCaja}>
-                      <Text style={styles.modalSinStockTexto}>
-                        {termino
-                          ? `No se encontraron productos para "${busquedaModalCamion}".`
-                          : 'No hay otros productos con stock disponible en el camión.'}
-                      </Text>
-                    </View>
-                  );
-                }
+            return listaFiltrada.map((prod) => {
+              const presId = prod.presentacion_id || prod.IdPresentacion || prod.id;
+              const nombre =
+                prod.producto_nombre ||
+                prod.nombre_producto ||
+                prod.NombreProducto ||
+                prod.nombre ||
+                `Presentación #${presId}`;
+              const stockTotal = Number(
+                prod.saldo_camion ??
+                prod.cantidad_remanente ??
+                prod.stock_actual ??
+                prod.cantidad_disponible ??
+                prod.cantidad ??
+                0
+              );
+              const precio = Number(
+                prod.precio_vigente_actual ??
+                prod.precio_vigente_carga ??
+                prod.precio_unitario ??
+                prod.precio ??
+                0
+              );
+              const itemEnLista = items.find(
+                (it) => (it.presentacion_id || it.IdPresentacion || it.id) === presId
+              );
+              const cantidadYaEnEntrega = Number(itemEnLista?.cantidadAEntregar || 0);
+              const saldoRestanteReal = Math.max(0, stockTotal - cantidadYaEnEntrega);
+              const yaEnLista = Boolean(itemEnLista);
+              const sinSaldoRestante = saldoRestanteReal <= 0;
+              const qtySel = Math.min(
+                Math.max(1, Number(cantidadesModalCamion[presId] ?? 1)),
+                Math.max(1, saldoRestanteReal)
+              );
 
-                return listaFiltrada.map((prod) => {
-                  const presId = prod.presentacion_id || prod.IdPresentacion || prod.id;
-                  const nombre =
-                    prod.producto_nombre ||
-                    prod.nombre_producto ||
-                    prod.NombreProducto ||
-                    prod.nombre ||
-                    `Presentación #${presId}`;
-                  const stockTotal = Number(
-                    prod.saldo_camion ??
-                    prod.cantidad_remanente ??
-                    prod.stock_actual ??
-                    prod.cantidad_disponible ??
-                    prod.cantidad ??
-                    0
-                  );
-                  const precio = Number(
-                    prod.precio_vigente_actual ??
-                    prod.precio_vigente_carga ??
-                    prod.precio_unitario ??
-                    prod.precio ??
-                    0
-                  );
-                  const itemEnLista = items.find(
-                    (it) => (it.presentacion_id || it.IdPresentacion || it.id) === presId
-                  );
-                  const cantidadYaEnEntrega = Number(itemEnLista?.cantidadAEntregar || 0);
-                  const saldoRestanteReal = Math.max(0, stockTotal - cantidadYaEnEntrega);
-                  const yaEnLista = Boolean(itemEnLista);
-                  const sinSaldoRestante = saldoRestanteReal <= 0;
-                  const qtySel = Math.min(
-                    Math.max(1, Number(cantidadesModalCamion[presId] ?? 1)),
-                    Math.max(1, saldoRestanteReal)
-                  );
+              return (
+                <View key={presId} style={styles.modalProductoFila}>
+                  <View style={styles.modalProductoInfo}>
+                    <Text style={styles.modalProductoNombre}>{nombre}</Text>
+                    <Text style={styles.modalProductoMeta}>
+                      Disponible: <Text style={styles.modalProductoMetaBold}>{saldoRestanteReal} bultos</Text> (de {stockTotal} en camión) | Bs. {precio.toFixed(2)} c/u
+                    </Text>
 
-                  return (
-                    <View key={presId} style={styles.modalProductoFila}>
-                      <View style={styles.modalProductoInfo}>
-                        <Text style={styles.modalProductoNombre}>{nombre}</Text>
-                        <Text style={styles.modalProductoMeta}>
-                          Disponible: <Text style={styles.modalProductoMetaBold}>{saldoRestanteReal} bultos</Text> (de {stockTotal} en camión) | Bs. {precio.toFixed(2)} c/u
-                        </Text>
-
-                        {!sinSaldoRestante && (
-                          <View style={styles.modalCantidadRow}>
-                            <TouchableOpacity
-                              style={styles.modalQtyBtn}
-                              onPress={() =>
-                                setCantidadesModalCamion((prev) => ({
-                                  ...prev,
-                                  [presId]: Math.max(1, qtySel - 1),
-                                }))
-                              }
-                            >
-                              <Minus size={14} color="#0F172A" />
-                            </TouchableOpacity>
-                            <TextInput
-                              style={styles.modalQtyInput}
-                              keyboardType="numeric"
-                              value={String(cantidadesModalCamion[presId] ?? 1)}
-                              onChangeText={(txt) => {
-                                const limpio = txt.replace(/[^0-9]/g, '');
-                                const num = limpio === '' ? '' : Math.min(saldoRestanteReal, Math.max(1, Number(limpio)));
-                                setCantidadesModalCamion((prev) => ({ ...prev, [presId]: num }));
-                              }}
-                            />
-                            <TouchableOpacity
-                              style={styles.modalQtyBtn}
-                              onPress={() =>
-                                setCantidadesModalCamion((prev) => ({
-                                  ...prev,
-                                  [presId]: Math.min(saldoRestanteReal, qtySel + 1),
-                                }))
-                              }
-                            >
-                              <Plus size={14} color="#0F172A" />
-                            </TouchableOpacity>
-                          </View>
-                        )}
+                    {!sinSaldoRestante && (
+                      <View style={styles.modalCantidadRow}>
+                        <QuantityStepper
+                          value={qtySel}
+                          min={1}
+                          max={saldoRestanteReal}
+                          step={1}
+                          onChange={(val) =>
+                            setCantidadesModalCamion((prev) => ({
+                              ...prev,
+                              [presId]: val,
+                            }))
+                          }
+                          accessibilityPrefix={nombre}
+                        />
                       </View>
+                    )}
+                  </View>
 
-                      <TouchableOpacity
-                        style={[
-                          styles.modalBtnSumar,
-                          yaEnLista && styles.modalBtnSumarExistente,
-                          sinSaldoRestante && styles.modalBtnDeshabilitado,
-                        ]}
-                        disabled={sinSaldoRestante}
-                        onPress={() => handleAgregarProductoDelCamion(prod, qtySel)}
-                        activeOpacity={0.8}
-                      >
-                        <Plus size={16} color="#FFFFFF" style={{ marginRight: 4 }} />
-                        <Text style={styles.modalBtnSumarTexto}>
-                          {sinSaldoRestante ? 'Agotado' : (yaEnLista ? `+${qtySel} Sumar` : `+ Agregar`)}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  );
-                });
-              })()}
-
-              <TouchableOpacity
-                style={styles.modalBtnCerrar}
-                onPress={() => setModalAgregarCamionVisible(false)}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.modalBtnCerrarTexto}>Cerrar</Text>
-              </TouchableOpacity>
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+                  <TouchableOpacity
+                    style={[
+                      styles.modalBtnSumar,
+                      yaEnLista && styles.modalBtnSumarExistente,
+                      sinSaldoRestante && styles.modalBtnDeshabilitado,
+                    ]}
+                    disabled={sinSaldoRestante}
+                    onPress={() => handleAgregarProductoDelCamion(prod, qtySel)}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                  >
+                    <Plus size={16} color="#FFFFFF" style={{ marginRight: 4 }} />
+                    <Text style={styles.modalBtnSumarTexto}>
+                      {sinSaldoRestante ? 'Agotado' : (yaEnLista ? `+${qtySel} Sumar` : `+ Agregar`)}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              );
+            });
+          })()}
+        </ScrollView>
+      </ModalShell>
 
       {/* Modal de Comprobante Digital */}
       <ComprobanteModal
@@ -2064,948 +2033,870 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
-  content: {
-    padding: 16,
-    paddingBottom: 110, // Espacio suficiente para no solapar la barra fija inferior
-  },
-  cardSection: {
-    marginBottom: 16,
-    borderRadius: 4,
-  },
-  seccionSubtitulo: {
-    fontSize: 12.5,
-    color: '#475569',
-    marginBottom: 12,
-    lineHeight: 18,
-  },
-  clienteNombre: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  clientePunto: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    marginTop: 2,
-  },
-  clienteDireccion: {
-    fontSize: 12,
-    color: Colors.textMuted,
-    marginTop: 2,
-  },
-  saldoPrevioRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 8,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
-  },
-  saldoPrevioLabel: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-  },
-  saldoPrevioNum: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.danger,
-    fontVariant: ['tabular-nums'],
-  },
-  gpsCard: {
-    marginBottom: 16,
-    borderLeftWidth: 4,
-    borderLeftColor: Colors.primaryDark,
-    borderRadius: 4,
-  },
-  gpsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  gpsInfo: {
-    flex: 1,
-  },
-  gpsCoords: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#0F172A',
-    fontVariant: ['tabular-nums'],
-  },
-  gpsSub: {
-    fontSize: 11,
-    color: '#475569',
-    marginTop: 2,
-  },
-  refreshGpsBtn: {
-    padding: 8,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#64748B',
-    minWidth: 48,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  itemBox: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-    paddingVertical: 14,
-  },
-  itemHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  itemTitle: {
-    fontSize: 14.5,
-    fontWeight: '700',
-    color: '#0F172A',
-    flex: 1,
-    paddingRight: 8,
-  },
-  itemPrice: {
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#0F172A',
-    fontVariant: ['tabular-nums'],
-  },
-  badgesProductoRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 6,
-  },
-  badgeAgregadoCamion: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F3E8FF',
-    borderWidth: 1,
-    borderColor: '#E9D5FF',
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 4,
-  },
-  badgeAgregadoCamionText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#7E22CE',
-  },
-  badgeEntregaCompleta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#DCFCE7',
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 4,
-  },
-  badgeEntregaCompletaText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#15803D',
-  },
-  badgePidioMas: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#E0F2FE',
-    borderWidth: 1,
-    borderColor: '#BAE6FD',
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 4,
-  },
-  badgePidioMasText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#0369A1',
-  },
-  badgePidioMenos: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FEF3C7',
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 4,
-  },
-  badgePidioMenosText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#B45309',
-  },
-  cantidadesInfoRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 8,
-  },
-  infoPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  infoPillLabel: {
-    fontSize: 11.5,
-    color: '#475569',
-    marginRight: 4,
-  },
-  infoPillValor: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#0F172A',
-    fontVariant: ['tabular-nums'],
-  },
-  infoPillStock: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-  },
-  infoPillLabelStock: {
-    fontSize: 11.5,
-    color: '#475569',
-    marginRight: 4,
-  },
-  infoPillValorStock: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#0F172A',
-    fontVariant: ['tabular-nums'],
-  },
-  bandeoBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FEF3C7',
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: 4,
-    marginTop: 6,
-    gap: 6,
-  },
-  bandeoText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: Colors.accent,
-  },
-  controlCantidadContenedor: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 12,
-  },
-  controlCantidadLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#1E293B',
-  },
-  stepperDirectoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  stepperBotonMenos: {
-    minWidth: 48,
-    minHeight: 48,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#F1F5F9',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepperInputNumerico: {
-    minWidth: 72,
-    minHeight: 48,
-    borderWidth: 1.5,
-    borderColor: '#94A3B8',
-    borderRadius: 4,
-    backgroundColor: '#FFFFFF',
-    textAlign: 'center',
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#0F172A',
-    fontVariant: ['tabular-nums'],
-    paddingHorizontal: 6,
-  },
-  stepperBotonMas: {
-    minWidth: 48,
-    minHeight: 48,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#F1F5F9',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  subtotalRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    marginTop: 8,
-    gap: 6,
-  },
-  subtotalLabel: {
-    fontSize: 12,
-    color: '#64748B',
-  },
-  subtotalNum: {
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#0F172A',
-    fontVariant: ['tabular-nums'],
-  },
-  btnAgregarProductoCamion: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 48,
-    backgroundColor: '#F1F5F9',
-    borderWidth: 1.5,
-    borderColor: '#CBD5E1',
-    borderRadius: 4,
-    marginTop: 14,
-    paddingHorizontal: 16,
-  },
-  btnAgregarProductoCamionTexto: {
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  totalBox: {
-    marginTop: 16,
-    paddingTop: 12,
-    borderTopWidth: 2,
-    borderTopColor: '#0F172A',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  totalBoxLabel: {
-    fontSize: 12,
-    color: '#475569',
-  },
-  totalBoxBultos: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#0F172A',
-    fontVariant: ['tabular-nums'],
-  },
-  totalBoxAmount: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: Colors.primaryDark,
-    fontVariant: ['tabular-nums'],
-  },
-  chipsSituacionGrid: {
-    gap: 8,
-  },
-  chipSituacion: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 48,
-    paddingHorizontal: 12,
-    borderWidth: 1.5,
-    borderColor: '#E2E8F0',
-    borderRadius: 4,
-    backgroundColor: '#F8FAFC',
-  },
-  chipSituacionActivo: {
-    backgroundColor: Colors.primaryDark,
-    borderColor: Colors.primaryDark,
-  },
-  chipSituacionReprogramar: {
-    borderColor: '#FCA5A5',
-    backgroundColor: '#FEF2F2',
-  },
-  chipSituacionTexto: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#1E293B',
-  },
-  chipSituacionTextoActivo: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  condicionGrid: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 12,
-  },
-  condicionBtn: {
-    flex: 1,
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: '#64748B',
-    borderRadius: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-  },
-  condicionBtnActivo: {
-    backgroundColor: Colors.primaryDark,
-    borderColor: Colors.primaryDark,
-  },
-  condicionBtnTexto: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#334155',
-    textAlign: 'center',
-  },
-  condicionBtnTextoActivo: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  subseccionTitulo: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: Colors.textSecondary,
-    marginBottom: 8,
-  },
-  metodosGrid: {
-    flexDirection: 'row',
-    gap: 6,
-    marginBottom: 12,
-  },
-  metodoBtn: {
-    flex: 1,
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.surface,
-    paddingHorizontal: 2,
-  },
-  metodoBtnActivo: {
-    borderColor: Colors.primaryDark,
-    backgroundColor: '#F0F9FF',
-  },
-  metodoBtnTexto: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: Colors.text,
-    textAlign: 'center',
-  },
-  metodoBtnTextoActivo: {
-    color: Colors.primaryDark,
-    fontWeight: '700',
-  },
-  bloquePagoElectronico: {
-    marginTop: 8,
-    padding: 10,
-    backgroundColor: '#F8FAFC',
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  alertaFotoRequerida: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#FEF2F2',
-    padding: 8,
-    borderRadius: 4,
-    marginTop: 6,
-  },
-  alertaFotoTexto: {
-    fontSize: 11,
-    color: Colors.danger,
-    flex: 1,
-  },
-  bloqueCredito: {
-    marginTop: 10,
-    padding: 10,
-    backgroundColor: '#F0F9FF',
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#BAE6FD',
-  },
-  creditoHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 8,
-  },
-  creditoTitulo: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.primaryDark,
-  },
-  creditoInputsRow: {
-    flexDirection: 'row',
-  },
-  resumenFinancieroCaja: {
-    marginTop: 14,
-    padding: 12,
-    backgroundColor: '#F8FAFC',
-    borderRadius: 4,
-    borderWidth: 1.5,
-    borderColor: '#CBD5E1',
-  },
-  resumenFinancieroFila: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 3,
-  },
-  resumenFinancieroFilaFinal: {
-    marginTop: 6,
-    paddingTop: 6,
-    borderTopWidth: 1,
-    borderTopColor: '#CBD5E1',
-  },
-  resumenFinancieroEtiqueta: {
-    fontSize: 12.5,
-    color: '#475569',
-    fontWeight: '600',
-  },
-  resumenFinancieroEtiquetaTotal: {
-    fontSize: 13.5,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  resumenFinancieroMonto: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0F172A',
-    fontVariant: ['tabular-nums'],
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
-  },
-  resumenFinancieroMontoTotal: {
-    fontSize: 15,
-    fontWeight: '900',
-    color: '#0F172A',
-    fontVariant: ['tabular-nums'],
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
-  },
-  firmaDesc: {
-    fontSize: 12,
-    color: '#475569',
-    marginBottom: 8,
-  },
-  firmaOkRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 6,
-  },
-  firmaOkText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.success,
-  },
-  bottomFixedBar: {
-    backgroundColor: '#FFFFFF',
-    borderTopWidth: 1,
-    borderTopColor: '#CBD5E1',
-    padding: 14,
-    paddingBottom: Platform.OS === 'ios' ? 24 : 14,
-  },
-  btnConfirmarFijo: {
-    minHeight: 48,
-    borderRadius: 4,
-  },
-  offlineFirstAviso: {
-    textAlign: 'center',
-    fontSize: 11,
-    color: Colors.textMuted,
-    marginTop: 6,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.75)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 16,
-  },
-  modalContent: {
-    backgroundColor: '#FFFFFF',
-    width: '100%',
-    maxWidth: 440,
-    maxHeight: '80%',
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    overflow: 'hidden',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-  },
-  modalHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    paddingRight: 8,
-  },
-  modalTitulo: {
-    fontSize: 14.5,
-    fontWeight: '800',
-    color: '#0F172A',
-    flexShrink: 1,
-  },
-  modalBotonCerrarX: {
-    width: 48,
-    height: 48,
-    borderRadius: 4,
-    backgroundColor: '#F1F5F9',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalScroll: {
-    maxHeight: '100%',
-  },
-  modalScrollContent: {
-    padding: 16,
-  },
-  modalSubtitulo: {
-    fontSize: 12.5,
-    color: '#475569',
-    marginBottom: 12,
-    lineHeight: 18,
-  },
-  modalSinStockCaja: {
-    padding: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalSinStockTexto: {
-    fontSize: 13,
-    color: '#64748B',
-    textAlign: 'center',
-  },
-  modalProductoFila: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-    gap: 8,
-  },
-  modalProductoInfo: {
-    flex: 1,
-  },
-  modalProductoNombre: {
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  modalProductoMeta: {
-    fontSize: 12,
-    color: '#475569',
-    marginTop: 2,
-    fontVariant: ['tabular-nums'],
-  },
-  modalProductoMetaBold: {
-    fontWeight: '700',
-    color: Colors.primaryDark,
-  },
-  modalBtnSumar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 48,
-    minWidth: 90,
-    backgroundColor: Colors.primaryDark,
-    borderRadius: 4,
-    paddingHorizontal: 10,
-  },
-  modalBtnSumarExistente: {
-    backgroundColor: '#0F172A',
-  },
-  modalBtnDeshabilitado: {
-    backgroundColor: '#94A3B8',
-    opacity: 0.65,
-  },
-  modalBtnSumarTexto: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  modalBuscadorInput: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 6,
-    backgroundColor: '#F8FAFC',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontSize: 13,
-    color: '#0F172A',
-    marginBottom: 10,
-  },
-  modalCantidadRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 6,
-    gap: 6,
-  },
-  modalQtyBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#F1F5F9',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalQtyInput: {
-    width: 46,
-    height: 28,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 4,
-    textAlign: 'center',
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0F172A',
-    paddingVertical: 0,
-  },
-  modalBtnCerrar: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: '#94A3B8',
-    borderRadius: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    marginTop: 16,
-  },
-  modalBtnCerrarTexto: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  // Estilos Banner Modo Corrección
-  bannerModoCorreccion: {
-    flexDirection: 'row',
-    backgroundColor: '#FEF2F2',
-    borderColor: '#F87171',
-    borderWidth: 1.5,
-    borderRadius: 8,
-    padding: 14,
-    marginBottom: 14,
-    alignItems: 'flex-start',
-  },
-  bannerModoCorreccionTitulo: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#991B1B',
-    marginBottom: 4,
-  },
-  bannerModoCorreccionTexto: {
-    fontSize: 12.5,
-    color: '#7F1D1D',
-    lineHeight: 18,
-  },
-  // Botones de acción rápida por producto
-  botonesAccionRapidaRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 8,
-    marginBottom: 4,
-  },
-  btnAccionRapida: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F0FDF4',
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-    borderRadius: 4,
-    paddingVertical: 5,
-    paddingHorizontal: 8,
-  },
-  btnAccionRapidaTexto: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#15803D',
-  },
-  btnAccionRapidaCero: {
-    backgroundColor: '#F8FAFC',
-    borderColor: '#E2E8F0',
-  },
-  btnAccionRapidaCeroTexto: {
-    color: '#64748B',
-  },
-  // Alerta preventiva de cobro excedente
-  alertaExcedenteCard: {
-    marginTop: 14,
-    backgroundColor: '#FEF2F2',
-    borderWidth: 1.5,
-    borderColor: '#EF4444',
-    borderRadius: 8,
-    padding: 12,
-  },
-  alertaExcedenteTitulo: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#B91C1C',
-    flex: 1,
-  },
-  alertaExcedenteSub: {
-    fontSize: 12,
-    color: '#7F1D1D',
-    marginBottom: 10,
-    fontVariant: ['tabular-nums'],
-  },
-  alertaExcedenteBotonesRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  btnAjustarCobro: {
-    backgroundColor: '#B91C1C',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnAjustarCobroTexto: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  btnSaldoFavor: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#DC2626',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnSaldoFavorActivo: {
-    backgroundColor: '#15803D',
-    borderColor: '#15803D',
-  },
-  btnSaldoFavorTexto: {
-    color: '#DC2626',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  btnSaldoFavorTextoActivo: {
-    color: '#FFFFFF',
-  },
-  motivoExcedenteBox: {
-    marginTop: 10,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#FECACA',
-  },
-  motivoExcedenteLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#991B1B',
-    marginBottom: 6,
-  },
-  inputMotivoExcedente: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#FCA5A5',
-    borderRadius: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontSize: 12.5,
-    color: '#0F172A',
-  },
-  inputLabelPin: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.text,
-    marginBottom: 6,
-  },
-  inputPin: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    fontSize: 16,
-    letterSpacing: 4,
-    color: Colors.text,
-  },
-  hintPin: {
-    fontSize: 11,
-    color: Colors.textMuted,
-    marginTop: 4,
-  },
-  toggleNegativaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
-    padding: 10,
-    backgroundColor: '#FEF2F2',
-    borderWidth: 1,
-    borderColor: '#FECACA',
-    borderRadius: 4,
-  },
-  checkboxNegativa: {
-    width: 22,
-    height: 22,
-    borderWidth: 1.5,
-    borderColor: '#DC2626',
-    borderRadius: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-    backgroundColor: '#FFFFFF',
-  },
-  checkboxNegativaChecked: {
-    backgroundColor: '#DC2626',
-  },
-  checkMark: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: 'bold',
-  },
-  toggleNegativaText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#991B1B',
-  },
-  inputLabelMotivo: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#991B1B',
-    marginBottom: 6,
-  },
-  inputMotivoNegativa: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#FCA5A5',
-    borderRadius: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontSize: 13,
-    color: Colors.text,
-    minHeight: 65,
-    textAlignVertical: 'top',
-  },
-});
+const createStyles = (colors) => {
+  const activeBg = colors.isDark ? colors.primary : colors.primaryDark;
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    content: {
+      padding: 14,
+      paddingBottom: 110,
+    },
+    cardSection: {
+      marginBottom: 14,
+      borderRadius: 4,
+    },
+    seccionSubtitulo: {
+      fontSize: 12.5,
+      color: colors.textMuted,
+      marginBottom: 12,
+      lineHeight: 18,
+    },
+    clienteNombre: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    clientePunto: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    clienteDireccion: {
+      fontSize: 12,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+    saldoPrevioRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: 8,
+      paddingTop: 8,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    saldoPrevioLabel: {
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    saldoPrevioNum: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: colors.danger,
+      fontVariant: ['tabular-nums'],
+    },
+    gpsCard: {
+      marginBottom: 14,
+      borderLeftWidth: 4,
+      borderLeftColor: colors.primary,
+      borderRadius: 4,
+    },
+    gpsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    gpsInfo: {
+      flex: 1,
+    },
+    gpsCoords: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: colors.text,
+      fontVariant: ['tabular-nums'],
+    },
+    gpsSub: {
+      fontSize: 11.5,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+    refreshGpsBtn: {
+      padding: 8,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+      backgroundColor: colors.surfaceSubtle,
+      minWidth: 48,
+      minHeight: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    itemBox: {
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+      paddingVertical: 14,
+    },
+    itemHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    itemTitle: {
+      fontSize: 14.5,
+      fontWeight: '700',
+      color: colors.text,
+      flex: 1,
+      paddingRight: 8,
+    },
+    itemPrice: {
+      fontSize: 13.5,
+      fontWeight: '700',
+      color: colors.text,
+      fontVariant: ['tabular-nums'],
+    },
+    badgesProductoRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 6,
+      marginTop: 6,
+    },
+    badgeAgregadoCamion: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.primaryLight,
+      borderWidth: 1,
+      borderColor: colors.primaryBorder,
+      paddingHorizontal: 6,
+      paddingVertical: 3,
+      borderRadius: 4,
+    },
+    badgeAgregadoCamionText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.primaryText,
+    },
+    badgeEntregaCompleta: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.successLight,
+      borderWidth: 1,
+      borderColor: colors.successBorder,
+      paddingHorizontal: 6,
+      paddingVertical: 3,
+      borderRadius: 4,
+    },
+    badgeEntregaCompletaText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.success,
+    },
+    badgePidioMas: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.infoLight,
+      borderWidth: 1,
+      borderColor: colors.infoBorder,
+      paddingHorizontal: 6,
+      paddingVertical: 3,
+      borderRadius: 4,
+    },
+    badgePidioMasText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.info,
+    },
+    badgePidioMenos: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.warningLight,
+      borderWidth: 1,
+      borderColor: colors.warningBorder,
+      paddingHorizontal: 6,
+      paddingVertical: 3,
+      borderRadius: 4,
+    },
+    badgePidioMenosText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.warning,
+    },
+    cantidadesInfoRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginTop: 8,
+    },
+    infoPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.surfaceSubtle,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    infoPillLabel: {
+      fontSize: 11.5,
+      color: colors.textMuted,
+      marginRight: 4,
+    },
+    infoPillValor: {
+      fontSize: 11.5,
+      fontWeight: '700',
+      color: colors.text,
+      fontVariant: ['tabular-nums'],
+    },
+    infoPillStock: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.surfaceSubtle,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+    },
+    infoPillLabelStock: {
+      fontSize: 11.5,
+      color: colors.textMuted,
+      marginRight: 4,
+    },
+    infoPillValorStock: {
+      fontSize: 11.5,
+      fontWeight: '700',
+      color: colors.text,
+      fontVariant: ['tabular-nums'],
+    },
+    bandeoBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.warningLight,
+      borderColor: colors.warningBorder,
+      borderWidth: 1,
+      paddingVertical: 4,
+      paddingHorizontal: 8,
+      borderRadius: 4,
+      marginTop: 6,
+      gap: 6,
+    },
+    bandeoText: {
+      fontSize: 11.5,
+      fontWeight: '600',
+      color: colors.warning,
+    },
+    controlCantidadContenedor: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: 12,
+    },
+    controlCantidadLabel: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: colors.textSecondary,
+    },
+    stepperDirectoRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    stepperBotonMenos: {
+      minWidth: 48,
+      minHeight: 48,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+      backgroundColor: colors.surfaceSubtle,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    stepperInputNumerico: {
+      minWidth: 72,
+      minHeight: 48,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+      borderRadius: 4,
+      backgroundColor: colors.inputBg,
+      textAlign: 'center',
+      fontSize: 18,
+      fontWeight: '800',
+      color: colors.text,
+      fontVariant: ['tabular-nums'],
+      paddingHorizontal: 6,
+    },
+    stepperBotonMas: {
+      minWidth: 48,
+      minHeight: 48,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+      backgroundColor: colors.surfaceSubtle,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    subtotalRow: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      alignItems: 'center',
+      marginTop: 8,
+      gap: 6,
+    },
+    subtotalLabel: {
+      fontSize: 12,
+      color: colors.textMuted,
+    },
+    subtotalNum: {
+      fontSize: 13.5,
+      fontWeight: '700',
+      color: colors.text,
+      fontVariant: ['tabular-nums'],
+    },
+    btnAgregarProductoCamion: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: 48,
+      backgroundColor: colors.primaryLight,
+      borderWidth: 1,
+      borderColor: colors.primaryBorder,
+      borderRadius: 4,
+      marginTop: 14,
+      paddingHorizontal: 16,
+    },
+    btnAgregarProductoCamionTexto: {
+      fontSize: 13.5,
+      fontWeight: '700',
+      color: colors.primaryText,
+    },
+    totalBox: {
+      marginTop: 16,
+      paddingTop: 12,
+      borderTopWidth: 1.5,
+      borderTopColor: colors.borderStrong,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    totalBoxLabel: {
+      fontSize: 12,
+      color: colors.textMuted,
+    },
+    totalBoxBultos: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: colors.text,
+      fontVariant: ['tabular-nums'],
+    },
+    totalBoxAmount: {
+      fontSize: 20,
+      fontWeight: '800',
+      color: colors.primaryText,
+      fontVariant: ['tabular-nums'],
+    },
+    chipsSituacionGrid: {
+      gap: 8,
+    },
+    chipSituacion: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 48,
+      paddingHorizontal: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 4,
+      backgroundColor: colors.surfaceSubtle,
+    },
+    chipSituacionActivo: {
+      backgroundColor: activeBg,
+      borderColor: activeBg,
+    },
+    chipSituacionReprogramar: {
+      borderColor: colors.dangerBorder,
+      backgroundColor: colors.dangerLight,
+    },
+    chipSituacionTexto: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: colors.text,
+    },
+    chipSituacionTextoActivo: {
+      color: '#FFFFFF',
+      fontWeight: '700',
+    },
+    condicionGrid: {
+      flexDirection: 'row',
+      gap: 8,
+      marginBottom: 12,
+    },
+    condicionBtn: {
+      flex: 1,
+      minHeight: 48,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+      backgroundColor: colors.surface,
+      borderRadius: 4,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 4,
+    },
+    condicionBtnActivo: {
+      backgroundColor: activeBg,
+      borderColor: activeBg,
+    },
+    condicionBtnTexto: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.textSecondary,
+      textAlign: 'center',
+    },
+    condicionBtnTextoActivo: {
+      color: '#FFFFFF',
+      fontWeight: '700',
+    },
+    subseccionTitulo: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: colors.textSecondary,
+      marginBottom: 8,
+    },
+    metodosGrid: {
+      flexDirection: 'row',
+      gap: 6,
+      marginBottom: 12,
+    },
+    metodoBtn: {
+      flex: 1,
+      minHeight: 48,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 4,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.surface,
+      paddingHorizontal: 2,
+    },
+    metodoBtnActivo: {
+      borderColor: colors.primaryDark,
+      backgroundColor: colors.primaryLight,
+    },
+    metodoBtnTexto: {
+      fontSize: 11,
+      fontWeight: '600',
+      color: colors.text,
+      textAlign: 'center',
+    },
+    metodoBtnTextoActivo: {
+      color: colors.primaryText,
+      fontWeight: '700',
+    },
+    bloquePagoElectronico: {
+      marginTop: 8,
+      padding: 10,
+      backgroundColor: colors.surfaceSubtle,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    alertaFotoRequerida: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      backgroundColor: colors.dangerLight,
+      borderColor: colors.dangerBorder,
+      borderWidth: 1,
+      padding: 8,
+      borderRadius: 4,
+      marginTop: 6,
+    },
+    alertaFotoTexto: {
+      fontSize: 11.5,
+      color: colors.danger,
+      flex: 1,
+    },
+    bloqueCredito: {
+      marginTop: 10,
+      padding: 10,
+      backgroundColor: colors.infoLight,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: colors.infoBorder,
+    },
+    creditoHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginBottom: 8,
+    },
+    creditoTitulo: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: colors.info,
+    },
+    creditoInputsRow: {
+      flexDirection: 'row',
+    },
+    resumenFinancieroCaja: {
+      marginTop: 14,
+      padding: 12,
+      backgroundColor: colors.surfaceSubtle,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+    },
+    resumenFinancieroFila: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingVertical: 3,
+    },
+    resumenFinancieroFilaFinal: {
+      marginTop: 6,
+      paddingTop: 6,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    resumenFinancieroEtiqueta: {
+      fontSize: 12.5,
+      color: colors.textSecondary,
+      fontWeight: '600',
+    },
+    resumenFinancieroEtiquetaTotal: {
+      fontSize: 13.5,
+      fontWeight: '800',
+      color: colors.text,
+    },
+    resumenFinancieroMonto: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: colors.text,
+      fontVariant: ['tabular-nums'],
+      fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    },
+    resumenFinancieroMontoTotal: {
+      fontSize: 15,
+      fontWeight: '900',
+      color: colors.text,
+      fontVariant: ['tabular-nums'],
+      fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    },
+    firmaDesc: {
+      fontSize: 12,
+      color: colors.textMuted,
+      marginBottom: 8,
+    },
+    firmaOkRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 6,
+    },
+    firmaOkText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.success,
+    },
+    bottomFixedBar: {
+      backgroundColor: colors.surface,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      padding: 14,
+      paddingBottom: Platform.OS === 'ios' ? 24 : 14,
+    },
+    btnConfirmarFijo: {
+      minHeight: 48,
+      borderRadius: 4,
+    },
+    offlineFirstAviso: {
+      textAlign: 'center',
+      fontSize: 11,
+      color: colors.textMuted,
+      marginTop: 6,
+    },
+    modalScroll: {
+      maxHeight: 420,
+    },
+    modalScrollContent: {
+      padding: 14,
+    },
+    modalSubtitulo: {
+      fontSize: 12.5,
+      color: colors.textMuted,
+      marginBottom: 10,
+      lineHeight: 18,
+    },
+    modalSinStockCaja: {
+      padding: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    modalSinStockTexto: {
+      fontSize: 13,
+      color: colors.textMuted,
+      textAlign: 'center',
+    },
+    modalProductoFila: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+      gap: 8,
+    },
+    modalProductoInfo: {
+      flex: 1,
+    },
+    modalProductoNombre: {
+      fontSize: 13.5,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    modalProductoMeta: {
+      fontSize: 12,
+      color: colors.textMuted,
+      marginTop: 2,
+      fontVariant: ['tabular-nums'],
+    },
+    modalProductoMetaBold: {
+      fontWeight: '700',
+      color: colors.primaryText,
+    },
+    modalBtnSumar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: 44,
+      minWidth: 92,
+      backgroundColor: activeBg,
+      borderRadius: 4,
+      paddingHorizontal: 10,
+    },
+    modalBtnSumarExistente: {
+      backgroundColor: colors.isDark ? '#0E6E92' : '#0F172A',
+    },
+    modalBtnDeshabilitado: {
+      backgroundColor: colors.disabledBg,
+      opacity: 0.65,
+    },
+    modalBtnSumarTexto: {
+      fontSize: 12.5,
+      fontWeight: '700',
+      color: '#FFFFFF',
+    },
+    modalBuscadorInput: {
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+      borderRadius: 4,
+      backgroundColor: colors.inputBg,
+      paddingHorizontal: 10,
+      minHeight: 44,
+      fontSize: 13,
+      color: colors.text,
+      marginBottom: 10,
+    },
+    modalCantidadRow: {
+      marginTop: 8,
+    },
+    bannerModoCorreccion: {
+      flexDirection: 'row',
+      backgroundColor: colors.dangerLight,
+      borderColor: colors.dangerBorder,
+      borderWidth: 1,
+      borderRadius: 4,
+      padding: 12,
+      marginBottom: 14,
+      alignItems: 'flex-start',
+    },
+    bannerModoCorreccionTitulo: {
+      fontSize: 14,
+      fontWeight: '800',
+      color: colors.danger,
+      marginBottom: 4,
+    },
+    bannerModoCorreccionTexto: {
+      fontSize: 12.5,
+      color: colors.textSecondary,
+      lineHeight: 18,
+    },
+    botonesAccionRapidaRow: {
+      flexDirection: 'row',
+      gap: 8,
+      marginTop: 8,
+      marginBottom: 4,
+    },
+    btnAccionRapida: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.successLight,
+      borderWidth: 1,
+      borderColor: colors.successBorder,
+      borderRadius: 4,
+      minHeight: 40,
+      paddingHorizontal: 10,
+    },
+    btnAccionRapidaTexto: {
+      fontSize: 11.5,
+      fontWeight: '700',
+      color: colors.success,
+    },
+    btnAccionRapidaCero: {
+      backgroundColor: colors.surfaceSubtle,
+      borderColor: colors.border,
+    },
+    btnAccionRapidaCeroTexto: {
+      color: colors.textSecondary,
+    },
+    alertaExcedenteCard: {
+      marginTop: 14,
+      backgroundColor: colors.dangerLight,
+      borderWidth: 1,
+      borderColor: colors.dangerBorder,
+      borderRadius: 4,
+      padding: 12,
+    },
+    alertaExcedenteTitulo: {
+      fontSize: 13,
+      fontWeight: '800',
+      color: colors.danger,
+      flex: 1,
+    },
+    alertaExcedenteSub: {
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginBottom: 10,
+      fontVariant: ['tabular-nums'],
+    },
+    alertaExcedenteBotonesRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+    },
+    btnAjustarCobro: {
+      backgroundColor: colors.isDark ? '#B91C1C' : colors.danger,
+      minHeight: 44,
+      paddingHorizontal: 12,
+      borderRadius: 4,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    btnAjustarCobroTexto: {
+      color: '#FFFFFF',
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    btnSaldoFavor: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.danger,
+      minHeight: 44,
+      paddingHorizontal: 12,
+      borderRadius: 4,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    btnSaldoFavorActivo: {
+      backgroundColor: '#15803D',
+      borderColor: '#15803D',
+    },
+    btnSaldoFavorTexto: {
+      color: colors.danger,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    btnSaldoFavorTextoActivo: {
+      color: '#FFFFFF',
+    },
+    motivoExcedenteBox: {
+      marginTop: 10,
+      paddingTop: 10,
+      borderTopWidth: 1,
+      borderTopColor: colors.dangerBorder,
+    },
+    motivoExcedenteLabel: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.danger,
+      marginBottom: 6,
+    },
+    inputMotivoExcedente: {
+      backgroundColor: colors.inputBg,
+      borderWidth: 1,
+      borderColor: colors.dangerBorder,
+      borderRadius: 4,
+      paddingHorizontal: 10,
+      minHeight: 44,
+      fontSize: 12.5,
+      color: colors.text,
+    },
+    inputLabelPin: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.text,
+      marginBottom: 6,
+    },
+    inputPin: {
+      backgroundColor: colors.inputBg,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+      borderRadius: 4,
+      paddingHorizontal: 12,
+      minHeight: 48,
+      fontSize: 16,
+      letterSpacing: 4,
+      color: colors.text,
+    },
+    hintPin: {
+      fontSize: 11,
+      color: colors.textMuted,
+      marginTop: 4,
+    },
+    toggleNegativaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 10,
+      padding: 10,
+      minHeight: 48,
+      backgroundColor: colors.dangerLight,
+      borderWidth: 1,
+      borderColor: colors.dangerBorder,
+      borderRadius: 4,
+    },
+    checkboxNegativa: {
+      width: 24,
+      height: 24,
+      borderWidth: 1.5,
+      borderColor: colors.danger,
+      borderRadius: 4,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 10,
+      backgroundColor: colors.surface,
+    },
+    checkboxNegativaChecked: {
+      backgroundColor: colors.isDark ? '#B91C1C' : colors.danger,
+    },
+    checkMark: {
+      color: '#FFFFFF',
+      fontSize: 12,
+      fontWeight: 'bold',
+    },
+    toggleNegativaText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: colors.danger,
+      flex: 1,
+    },
+    inputLabelMotivo: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.danger,
+      marginBottom: 6,
+    },
+    inputMotivoNegativa: {
+      backgroundColor: colors.inputBg,
+      borderWidth: 1,
+      borderColor: colors.dangerBorder,
+      borderRadius: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      fontSize: 13,
+      color: colors.text,
+      minHeight: 68,
+      textAlignVertical: 'top',
+    },
+  });
+};
 
 export default RegistrarEntregaScreen;

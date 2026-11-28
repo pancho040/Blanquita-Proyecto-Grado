@@ -1,29 +1,33 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   TouchableOpacity,
   Image,
 } from 'react-native';
-import { Colors } from '../../constants/Colors';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useNetwork } from '../../context/NetworkContext';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { Badge } from '../../components/common/Badge';
-import { Truck, Wifi, WifiOff, Lock, User, Eye, EyeOff } from 'lucide-react-native';
+import { Card } from '../../components/common/Card';
+import { Truck, Wifi, WifiOff, Lock, User, Eye, EyeOff, Sun, Moon } from 'lucide-react-native';
+
+const IS_DEV = typeof __DEV__ !== 'undefined' && Boolean(__DEV__);
 
 export const LoginScreen = () => {
+  const { isDark, colors, toggleTema } = useTheme();
   const { login, loading } = useAuth();
   const { isOnline } = useNetwork();
 
-  const [ci, setCi] = useState('7891001');
-  const [password, setPassword] = useState('Chofer123!');
+  const [ci, setCi] = useState(IS_DEV ? '7891001' : '');
+  const [password, setPassword] = useState(IS_DEV ? 'Chofer123!' : '');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -45,7 +49,7 @@ export const LoginScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
@@ -54,33 +58,71 @@ export const LoginScreen = () => {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Estado de Red Discreto */}
+          {/* Barra superior de estado y tema */}
           <View style={styles.statusBar}>
             <Badge
               text={isOnline ? 'Conectado' : 'Sin Señal'}
               variant={isOnline ? 'success' : 'danger'}
               icon={isOnline ? Wifi : WifiOff}
             />
+            <TouchableOpacity
+              onPress={toggleTema}
+              style={[
+                styles.themeBtn,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+            >
+              {isDark ? (
+                <Sun size={18} color={colors.warning} />
+              ) : (
+                <Moon size={18} color={colors.textSecondary} />
+              )}
+            </TouchableOpacity>
           </View>
 
-          {/* Logotipo e Identidad Institucional Papelera Blanquita */}
+          {/* Identidad Institucional Papelera Blanquita */}
           <View style={styles.brandContainer}>
-            <View style={styles.logoWrapper}>
+            <View
+              style={[
+                styles.logoWrapper,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.primaryBorder,
+                },
+              ]}
+            >
               <Image
                 source={require('../../../assets/LogoBlanquita.webp')}
                 style={styles.logoImage}
                 resizeMode="contain"
               />
             </View>
-            <Text style={styles.brandTitle}>PAPELERA BLANQUITA</Text>
-            <Text style={styles.brandSubtitle}>Reparto y Distribución Sucre</Text>
+            <Text style={[styles.brandTitle, { color: colors.text }]}>PAPELERA BLANQUITA</Text>
+            <Text style={[styles.brandSubtitle, { color: colors.primaryText }]}>
+              Reparto y Distribución
+            </Text>
           </View>
 
           {/* Formulario */}
-          <View style={styles.formCard}>
+          <Card style={styles.formCard}>
             {errorMessage ? (
-              <View style={styles.errorBox}>
-                <Text style={styles.errorText}>{errorMessage}</Text>
+              <View
+                style={[
+                  styles.errorBox,
+                  {
+                    backgroundColor: colors.dangerLight,
+                    borderColor: colors.dangerBorder,
+                    borderLeftColor: colors.danger,
+                  },
+                ]}
+              >
+                <Text style={[styles.errorText, { color: colors.danger }]}>{errorMessage}</Text>
               </View>
             ) : null}
 
@@ -95,12 +137,13 @@ export const LoginScreen = () => {
               autoCapitalize="none"
               icon={User}
               keyboardType="numeric"
+              isNumeric
             />
 
             <View style={styles.passwordContainer}>
               <Input
                 label="Contraseña"
-                placeholder="••••••••"
+                placeholder="Ingresa tu contraseña"
                 value={password}
                 onChangeText={(text) => {
                   setPassword(text);
@@ -108,16 +151,18 @@ export const LoginScreen = () => {
                 }}
                 secureTextEntry={!showPassword}
                 icon={Lock}
+                inputStyle={styles.passwordInputPad}
               />
               <TouchableOpacity
                 style={styles.eyeButton}
                 onPress={() => setShowPassword(!showPassword)}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
               >
                 {showPassword ? (
-                  <EyeOff size={18} color={Colors.textMuted} />
+                  <EyeOff size={18} color={colors.textMuted} />
                 ) : (
-                  <Eye size={18} color={Colors.textMuted} />
+                  <Eye size={18} color={colors.textMuted} />
                 )}
               </TouchableOpacity>
             </View>
@@ -130,7 +175,7 @@ export const LoginScreen = () => {
               size="large"
               style={styles.submitBtn}
             />
-          </View>
+          </Card>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -140,7 +185,6 @@ export const LoginScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.backgroundDark,
   },
   keyboardView: {
     flex: 1,
@@ -148,76 +192,78 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: 24,
+    padding: 20,
   },
   statusBar: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: 20,
+  },
+  themeBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 4,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   brandContainer: {
     alignItems: 'center',
     marginBottom: 24,
   },
   logoWrapper: {
-    width: 86,
-    height: 86,
-    borderRadius: 22,
-    backgroundColor: '#FFFFFF',
+    width: 84,
+    height: 84,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: '#E0F2FE',
+    borderWidth: 1,
     marginBottom: 12,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    elevation: 4,
   },
   logoImage: {
-    width: 66,
-    height: 66,
+    width: 64,
+    height: 64,
   },
   brandTitle: {
-    fontSize: 22,
+    fontSize: 21,
     fontWeight: '900',
-    color: '#0F172A',
-    letterSpacing: 1.1,
+    letterSpacing: 0.8,
   },
   brandSubtitle: {
     fontSize: 13,
-    color: Colors.primary,
     fontWeight: '700',
     marginTop: 3,
   },
   formCard: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
     padding: 20,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    marginBottom: 0,
   },
   errorBox: {
-    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+    borderWidth: 1,
     borderLeftWidth: 3,
-    borderLeftColor: Colors.danger,
     padding: 10,
-    borderRadius: 6,
+    borderRadius: 4,
     marginBottom: 16,
   },
   errorText: {
-    color: Colors.danger,
     fontSize: 13,
     fontWeight: '600',
   },
   passwordContainer: {
     position: 'relative',
   },
+  passwordInputPad: {
+    paddingRight: 44,
+  },
   eyeButton: {
     position: 'absolute',
-    right: 14,
-    top: 38,
-    padding: 4,
+    right: 4,
+    top: 26,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   submitBtn: {
     marginTop: 8,

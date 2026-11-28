@@ -1,17 +1,16 @@
-import { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   ScrollView,
   TouchableOpacity,
   Alert,
 } from 'react-native';
-import { Colors } from '../../constants/Colors';
+import { useThemeColors } from '../../context/ThemeContext';
 import { useRuta } from '../../context/RutaContext';
 import { useLocation } from '../../context/LocationContext';
-import { Header } from '../../components/common/Header';
+import { ScreenShell } from '../../components/common/ScreenShell';
 import { Card } from '../../components/common/Card';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
@@ -23,9 +22,11 @@ import {
   Receipt,
   Clock,
   Layers,
+  AlertTriangle,
 } from 'lucide-react-native';
 
 export const RegistrarCobroScreen = ({ route, navigation }) => {
+  const colors = useThemeColors();
   const { parada, cliente, pedido } = route.params || {};
   const { registrarCobro } = useRuta();
   const { location } = useLocation();
@@ -33,16 +34,13 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
   const totalPedido = Number(pedido?.monto_total || pedido?.MontoTotal || 0);
   const saldoPendiente = Number(cliente?.saldo_pendiente || 0);
 
-  // Modalidad de pago: SIMPLE o MIXTO
   const [esMixto, setEsMixto] = useState(false);
 
-  // Cobro Simple
   const [metodoSimple, setMetodoSimple] = useState('EFECTIVO');
   const [montoSimple, setMontoSimple] = useState(totalPedido > 0 ? totalPedido.toFixed(2) : '');
   const [referenciaSimple, setReferenciaSimple] = useState('');
   const [fotoSimpleUri, setFotoSimpleUri] = useState(null);
 
-  // Cobro Mixto (Desglose)
   const [montoEfectivo, setMontoEfectivo] = useState('');
   const [montoQr, setMontoQr] = useState('');
   const [referenciaQr, setReferenciaQr] = useState('');
@@ -98,7 +96,6 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
         return;
       }
 
-      // Regla 3: QR y Transferencia exigen comprobante fotográfico obligatorio
       if ((metodoSimple === 'QR' || metodoSimple === 'TRANSFERENCIA') && !fotoSimpleUri) {
         Alert.alert(
           'Comprobante Obligatorio',
@@ -123,7 +120,6 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
         observaciones: observaciones.trim() || null,
       };
     } else {
-      // Cobro Mixto
       const ef = parseFloat(montoEfectivo) || 0;
       const qr = parseFloat(montoQr) || 0;
       const tr = parseFloat(montoTransferencia) || 0;
@@ -141,7 +137,10 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
       }
 
       if (tr > 0 && !fotoTransfUri) {
-        Alert.alert('Comprobante Transferencia Requerido', 'Debe tomar la foto del comprobante de transferencia.');
+        Alert.alert(
+          'Comprobante Transferencia Requerido',
+          'Debe tomar la foto del comprobante de transferencia.'
+        );
         return;
       }
 
@@ -186,18 +185,15 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
     setLoading(false);
 
     if (resultado.success || resultado.exito) {
-      // Intentar emitir documento firmable de COBRO de forma no bloqueante (Fase 9.0)
       try {
         await LogisticaApi.emitirDocumentoCobro({
           id_pedido: pedido?.id || pedido?.IdPedido || parada?.IdPedido,
           monto: payload.monto_total,
           metodo_pago: !esMixto ? metodoSimple : 'MIXTO',
           cliente: cliente?.razon_social || parada?.NombreCliente || 'Cliente',
-          observacion: observaciones.trim() || null
+          observacion: observaciones.trim() || null,
         });
-      } catch (_docErr) {
-        // En modo offline o degradación se sincronizará luego
-      }
+      } catch (_docErr) {}
 
       const tieneDigital = !esMixto
         ? metodoSimple === 'QR' || metodoSimple === 'TRANSFERENCIA'
@@ -215,35 +211,59 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
     }
   };
 
-  return (
-    <SafeAreaView style={styles.container}>
-      <Header
-        title="Registrar Cobro"
-        subtitle={cliente?.razon_social || parada?.NombreCliente || 'Cliente'}
-        showBackButton
-      />
+  const activeBtnBg = colors.isDark ? colors.primary : colors.primaryDark;
 
-      <ScrollView contentContainerStyle={styles.content}>
+  return (
+    <ScreenShell
+      title="Registrar Cobro"
+      subtitle={cliente?.razon_social || parada?.NombreCliente || 'Cliente'}
+      headerProps={{ showBackButton: true }}
+      keyboardAvoiding
+    >
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Resumen de Montos */}
         <Card title="Montos del Pedido" icon={DollarSign} style={styles.cardSection}>
           <View style={styles.montosRow}>
             <TouchableOpacity
-              style={styles.montoChip}
+              style={[
+                styles.montoChip,
+                {
+                  backgroundColor: colors.surfaceSubtle,
+                  borderColor: colors.borderStrong,
+                },
+              ]}
               onPress={() => handleSeleccionarMontoSugerido(totalPedido)}
+              accessibilityRole="button"
+              accessibilityLabel={`Aplicar monto del pedido Bs. ${totalPedido.toFixed(2)}`}
             >
-              <Text style={styles.chipLabel}>Monto de este Pedido</Text>
-              <Text style={styles.chipVal}>Bs. {totalPedido.toFixed(2)}</Text>
+              <Text style={[styles.chipLabel, { color: colors.textMuted }]}>
+                Monto de este Pedido
+              </Text>
+              <Text style={[styles.chipVal, { color: colors.text }]}>
+                Bs. {totalPedido.toFixed(2)}
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.montoChip}
+              style={[
+                styles.montoChip,
+                {
+                  backgroundColor: colors.surfaceSubtle,
+                  borderColor: colors.borderStrong,
+                },
+              ]}
               onPress={() => handleSeleccionarMontoSugerido(saldoPendiente)}
+              accessibilityRole="button"
+              accessibilityLabel={`Aplicar saldo anterior Bs. ${saldoPendiente.toFixed(2)}`}
             >
-              <Text style={styles.chipLabel}>Saldo Anterior</Text>
+              <Text style={[styles.chipLabel, { color: colors.textMuted }]}>Saldo Anterior</Text>
               <Text
                 style={[
                   styles.chipVal,
-                  saldoPendiente > 0 && { color: Colors.danger },
+                  { color: saldoPendiente > 0 ? colors.danger : colors.text },
                 ]}
               >
                 Bs. {saldoPendiente.toFixed(2)}
@@ -252,22 +272,48 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
           </View>
         </Card>
 
-        {/* Modalidad: Cobro Simple vs Cobro Mixto */}
+        {/* Modalidad */}
         <Card title="Modalidad de Cobro" icon={Layers} style={styles.cardSection}>
           <View style={styles.modalidadRow}>
             <TouchableOpacity
-              style={[styles.modalidadBtn, !esMixto && styles.modalidadBtnActive]}
+              style={[
+                styles.modalidadBtn,
+                {
+                  borderColor: !esMixto ? activeBtnBg : colors.borderStrong,
+                  backgroundColor: !esMixto ? activeBtnBg : colors.surface,
+                },
+              ]}
               onPress={() => setEsMixto(false)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: !esMixto }}
             >
-              <Text style={[styles.modalidadText, !esMixto && styles.modalidadTextActive]}>
+              <Text
+                style={[
+                  styles.modalidadText,
+                  { color: !esMixto ? '#FFFFFF' : colors.textSecondary },
+                ]}
+              >
                 Cobro Simple (1 Método)
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.modalidadBtn, esMixto && styles.modalidadBtnActive]}
+              style={[
+                styles.modalidadBtn,
+                {
+                  borderColor: esMixto ? activeBtnBg : colors.borderStrong,
+                  backgroundColor: esMixto ? activeBtnBg : colors.surface,
+                },
+              ]}
               onPress={() => setEsMixto(true)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: esMixto }}
             >
-              <Text style={[styles.modalidadText, esMixto && styles.modalidadTextActive]}>
+              <Text
+                style={[
+                  styles.modalidadText,
+                  { color: esMixto ? '#FFFFFF' : colors.textSecondary },
+                ]}
+              >
                 Cobro Mixto (Varios Métodos)
               </Text>
             </TouchableOpacity>
@@ -275,13 +321,10 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
         </Card>
 
         {!esMixto ? (
-          /* FORMULARIO SIMPLE */
           <Card title="Datos del Pago" icon={Receipt} style={styles.cardSection}>
             <PaymentSelector
               selectedMethod={metodoSimple}
               onSelectMethod={(m) => setMetodoSimple(m)}
-              allowMultiple={false}
-              showQrBadge={true}
             />
 
             <View style={{ marginTop: 12 }}>
@@ -291,15 +334,24 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
                 value={montoSimple}
                 onChangeText={setMontoSimple}
                 keyboardType="numeric"
+                isNumeric
               />
             </View>
 
             {(metodoSimple === 'QR' || metodoSimple === 'TRANSFERENCIA') && (
-              <View style={styles.qrSection}>
-                <View style={styles.avisoPendienteBox}>
-                  <Clock size={16} color={Colors.warning} />
-                  <Text style={styles.avisoPendienteText}>
-                    El pago por {metodoSimple} nacerá en estado PENDIENTE_APROBACION y será conciliado por Kevin en tesorería.
+              <View style={[styles.qrSection, { borderTopColor: colors.border }]}>
+                <View
+                  style={[
+                    styles.avisoPendienteBox,
+                    {
+                      backgroundColor: colors.warningLight,
+                      borderColor: colors.warningBorder,
+                    },
+                  ]}
+                >
+                  <Clock size={16} color={colors.warning} />
+                  <Text style={[styles.avisoPendienteText, { color: colors.warning }]}>
+                    El pago por {metodoSimple} nacerá en estado PENDIENTE_APROBACION y será conciliado por tesorería.
                   </Text>
                 </View>
 
@@ -321,33 +373,36 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
             )}
           </Card>
         ) : (
-          /* FORMULARIO MIXTO */
           <Card title="Desglose de Pago Mixto" icon={Receipt} style={styles.cardSection}>
-            <Text style={styles.subtext}>
+            <Text style={[styles.subtext, { color: colors.textSecondary }]}>
               Ingrese los importes correspondientes a cada método aplicado:
             </Text>
 
-            {/* Tramo Efectivo */}
-            <View style={styles.tramoBox}>
-              <Text style={styles.tramoTitulo}>1. Tramo en Efectivo</Text>
+            <View style={[styles.tramoBox, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.tramoTitulo, { color: colors.text }]}>
+                1. Tramo en Efectivo
+              </Text>
               <Input
                 label="Monto Efectivo (Bs.)"
                 placeholder="0.00"
                 value={montoEfectivo}
                 onChangeText={setMontoEfectivo}
                 keyboardType="numeric"
+                isNumeric
               />
             </View>
 
-            {/* Tramo QR */}
-            <View style={styles.tramoBox}>
-              <Text style={styles.tramoTitulo}>2. Tramo QR (Banca Móvil)</Text>
+            <View style={[styles.tramoBox, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.tramoTitulo, { color: colors.text }]}>
+                2. Tramo QR (Banca Móvil)
+              </Text>
               <Input
                 label="Monto QR (Bs.)"
                 placeholder="0.00"
                 value={montoQr}
                 onChangeText={setMontoQr}
                 keyboardType="numeric"
+                isNumeric
               />
               {parseFloat(montoQr) > 0 && (
                 <View style={{ marginTop: 8 }}>
@@ -368,15 +423,17 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
               )}
             </View>
 
-            {/* Tramo Transferencia */}
-            <View style={styles.tramoBox}>
-              <Text style={styles.tramoTitulo}>3. Tramo Transferencia Bancaria</Text>
+            <View style={[styles.tramoBox, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.tramoTitulo, { color: colors.text }]}>
+                3. Tramo Transferencia Bancaria
+              </Text>
               <Input
                 label="Monto Transferencia (Bs.)"
                 placeholder="0.00"
                 value={montoTransferencia}
                 onChangeText={setMontoTransferencia}
                 keyboardType="numeric"
+                isNumeric
               />
               {parseFloat(montoTransferencia) > 0 && (
                 <View style={{ marginTop: 8 }}>
@@ -397,15 +454,17 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
               )}
             </View>
 
-            {/* Tramo Crédito */}
-            <View style={styles.tramoBox}>
-              <Text style={styles.tramoTitulo}>4. Tramo a Crédito / Saldo Deudor</Text>
+            <View style={[styles.tramoBox, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.tramoTitulo, { color: colors.text }]}>
+                4. Tramo a Crédito / Saldo Deudor
+              </Text>
               <Input
                 label="Monto a Crédito (Bs.)"
                 placeholder="0.00"
                 value={montoCredito}
                 onChangeText={setMontoCredito}
                 keyboardType="numeric"
+                isNumeric
               />
               {parseFloat(montoCredito) > 0 && (
                 <Input
@@ -414,13 +473,16 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
                   value={diasCredito}
                   onChangeText={setDiasCredito}
                   keyboardType="numeric"
+                  isNumeric
                 />
               )}
             </View>
 
-            <View style={styles.totalMixtoBox}>
-              <Text style={styles.totalMixtoLabel}>Total Cobro Mixto:</Text>
-              <Text style={styles.totalMixtoMonto}>
+            <View style={[styles.totalMixtoBox, { borderTopColor: colors.borderStrong }]}>
+              <Text style={[styles.totalMixtoLabel, { color: colors.text }]}>
+                Total Cobro Mixto:
+              </Text>
+              <Text style={[styles.totalMixtoMonto, { color: colors.primaryText }]}>
                 Bs. {calcularTotalMixto().toFixed(2)}
               </Text>
             </View>
@@ -437,7 +499,6 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
           />
         </Card>
 
-        {/* Botón de Confirmación */}
         <View style={styles.submitContainer}>
           <Button
             title="Confirmar y Guardar Cobro"
@@ -449,28 +510,34 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
             onPress={handleConfirmarCobro}
           />
           {fotoRequeridaFalta && (
-            <Text style={styles.avisoFotoFaltante}>
-              ⚠️ Debe capturar o adjuntar el comprobante fotográfico del pago QR/Transferencia para habilitar la confirmación.
-            </Text>
+            <View
+              style={[
+                styles.avisoFotoBox,
+                {
+                  backgroundColor: colors.warningLight,
+                  borderColor: colors.warningBorder,
+                },
+              ]}
+            >
+              <AlertTriangle size={14} color={colors.warning} />
+              <Text style={[styles.avisoFotoFaltante, { color: colors.warning }]}>
+                Debe capturar o adjuntar el comprobante fotográfico del pago QR/Transferencia para habilitar la confirmación.
+              </Text>
+            </View>
           )}
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </ScreenShell>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
   content: {
-    padding: 16,
+    padding: 14,
     paddingBottom: 40,
   },
   cardSection: {
-    marginBottom: 16,
-    borderRadius: 4,
+    marginBottom: 14,
   },
   montosRow: {
     flexDirection: 'row',
@@ -480,21 +547,17 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#64748B',
     borderRadius: 4,
-    backgroundColor: '#FFFFFF',
-    minHeight: 48,
+    minHeight: 52,
     justifyContent: 'center',
   },
   chipLabel: {
     fontSize: 11,
-    color: '#475569',
     marginBottom: 2,
   },
   chipVal: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#0F172A',
     fontVariant: ['tabular-nums'],
   },
   modalidadRow: {
@@ -505,33 +568,25 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 12,
     borderWidth: 1,
-    borderColor: '#64748B',
     borderRadius: 4,
     alignItems: 'center',
     minHeight: 48,
     justifyContent: 'center',
-  },
-  modalidadBtnActive: {
-    backgroundColor: Colors.primaryDark,
-    borderColor: Colors.primaryDark,
+    paddingHorizontal: 8,
   },
   modalidadText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#334155',
-  },
-  modalidadTextActive: {
-    color: '#FFFFFF',
+    fontWeight: '700',
+    textAlign: 'center',
   },
   qrSection: {
     marginTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
     paddingTop: 12,
   },
   avisoPendienteBox: {
     flexDirection: 'row',
-    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
     padding: 10,
     borderRadius: 4,
     gap: 8,
@@ -539,59 +594,60 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   avisoPendienteText: {
-    fontSize: 11,
-    color: Colors.warning,
+    fontSize: 11.5,
     flex: 1,
     lineHeight: 16,
+    fontWeight: '600',
   },
   subtext: {
     fontSize: 12,
-    color: '#475569',
     marginBottom: 12,
   },
   tramoBox: {
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
     paddingBottom: 12,
     marginBottom: 12,
   },
   tramoTitulo: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#0F172A',
     marginBottom: 6,
   },
   totalMixtoBox: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: 8,
-    borderTopWidth: 2,
-    borderTopColor: '#0F172A',
-    marginTop: 8,
+    paddingTop: 10,
+    borderTopWidth: 1.5,
+    marginTop: 4,
   },
   totalMixtoLabel: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#0F172A',
+    fontWeight: '700',
   },
   totalMixtoMonto: {
     fontSize: 18,
     fontWeight: '800',
-    color: Colors.primaryDark,
     fontVariant: ['tabular-nums'],
   },
   submitContainer: {
-    marginTop: 8,
+    marginTop: 4,
     marginBottom: 32,
   },
-  avisoFotoFaltante: {
-    color: '#B45309',
-    fontSize: 11,
-    fontWeight: '600',
-    textAlign: 'center',
+  avisoFotoBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: 4,
+    padding: 10,
     marginTop: 8,
-    lineHeight: 15,
+  },
+  avisoFotoFaltante: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    flex: 1,
+    lineHeight: 16,
   },
 });
 

@@ -1,6 +1,7 @@
+import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Image, Alert, ActivityIndicator } from "react-native";
-import { Wifi, WifiOff, RefreshCw, User, ChevronLeft, LogOut } from "lucide-react-native";
-import { Colors } from "../../constants/Colors";
+import { Wifi, WifiOff, RefreshCw, User, ChevronLeft, LogOut, Sun, Moon } from "lucide-react-native";
+import { useTheme } from "../../context/ThemeContext";
 import { useNetwork } from "../../context/NetworkContext";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigation } from "@react-navigation/native";
@@ -16,11 +17,13 @@ export const Header = ({
   showSyncButton = true,
   showActualizarButton = true,
   showLogoutButton = true,
+  showThemeToggle = true,
   onActualizarPress = null,
   onLogoutPress = null,
   showLogo = true,
 }) => {
   const navigation = useNavigation();
+  const { isDark, colors, toggleTema } = useTheme();
   const {
     isOnline,
     syncInProgress,
@@ -36,7 +39,9 @@ export const Header = ({
   const handleBack = () => {
     if (onBackPress) {
       onBackPress();
-    } else if (navigation?.canGoBack()) {
+    } else if (navigation?.canGoBack && navigation.canGoBack()) {
+      navigation.goBack();
+    } else if (navigation?.goBack) {
       navigation.goBack();
     }
   };
@@ -76,7 +81,15 @@ export const Header = ({
   };
 
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: colors.surface,
+          borderBottomColor: colors.border,
+        },
+      ]}
+    >
       <View style={styles.leftSection}>
         {showBackButton && (
           <TouchableOpacity
@@ -86,24 +99,30 @@ export const Header = ({
             accessibilityLabel="Volver"
             accessibilityRole="button"
           >
-            <ChevronLeft size={24} color={Colors.text} />
+            <ChevronLeft size={22} color={colors.text} />
           </TouchableOpacity>
         )}
 
         {showLogo && (
           <Image
             source={require("../../../assets/LogoBlanquita.webp")}
-            style={styles.logo}
+            style={[
+              styles.logo,
+              {
+                backgroundColor: colors.primaryLight,
+                borderColor: colors.primaryBorder,
+              },
+            ]}
             resizeMode="contain"
           />
         )}
 
         <View style={styles.infoCol}>
-          <Text style={styles.titulo} numberOfLines={1}>
+          <Text style={[styles.titulo, { color: colors.text }]} numberOfLines={1}>
             {textoTitulo}
           </Text>
           {textoSubtitulo ? (
-            <Text style={styles.subtitulo} numberOfLines={1}>
+            <Text style={[styles.subtitulo, { color: colors.primaryText }]} numberOfLines={1}>
               {textoSubtitulo}
             </Text>
           ) : null}
@@ -111,19 +130,49 @@ export const Header = ({
       </View>
 
       <View style={styles.actionsRow}>
+        {showThemeToggle && (
+          <TouchableOpacity
+            onPress={toggleTema}
+            activeOpacity={0.7}
+            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+            style={[
+              styles.actionIconBtn,
+              {
+                backgroundColor: colors.surfaceSubtle,
+                borderColor: colors.border,
+              },
+            ]}
+            accessibilityLabel={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+            accessibilityRole="button"
+          >
+            {isDark ? (
+              <Sun size={16} color={colors.warning} />
+            ) : (
+              <Moon size={16} color={colors.textSecondary} />
+            )}
+          </TouchableOpacity>
+        )}
+
         {showActualizarButton && estaAutenticado && (
           <TouchableOpacity
             onPress={handleActualizar}
             activeOpacity={0.7}
             disabled={actualizandoDatos || syncInProgress}
-            style={styles.actionIconBtn}
+            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+            style={[
+              styles.actionIconBtn,
+              {
+                backgroundColor: colors.primaryLight,
+                borderColor: colors.primaryBorder,
+              },
+            ]}
             accessibilityLabel="Actualizar datos del servidor"
             accessibilityRole="button"
           >
             {actualizandoDatos ? (
-              <ActivityIndicator size="small" color={Colors.primary} />
+              <ActivityIndicator size="small" color={colors.primaryText} />
             ) : (
-              <RefreshCw size={16} color={Colors.primary} />
+              <RefreshCw size={16} color={colors.primaryText} />
             )}
           </TouchableOpacity>
         )}
@@ -133,20 +182,26 @@ export const Header = ({
             onPress={handleSync}
             activeOpacity={0.7}
             disabled={syncInProgress}
+            hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+            accessibilityRole="button"
+            accessibilityLabel={isOnline ? "Estado en línea, sincronizar" : "Estado sin conexión"}
             style={[
               styles.syncBadge,
-              isOnline ? styles.syncBadgeOnline : styles.syncBadgeOffline,
+              {
+                backgroundColor: isOnline ? colors.successLight : colors.dangerLight,
+                borderColor: isOnline ? colors.successBorder : colors.dangerBorder,
+              },
             ]}
           >
             {isOnline ? (
-              <Wifi size={13} color={Colors.success} />
+              <Wifi size={13} color={colors.success} />
             ) : (
-              <WifiOff size={13} color={Colors.danger} />
+              <WifiOff size={13} color={colors.danger} />
             )}
             <Text
               style={[
                 styles.syncText,
-                { color: isOnline ? "#15803D" : "#B91C1C" },
+                { color: isOnline ? colors.success : colors.danger },
               ]}
             >
               {syncInProgress ? "..." : isOnline ? "Online" : "Offline"}
@@ -158,23 +213,34 @@ export const Header = ({
           <TouchableOpacity
             onPress={handleLogout}
             activeOpacity={0.7}
-            style={styles.logoutBtn}
+            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+            style={[
+              styles.actionIconBtn,
+              {
+                backgroundColor: colors.dangerLight,
+                borderColor: colors.dangerBorder,
+              },
+            ]}
             accessibilityLabel="Cerrar sesión"
             accessibilityRole="button"
           >
-            <LogOut size={16} color={Colors.danger} />
+            <LogOut size={16} color={colors.danger} />
           </TouchableOpacity>
         )}
 
         {onPerfilPress && (
           <TouchableOpacity
-            style={styles.perfilBtn}
+            style={[
+              styles.perfilBtn,
+              { backgroundColor: colors.isDark ? colors.primary : colors.primaryDark },
+            ]}
             onPress={onPerfilPress}
             activeOpacity={0.7}
+            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
             accessibilityLabel="Perfil de usuario"
             accessibilityRole="button"
           >
-            <User size={17} color="#FFFFFF" />
+            <User size={16} color="#FFFFFF" />
           </TouchableOpacity>
         )}
       </View>
@@ -184,20 +250,15 @@ export const Header = ({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 12,
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    paddingBottom: 10,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
-    shadowColor: "#0F172A",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 2,
+    elevation: 0,
+    shadowOpacity: 0,
   },
   leftSection: {
     flex: 1,
@@ -207,16 +268,19 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   backBtn: {
-    marginRight: 8,
-    padding: 2,
+    marginRight: 6,
+    minWidth: 36,
+    minHeight: 36,
+    alignItems: "center",
+    justifyContent: "center",
     flexShrink: 0,
   },
   logo: {
-    width: 34,
-    height: 34,
-    borderRadius: 8,
+    width: 32,
+    height: 32,
+    borderRadius: 4,
+    borderWidth: 1,
     marginRight: 10,
-    backgroundColor: "#F0F9FF",
     flexShrink: 0,
   },
   infoCol: {
@@ -226,14 +290,12 @@ const styles = StyleSheet.create({
   },
   titulo: {
     fontSize: 16,
-    fontWeight: "900",
-    color: "#0F172A",
-    letterSpacing: -0.3,
+    fontWeight: "800",
+    letterSpacing: -0.2,
     flexShrink: 1,
   },
   subtitulo: {
     fontSize: 11.5,
-    color: Colors.primaryDark || "#0369A1",
     fontWeight: "700",
     marginTop: 1,
     flexShrink: 1,
@@ -241,26 +303,14 @@ const styles = StyleSheet.create({
   actionsRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
     flexShrink: 0,
   },
   actionIconBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 6,
-    backgroundColor: "#F0F9FF",
+    width: 36,
+    height: 36,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: "#BAE6FD",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logoutBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 6,
-    backgroundColor: "#FEF2F2",
-    borderWidth: 1,
-    borderColor: "#FECACA",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -268,29 +318,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 16,
+    minHeight: 32,
+    borderRadius: 4,
+    borderWidth: 1,
     gap: 4,
-  },
-  syncBadgeOnline: {
-    backgroundColor: "#ECFDF5",
-    borderWidth: 1,
-    borderColor: "#A7F3D0",
-  },
-  syncBadgeOffline: {
-    backgroundColor: "#FEF2F2",
-    borderWidth: 1,
-    borderColor: "#FECACA",
   },
   syncText: {
     fontSize: 10.5,
     fontWeight: "700",
   },
   perfilBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: Colors.primary,
+    width: 36,
+    height: 36,
+    borderRadius: 4,
     alignItems: "center",
     justifyContent: "center",
   },

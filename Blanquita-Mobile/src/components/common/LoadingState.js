@@ -1,12 +1,14 @@
-// import React from "react";
+import React from "react";
 import { View, Text, ActivityIndicator, StyleSheet } from "react-native";
-import { Colors } from "../../constants/Colors";
+import { useThemeColors } from "../../context/ThemeContext";
 
-export const LoadingState = ({ mensaje = "Cargando..." }) => {
+export const LoadingState = ({ mensaje = "Cargando...", style }) => {
+  const colors = useThemeColors();
+
   return (
-    <View style={styles.container}>
-      <ActivityIndicator size="large" color={Colors.primaryDark} />
-      <Text style={styles.text}>{mensaje}</Text>
+    <View style={[styles.container, style]}>
+      <ActivityIndicator size="large" color={colors.primaryText} />
+      <Text style={[styles.text, { color: colors.textSecondary }]}>{mensaje}</Text>
     </View>
   );
 };
@@ -20,8 +22,7 @@ const styles = StyleSheet.create({
   text: {
     marginTop: 12,
     fontSize: 13,
-    color: Colors.textSecondary,
-    fontWeight: "500",
+    fontWeight: "600",
   },
 });
 

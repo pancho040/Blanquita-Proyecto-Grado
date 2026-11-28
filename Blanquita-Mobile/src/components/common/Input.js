@@ -1,6 +1,6 @@
-// import React from "react";
+import React from "react";
 import { View, Text, TextInput, StyleSheet } from "react-native";
-import { Colors } from "../../constants/Colors";
+import { useThemeColors } from "../../context/ThemeContext";
 
 export const Input = ({
   label,
@@ -19,26 +19,32 @@ export const Input = ({
   style = {},
   inputStyle = {},
 }) => {
+  const colors = useThemeColors();
+
   return (
     <View style={[styles.container, style]}>
-      {label && <Text style={styles.label}>{label}</Text>}
+      {label && <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>}
       <View
         style={[
           styles.inputWrapper,
+          {
+            backgroundColor: editable ? colors.inputBg : colors.surfaceSubtle,
+            borderColor: error ? colors.danger : colors.borderStrong,
+          },
           !editable && styles.disabledWrapper,
-          error && styles.errorWrapper,
+          error && { backgroundColor: colors.dangerLight },
         ]}
       >
         {IconComponent && (
           <View style={styles.iconContainer}>
-            <IconComponent size={18} color={error ? Colors.danger : Colors.textMuted} />
+            <IconComponent size={18} color={error ? colors.danger : colors.textMuted} />
           </View>
         )}
         <TextInput
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={Colors.textMuted}
+          placeholderTextColor={colors.textMuted}
           secureTextEntry={secureTextEntry}
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
@@ -47,13 +53,14 @@ export const Input = ({
           numberOfLines={numberOfLines}
           style={[
             styles.input,
-            multiline && { minHeight: numberOfLines * 24, textAlignVertical: "top" },
+            { color: colors.text },
+            multiline && { minHeight: numberOfLines * 24, height: undefined, paddingVertical: 10, textAlignVertical: "top" },
             isNumeric && styles.numericText,
             inputStyle,
           ]}
         />
       </View>
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text> : null}
     </View>
   );
 };
@@ -65,26 +72,18 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: "700",
-    color: Colors.textSecondary,
     marginBottom: 6,
   },
   inputWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.surface,
     borderWidth: 1, // DESIGN.md: 1px sólido
-    borderColor: Colors.border,
     borderRadius: 4, // DESIGN.md: Máximo 4px
     paddingHorizontal: 12,
-    minHeight: 48, // DESIGN.md: Target táctil >= 48px
+    minHeight: 48,
   },
   disabledWrapper: {
-    backgroundColor: Colors.backgroundDark,
     opacity: 0.7,
-  },
-  errorWrapper: {
-    borderColor: Colors.danger,
-    backgroundColor: Colors.dangerLight,
   },
   iconContainer: {
     marginRight: 8,
@@ -92,15 +91,13 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     height: 48,
-    color: Colors.text,
     fontSize: 15,
   },
   numericText: {
-    fontVariant: ["tabular-nums"], // DESIGN.md: Números tabulares alineados
+    fontVariant: ["tabular-nums"],
   },
   errorText: {
     fontSize: 12,
-    color: Colors.danger,
     fontWeight: "600",
     marginTop: 4,
   },

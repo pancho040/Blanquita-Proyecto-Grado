@@ -16,9 +16,6 @@ import Svg, {
   Polyline,
   Text as SvgText,
   G,
-  Defs,
-  LinearGradient,
-  Stop,
 } from 'react-native-svg';
 import {
   Navigation,
@@ -28,10 +25,11 @@ import {
   Minus,
   Crosshair,
 } from 'lucide-react-native';
+import { useThemeColors } from '../../context/ThemeContext';
+import { Badge } from '../common/Badge';
 
 const { width: WINDOW_WIDTH, height: WINDOW_HEIGHT } = Dimensions.get('window');
 
-// Coordenadas viales reales sobre calles de Sucre
 const TRAMOS_VIALES_PREDETERMINADOS = [
   {
     origenIndex: 0,
@@ -101,7 +99,6 @@ function latLngToGlobalPixel(lat, lng, zoomLevel) {
 
 const MapTile = React.memo(({ tile }) => {
   const [useFallback, setUseFallback] = useState(false);
-  // OpenStreetMap Humanitarian y Standard (altamente estables y libres de API Key)
   const primaryUrl = `https://a.tile.openstreetmap.fr/hot/${tile.zoom}/${tile.tx}/${tile.ty}.png`;
   const fallbackUrl = `https://tile.openstreetmap.org/${tile.zoom}/${tile.tx}/${tile.ty}.png`;
 
@@ -129,6 +126,7 @@ export const MapaRutaSvg = ({
   onSeleccionarParada,
   onIrADetalle,
 }) => {
+  const colors = useThemeColors();
   const [zoom, setZoom] = useState(16);
   const [paradaSeleccionadaId, setParadaSeleccionadaId] = useState(null);
   const [layoutDims, setLayoutDims] = useState({
@@ -139,7 +137,6 @@ export const MapaRutaSvg = ({
   const pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const panOffsetRef = useRef({ x: 0, y: 0 });
 
-  // Índice de la primera parada pendiente
   const indexDestinoActivo = useMemo(() => {
     if (!paradas || paradas.length === 0) return 0;
     const idx = paradas.findIndex((p) => {
@@ -156,7 +153,6 @@ export const MapaRutaSvg = ({
     }
   }, [paradas, indexDestinoActivo]);
 
-  // Gestor táctil de arrastre (PanResponder sin bloqueo)
   const panResponder = useMemo(() => {
     return PanResponder.create({
       onStartShouldSetPanResponder: () => false,
@@ -213,7 +209,6 @@ export const MapaRutaSvg = ({
     }
   };
 
-  // Proyección de paradas y cuadrícula extendida de 6x6 tiles
   const { tiles, paradasProyectadas, polilineasTramos } = useMemo(() => {
     const W = layoutDims.width;
     const H = layoutDims.height;
@@ -257,7 +252,6 @@ export const MapaRutaSvg = ({
       };
     });
 
-    // Malla amplia de 6x6 tiles para desplazamiento continuo
     const centerTileX = Math.floor(centerX / 256.0);
     const centerTileY = Math.floor(centerY / 256.0);
     const minTileX = centerTileX - 3;
@@ -282,7 +276,6 @@ export const MapaRutaSvg = ({
       }
     }
 
-    // Trazados viales OSRM de Sucre
     const tramosParsed = TRAMOS_VIALES_PREDETERMINADOS.map((tramo) => {
       const pointsStr = (tramo.coordinates || [])
         .map(([lng, lat]) => {
@@ -341,7 +334,6 @@ export const MapaRutaSvg = ({
       items.reduce((sum, it) => sum + Number(it.cantidad || it.Cantidad || 0), 0) || 15
     );
   };
-  const calcularFardosTotales = calcularPaquetesTotales;
 
   if (!paradas || paradas.length === 0) {
     return null;
@@ -349,7 +341,7 @@ export const MapaRutaSvg = ({
 
   return (
     <View
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.background }]}
       onLayout={(e) => {
         const { width, height } = e.nativeEvent.layout;
         if (width > 0 && height > 0) {
@@ -357,7 +349,6 @@ export const MapaRutaSvg = ({
         }
       }}
     >
-      {/* Contenedor del mapa táctil (sin scroll padre) */}
       <View style={styles.mapTouchArea} {...panResponder.panHandlers}>
         <Animated.View
           style={[
@@ -367,25 +358,15 @@ export const MapaRutaSvg = ({
             },
           ]}
         >
-          {/* 1. Malla de tiles de OpenStreetMap */}
           {tiles.map((t) => (
             <MapTile key={t.key} tile={t} />
           ))}
 
-          {/* 2. Capa Vectorial de Calles y Paradas */}
           <Svg
             width={layoutDims.width + 1200}
             height={layoutDims.height + 1200}
             style={styles.svgAbsolute}
           >
-            <Defs>
-              <LinearGradient id="activeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <Stop offset="0%" stopColor="#2563EB" stopOpacity="1" />
-                <Stop offset="100%" stopColor="#0284C7" stopOpacity="1" />
-              </LinearGradient>
-            </Defs>
-
-            {/* Rutas viales */}
             {polilineasTramos.map((tramo, idx) => {
               if (!tramo.pointsStr) return null;
 
@@ -395,7 +376,7 @@ export const MapaRutaSvg = ({
                     <Polyline
                       points={tramo.pointsStr}
                       fill="none"
-                      stroke="rgba(37, 99, 235, 0.2)"
+                      stroke="rgba(28, 150, 197, 0.22)"
                       strokeWidth="12"
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -403,7 +384,7 @@ export const MapaRutaSvg = ({
                     <Polyline
                       points={tramo.pointsStr}
                       fill="none"
-                      stroke="url(#activeGrad)"
+                      stroke="#1C96C5"
                       strokeWidth="6"
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -416,7 +397,7 @@ export const MapaRutaSvg = ({
                     key={`t-${idx}`}
                     points={tramo.pointsStr}
                     fill="none"
-                    stroke="#10B981"
+                    stroke="#15803D"
                     strokeWidth="4"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -429,7 +410,7 @@ export const MapaRutaSvg = ({
                     key={`t-${idx}`}
                     points={tramo.pointsStr}
                     fill="none"
-                    stroke="#94A3B8"
+                    stroke="#64748B"
                     strokeWidth="3"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -439,7 +420,6 @@ export const MapaRutaSvg = ({
               }
             })}
 
-            {/* Marcadores de clientes numerados (estilo Focus Mobile) */}
             {paradasProyectadas.map((p) => {
               const pid = p.id || p.IdPuntoVenta;
               const isDestino = p.esDestinoActivo;
@@ -447,7 +427,7 @@ export const MapaRutaSvg = ({
               const isSelected = pid === paradaSeleccionadaId;
 
               const radio = isDestino ? 21 : 16;
-              const bg = isDelivered ? '#10B981' : isDestino ? '#2563EB' : '#0284C7';
+              const bg = isDelivered ? '#15803D' : isDestino ? '#157A9E' : '#1C96C5';
 
               return (
                 <G
@@ -463,31 +443,28 @@ export const MapaRutaSvg = ({
                     if (onSeleccionarParada) onSeleccionarParada(p);
                   }}
                 >
-                  {/* Halo de destino activo */}
                   {isDestino && (
                     <>
-                      <Circle r="32" fill="rgba(37, 99, 235, 0.18)" />
+                      <Circle r="32" fill="rgba(28, 150, 197, 0.18)" />
                       <Circle
                         r="26"
                         fill="none"
-                        stroke="#2563EB"
+                        stroke="#1C96C5"
                         strokeWidth="2"
                         strokeDasharray="4, 3"
                       />
                     </>
                   )}
 
-                  {/* Resalte de selección */}
                   {isSelected && !isDestino && (
                     <Circle
                       r={radio + 4}
                       fill="none"
-                      stroke="#0284C7"
+                      stroke="#157A9E"
                       strokeWidth="2.5"
                     />
                   )}
 
-                  {/* Marcador */}
                   <Circle
                     r={radio}
                     fill={bg}
@@ -495,7 +472,6 @@ export const MapaRutaSvg = ({
                     strokeWidth={isDestino ? 3 : 2}
                   />
 
-                  {/* Número */}
                   <SvgText
                     x="0"
                     y={isDestino ? '5' : '4'}
@@ -512,41 +488,75 @@ export const MapaRutaSvg = ({
           </Svg>
         </Animated.View>
 
-        {/* Botones Flotantes de Control (Estilo Focus Mobile) */}
+        {/* Controles flotantes (>= 44x44pt) */}
         <View style={styles.floatingControls}>
           <TouchableOpacity
-            style={styles.iconButton}
+            style={[
+              styles.iconButton,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.borderStrong,
+              },
+            ]}
             onPress={handleRecenter}
-            activeOpacity={0.7}
+            activeOpacity={0.75}
+            accessibilityRole="button"
+            accessibilityLabel="Centrar mapa"
           >
-            <Crosshair size={20} color="#0F172A" />
+            <Crosshair size={20} color={colors.text} />
           </TouchableOpacity>
 
-          <View style={styles.zoomContainer}>
+          <View
+            style={[
+              styles.zoomContainer,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.borderStrong,
+              },
+            ]}
+          >
             <TouchableOpacity
-              style={[styles.zoomBtn, zoom >= 17 && styles.zoomDisabled]}
+              style={[
+                styles.zoomBtn,
+                zoom >= 17 && { backgroundColor: colors.surfaceSubtle },
+              ]}
               onPress={handleZoomIn}
               disabled={zoom >= 17}
-              activeOpacity={0.7}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel="Acercar mapa"
             >
-              <Plus size={18} color={zoom >= 17 ? '#CBD5E1' : '#0F172A'} />
+              <Plus size={18} color={zoom >= 17 ? colors.textMuted : colors.text} />
             </TouchableOpacity>
-            <View style={styles.zoomDivider} />
+            <View style={[styles.zoomDivider, { backgroundColor: colors.border }]} />
             <TouchableOpacity
-              style={[styles.zoomBtn, zoom <= 15 && styles.zoomDisabled]}
+              style={[
+                styles.zoomBtn,
+                zoom <= 15 && { backgroundColor: colors.surfaceSubtle },
+              ]}
               onPress={handleZoomOut}
               disabled={zoom <= 15}
-              activeOpacity={0.7}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel="Alejar mapa"
             >
-              <Minus size={18} color={zoom <= 15 ? '#CBD5E1' : '#0F172A'} />
+              <Minus size={18} color={zoom <= 15 ? colors.textMuted : colors.text} />
             </TouchableOpacity>
           </View>
         </View>
       </View>
 
-      {/* Tarjeta Flotante Inferior de la Parada Activa */}
+      {/* Tarjeta inferior de parada activa */}
       {paradaActiva && (
-        <View style={styles.bottomCard}>
+        <View
+          style={[
+            styles.bottomCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.borderStrong,
+            },
+          ]}
+        >
           <TouchableOpacity
             activeOpacity={0.85}
             onPress={() => {
@@ -558,16 +568,16 @@ export const MapaRutaSvg = ({
                 style={[
                   styles.ordenBadge,
                   paradaActiva.esEntregado
-                    ? { backgroundColor: '#ECFDF5' }
-                    : { backgroundColor: '#E0F2FE' },
+                    ? { backgroundColor: colors.successLight, borderColor: colors.successBorder }
+                    : { backgroundColor: colors.primaryLight, borderColor: colors.primaryBorder },
                 ]}
               >
                 <Text
                   style={[
                     styles.ordenBadgeText,
                     paradaActiva.esEntregado
-                      ? { color: '#10B981' }
-                      : { color: '#0284C7' },
+                      ? { color: colors.success }
+                      : { color: colors.primaryText },
                   ]}
                 >
                   #{paradaActiva.secuencia || paradaActiva.OrdenVisita}
@@ -575,49 +585,41 @@ export const MapaRutaSvg = ({
               </View>
 
               <View style={styles.cardHeaderInfo}>
-                <Text style={styles.clienteTitulo} numberOfLines={1}>
+                <Text style={[styles.clienteTitulo, { color: colors.text }]} numberOfLines={1}>
                   {paradaActiva.cliente?.nombre_comercial ||
                     paradaActiva.NombrePuntoVenta ||
                     paradaActiva.cliente?.razon_social ||
                     paradaActiva.NombreCliente}
                 </Text>
-                <Text style={styles.clienteDireccion} numberOfLines={1}>
+                <Text
+                  style={[styles.clienteDireccion, { color: colors.textMuted }]}
+                  numberOfLines={1}
+                >
                   {paradaActiva.cliente?.direccion ||
                     paradaActiva.Direccion ||
                     'Sucre, Bolivia'}
                 </Text>
               </View>
 
-              <View
-                style={[
-                  styles.badgeEstado,
-                  paradaActiva.esEntregado ? styles.badgeVerde : styles.badgeAzul,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.badgeEstadoText,
-                    paradaActiva.esEntregado
-                      ? { color: '#10B981' }
-                      : { color: '#0284C7' },
-                  ]}
-                >
-                  {paradaActiva.esEntregado ? 'Entregado' : 'Pendiente'}
-                </Text>
-              </View>
+              <Badge
+                text={paradaActiva.esEntregado ? 'Entregado' : 'Pendiente'}
+                variant={paradaActiva.esEntregado ? 'success' : 'primary'}
+              />
             </View>
 
-            {/* Resumen de carga */}
-            <View style={styles.resumenRow}>
+            <View style={[styles.resumenRow, { borderTopColor: colors.border }]}>
               <View style={styles.resumenItem}>
-                <Package size={14} color="#64748B" />
-                <Text style={styles.resumenTexto}>
+                <Package size={14} color={colors.textMuted} />
+                <Text style={[styles.resumenTexto, { color: colors.textSecondary }]}>
                   {calcularPaquetesTotales(paradaActiva)} paq.
                 </Text>
               </View>
-              <Text style={styles.resumenTotal}>
-                {paradaActiva.esEntregado && Number(paradaActiva.MontoCobrado || paradaActiva.monto_cobrado || 0) > 0
-                  ? `Cobrado: Bs. ${Number(paradaActiva.MontoCobrado || paradaActiva.monto_cobrado || 0).toFixed(2)}`
+              <Text style={[styles.resumenTotal, { color: colors.success }]}>
+                {paradaActiva.esEntregado &&
+                Number(paradaActiva.MontoCobrado || paradaActiva.monto_cobrado || 0) > 0
+                  ? `Cobrado: Bs. ${Number(
+                      paradaActiva.MontoCobrado || paradaActiva.monto_cobrado || 0
+                    ).toFixed(2)}`
                   : `Bs. ${Number(
                       paradaActiva.pedido?.monto_total ||
                         paradaActiva.MontoPedido ||
@@ -627,12 +629,16 @@ export const MapaRutaSvg = ({
             </View>
           </TouchableOpacity>
 
-          {/* Acciones principales del chofer */}
           <View style={styles.botonesRow}>
             <TouchableOpacity
-              style={styles.btnNavegar}
+              style={[
+                styles.btnNavegar,
+                { backgroundColor: colors.isDark ? colors.primary : colors.primaryDark },
+              ]}
               onPress={() => handleAbrirGoogleMaps(paradaActiva)}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Abrir navegación GPS"
             >
               <Navigation size={16} color="#FFFFFF" />
               <Text style={styles.btnNavegarTexto}>GPS MAPS</Text>
@@ -641,12 +647,20 @@ export const MapaRutaSvg = ({
             <TouchableOpacity
               style={[
                 styles.btnEntregar,
-                paradaActiva.esEntregado && { backgroundColor: '#10B981' },
+                {
+                  backgroundColor: paradaActiva.esEntregado
+                    ? '#15803D'
+                    : colors.isDark
+                    ? '#0E6E92'
+                    : '#0F172A',
+                },
               ]}
               onPress={() => {
                 if (onIrADetalle) onIrADetalle(paradaActiva);
               }}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={paradaActiva.esEntregado ? 'Ver detalle de entrega' : 'Entregar pedido'}
             >
               <Text style={styles.btnEntregarTexto}>
                 {paradaActiva.esEntregado ? 'VER QUÉ SE HIZO' : 'ENTREGAR'}
@@ -664,7 +678,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     position: 'relative',
-    backgroundColor: '#F8FAFC',
   },
   mapTouchArea: {
     flex: 1,
@@ -686,67 +699,42 @@ const styles = StyleSheet.create({
   },
   floatingControls: {
     position: 'absolute',
-    right: 14,
-    top: 14,
+    right: 12,
+    top: 12,
     gap: 8,
     alignItems: 'center',
     zIndex: 20,
   },
   iconButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: '#FFFFFF',
+    width: 44,
+    height: 44,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
-    elevation: 3,
   },
   zoomContainer: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
-    elevation: 3,
   },
   zoomBtn: {
-    width: 42,
-    height: 38,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  zoomDisabled: {
-    backgroundColor: '#F8FAFC',
   },
   zoomDivider: {
     height: 1,
-    backgroundColor: '#E2E8F0',
   },
   bottomCard: {
     position: 'absolute',
     bottom: 12,
     left: 12,
     right: 12,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: 6,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 5,
     zIndex: 30,
   },
   cardHeaderRow: {
@@ -755,16 +743,19 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   ordenBadge: {
-    width: 34,
+    minWidth: 34,
     height: 34,
-    borderRadius: 17,
+    paddingHorizontal: 6,
+    borderRadius: 4,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
   },
   ordenBadgeText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   cardHeaderInfo: {
     flex: 1,
@@ -773,27 +764,10 @@ const styles = StyleSheet.create({
   clienteTitulo: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#0F172A',
   },
   clienteDireccion: {
     fontSize: 12,
-    color: '#64748B',
     marginTop: 1,
-  },
-  badgeEstado: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  badgeVerde: {
-    backgroundColor: '#ECFDF5',
-  },
-  badgeAzul: {
-    backgroundColor: '#E0F2FE',
-  },
-  badgeEstadoText: {
-    fontSize: 11,
-    fontWeight: '700',
   },
   resumenRow: {
     flexDirection: 'row',
@@ -801,7 +775,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 6,
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
     marginBottom: 8,
   },
   resumenItem: {
@@ -811,13 +784,13 @@ const styles = StyleSheet.create({
   },
   resumenTexto: {
     fontSize: 12.5,
-    color: '#64748B',
     fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   resumenTotal: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#10B981',
+    fontVariant: ['tabular-nums'],
   },
   botonesRow: {
     flexDirection: 'row',
@@ -828,9 +801,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0284C7',
-    paddingVertical: 10,
-    borderRadius: 8,
+    minHeight: 44,
+    borderRadius: 4,
     gap: 6,
   },
   btnNavegarTexto: {
@@ -843,9 +815,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0369A1',
-    paddingVertical: 10,
-    borderRadius: 8,
+    minHeight: 44,
+    borderRadius: 4,
     gap: 4,
   },
   btnEntregarTexto: {

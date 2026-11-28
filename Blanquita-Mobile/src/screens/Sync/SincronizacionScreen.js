@@ -1,23 +1,24 @@
-import { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   ScrollView,
   Alert,
   TouchableOpacity,
   RefreshControl,
 } from "react-native";
-import { Colors } from "../../constants/Colors";
+import { useThemeColors } from "../../context/ThemeContext";
 import { useNetwork } from "../../context/NetworkContext";
 import { useAuth } from "../../context/AuthContext";
 import { SyncQueue } from "../../database/syncQueue";
 import { LocalDB } from "../../database/localDb";
-import { Header } from "../../components/common/Header";
+import { ScreenShell } from "../../components/common/ScreenShell";
 import { Card } from "../../components/common/Card";
 import { Button } from "../../components/common/Button";
 import { Badge } from "../../components/common/Badge";
+import { KpiStrip } from "../../components/common/KpiStrip";
+import { EmptyState } from "../../components/common/EmptyState";
 import {
   Wifi,
   WifiOff,
@@ -34,6 +35,7 @@ import {
 } from "lucide-react-native";
 
 export const SincronizacionScreen = () => {
+  const colors = useThemeColors();
   const { isOnline, connectionType, forzarSincronizacion, syncInProgress, pendientes } = useNetwork();
   const { usuario, sesionExpirada, cerrarSesion, cerrarSesionConConfirmacion } = useAuth();
 
@@ -54,9 +56,10 @@ export const SincronizacionScreen = () => {
       };
 
       if (cant > 0) {
-        const dineroTexto = resumen?.totalDineroBs > 0
-          ? ` por Bs. ${resumen.totalDineroBs.toFixed(2)}`
-          : "";
+        const dineroTexto =
+          resumen?.totalDineroBs > 0
+            ? ` por Bs. ${resumen.totalDineroBs.toFixed(2)}`
+            : "";
         Alert.alert(
           "Operaciones Pendientes de Enviar",
           `Faltan ${cant} operación(es)${dineroTexto} por enviar al servidor.\n\nQuedarán guardadas de forma segura en el teléfono para tu usuario, pero te sugerimos sincronizar antes de cerrar sesión.\n\n¿Deseas cerrar sesión de todas formas?`,
@@ -187,26 +190,32 @@ export const SincronizacionScreen = () => {
     try {
       const d = new Date(isoStr);
       if (isNaN(d.getTime())) return "Sin registro reciente";
-      return `${d.toLocaleDateString("es-BO")} ${d.toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit" })}`;
+      return `${d.toLocaleDateString("es-BO")} ${d.toLocaleTimeString("es-BO", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })}`;
     } catch {
       return "Sin registro reciente";
     }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <Header
-        title="Conexión y Sincronización"
-        subtitle="Monitor de transmisiones y almacenamiento local"
-      />
-
+    <ScreenShell
+      title="Conexión y Sincronización"
+      subtitle="Monitor de transmisiones y almacenamiento local"
+      showOfflineBanner={false}
+    >
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
-          <RefreshControl refreshing={cargandoCola} onRefresh={cargarCola} />
+          <RefreshControl
+            refreshing={cargandoCola}
+            onRefresh={cargarCola}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
         }
       >
-        {/* Banner de Sesión Expirada si aplica */}
         {sesionExpirada && (
           <View style={styles.bannerSesionExpirada}>
             <Lock size={18} color="#FFFFFF" />
@@ -222,18 +231,26 @@ export const SincronizacionScreen = () => {
         {/* Estado del Enlace de Datos */}
         <Card title="Estado del Enlace de Datos" icon={Server} style={styles.cardSection}>
           <View style={styles.statusRow}>
-            <View style={styles.statusIconBox}>
+            <View
+              style={[
+                styles.statusIconBox,
+                {
+                  backgroundColor: colors.surfaceSubtle,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
               {isOnline ? (
-                <Wifi size={22} color={Colors.secondary} />
+                <Wifi size={22} color={colors.success} />
               ) : (
-                <WifiOff size={22} color={Colors.danger} />
+                <WifiOff size={22} color={colors.danger} />
               )}
             </View>
             <View style={styles.statusInfo}>
-              <Text style={styles.statusTitle}>
+              <Text style={[styles.statusTitle, { color: colors.text }]}>
                 {isOnline ? "Conexión Activa" : "Modo Offline Autónomo"}
               </Text>
-              <Text style={styles.statusSub}>
+              <Text style={[styles.statusSub, { color: colors.textSecondary }]}>
                 {isOnline
                   ? `Canal: ${String(connectionType).toUpperCase()} • Enlace disponible`
                   : "Guardado en el teléfono, pendiente de enviar"}
@@ -245,13 +262,15 @@ export const SincronizacionScreen = () => {
             />
           </View>
 
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
-          {/* Estado de la Sesión y Chofer */}
           <View style={styles.sessionInfoRow}>
-            <User size={16} color={Colors.textSecondary} />
-            <Text style={styles.sessionInfoText}>
-              Chofer: <Text style={styles.bold}>{usuario?.NombreCompleto || usuario?.nombre || "Carlos Mamani"}</Text>
+            <User size={16} color={colors.textSecondary} />
+            <Text style={[styles.sessionInfoText, { color: colors.textSecondary }]}>
+              Chofer:{" "}
+              <Text style={[styles.bold, { color: colors.text }]}>
+                {usuario?.NombreCompleto || usuario?.nombre || "Repartidor"}
+              </Text>
             </Text>
             <Badge
               text={sesionExpirada ? "RENOVAR SESIÓN" : "SESIÓN VIGENTE"}
@@ -259,49 +278,42 @@ export const SincronizacionScreen = () => {
             />
           </View>
 
-          {/* Última Sincronización Exitosa */}
           <View style={styles.lastSyncRow}>
-            <Clock size={15} color={Colors.textMuted} />
-            <Text style={styles.lastSyncText}>
+            <Clock size={15} color={colors.textMuted} />
+            <Text style={[styles.lastSyncText, { color: colors.textMuted }]}>
               Último envío exitoso: {formatearFechaHora(ultimaSync)}
             </Text>
           </View>
 
-          {/* Botón Destacado de Cerrar Sesión */}
-          <View style={styles.logoutBtnBox}>
+          <View style={[styles.logoutBtnBox, { borderTopColor: colors.border }]}>
             <Button
               title="Cerrar sesión"
               icon={LogOut}
               variant="danger"
               size="md"
               onPress={handleCerrarSesion}
-              style={styles.btnCerrarSesion}
             />
           </View>
         </Card>
 
         {/* Resumen de Cola */}
         <Card title="Almacén Local de Operaciones" icon={Database} style={styles.cardSection}>
-          <View style={styles.colaSummaryRow}>
-            <View style={styles.colaItem}>
-              <Text style={styles.colaLabel}>Pendientes de Enviar</Text>
-              <Text
-                style={[
-                  styles.colaValue,
-                  itemsCola.length > 0 && { color: Colors.accent },
-                ]}
-              >
-                {itemsCola.length}
-              </Text>
-            </View>
-
-            <View style={styles.colaDivider} />
-
-            <View style={styles.colaItem}>
-              <Text style={styles.colaLabel}>Estado Local</Text>
-              <Text style={[styles.colaValue, { color: Colors.secondary }]}>Protegido</Text>
-            </View>
-          </View>
+          <KpiStrip
+            items={[
+              {
+                key: "pendientes",
+                label: "Pendientes de Enviar",
+                value: String(itemsCola.length),
+                tone: itemsCola.length > 0 ? "warning" : "success",
+              },
+              {
+                key: "estado",
+                label: "Estado Local",
+                value: "Protegido",
+                tone: "primary",
+              },
+            ]}
+          />
 
           <View style={styles.syncBtnContainer}>
             <Button
@@ -322,32 +334,43 @@ export const SincronizacionScreen = () => {
           style={styles.cardSection}
         >
           {itemsCola.length === 0 ? (
-            <View style={styles.emptyQueue}>
-              <CheckCircle2 size={36} color={Colors.secondary} />
-              <Text style={styles.emptyQueueTitle}>Bandeja al Día</Text>
-              <Text style={styles.emptyQueueSub}>
-                Todas las entregas, cobros y cierres han sido transmitidos al servidor central.
-              </Text>
-            </View>
+            <EmptyState
+              icon={CheckCircle2}
+              titulo="Bandeja al Día"
+              mensaje="Todas las entregas, cobros y cierres han sido transmitidos al servidor central."
+              style={styles.inlineEmpty}
+            />
           ) : (
-            itemsCola.map((item) => {
+            itemsCola.map((item, idx) => {
               const esError4xx = Boolean(item.esErrorPermanente);
               const hora = formatearHora(item.fechaCreacion || item.timestamp || item.fechaHora);
               const intentos = item.intentos || item.reintentos || 0;
 
               return (
-                <View key={item.id} style={styles.queueItemRow}>
+                <View
+                  key={item.id || `op-${idx}`}
+                  style={[styles.queueItemRow, { borderBottomColor: colors.border }]}
+                >
                   <View style={styles.queueItemLeft}>
-                    <Text style={styles.queueItemTitle}>
+                    <Text style={[styles.queueItemTitle, { color: colors.text }]}>
                       {formatearTipoOperacion(item.tipo)}
                     </Text>
-                    <Text style={styles.queueItemTime}>
-                      Hora: {hora} • Intentos: {intentos} • {item.estado || "Guardado en el teléfono, pendiente de enviar"}
+                    <Text style={[styles.queueItemTime, { color: colors.textMuted }]}>
+                      Hora: {hora} • Intentos: {intentos} •{" "}
+                      {item.estado || "Guardado en el teléfono, pendiente de enviar"}
                     </Text>
                     {item.ultimoError ? (
                       <View style={styles.errorContainer}>
-                        <AlertTriangle size={13} color={esError4xx ? Colors.danger : Colors.warning} />
-                        <Text style={[styles.queueItemError, esError4xx && styles.queueItemError4xx]}>
+                        <AlertTriangle
+                          size={13}
+                          color={esError4xx ? colors.danger : colors.warning}
+                        />
+                        <Text
+                          style={[
+                            styles.queueItemError,
+                            { color: esError4xx ? colors.danger : colors.warning },
+                          ]}
+                        >
                           {item.ultimoError}
                         </Text>
                       </View>
@@ -366,10 +389,23 @@ export const SincronizacionScreen = () => {
                     />
                     {esError4xx && (
                       <TouchableOpacity
-                        style={styles.btnReintentarItem}
+                        style={[
+                          styles.btnReintentarItem,
+                          {
+                            backgroundColor: colors.primaryLight,
+                            borderColor: colors.primaryBorder,
+                          },
+                        ]}
                         onPress={() => handleReintentarItem(item.id)}
+                        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                        accessibilityRole="button"
+                        accessibilityLabel="Reintentar operación"
                       >
-                        <Text style={styles.btnReintentarItemTexto}>Reintentar</Text>
+                        <Text
+                          style={[styles.btnReintentarItemTexto, { color: colors.primaryText }]}
+                        >
+                          Reintentar
+                        </Text>
                       </TouchableOpacity>
                     )}
                   </View>
@@ -379,21 +415,17 @@ export const SincronizacionScreen = () => {
           )}
         </Card>
       </ScrollView>
-    </SafeAreaView>
+    </ScreenShell>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
   content: {
-    padding: 16,
+    padding: 14,
     paddingBottom: 40,
   },
   cardSection: {
-    marginBottom: 16,
+    marginBottom: 14,
   },
   bannerSesionExpirada: {
     backgroundColor: "#B45309",
@@ -414,7 +446,7 @@ const styles = StyleSheet.create({
   },
   bannerSesionSub: {
     color: "#FFFFFF",
-    fontSize: 11,
+    fontSize: 11.5,
     marginTop: 2,
   },
   statusRow: {
@@ -425,9 +457,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 4,
-    backgroundColor: Colors.surface,
     borderWidth: 1,
-    borderColor: Colors.border,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
@@ -438,16 +468,13 @@ const styles = StyleSheet.create({
   statusTitle: {
     fontSize: 14,
     fontWeight: "700",
-    color: Colors.text,
   },
   statusSub: {
-    fontSize: 11,
-    color: Colors.textSecondary,
+    fontSize: 11.5,
     marginTop: 2,
   },
   divider: {
     height: 1,
-    backgroundColor: Colors.border,
     marginVertical: 10,
   },
   sessionInfoRow: {
@@ -457,13 +484,11 @@ const styles = StyleSheet.create({
   },
   sessionInfoText: {
     fontSize: 12,
-    color: Colors.textSecondary,
     flex: 1,
     marginLeft: 6,
   },
   bold: {
     fontWeight: "700",
-    color: Colors.text,
   },
   lastSyncRow: {
     flexDirection: "row",
@@ -472,52 +497,15 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   lastSyncText: {
-    fontSize: 11,
-    color: Colors.textMuted,
-  },
-  colaSummaryRow: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    alignItems: "center",
-    paddingVertical: 8,
-  },
-  colaItem: {
-    alignItems: "center",
-  },
-  colaLabel: {
-    fontSize: 11,
-    color: Colors.textSecondary,
-    marginBottom: 4,
-  },
-  colaValue: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: Colors.text,
-  },
-  colaDivider: {
-    width: 1,
-    height: 36,
-    backgroundColor: Colors.border,
+    fontSize: 11.5,
   },
   syncBtnContainer: {
     marginTop: 14,
   },
-  emptyQueue: {
-    alignItems: "center",
-    paddingVertical: 24,
-  },
-  emptyQueueTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: Colors.text,
-    marginTop: 8,
-  },
-  emptyQueueSub: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    textAlign: "center",
-    marginTop: 4,
-    paddingHorizontal: 16,
+  inlineEmpty: {
+    borderWidth: 0,
+    marginVertical: 0,
+    padding: 14,
   },
   queueItemRow: {
     flexDirection: "row",
@@ -525,7 +513,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
   },
   queueItemLeft: {
     flex: 1,
@@ -538,11 +525,9 @@ const styles = StyleSheet.create({
   queueItemTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: Colors.text,
   },
   queueItemTime: {
     fontSize: 11,
-    color: Colors.textMuted,
     marginTop: 2,
   },
   errorContainer: {
@@ -553,35 +538,25 @@ const styles = StyleSheet.create({
   },
   queueItemError: {
     fontSize: 11,
-    color: Colors.warning,
+    fontWeight: "600",
     flex: 1,
   },
-  queueItemError4xx: {
-    color: Colors.danger,
-    fontWeight: "600",
-  },
   btnReintentarItem: {
-    backgroundColor: Colors.surface,
-    borderColor: Colors.border,
     borderWidth: 1,
     borderRadius: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 10,
+    minHeight: 36,
+    justifyContent: "center",
+    alignItems: "center",
   },
   btnReintentarItemTexto: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "700",
-    color: Colors.primaryDark,
   },
   logoutBtnBox: {
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: Colors.border,
-  },
-  btnCerrarSesion: {
-    backgroundColor: Colors.danger,
-    borderRadius: 4,
   },
 });
 

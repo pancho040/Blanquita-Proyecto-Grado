@@ -1,7 +1,7 @@
-// import React from 'react';
+import React from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Colors } from '../constants/Colors';
+import { useThemeColors } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { TabNavigator } from './TabNavigator';
 import { LoginScreen } from '../screens/Auth/LoginScreen';
@@ -38,12 +38,13 @@ export const linkingConfig = {
 };
 
 export const AppNavigator = () => {
+  const colors = useThemeColors();
   const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
     return (
-      <View style={styles.loaderContainer}>
-        <ActivityIndicator size="large" color={Colors.primary} />
+      <View style={[styles.loaderContainer, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -52,7 +53,7 @@ export const AppNavigator = () => {
     <Stack.Navigator
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: Colors.backgroundDark },
+        contentStyle: { backgroundColor: colors.background },
         animation: 'slide_from_right',
       }}
     >
@@ -77,7 +78,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: Colors.backgroundDark,
   },
 });
 

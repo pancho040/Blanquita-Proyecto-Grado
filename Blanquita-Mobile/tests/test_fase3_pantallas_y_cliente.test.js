@@ -24,6 +24,7 @@ const reactNativeMock = {
   ScrollView: mockComponent("ScrollView"),
   FlatList: mockComponent("FlatList"),
   SafeAreaView: mockComponent("SafeAreaView"),
+  KeyboardAvoidingView: mockComponent("KeyboardAvoidingView"),
   RefreshControl: mockComponent("RefreshControl"),
   Image: mockComponent("Image"),
   Dimensions: {
@@ -130,6 +131,13 @@ Module._load = function (request, parent, isMain) {
     };
   }
   if (request === "react-native" || request.startsWith("react-native/")) return reactNativeMock;
+  if (request.includes("react-native-safe-area-context")) {
+    return {
+      SafeAreaView: mockComponent("SafeAreaView"),
+      SafeAreaProvider: mockComponent("SafeAreaProvider"),
+      useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+    };
+  }
   if (request === "react-native-svg") return svgMock;
   if (request === "lucide-react-native") return lucideMock;
   if (request === "@react-native-community/netinfo") {
@@ -144,6 +152,13 @@ Module._load = function (request, parent, isMain) {
       setItem: async () => {},
       removeItem: async () => {},
       clear: async () => {},
+    };
+  }
+  if (request === "expo-secure-store" || request.includes("expo-secure-store")) {
+    return {
+      getItemAsync: async () => "mock-token",
+      setItemAsync: async () => {},
+      deleteItemAsync: async () => {},
     };
   }
   if (request.includes("RutaContext")) {

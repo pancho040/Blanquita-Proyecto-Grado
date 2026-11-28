@@ -1,21 +1,22 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   ScrollView,
   Alert,
   TouchableOpacity,
   TextInput,
 } from "react-native";
-import { Colors } from "../../constants/Colors";
+import { useThemeColors } from "../../context/ThemeContext";
 import { useRuta } from "../../context/RutaContext";
 import { useLocation } from "../../context/LocationContext";
-import { Header } from "../../components/common/Header";
+import { ScreenShell } from "../../components/common/ScreenShell";
 import { Card } from "../../components/common/Card";
 import { Input } from "../../components/common/Input";
 import { Button } from "../../components/common/Button";
+import { Badge } from "../../components/common/Badge";
+import { QuantityStepper } from "../../components/common/QuantityStepper";
 import { LocalDB } from "../../database/localDb";
 import { SyncQueue } from "../../database/syncQueue";
 import { ClientesApi } from "../../api/clientesApi";
@@ -33,8 +34,6 @@ import {
   UserCheck,
   Check,
   ArrowRight,
-  Plus,
-  Minus,
   Clock,
   Package,
 } from "lucide-react-native";
@@ -92,10 +91,10 @@ const CATALOGO_DEFAULT = [
 ];
 
 export const NuevoClienteScreen = ({ navigation }) => {
+  const colors = useThemeColors();
   const { asignacionActiva } = useRuta();
   const { location, getCurrentCoords } = useLocation();
 
-  // 1. Datos comerciales y de contacto
   const [razonSocial, setRazonSocial] = useState("");
   const [nombreComercial, setNombreComercial] = useState("");
   const [nombrePropietario, setNombrePropietario] = useState("");
@@ -106,26 +105,19 @@ export const NuevoClienteScreen = ({ navigation }) => {
   const [tipoNegocio, setTipoNegocio] = useState("TIENDA_BARRIO");
   const [observaciones, setObservaciones] = useState("");
 
-  // 2. Tres modalidades operativas de atención en campo
-  // 'ENTREGA_INMEDIATA' (Opción A) | 'PROGRAMAR_ENTREGA' (Opción B) | 'SOLO_REGISTRO'
   const [modalidad, setModalidad] = useState("ENTREGA_INMEDIATA");
 
-  // 3. Programación de Frecuencia de Visita
-  // 'DIARIO' | 'CADA_2_DIAS' | 'SEMANAL' | 'FECHA_ESPECIFICA'
   const [frecuenciaVisita, setFrecuenciaVisita] = useState("SEMANAL");
   const [diasSemanaSeleccionados, setDiasSemanaSeleccionados] = useState(["LUNES"]);
   const [fechaEspecifica, setFechaEspecifica] = useState(() => calcularFechaOffset(1));
 
-  // 4. Catálogo y Pedido Habitual / Programado
   const [catalogoProductos, setCatalogoProductos] = useState(CATALOGO_DEFAULT);
   const [cantidadesProgramadas, setCantidadesProgramadas] = useState({});
   const [stockPorProducto, setStockPorProducto] = useState({});
 
-  // 5. Parada actual y stock del camión
   const [paradaActualOrden, setParadaActualOrden] = useState(0);
   const [stockCamionTotal, setStockCamionTotal] = useState(0);
 
-  // 6. Estados de interfaz y GPS
   const [loading, setLoading] = useState(false);
   const [refreshingGps, setRefreshingGps] = useState(false);
   const [gpsManualActivado, setGpsManualActivado] = useState(false);
@@ -133,12 +125,10 @@ export const NuevoClienteScreen = ({ navigation }) => {
 
   const fallbackTimerRef = useRef(null);
 
-  // Cargar inventario del camión, catálogo y última parada atendida
   useEffect(() => {
     let activo = true;
 
     async function cargarDatosIniciales() {
-      // 1. Inventario en camión y catálogo de productos
       try {
         const invCamion = await LocalDB.obtenerInventarioCamion();
         if (activo && invCamion?.items?.length > 0) {
@@ -175,7 +165,6 @@ export const NuevoClienteScreen = ({ navigation }) => {
         }
       } catch (_e) {}
 
-      // 2. Determinar última parada atendida de la hoja de ruta activa
       try {
         const ruta = (await LocalDB.obtenerRutaActiva()) || asignacionActiva;
         if (ruta && Array.isArray(ruta.paradas)) {
@@ -230,7 +219,6 @@ export const NuevoClienteScreen = ({ navigation }) => {
     location ||
     (gpsManualActivado ? { latitude: -19.0431, longitude: -65.2592, accuracy: 50 } : null);
 
-  // Manejo de multiselección de días de la semana
   const handleToggleDiaSemana = (diaId) => {
     setDiasSemanaSeleccionados((prev) => {
       if (prev.includes(diaId)) {
@@ -244,42 +232,21 @@ export const NuevoClienteScreen = ({ navigation }) => {
     });
   };
 
-  // Modificación de cantidades en el pedido mediante [-] y [+]
-  const handleModificarCantidad = (presentacionId, delta) => {
+  const handleSetCantidad = (presentacionId, nuevaCantidad) => {
+    const val = Math.max(0, Number(nuevaCantidad) || 0);
     setCantidadesProgramadas((prev) => {
-      const actual = Number(prev[presentacionId] || 0);
-      const nueva = Math.max(0, actual + delta);
-      if (nueva === 0) {
+      if (val === 0) {
         const copia = { ...prev };
         delete copia[presentacionId];
         return copia;
       }
-      return { ...prev, [presentacionId]: nueva };
+      return { ...prev, [presentacionId]: val };
     });
   };
 
-  // Edición numérica directa en el campo de texto
-  const handleCambiarCantidadDirecta = (presentacionId, texto) => {
-    const limpio = texto.replace(/[^0-9]/g, "");
-    if (!limpio || limpio === "0") {
-      setCantidadesProgramadas((prev) => {
-        const copia = { ...prev };
-        delete copia[presentacionId];
-        return copia;
-      });
-      return;
-    }
-    const valor = parseInt(limpio, 10);
-    setCantidadesProgramadas((prev) => ({
-      ...prev,
-      [presentacionId]: valor,
-    }));
-  };
-
-  // Lista de items con cantidades mayores a 0
   const itemsSeleccionados = useMemo(() => {
     return Object.entries(cantidadesProgramadas)
-      .filter(([_, cant]) => Number(cant) > 0)
+      .filter(([, cant]) => Number(cant) > 0)
       .map(([presId, cant]) => {
         const prod = catalogoProductos.find(
           (p) => String(p.presentacion_id || p.id) === String(presId)
@@ -308,7 +275,6 @@ export const NuevoClienteScreen = ({ navigation }) => {
     return itemsSeleccionados.reduce((sum, it) => sum + it.subtotal, 0);
   }, [itemsSeleccionados]);
 
-  // Guardar según la modalidad seleccionada
   const handleGuardarOContinuar = async () => {
     if (!razonSocial.trim()) {
       Alert.alert("Falta Información", "Ingrese el nombre o razón social del cliente.");
@@ -336,9 +302,6 @@ export const NuevoClienteScreen = ({ navigation }) => {
       longitud: lng,
     };
 
-    // -----------------------------------------------------------------
-    // OPCIÓN A: ENTREGAR HOY MISMO (ENTREGA INMEDIATA AL PASO)
-    // -----------------------------------------------------------------
     if (modalidad === "ENTREGA_INMEDIATA") {
       if (stockCamionTotal <= 0) {
         Alert.alert(
@@ -357,11 +320,9 @@ export const NuevoClienteScreen = ({ navigation }) => {
       }
 
       setLoading(true);
-
       const nuevoOrdenCalculado = Number(paradaActualOrden || 0) + 1;
       const tempId = `temp_cli_${Date.now()}`;
 
-      // Crear objeto de parada para la hoja de ruta
       const nuevaParadaEnRuta = {
         id: tempId,
         IdPuntoVenta: tempId,
@@ -391,11 +352,9 @@ export const NuevoClienteScreen = ({ navigation }) => {
       };
 
       try {
-        // Insertar en la secuencia local desplazando paradas pendientes posteriores
         await insertarNuevoClienteEnSecuencia(nuevaParadaEnRuta, paradaActualOrden);
         setLoading(false);
 
-        // Redirigir a RegistrarEntregaScreen con productos y cantidades precargadas
         navigation.navigate("RegistrarEntrega", {
           parada: nuevaParadaEnRuta,
           pedido: nuevaParadaEnRuta.pedido,
@@ -431,9 +390,6 @@ export const NuevoClienteScreen = ({ navigation }) => {
       return;
     }
 
-    // -----------------------------------------------------------------
-    // OPCIÓN B: PROGRAMAR PARA PRÓXIMA VISITA / RUTA FUTURA
-    // -----------------------------------------------------------------
     if (modalidad === "PROGRAMAR_ENTREGA") {
       if (itemsSeleccionados.length === 0) {
         Alert.alert(
@@ -457,7 +413,6 @@ export const NuevoClienteScreen = ({ navigation }) => {
       }
 
       setLoading(true);
-
       const primerDia = diasSemanaSeleccionados[0] || "LUNES";
       const diaSemanaNum = MAPA_DIAS_NUMERO[primerDia] || 1;
 
@@ -549,9 +504,6 @@ export const NuevoClienteScreen = ({ navigation }) => {
       return;
     }
 
-    // -----------------------------------------------------------------
-    // OPCIÓN C: SOLO REGISTRAR EN PADRÓN (Sin venta ni entrega hoy)
-    // -----------------------------------------------------------------
     if (modalidad === "SOLO_REGISTRO") {
       setLoading(true);
       const payloadSoloRegistro = {
@@ -627,34 +579,42 @@ export const NuevoClienteScreen = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <Header
-        title="Nuevo Cliente"
-        subtitle="Registro y atención de clientes en ruta"
-        showBackButton
-      />
-
+    <ScreenShell
+      title="Nuevo Cliente"
+      subtitle="Registro y atención de clientes en ruta"
+      headerProps={{ showBackButton: true }}
+      keyboardAvoiding
+    >
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {/* Selector de Modalidades Operativas */}
+        {/* Selector de Modalidades */}
         <Card title="Modalidad de Atención" icon={Store} style={styles.cardSection}>
-          <Text style={styles.modalidadSub}>
+          <Text style={[styles.modalidadSub, { color: colors.textSecondary }]}>
             Seleccione la acción operativa a realizar con este cliente:
           </Text>
 
           <View style={styles.modalidadesContainer}>
-            {/* Opción A: Entregar hoy mismo */}
+            {/* Opción A */}
             <TouchableOpacity
               style={[
                 styles.modalidadCard,
-                modalidad === "ENTREGA_INMEDIATA" && styles.modalidadCardActiveVerde,
+                {
+                  backgroundColor:
+                    modalidad === "ENTREGA_INMEDIATA" ? colors.successLight : colors.surface,
+                  borderColor:
+                    modalidad === "ENTREGA_INMEDIATA" ? colors.success : colors.border,
+                },
               ]}
               onPress={() => setModalidad("ENTREGA_INMEDIATA")}
               activeOpacity={0.8}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: modalidad === "ENTREGA_INMEDIATA" }}
             >
-              <View style={styles.modalidadIconWrap}>
+              <View
+                style={[styles.modalidadIconWrap, { backgroundColor: colors.surfaceSubtle }]}
+              >
                 <Zap
                   size={20}
-                  color={modalidad === "ENTREGA_INMEDIATA" ? Colors.success : Colors.textSecondary}
+                  color={modalidad === "ENTREGA_INMEDIATA" ? colors.success : colors.textSecondary}
                 />
               </View>
               <View style={{ flex: 1 }}>
@@ -662,106 +622,140 @@ export const NuevoClienteScreen = ({ navigation }) => {
                   <Text
                     style={[
                       styles.modalidadTitulo,
-                      modalidad === "ENTREGA_INMEDIATA" && { color: Colors.success },
+                      {
+                        color:
+                          modalidad === "ENTREGA_INMEDIATA" ? colors.success : colors.text,
+                      },
                     ]}
                   >
                     Opción A - Entregar Hoy Mismo
                   </Text>
-                  {stockCamionTotal > 0 ? (
-                    <View style={styles.badgeStockCamion}>
-                      <Text style={styles.badgeStockCamionText}>
-                        {stockCamionTotal} bultos en camión
-                      </Text>
-                    </View>
-                  ) : (
-                    <View style={styles.badgeSinStock}>
-                      <Text style={styles.badgeSinStockText}>Sin stock</Text>
-                    </View>
-                  )}
+                  <Badge
+                    text={
+                      stockCamionTotal > 0 ? `${stockCamionTotal} bultos en camión` : "Sin stock"
+                    }
+                    variant={stockCamionTotal > 0 ? "success" : "danger"}
+                  />
                 </View>
-                <Text style={styles.modalidadDesc}>
+                <Text style={[styles.modalidadDesc, { color: colors.textSecondary }]}>
                   Venta en el acto: se inserta en ruta tras parada actual y se entrega de inmediato con cobro.
                 </Text>
               </View>
-              {modalidad === "ENTREGA_INMEDIATA" && <Check size={18} color={Colors.success} />}
+              {modalidad === "ENTREGA_INMEDIATA" && <Check size={18} color={colors.success} />}
             </TouchableOpacity>
 
-            {/* Opción B: Programar para próxima visita */}
+            {/* Opción B */}
             <TouchableOpacity
               style={[
                 styles.modalidadCard,
-                modalidad === "PROGRAMAR_ENTREGA" && styles.modalidadCardActiveAmbar,
+                {
+                  backgroundColor:
+                    modalidad === "PROGRAMAR_ENTREGA" ? colors.warningLight : colors.surface,
+                  borderColor:
+                    modalidad === "PROGRAMAR_ENTREGA" ? colors.warning : colors.border,
+                },
               ]}
               onPress={() => setModalidad("PROGRAMAR_ENTREGA")}
               activeOpacity={0.8}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: modalidad === "PROGRAMAR_ENTREGA" }}
             >
-              <View style={styles.modalidadIconWrap}>
+              <View
+                style={[styles.modalidadIconWrap, { backgroundColor: colors.surfaceSubtle }]}
+              >
                 <Calendar
                   size={20}
-                  color={modalidad === "PROGRAMAR_ENTREGA" ? "#D97706" : Colors.textSecondary}
+                  color={modalidad === "PROGRAMAR_ENTREGA" ? colors.warning : colors.textSecondary}
                 />
               </View>
               <View style={{ flex: 1 }}>
                 <Text
                   style={[
                     styles.modalidadTitulo,
-                    modalidad === "PROGRAMAR_ENTREGA" && { color: "#D97706" },
+                    {
+                      color:
+                        modalidad === "PROGRAMAR_ENTREGA" ? colors.warning : colors.text,
+                    },
                   ]}
                 >
                   Opción B - Programar Próxima Visita / Ruta Futura
                 </Text>
-                <Text style={styles.modalidadDesc}>
+                <Text style={[styles.modalidadDesc, { color: colors.textSecondary }]}>
                   Configura frecuencia y pedido habitual para que el cálculo nocturno lo incorpore a la ruta correspondiente.
                 </Text>
               </View>
-              {modalidad === "PROGRAMAR_ENTREGA" && <Check size={18} color="#D97706" />}
+              {modalidad === "PROGRAMAR_ENTREGA" && <Check size={18} color={colors.warning} />}
             </TouchableOpacity>
 
-            {/* Opción C: Solo Registrar Cliente */}
+            {/* Opción C */}
             <TouchableOpacity
               style={[
                 styles.modalidadCard,
-                modalidad === "SOLO_REGISTRO" && styles.modalidadCardActive,
+                {
+                  backgroundColor:
+                    modalidad === "SOLO_REGISTRO" ? colors.primaryLight : colors.surface,
+                  borderColor:
+                    modalidad === "SOLO_REGISTRO" ? colors.primaryDark : colors.border,
+                },
               ]}
               onPress={() => setModalidad("SOLO_REGISTRO")}
               activeOpacity={0.8}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: modalidad === "SOLO_REGISTRO" }}
             >
-              <View style={styles.modalidadIconWrap}>
+              <View
+                style={[styles.modalidadIconWrap, { backgroundColor: colors.surfaceSubtle }]}
+              >
                 <UserCheck
                   size={20}
-                  color={modalidad === "SOLO_REGISTRO" ? Colors.primary : Colors.textSecondary}
+                  color={modalidad === "SOLO_REGISTRO" ? colors.primaryText : colors.textSecondary}
                 />
               </View>
               <View style={{ flex: 1 }}>
                 <Text
                   style={[
                     styles.modalidadTitulo,
-                    modalidad === "SOLO_REGISTRO" && styles.modalidadTituloActive,
+                    {
+                      color:
+                        modalidad === "SOLO_REGISTRO" ? colors.primaryText : colors.text,
+                    },
                   ]}
                 >
                   Opción C - Solo Registrar en Padrón
                 </Text>
-                <Text style={styles.modalidadDesc}>
+                <Text style={[styles.modalidadDesc, { color: colors.textSecondary }]}>
                   Alta comercial en sistema para visitas o pedidos posteriores sin entrega hoy.
                 </Text>
               </View>
-              {modalidad === "SOLO_REGISTRO" && <Check size={18} color={Colors.primary} />}
+              {modalidad === "SOLO_REGISTRO" && <Check size={18} color={colors.primaryText} />}
             </TouchableOpacity>
           </View>
         </Card>
 
-        {/* Panel de Secuencia en Hoja de Ruta para Opción A */}
         {modalidad === "ENTREGA_INMEDIATA" && (
           <Card title="Secuencia en Hoja de Ruta" icon={Navigation} style={styles.cardSection}>
-            <View style={styles.posicionInfoBox}>
-              <View style={styles.posicionBadge}>
+            <View
+              style={[
+                styles.posicionInfoBox,
+                {
+                  backgroundColor: colors.successLight,
+                  borderColor: colors.successBorder,
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.posicionBadge,
+                  { backgroundColor: colors.isDark ? "#15803D" : colors.success },
+                ]}
+              >
                 <Text style={styles.posicionBadgeText}>Parada #{paradaActualOrden + 1}</Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.posicionTitulo}>
+                <Text style={[styles.posicionTitulo, { color: colors.success }]}>
                   Se insertará inmediatamente después de la Parada #{paradaActualOrden}
                 </Text>
-                <Text style={styles.posicionDesc}>
+                <Text style={[styles.posicionDesc, { color: colors.textSecondary }]}>
                   {paradaActualOrden > 0
                     ? `Última parada atendida: #${paradaActualOrden}. Las paradas pendientes posteriores se desplazarán en +1 automáticamente.`
                     : "No hay paradas atendidas aún en la jornada. El cliente se ubicará como primera parada de entrega."}
@@ -771,23 +765,36 @@ export const NuevoClienteScreen = ({ navigation }) => {
           </Card>
         )}
 
-        {/* Programación de Frecuencia de Visita */}
+        {/* Frecuencia de Visita */}
         <Card title="Frecuencia de Visita Comercial" icon={Clock} style={styles.cardSection}>
-          <Text style={styles.selectorLabel}>Frecuencia de Atención *</Text>
+          <Text style={[styles.selectorLabel, { color: colors.textSecondary }]}>
+            Frecuencia de Atención *
+          </Text>
           <View style={styles.frecuenciasContainer}>
             {FRECUENCIAS_VISITA.map((freq) => {
               const activa = frecuenciaVisita === freq.id;
               return (
                 <TouchableOpacity
                   key={freq.id}
-                  style={[styles.freqChip, activa && styles.freqChipActive]}
+                  style={[
+                    styles.freqChip,
+                    {
+                      backgroundColor: activa ? colors.primaryLight : colors.surface,
+                      borderColor: activa ? colors.primaryDark : colors.border,
+                    },
+                  ]}
                   onPress={() => setFrecuenciaVisita(freq.id)}
                   activeOpacity={0.8}
                 >
-                  <Text style={[styles.freqChipLabel, activa && styles.freqChipLabelActive]}>
+                  <Text
+                    style={[
+                      styles.freqChipLabel,
+                      { color: activa ? colors.primaryText : colors.text },
+                    ]}
+                  >
                     {freq.label}
                   </Text>
-                  <Text style={[styles.freqChipDesc, activa && styles.freqChipDescActive]}>
+                  <Text style={[styles.freqChipDesc, { color: colors.textSecondary }]}>
                     {freq.desc}
                   </Text>
                 </TouchableOpacity>
@@ -795,10 +802,9 @@ export const NuevoClienteScreen = ({ navigation }) => {
             })}
           </View>
 
-          {/* Días específicos si la frecuencia es SEMANAL */}
           {frecuenciaVisita === "SEMANAL" && (
-            <View style={styles.subSeccionProgramacion}>
-              <Text style={styles.selectorLabel}>
+            <View style={[styles.subSeccionProgramacion, { borderTopColor: colors.border }]}>
+              <Text style={[styles.selectorLabel, { color: colors.textSecondary }]}>
                 Días de Visita Semanal ({diasSemanaSeleccionados.length} seleccionados) *
               </Text>
               <View style={styles.diasGrid}>
@@ -807,13 +813,29 @@ export const NuevoClienteScreen = ({ navigation }) => {
                   return (
                     <TouchableOpacity
                       key={dia.id}
-                      style={[styles.diaChip, sel && styles.diaChipActive]}
+                      style={[
+                        styles.diaChip,
+                        {
+                          backgroundColor: sel ? colors.primaryLight : colors.surface,
+                          borderColor: sel ? colors.primaryDark : colors.border,
+                        },
+                      ]}
                       onPress={() => handleToggleDiaSemana(dia.id)}
                       activeOpacity={0.8}
                     >
                       <View style={styles.diaChipContent}>
-                        {sel && <Check size={14} color="#B45309" style={{ marginRight: 4 }} />}
-                        <Text style={[styles.diaChipText, sel && styles.diaChipTextActive]}>
+                        {sel && (
+                          <Check size={14} color={colors.primaryText} style={{ marginRight: 4 }} />
+                        )}
+                        <Text
+                          style={[
+                            styles.diaChipText,
+                            {
+                              color: sel ? colors.primaryText : colors.textSecondary,
+                              fontWeight: sel ? "800" : "600",
+                            },
+                          ]}
+                        >
                           {dia.label}
                         </Text>
                       </View>
@@ -821,79 +843,72 @@ export const NuevoClienteScreen = ({ navigation }) => {
                   );
                 })}
               </View>
-              <Text style={styles.ayudaTexto}>
+              <Text style={[styles.ayudaTexto, { color: colors.textMuted }]}>
                 Toque los días en que el camión visitará habitualmente a este cliente.
               </Text>
             </View>
           )}
 
-          {/* Selector de fecha si la frecuencia es FECHA_ESPECIFICA */}
           {frecuenciaVisita === "FECHA_ESPECIFICA" && (
-            <View style={styles.subSeccionProgramacion}>
-              <Text style={styles.selectorLabel}>Fecha Puntual de Entrega (AAAA-MM-DD) *</Text>
+            <View style={[styles.subSeccionProgramacion, { borderTopColor: colors.border }]}>
+              <Text style={[styles.selectorLabel, { color: colors.textSecondary }]}>
+                Fecha Puntual de Entrega (AAAA-MM-DD) *
+              </Text>
               <View style={styles.fechaRapidaRow}>
-                <TouchableOpacity
-                  style={[
-                    styles.btnFechaRapida,
-                    fechaEspecifica === calcularFechaOffset(1) && styles.btnFechaRapidaActive,
-                  ]}
-                  onPress={() => setFechaEspecifica(calcularFechaOffset(1))}
-                >
-                  <Text
-                    style={[
-                      styles.btnFechaRapidaText,
-                      fechaEspecifica === calcularFechaOffset(1) && styles.btnFechaRapidaTextActive,
-                    ]}
-                  >
-                    Mañana
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[
-                    styles.btnFechaRapida,
-                    fechaEspecifica === calcularFechaOffset(2) && styles.btnFechaRapidaActive,
-                  ]}
-                  onPress={() => setFechaEspecifica(calcularFechaOffset(2))}
-                >
-                  <Text
-                    style={[
-                      styles.btnFechaRapidaText,
-                      fechaEspecifica === calcularFechaOffset(2) && styles.btnFechaRapidaTextActive,
-                    ]}
-                  >
-                    En 2 días
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[
-                    styles.btnFechaRapida,
-                    fechaEspecifica === calcularFechaOffset(7) && styles.btnFechaRapidaActive,
-                  ]}
-                  onPress={() => setFechaEspecifica(calcularFechaOffset(7))}
-                >
-                  <Text
-                    style={[
-                      styles.btnFechaRapidaText,
-                      fechaEspecifica === calcularFechaOffset(7) && styles.btnFechaRapidaTextActive,
-                    ]}
-                  >
-                    En 1 semana
-                  </Text>
-                </TouchableOpacity>
+                {[
+                  { offset: 1, label: "Mañana" },
+                  { offset: 2, label: "En 2 días" },
+                  { offset: 7, label: "En 1 semana" },
+                ].map((opt) => {
+                  const target = calcularFechaOffset(opt.offset);
+                  const active = fechaEspecifica === target;
+                  return (
+                    <TouchableOpacity
+                      key={opt.label}
+                      style={[
+                        styles.btnFechaRapida,
+                        {
+                          backgroundColor: active ? colors.primaryLight : colors.surface,
+                          borderColor: active ? colors.primaryDark : colors.border,
+                        },
+                      ]}
+                      onPress={() => setFechaEspecifica(target)}
+                    >
+                      <Text
+                        style={[
+                          styles.btnFechaRapidaText,
+                          {
+                            color: active ? colors.primaryText : colors.textSecondary,
+                            fontWeight: active ? "800" : "600",
+                          },
+                        ]}
+                      >
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
               <TextInput
-                style={styles.inputFecha}
+                style={[
+                  styles.inputFecha,
+                  {
+                    backgroundColor: colors.inputBg,
+                    borderColor: colors.borderStrong,
+                    color: colors.text,
+                  },
+                ]}
                 value={fechaEspecifica}
                 onChangeText={setFechaEspecifica}
                 placeholder="AAAA-MM-DD"
-                placeholderTextColor={Colors.textMuted}
+                placeholderTextColor={colors.textMuted}
                 maxLength={10}
               />
             </View>
           )}
         </Card>
 
-        {/* Catálogo de Productos y Pedido Habitual / Programado */}
+        {/* Catálogo de Productos con QuantityStepper */}
         <Card
           title={
             modalidad === "ENTREGA_INMEDIATA"
@@ -905,7 +920,7 @@ export const NuevoClienteScreen = ({ navigation }) => {
           icon={Package}
           style={styles.cardSection}
         >
-          <Text style={styles.modalidadSub}>
+          <Text style={[styles.modalidadSub, { color: colors.textSecondary }]}>
             {modalidad === "ENTREGA_INMEDIATA"
               ? "Indique las unidades que descargará y cobrará hoy mismo de su camión:"
               : "Defina qué presentaciones y cuántas unidades recibe habitualmente el cliente:"}
@@ -918,83 +933,72 @@ export const NuevoClienteScreen = ({ navigation }) => {
             const precioRef = Number(item.precio || item.precio_unitario || 0);
 
             return (
-              <View key={presId} style={styles.productoRow}>
+              <View
+                key={presId}
+                style={[styles.productoRow, { borderBottomColor: colors.border }]}
+              >
                 <View style={styles.productoInfoCol}>
-                  <Text style={styles.productoNombre}>{item.nombre}</Text>
+                  <Text style={[styles.productoNombre, { color: colors.text }]}>{item.nombre}</Text>
                   <View style={styles.productoMetaRow}>
-                    <Text style={styles.productoPrecio}>
+                    <Text style={[styles.productoPrecio, { color: colors.textSecondary }]}>
                       Ref: Bs. {precioRef.toFixed(2)}
                     </Text>
-                    {stockDisponible > 0 ? (
-                      <View style={styles.badgeStockItem}>
-                        <Text style={styles.badgeStockItemText}>
-                          Camión: {stockDisponible} u
-                        </Text>
-                      </View>
-                    ) : (
-                      <View style={styles.badgeSinStockItem}>
-                        <Text style={styles.badgeSinStockItemText}>0 en camión</Text>
-                      </View>
-                    )}
+                    <Badge
+                      text={stockDisponible > 0 ? `Camión: ${stockDisponible} u` : "0 en camión"}
+                      variant={stockDisponible > 0 ? "success" : "neutral"}
+                    />
                   </View>
                 </View>
 
-                {/* Controles numéricos industriales con touch targets >= 48px */}
-                <View style={styles.contadorContainer}>
-                  <TouchableOpacity
-                    style={[styles.btnContador, cantidad <= 0 && styles.btnContadorDisabled]}
-                    onPress={() => handleModificarCantidad(presId, -1)}
-                    disabled={cantidad <= 0}
-                    accessibilityLabel={`Disminuir cantidad de ${item.nombre}`}
-                  >
-                    <Minus size={18} color={cantidad > 0 ? Colors.text : Colors.textMuted} />
-                  </TouchableOpacity>
-
-                  <TextInput
-                    style={styles.inputContadorDirecto}
-                    value={cantidad > 0 ? String(cantidad) : ""}
-                    placeholder="0"
-                    placeholderTextColor={Colors.textMuted}
-                    keyboardType="numeric"
-                    onChangeText={(txt) => handleCambiarCantidadDirecta(presId, txt)}
-                    accessibilityLabel={`Cantidad para ${item.nombre}`}
-                  />
-
-                  <TouchableOpacity
-                    style={styles.btnContador}
-                    onPress={() => handleModificarCantidad(presId, 1)}
-                    accessibilityLabel={`Aumentar cantidad de ${item.nombre}`}
-                  >
-                    <Plus size={18} color={Colors.primary} />
-                  </TouchableOpacity>
-                </View>
+                <QuantityStepper
+                  value={cantidad}
+                  min={0}
+                  step={1}
+                  onChange={(val) => handleSetCantidad(presId, val)}
+                  accessibilityPrefix={item.nombre}
+                />
               </View>
             );
           })}
 
-          {/* Resumen del Pedido Programado */}
-          <View style={styles.resumenPedidoBox}>
+          <View
+            style={[
+              styles.resumenPedidoBox,
+              {
+                backgroundColor: colors.surfaceSubtle,
+                borderColor: colors.border,
+              },
+            ]}
+          >
             <View style={styles.resumenCol}>
-              <Text style={styles.resumenLabel}>Total Bultos:</Text>
-              <Text style={styles.resumenValorBultos}>{totalBultosProgramados} bultos</Text>
+              <Text style={[styles.resumenLabel, { color: colors.textSecondary }]}>
+                Total Bultos:
+              </Text>
+              <Text style={[styles.resumenValorBultos, { color: colors.primaryText }]}>
+                {totalBultosProgramados} bultos
+              </Text>
             </View>
             <View style={styles.resumenCol}>
-              <Text style={styles.resumenLabel}>Monto Estimado:</Text>
-              <Text style={styles.resumenValorBs}>Bs. {totalMontoEstimado.toFixed(2)}</Text>
+              <Text style={[styles.resumenLabel, { color: colors.textSecondary }]}>
+                Monto Estimado:
+              </Text>
+              <Text style={[styles.resumenValorBs, { color: colors.success }]}>
+                Bs. {totalMontoEstimado.toFixed(2)}
+              </Text>
             </View>
           </View>
         </Card>
 
-        {/* Punto GPS del Negocio */}
+        {/* Punto GPS */}
         <Card title="Punto GPS del Negocio" icon={MapPin} style={styles.cardSection}>
           <View style={styles.gpsRow}>
             <View style={styles.gpsInfo}>
-              <Text style={styles.gpsCoords}>
+              <Text style={[styles.gpsCoords, { color: colors.text }]}>
                 {coordenadasEfectivas
                   ? `Lat: ${coordenadasEfectivas.latitude.toFixed(6)}, Lng: ${coordenadasEfectivas.longitude.toFixed(6)}`
                   : "Buscando señal satelital..."}
               </Text>
-              <Text style={styles.gpsSub}>
+              <Text style={[styles.gpsSub, { color: colors.textSecondary }]}>
                 {coordenadasEfectivas
                   ? gpsManualActivado
                     ? "Coordenada de referencia local (modo interiores/sótano)"
@@ -1003,28 +1007,47 @@ export const NuevoClienteScreen = ({ navigation }) => {
               </Text>
             </View>
             <TouchableOpacity
-              style={styles.refreshGpsBtn}
+              style={[
+                styles.refreshGpsBtn,
+                {
+                  backgroundColor: colors.primaryLight,
+                  borderColor: colors.primaryBorder,
+                },
+              ]}
               onPress={handleRefrescarGps}
               disabled={refreshingGps}
+              accessibilityRole="button"
               accessibilityLabel="Refrescar señal GPS"
             >
-              <RotateCw size={18} color={Colors.primary} />
+              <RotateCw size={18} color={colors.primaryText} />
             </TouchableOpacity>
           </View>
 
           {(!coordenadasEfectivas || mostrarFallbackGps) && !gpsManualActivado && (
-            <View style={styles.fallbackContainer}>
+            <View
+              style={[
+                styles.fallbackContainer,
+                {
+                  backgroundColor: colors.warningLight,
+                  borderColor: colors.warningBorder,
+                },
+              ]}
+            >
               <View style={styles.fallbackHeader}>
-                <AlertCircle size={16} color={Colors.warning} />
-                <Text style={styles.fallbackTitle}>Baja señal de satélite en interiores</Text>
+                <AlertCircle size={16} color={colors.warning} />
+                <Text style={[styles.fallbackTitle, { color: colors.warning }]}>
+                  Baja señal de satélite en interiores
+                </Text>
               </View>
-              <Text style={styles.fallbackText}>
+              <Text style={[styles.fallbackText, { color: colors.textSecondary }]}>
                 Si está dentro de una galería, sótano o mercado cubierto sin visibilidad al cielo, puede continuar con la coordenada aproximada de la zona.
               </Text>
               <TouchableOpacity
-                style={styles.fallbackButton}
+                style={[styles.fallbackButton, { backgroundColor: "#B45309" }]}
                 onPress={handleActivarFallbackGps}
                 activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Continuar sin señal GPS precisa"
               >
                 <Text style={styles.fallbackButtonText}>Continuar sin señal GPS precisa</Text>
               </TouchableOpacity>
@@ -1063,6 +1086,7 @@ export const NuevoClienteScreen = ({ navigation }) => {
                 value={nitCi}
                 onChangeText={setNitCi}
                 keyboardType="numeric"
+                isNumeric
               />
             </View>
             <View style={{ flex: 1 }}>
@@ -1077,29 +1101,39 @@ export const NuevoClienteScreen = ({ navigation }) => {
             </View>
           </View>
 
-          {/* Tipo de Establecimiento */}
-          <Text style={styles.selectorLabel}>Tipo de Establecimiento</Text>
+          <Text style={[styles.selectorLabel, { color: colors.textSecondary }]}>
+            Tipo de Establecimiento
+          </Text>
           <View style={styles.tipoGrid}>
-            {TIPOS_NEGOCIO.map((t) => (
-              <TouchableOpacity
-                key={t}
-                style={[
-                  styles.tipoChip,
-                  tipoNegocio === t && styles.tipoChipActive,
-                ]}
-                onPress={() => setTipoNegocio(t)}
-                activeOpacity={0.8}
-              >
-                <Text
+            {TIPOS_NEGOCIO.map((t) => {
+              const active = tipoNegocio === t;
+              return (
+                <TouchableOpacity
+                  key={t}
                   style={[
-                    styles.tipoChipText,
-                    tipoNegocio === t && styles.tipoChipTextActive,
+                    styles.tipoChip,
+                    {
+                      backgroundColor: active ? colors.primaryLight : colors.surfaceSubtle,
+                      borderColor: active ? colors.primaryDark : colors.border,
+                    },
                   ]}
+                  onPress={() => setTipoNegocio(t)}
+                  activeOpacity={0.8}
                 >
-                  {t.replace("_", " ")}
-                </Text>
-              </TouchableOpacity>
-            ))}
+                  <Text
+                    style={[
+                      styles.tipoChipText,
+                      {
+                        color: active ? colors.primaryText : colors.textSecondary,
+                        fontWeight: active ? "800" : "600",
+                      },
+                    ]}
+                  >
+                    {t.replace("_", " ")}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </Card>
 
@@ -1150,28 +1184,30 @@ export const NuevoClienteScreen = ({ navigation }) => {
             size="large"
             loading={loading}
             onPress={handleGuardarOContinuar}
+            accessibilityLabel={
+              modalidad === "ENTREGA_INMEDIATA"
+                ? "Guardar Cliente y continuar con entrega y cobro"
+                : modalidad === "PROGRAMAR_ENTREGA"
+                ? "Guardar Cliente y programar visita"
+                : "Guardar Cliente en Padrón"
+            }
           />
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </ScreenShell>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.backgroundDark,
-  },
   content: {
-    padding: 16,
+    padding: 14,
     paddingBottom: 40,
   },
   cardSection: {
-    marginBottom: 16,
+    marginBottom: 14,
   },
   modalidadSub: {
     fontSize: 12,
-    color: Colors.textSecondary,
     marginBottom: 10,
     lineHeight: 16,
   },
@@ -1181,31 +1217,16 @@ const styles = StyleSheet.create({
   modalidadCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.surface,
     padding: 12,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
+    borderRadius: 4,
+    borderWidth: 1,
     gap: 10,
     minHeight: 64,
-  },
-  modalidadCardActive: {
-    borderColor: Colors.primary,
-    backgroundColor: Colors.primaryMuted,
-  },
-  modalidadCardActiveVerde: {
-    borderColor: Colors.success,
-    backgroundColor: "#ECFDF5",
-  },
-  modalidadCardActiveAmbar: {
-    borderColor: "#D97706",
-    backgroundColor: "#FFFBEB",
   },
   modalidadIconWrap: {
     width: 36,
     height: 36,
-    borderRadius: 6,
-    backgroundColor: Colors.background,
+    borderRadius: 4,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1218,51 +1239,21 @@ const styles = StyleSheet.create({
   modalidadTitulo: {
     fontSize: 13,
     fontWeight: "700",
-    color: Colors.text,
-  },
-  modalidadTituloActive: {
-    color: Colors.primary,
   },
   modalidadDesc: {
-    fontSize: 11,
-    color: Colors.textSecondary,
+    fontSize: 11.5,
     marginTop: 2,
     lineHeight: 15,
-  },
-  badgeStockCamion: {
-    backgroundColor: "#DCFCE7",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  badgeStockCamionText: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: "#15803D",
-  },
-  badgeSinStock: {
-    backgroundColor: "#FEE2E2",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  badgeSinStockText: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: "#B91C1C",
   },
   posicionInfoBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F0FDF4",
     padding: 12,
-    borderRadius: 6,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: "#BBF7D0",
     gap: 10,
   },
   posicionBadge: {
-    backgroundColor: Colors.success,
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: 4,
@@ -1273,13 +1264,11 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   posicionTitulo: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: "700",
-    color: "#166534",
   },
   posicionDesc: {
-    fontSize: 11,
-    color: "#15803D",
+    fontSize: 11.5,
     marginTop: 2,
   },
   frecuenciasContainer: {
@@ -1287,40 +1276,25 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   freqChip: {
-    backgroundColor: Colors.surface,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
+    borderRadius: 4,
+    borderWidth: 1,
     minHeight: 48,
     justifyContent: "center",
-  },
-  freqChipActive: {
-    borderColor: "#D97706",
-    backgroundColor: "#FEF3C7",
   },
   freqChipLabel: {
     fontSize: 13,
     fontWeight: "700",
-    color: Colors.text,
-  },
-  freqChipLabelActive: {
-    color: "#B45309",
   },
   freqChipDesc: {
-    fontSize: 11,
-    color: Colors.textSecondary,
+    fontSize: 11.5,
     marginTop: 2,
-  },
-  freqChipDescActive: {
-    color: "#92400E",
   },
   subSeccionProgramacion: {
     marginTop: 8,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: Colors.border,
   },
   diasGrid: {
     flexDirection: "row",
@@ -1329,20 +1303,14 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   diaChip: {
-    backgroundColor: Colors.surface,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
+    borderRadius: 4,
+    borderWidth: 1,
     minHeight: 48,
     minWidth: 90,
     justifyContent: "center",
     alignItems: "center",
-  },
-  diaChipActive: {
-    backgroundColor: "#FEF3C7",
-    borderColor: "#D97706",
   },
   diaChipContent: {
     flexDirection: "row",
@@ -1350,16 +1318,9 @@ const styles = StyleSheet.create({
   },
   diaChipText: {
     fontSize: 12,
-    fontWeight: "600",
-    color: Colors.textSecondary,
-  },
-  diaChipTextActive: {
-    color: "#B45309",
-    fontWeight: "800",
   },
   ayudaTexto: {
     fontSize: 11,
-    color: Colors.textSecondary,
     marginTop: 6,
   },
   fechaRapidaRow: {
@@ -1370,36 +1331,21 @@ const styles = StyleSheet.create({
   btnFechaRapida: {
     flex: 1,
     minHeight: 48,
-    backgroundColor: Colors.surface,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
-    borderRadius: 6,
+    borderWidth: 1,
+    borderRadius: 4,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 6,
   },
-  btnFechaRapidaActive: {
-    backgroundColor: "#FEF3C7",
-    borderColor: "#D97706",
-  },
   btnFechaRapidaText: {
     fontSize: 12,
-    fontWeight: "600",
-    color: Colors.textSecondary,
-  },
-  btnFechaRapidaTextActive: {
-    color: "#B45309",
-    fontWeight: "800",
   },
   inputFecha: {
     minHeight: 48,
-    backgroundColor: Colors.surface,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
-    borderRadius: 6,
+    borderWidth: 1,
+    borderRadius: 4,
     paddingHorizontal: 12,
     fontSize: 14,
-    color: Colors.text,
     fontVariant: ["tabular-nums"],
   },
   productoRow: {
@@ -1408,7 +1354,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
     gap: 8,
   },
   productoInfoCol: {
@@ -1418,79 +1363,23 @@ const styles = StyleSheet.create({
   productoNombre: {
     fontSize: 13,
     fontWeight: "700",
-    color: Colors.text,
   },
   productoMetaRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    marginTop: 3,
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 4,
   },
   productoPrecio: {
-    fontSize: 11,
-    color: Colors.textSecondary,
-  },
-  badgeStockItem: {
-    backgroundColor: "#DCFCE7",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  badgeStockItemText: {
-    fontSize: 10,
-    fontWeight: "700",
-    color: "#15803D",
-  },
-  badgeSinStockItem: {
-    backgroundColor: "#F3F4F6",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  badgeSinStockItemText: {
-    fontSize: 10,
-    fontWeight: "600",
-    color: Colors.textMuted,
-  },
-  contadorContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  btnContador: {
-    width: 48,
-    height: 48,
-    borderRadius: 6,
-    backgroundColor: Colors.surface,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  btnContadorDisabled: {
-    opacity: 0.4,
-  },
-  inputContadorDirecto: {
-    width: 54,
-    height: 48,
-    backgroundColor: Colors.surface,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
-    borderRadius: 6,
-    textAlign: "center",
-    fontSize: 16,
-    fontWeight: "700",
-    color: Colors.text,
+    fontSize: 11.5,
     fontVariant: ["tabular-nums"],
-    padding: 0,
   },
   resumenPedidoBox: {
     marginTop: 12,
     padding: 12,
-    backgroundColor: "#F8FAFC",
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: "#E2E8F0",
+    borderRadius: 4,
+    borderWidth: 1,
     flexDirection: "row",
     justifyContent: "space-between",
   },
@@ -1499,20 +1388,19 @@ const styles = StyleSheet.create({
   },
   resumenLabel: {
     fontSize: 11,
-    color: Colors.textSecondary,
     fontWeight: "600",
   },
   resumenValorBultos: {
     fontSize: 15,
     fontWeight: "800",
-    color: Colors.primary,
     marginTop: 2,
+    fontVariant: ["tabular-nums"],
   },
   resumenValorBs: {
     fontSize: 15,
     fontWeight: "800",
-    color: Colors.success,
     marginTop: 2,
+    fontVariant: ["tabular-nums"],
   },
   gpsRow: {
     flexDirection: "row",
@@ -1525,32 +1413,26 @@ const styles = StyleSheet.create({
   gpsCoords: {
     fontSize: 13,
     fontWeight: "700",
-    color: Colors.text,
     fontVariant: ["tabular-nums"],
   },
   gpsSub: {
-    fontSize: 11,
-    color: Colors.textSecondary,
+    fontSize: 11.5,
     marginTop: 2,
   },
   refreshGpsBtn: {
     width: 48,
     height: 48,
-    borderRadius: 6,
-    backgroundColor: Colors.primaryMuted,
+    borderRadius: 4,
     alignItems: "center",
     justifyContent: "center",
     marginLeft: 10,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
+    borderWidth: 1,
   },
   fallbackContainer: {
     marginTop: 12,
     padding: 10,
-    backgroundColor: "#FFFBEB",
-    borderRadius: 6,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: "#FDE68A",
   },
   fallbackHeader: {
     flexDirection: "row",
@@ -1561,18 +1443,15 @@ const styles = StyleSheet.create({
   fallbackTitle: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#B45309",
   },
   fallbackText: {
-    fontSize: 11,
-    color: "#92400E",
+    fontSize: 11.5,
     lineHeight: 16,
     marginBottom: 8,
   },
   fallbackButton: {
     minHeight: 48,
-    backgroundColor: "#F59E0B",
-    borderRadius: 6,
+    borderRadius: 4,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 12,
@@ -1588,7 +1467,6 @@ const styles = StyleSheet.create({
   selectorLabel: {
     fontSize: 12,
     fontWeight: "700",
-    color: Colors.textSecondary,
     marginBottom: 8,
     marginTop: 4,
   },
@@ -1599,30 +1477,19 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   tipoChip: {
-    backgroundColor: Colors.surface,
     paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
-    minHeight: 48,
+    minHeight: 40,
+    borderRadius: 4,
+    borderWidth: 1,
+    alignItems: "center",
     justifyContent: "center",
   },
-  tipoChipActive: {
-    backgroundColor: Colors.primaryMuted,
-    borderColor: Colors.primary,
-  },
   tipoChipText: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: Colors.textSecondary,
-  },
-  tipoChipTextActive: {
-    color: Colors.primary,
-    fontWeight: "800",
+    fontSize: 11.5,
   },
   submitContainer: {
-    marginTop: 8,
+    marginTop: 4,
+    marginBottom: 32,
   },
 });
 

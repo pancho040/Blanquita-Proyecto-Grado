@@ -23,14 +23,8 @@ import {
 import { wsService } from "../../services/wsService";
 import { useNotificaciones } from "../../context/NotificacionesContext";
 
-/**
- * Duración visible del banner en milisegundos antes del autocierre.
- */
 const DURACION_BANNER_MS = 5000;
 
-/**
- * Elimina cualquier caracter emoji accidental para preservar la estética sobria.
- */
 const limpiarTextoEmojis = (texto) => {
   if (!texto || typeof texto !== "string") return "";
   return texto
@@ -43,9 +37,7 @@ const limpiarTextoEmojis = (texto) => {
 
 /**
  * Componente flotante superior para notificaciones operativas en tiempo real (HU-30).
- * Presenta animaciones suaves de entrada/salida (translateY / opacity),
- * barra de progreso regresiva de 5 segundos, vibración haptica de 200ms
- * e iconos vectoriales limpios sin emojis (lucide-react-native).
+ * Paleta institucional Blanquita (#157A9E / #1C96C5 + semánticos WCAG AA) sin emojis.
  */
 export const InAppNotificationBanner = () => {
   const insets = useSafeAreaInsets();
@@ -73,12 +65,12 @@ export const InAppNotificationBanner = () => {
     Animated.parallel([
       Animated.timing(translateY, {
         toValue: -140,
-        duration: 250,
+        duration: 180,
         useNativeDriver: true,
       }),
       Animated.timing(opacity, {
         toValue: 0,
-        duration: 200,
+        duration: 150,
         useNativeDriver: true,
       }),
     ]).start(() => {
@@ -100,29 +92,26 @@ export const InAppNotificationBanner = () => {
       setNotificacionActual(notif);
       progresoAnim.setValue(1);
 
-      // Vibración corta de 200ms con salvaguarda de compatibilidad
       try {
         if (Platform.OS !== "web" && Vibration && typeof Vibration.vibrate === "function") {
           Vibration.vibrate(200);
         }
       } catch (_e) {}
 
-      // Animación de entrada
       Animated.parallel([
         Animated.spring(translateY, {
           toValue: 0,
-          friction: 8,
-          tension: 50,
+          friction: 9,
+          tension: 60,
           useNativeDriver: true,
         }),
         Animated.timing(opacity, {
           toValue: 1,
-          duration: 250,
+          duration: 150,
           useNativeDriver: true,
         }),
       ]).start();
 
-      // Animación de la barra de progreso decreciente (5 segundos)
       animacionProgresoRef.current = Animated.timing(progresoAnim, {
         toValue: 0,
         duration: DURACION_BANNER_MS,
@@ -138,7 +127,6 @@ export const InAppNotificationBanner = () => {
     [translateY, opacity, progresoAnim, cerrarBanner]
   );
 
-  // Suscripción a eventos tipados del WebSocket con textos e iconos limpios
   useEffect(() => {
     const unsubs = [
       wsService.on("ruta_asignada", (d) => {
@@ -151,8 +139,8 @@ export const InAppNotificationBanner = () => {
             mensajeBackend ||
             "Ruta Asignada: Se te asignó una nueva ruta para hoy. Solicita tu carga de inventario.",
           icono: MapPin,
-          colorFondo: "#0284C7",
-          colorIcono: "#E0F2FE",
+          colorFondo: "#157A9E",
+          colorIcono: "#F0F9FF",
           datos: d,
         });
       }),
@@ -168,7 +156,7 @@ export const InAppNotificationBanner = () => {
             "Carga Aprobada: Tu carga de inventario fue aprobada. Ya puedes iniciar tu reparto.",
           icono: CheckCircle2,
           colorFondo: "#15803D",
-          colorIcono: "#DCFCE7",
+          colorIcono: "#F0FDF4",
           datos: d,
         });
       }),
@@ -184,7 +172,7 @@ export const InAppNotificationBanner = () => {
             "Carga Observada: Tu solicitud de carga tiene observaciones. Revisa los detalles para corregirla.",
           icono: AlertTriangle,
           colorFondo: "#B45309",
-          colorIcono: "#FEF3C7",
+          colorIcono: "#FFFBEB",
           datos: d,
         });
       }),
@@ -200,7 +188,7 @@ export const InAppNotificationBanner = () => {
             "Carga Rechazada: Tu solicitud de carga fue rechazada por Administración.",
           icono: XCircle,
           colorFondo: "#B91C1C",
-          colorIcono: "#FEE2E2",
+          colorIcono: "#FEF2F2",
           datos: d,
         });
       }),
@@ -215,8 +203,8 @@ export const InAppNotificationBanner = () => {
             mensajeBackend ||
             "Ruta Reordenada: Administración actualizó el orden de tus paradas.",
           icono: RefreshCw,
-          colorFondo: "#0E7490",
-          colorIcono: "#CFFAFE",
+          colorFondo: "#0E6E92",
+          colorIcono: "#F0F9FF",
           datos: d,
         });
       }),
@@ -239,8 +227,8 @@ export const InAppNotificationBanner = () => {
           titulo: esObservado ? "Operación Observada" : "Operación Revisada",
           mensaje: mensajeBackend || mensajeFallback,
           icono: esObservado ? AlertTriangle : ClipboardCheck,
-          colorFondo: esObservado ? "#B91C1C" : "#0E7490",
-          colorIcono: esObservado ? "#FEE2E2" : "#CFFAFE",
+          colorFondo: esObservado ? "#B91C1C" : "#157A9E",
+          colorIcono: esObservado ? "#FEF2F2" : "#F0F9FF",
           datos: d,
         });
       }),
@@ -255,8 +243,8 @@ export const InAppNotificationBanner = () => {
             mensajeBackend ||
             "Ruta Finalizada: Administración dio por concluida tu ruta de hoy.",
           icono: Flag,
-          colorFondo: "#4338CA",
-          colorIcono: "#E0E7FF",
+          colorFondo: "#0F172A",
+          colorIcono: "#F8FAFC",
           datos: d,
         });
       }),
@@ -325,7 +313,7 @@ export const InAppNotificationBanner = () => {
       >
         <View style={styles.filaContenido}>
           <View style={styles.circuloIcono}>
-            <IconoComponente size={20} color={notificacionActual.colorIcono} />
+            <IconoComponente size={18} color={notificacionActual.colorIcono} />
           </View>
 
           <View style={styles.columnaTexto}>
@@ -340,7 +328,7 @@ export const InAppNotificationBanner = () => {
           <TouchableOpacity
             onPress={cerrarBanner}
             style={styles.botonCerrar}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityLabel="Cerrar notificación"
             accessibilityRole="button"
           >
@@ -348,7 +336,6 @@ export const InAppNotificationBanner = () => {
           </TouchableOpacity>
         </View>
 
-        {/* Barra de progreso de autocierre (5 segundos) */}
         <View style={styles.pistaProgreso}>
           <Animated.View
             style={[
@@ -370,31 +357,26 @@ const styles = StyleSheet.create({
     left: 12,
     right: 12,
     zIndex: 99999,
-    elevation: 12,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
+    elevation: 4,
   },
   bannerCard: {
-    borderRadius: 8,
+    borderRadius: 4,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.25)",
+    borderColor: "rgba(255, 255, 255, 0.22)",
   },
   filaContenido: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 12,
-    paddingTop: 10,
-    paddingBottom: 10,
+    paddingVertical: 10,
     gap: 10,
   },
   circuloIcono: {
     width: 34,
     height: 34,
-    borderRadius: 17,
-    backgroundColor: "rgba(255, 255, 255, 0.18)",
+    borderRadius: 4,
+    backgroundColor: "rgba(255, 255, 255, 0.16)",
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
@@ -421,10 +403,10 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   botonCerrar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "rgba(0, 0, 0, 0.2)",
+    width: 36,
+    height: 36,
+    borderRadius: 4,
+    backgroundColor: "rgba(0, 0, 0, 0.22)",
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
@@ -436,7 +418,7 @@ const styles = StyleSheet.create({
   },
   barraProgreso: {
     height: 3,
-    backgroundColor: "rgba(255, 255, 255, 0.8)",
+    backgroundColor: "rgba(255, 255, 255, 0.85)",
   },
 });
 

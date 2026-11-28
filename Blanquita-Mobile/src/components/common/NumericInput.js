@@ -1,6 +1,6 @@
-// import React from "react";
+import React from "react";
 import { View, Text, TextInput, StyleSheet } from "react-native";
-import { Colors } from "../../constants/Colors";
+import { useThemeColors } from "../../context/ThemeContext";
 
 export const NumericInput = ({
   label,
@@ -11,22 +11,33 @@ export const NumericInput = ({
   editable = true,
   error,
 }) => {
+  const colors = useThemeColors();
+
   return (
     <View style={styles.container}>
-      {label && <Text style={styles.label}>{label}</Text>}
-      <View style={[styles.inputWrapper, error && styles.wrapperError]}>
-        {moneda && <Text style={styles.moneda}>{moneda}</Text>}
+      {label && <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>}
+      <View
+        style={[
+          styles.inputWrapper,
+          {
+            backgroundColor: editable ? colors.inputBg : colors.surfaceSubtle,
+            borderColor: error ? colors.danger : colors.borderStrong,
+          },
+          error && { backgroundColor: colors.dangerLight },
+        ]}
+      >
+        {moneda && <Text style={[styles.moneda, { color: colors.textSecondary }]}>{moneda}</Text>}
         <TextInput
-          style={styles.input}
+          style={[styles.input, { color: colors.text }]}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={Colors.textMuted}
+          placeholderTextColor={colors.textMuted}
           keyboardType="numeric"
           editable={editable}
         />
       </View>
-      {error && <Text style={styles.errorText}>{error}</Text>}
+      {error && <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text>}
     </View>
   );
 };
@@ -38,38 +49,30 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: "600",
-    color: Colors.textSecondary,
     marginBottom: 4,
   },
   inputWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.surface,
     borderWidth: 1,
-    borderColor: Colors.border,
     borderRadius: 4,
     minHeight: 48,
     paddingHorizontal: 12,
   },
-  wrapperError: {
-    borderColor: Colors.danger,
-  },
   moneda: {
     fontSize: 15,
     fontWeight: "700",
-    color: Colors.textSecondary,
     marginRight: 6,
   },
   input: {
     flex: 1,
     fontSize: 16,
-    color: Colors.text,
     fontVariant: ["tabular-nums"],
     paddingVertical: 10,
   },
   errorText: {
     fontSize: 12,
-    color: Colors.danger,
+    fontWeight: "600",
     marginTop: 4,
   },
 });

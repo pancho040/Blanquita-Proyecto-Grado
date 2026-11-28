@@ -1,9 +1,22 @@
-import { useState } from "react";
-import { View, Text, TouchableOpacity, Image, StyleSheet, Alert, Platform, Modal, SafeAreaView } from "react-native";
+import React, { useState } from "react";
+import { View, Text, TouchableOpacity, Image, StyleSheet, Alert, Platform, Modal } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Camera, Upload, FileText, Trash2, RefreshCw, X, Check, Maximize2 } from "lucide-react-native";
-import * as ImagePicker from "expo-image-picker";
-import * as DocumentPicker from "expo-document-picker";
-import { Colors } from "../../constants/Colors";
+import { useThemeColors } from "../../context/ThemeContext";
+
+let ImagePicker = null;
+try {
+  ImagePicker = require("expo-image-picker");
+} catch (_err) {
+  ImagePicker = null;
+}
+
+let DocumentPicker = null;
+try {
+  DocumentPicker = require("expo-document-picker");
+} catch (_err) {
+  DocumentPicker = null;
+}
 
 export const PhotoCapture = ({
   titulo = "Foto de Respaldo / Comprobante QR",
@@ -16,6 +29,7 @@ export const PhotoCapture = ({
   onPhotoTaken,
   onPhotoRemoved,
 }) => {
+  const colors = useThemeColors();
   const [cargando, setCargando] = useState(false);
   const [nombreArchivo, setNombreArchivo] = useState(null);
   const [pendientePreview, setPendientePreview] = useState(null);
@@ -52,6 +66,10 @@ export const PhotoCapture = ({
 
   const abrirCamara = async () => {
     try {
+      if (!ImagePicker) {
+        Alert.alert("Cámara no disponible", "Módulo de cámara no disponible en este entorno.");
+        return;
+      }
       setCargando(true);
       if (Platform.OS !== "web") {
         const permiso = await ImagePicker.requestCameraPermissionsAsync();
@@ -95,6 +113,10 @@ export const PhotoCapture = ({
 
   const abrirGaleria = async () => {
     try {
+      if (!ImagePicker) {
+        Alert.alert("Galería no disponible", "Módulo de galería no disponible en este entorno.");
+        return;
+      }
       setCargando(true);
       if (Platform.OS !== "web") {
         const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -138,6 +160,10 @@ export const PhotoCapture = ({
 
   const abrirSelectorArchivo = async () => {
     try {
+      if (!DocumentPicker) {
+        Alert.alert("Error", "Selector de archivos no disponible en este entorno.");
+        return;
+      }
       setCargando(true);
       const result = await DocumentPicker.getDocumentAsync({
         type: ["image/*", "application/pdf"],
@@ -149,7 +175,7 @@ export const PhotoCapture = ({
         const asset = result.assets[0];
         abrirPrevisualizacion(asset.uri, asset.name || "Comprobante adjunto");
       }
-    } catch (err) {
+    } catch (_err) {
       Alert.alert("Error", "No se pudo seleccionar el archivo del dispositivo.");
     } finally {
       setCargando(false);
@@ -177,20 +203,44 @@ export const PhotoCapture = ({
   return (
     <View style={styles.container}>
       <View style={styles.headerRow}>
-        <Text style={styles.label}>{labelTitulo}</Text>
+        <Text style={[styles.label, { color: colors.textSecondary }]}>{labelTitulo}</Text>
         {isRequired && (
-          <View style={styles.badgeObligatorio}>
-            <Text style={styles.badgeText}>OBLIGATORIO</Text>
+          <View
+            style={[
+              styles.badgeObligatorio,
+              {
+                backgroundColor: colors.dangerLight,
+                borderColor: colors.dangerBorder,
+              },
+            ]}
+          >
+            <Text style={[styles.badgeText, { color: colors.danger }]}>OBLIGATORIO</Text>
           </View>
         )}
       </View>
 
       {currentUri ? (
-        <View style={styles.previewContainer}>
+        <View
+          style={[
+            styles.previewContainer,
+            {
+              borderColor: colors.border,
+              backgroundColor: colors.surface,
+            },
+          ]}
+        >
           {esPdf ? (
-            <View style={styles.pdfPreviewBox}>
-              <FileText size={32} color={Colors.primaryDark} />
-              <Text style={styles.pdfPreviewText} numberOfLines={2}>
+            <View
+              style={[
+                styles.pdfPreviewBox,
+                {
+                  backgroundColor: colors.surfaceSubtle,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <FileText size={32} color={colors.primaryText} />
+              <Text style={[styles.pdfPreviewText, { color: colors.text }]} numberOfLines={2}>
                 {nombreArchivo || "Comprobante PDF adjunto"}
               </Text>
             </View>
@@ -199,8 +249,14 @@ export const PhotoCapture = ({
               style={styles.previewImageWrapper}
               onPress={() => setModalZoomVisible(true)}
               activeOpacity={0.9}
+              accessibilityRole="button"
+              accessibilityLabel="Ampliar comprobante"
             >
-              <Image source={{ uri: currentUri }} style={styles.previewImage} resizeMode="contain" />
+              <Image
+                source={{ uri: currentUri }}
+                style={[styles.previewImage, { backgroundColor: colors.surfaceSubtle }]}
+                resizeMode="contain"
+              />
               <View style={styles.zoomHintBadge}>
                 <Maximize2 size={12} color="#FFFFFF" />
                 <Text style={styles.zoomHintText}>Toca para ampliar</Text>
@@ -209,64 +265,104 @@ export const PhotoCapture = ({
           )}
           <View style={styles.accionesPreview}>
             <TouchableOpacity
-              style={styles.btnAccionMini}
+              style={[
+                styles.btnAccionMini,
+                {
+                  borderColor: colors.borderStrong,
+                  backgroundColor: colors.surface,
+                },
+              ]}
               onPress={abrirCamara}
               activeOpacity={0.8}
               disabled={cargando}
+              accessibilityRole="button"
+              accessibilityLabel="Tomar otra foto"
             >
-              <Camera size={14} color="#0F172A" />
-              <Text style={styles.btnAccionMiniTexto}>Tomar otra</Text>
+              <Camera size={14} color={colors.text} />
+              <Text style={[styles.btnAccionMiniTexto, { color: colors.text }]}>Tomar otra</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.btnAccionMini}
+              style={[
+                styles.btnAccionMini,
+                {
+                  borderColor: colors.borderStrong,
+                  backgroundColor: colors.surface,
+                },
+              ]}
               onPress={elegirMetodoSubida}
               activeOpacity={0.8}
               disabled={cargando}
+              accessibilityRole="button"
+              accessibilityLabel="Subir otro archivo"
             >
-              <RefreshCw size={14} color="#0F172A" />
-              <Text style={styles.btnAccionMiniTexto}>Subir archivo</Text>
+              <RefreshCw size={14} color={colors.text} />
+              <Text style={[styles.btnAccionMiniTexto, { color: colors.text }]}>Subir archivo</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.btnAccionMini, styles.btnEliminar]}
+              style={[
+                styles.btnAccionMini,
+                {
+                  borderColor: colors.dangerBorder,
+                  backgroundColor: colors.dangerLight,
+                },
+              ]}
               onPress={handleRemoverFoto}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Eliminar comprobante"
             >
-              <Trash2 size={14} color={Colors.danger} />
-              <Text style={[styles.btnAccionMiniTexto, { color: Colors.danger }]}>Eliminar</Text>
+              <Trash2 size={14} color={colors.danger} />
+              <Text style={[styles.btnAccionMiniTexto, { color: colors.danger }]}>Eliminar</Text>
             </TouchableOpacity>
           </View>
         </View>
       ) : (
         <View style={styles.botonesGrid}>
           <TouchableOpacity
-            style={[styles.btnCaptura, isRequired && styles.btnCapturaObligatoria]}
+            style={[
+              styles.btnCaptura,
+              {
+                backgroundColor: isRequired ? colors.primaryLight : colors.surface,
+                borderColor: isRequired ? colors.primaryDark : colors.borderStrong,
+              },
+            ]}
             onPress={abrirCamara}
             activeOpacity={0.8}
             disabled={cargando}
+            accessibilityRole="button"
+            accessibilityLabel="Tomar foto con cámara"
           >
-            <Camera size={24} color={isRequired ? Colors.primaryDark : Colors.textMuted} />
-            <Text style={styles.btnText}>
+            <Camera size={24} color={isRequired ? colors.primaryText : colors.textMuted} />
+            <Text style={[styles.btnText, { color: colors.text }]}>
               {cargando ? "Abriendo..." : "Tomar Foto"}
             </Text>
-            <Text style={styles.subtext}>Usar cámara</Text>
+            <Text style={[styles.subtext, { color: colors.textMuted }]}>Usar cámara</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.btnCaptura, styles.btnSubirArchivo]}
+            style={[
+              styles.btnCaptura,
+              {
+                borderColor: colors.borderStrong,
+                backgroundColor: colors.surfaceSubtle,
+              },
+            ]}
             onPress={elegirMetodoSubida}
             activeOpacity={0.8}
             disabled={cargando}
+            accessibilityRole="button"
+            accessibilityLabel="Subir archivo o PDF"
           >
-            <Upload size={24} color={Colors.primaryText} />
-            <Text style={styles.btnText}>Subir Archivo</Text>
-            <Text style={styles.subtext}>Galería o PDF</Text>
+            <Upload size={24} color={colors.primaryText} />
+            <Text style={[styles.btnText, { color: colors.text }]}>Subir Archivo</Text>
+            <Text style={[styles.subtext, { color: colors.textMuted }]}>Galería o PDF</Text>
           </TouchableOpacity>
         </View>
       )}
 
-      {/* Modal de previsualización estilo WhatsApp (antes de confirmar o al ampliar) */}
+      {/* Modal de previsualización */}
       <Modal
         visible={Boolean(pendientePreview) || modalZoomVisible}
         transparent={false}
@@ -284,6 +380,8 @@ export const PhotoCapture = ({
                 setPendientePreview(null);
                 setModalZoomVisible(false);
               }}
+              accessibilityRole="button"
+              accessibilityLabel="Cerrar vista previa"
             >
               <X size={22} color="#FFFFFF" />
             </TouchableOpacity>
@@ -328,6 +426,8 @@ export const PhotoCapture = ({
                   style={styles.modalCancelBtn}
                   onPress={() => setPendientePreview(null)}
                   activeOpacity={0.85}
+                  accessibilityRole="button"
+                  accessibilityLabel="Cambiar comprobante"
                 >
                   <X size={18} color="#FFFFFF" />
                   <Text style={styles.modalBtnText}>Cambiar</Text>
@@ -337,6 +437,8 @@ export const PhotoCapture = ({
                   style={styles.modalConfirmBtn}
                   onPress={confirmarPrevisualizacion}
                   activeOpacity={0.85}
+                  accessibilityRole="button"
+                  accessibilityLabel="Usar comprobante"
                 >
                   <Check size={18} color="#FFFFFF" />
                   <Text style={styles.modalBtnText}>Usar comprobante</Text>
@@ -347,6 +449,8 @@ export const PhotoCapture = ({
                 style={styles.modalConfirmBtn}
                 onPress={() => setModalZoomVisible(false)}
                 activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel="Listo"
               >
                 <Check size={18} color="#FFFFFF" />
                 <Text style={styles.modalBtnText}>Listo</Text>
@@ -372,20 +476,16 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: "700",
-    color: Colors.textSecondary,
   },
   badgeObligatorio: {
-    backgroundColor: Colors.dangerLight,
-    borderColor: Colors.dangerBorder,
     borderWidth: 1,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 2,
+    borderRadius: 4,
   },
   badgeText: {
     fontSize: 10,
     fontWeight: "800",
-    color: Colors.danger,
   },
   botonesGrid: {
     flexDirection: "row",
@@ -393,41 +493,27 @@ const styles = StyleSheet.create({
   },
   btnCaptura: {
     flex: 1,
-    backgroundColor: Colors.surface,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
-    borderRadius: 6,
+    borderWidth: 1,
+    borderRadius: 4,
     minHeight: 88,
     justifyContent: "center",
     alignItems: "center",
     padding: 10,
   },
-  btnCapturaObligatoria: {
-    borderColor: Colors.primaryDark,
-    backgroundColor: "#F0F9FF",
-  },
-  btnSubirArchivo: {
-    borderColor: Colors.borderStrong,
-    backgroundColor: "#F8FAFC",
-  },
   btnText: {
     fontSize: 12.5,
     fontWeight: "700",
-    color: Colors.text,
     marginTop: 6,
     textAlign: "center",
   },
   subtext: {
     fontSize: 10.5,
-    color: Colors.textMuted,
     marginTop: 2,
     textAlign: "center",
   },
   previewContainer: {
-    borderRadius: 6,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: "#FFFFFF",
     overflow: "hidden",
     padding: 8,
     alignItems: "center",
@@ -440,7 +526,6 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 160,
     borderRadius: 4,
-    backgroundColor: "#F8FAFC",
   },
   zoomHintBadge: {
     position: "absolute",
@@ -449,10 +534,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "rgba(15, 23, 42, 0.72)",
+    backgroundColor: "rgba(15, 23, 42, 0.8)",
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 12,
+    borderRadius: 4,
   },
   zoomHintText: {
     color: "#FFFFFF",
@@ -461,20 +546,20 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "#0B1120",
+    backgroundColor: "#020617",
   },
   modalHeader: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: "#1E293B",
   },
   modalCloseBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 44,
+    height: 44,
+    borderRadius: 4,
     backgroundColor: "#1E293B",
     alignItems: "center",
     justifyContent: "center",
@@ -500,8 +585,10 @@ const styles = StyleSheet.create({
     height: "100%",
   },
   modalPdfBox: {
-    backgroundColor: "#1E293B",
-    borderRadius: 14,
+    backgroundColor: "#0F172A",
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "#1E293B",
     padding: 28,
     alignItems: "center",
     gap: 10,
@@ -532,8 +619,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     backgroundColor: "#334155",
-    paddingVertical: 13,
-    borderRadius: 10,
+    minHeight: 48,
+    borderRadius: 4,
   },
   modalConfirmBtn: {
     flex: 1.4,
@@ -541,9 +628,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: "#10B981",
-    paddingVertical: 13,
-    borderRadius: 10,
+    backgroundColor: "#15803D",
+    minHeight: 48,
+    borderRadius: 4,
   },
   modalBtnText: {
     color: "#FFFFFF",
@@ -554,9 +641,7 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 100,
     borderRadius: 4,
-    backgroundColor: "#F8FAFC",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
     justifyContent: "center",
     alignItems: "center",
     gap: 6,
@@ -565,7 +650,6 @@ const styles = StyleSheet.create({
   pdfPreviewText: {
     fontSize: 12,
     fontWeight: "700",
-    color: Colors.text,
     textAlign: "center",
   },
   accionesPreview: {
@@ -581,20 +665,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
     paddingHorizontal: 10,
-    paddingVertical: 6,
+    minHeight: 40,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
-    backgroundColor: "#FFFFFF",
-  },
-  btnEliminar: {
-    borderColor: Colors.dangerBorder,
-    backgroundColor: Colors.dangerLight,
   },
   btnAccionMiniTexto: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: "700",
-    color: "#0F172A",
   },
 });
 

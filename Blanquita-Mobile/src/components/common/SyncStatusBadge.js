@@ -1,37 +1,39 @@
-// import React from "react";
+import React from "react";
 import { View, Text, ActivityIndicator, StyleSheet } from "react-native";
-import { Colors } from "../../constants/Colors";
+import { useThemeColors } from "../../context/ThemeContext";
 
 /**
  * Indicador visual del estado de sincronización (Fase 1.1 - Punto C2)
  * Estados soportados: 'sincronizado', 'sincronizando', 'pendiente', 'error'
  */
 export const SyncStatusBadge = ({ estado = "sincronizado", pendientesCount = 0 }) => {
+  const colors = useThemeColors();
+
   const configs = {
     sincronizado: {
       label: "SINCRONIZADO",
-      bgColor: Colors.successLight,
-      textColor: Colors.success,
-      borderColor: Colors.successBorder,
+      bgColor: colors.successLight,
+      textColor: colors.success,
+      borderColor: colors.successBorder,
     },
     sincronizando: {
       label: "SINCRONIZANDO...",
-      bgColor: Colors.primaryLight,
-      textColor: Colors.primaryDark,
-      borderColor: Colors.borderFocus,
+      bgColor: colors.primaryLight,
+      textColor: colors.primaryText,
+      borderColor: colors.primaryBorder,
       loading: true,
     },
     pendiente: {
       label: `${pendientesCount} PENDIENTE${pendientesCount === 1 ? "" : "S"}`,
-      bgColor: Colors.warningLight,
-      textColor: Colors.warning,
-      borderColor: Colors.warningBorder,
+      bgColor: colors.warningLight,
+      textColor: colors.warning,
+      borderColor: colors.warningBorder,
     },
     error: {
       label: "ERROR SYNC",
-      bgColor: Colors.dangerLight,
-      textColor: Colors.danger,
-      borderColor: Colors.dangerBorder,
+      bgColor: colors.dangerLight,
+      textColor: colors.danger,
+      borderColor: colors.dangerBorder,
     },
   };
 
@@ -63,7 +65,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 11,
     fontWeight: "700",
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
   },
 });
 

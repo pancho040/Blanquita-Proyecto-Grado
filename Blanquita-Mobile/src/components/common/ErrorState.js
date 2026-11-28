@@ -1,19 +1,41 @@
-// import React from "react";
+import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
-import { Colors } from "../../constants/Colors";
+import { useThemeColors } from "../../context/ThemeContext";
 
 export const ErrorState = ({
   titulo = "Ocurrió un problema",
   mensaje = "No se pudieron obtener los datos. Verifique su conexión.",
   onReintentar,
+  textoBoton = "REINTENTAR",
+  style,
 }) => {
+  const colors = useThemeColors();
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>{titulo}</Text>
-      <Text style={styles.message}>{mensaje}</Text>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: colors.dangerLight,
+          borderColor: colors.dangerBorder,
+        },
+        style,
+      ]}
+    >
+      <Text style={[styles.title, { color: colors.danger }]}>{titulo}</Text>
+      <Text style={[styles.message, { color: colors.textSecondary }]}>{mensaje}</Text>
       {onReintentar && (
-        <TouchableOpacity style={styles.button} onPress={onReintentar} activeOpacity={0.8}>
-          <Text style={styles.buttonText}>REINTENTAR</Text>
+        <TouchableOpacity
+          style={[
+            styles.button,
+            { backgroundColor: colors.isDark ? "#B91C1C" : colors.danger },
+          ]}
+          onPress={onReintentar}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel={textoBoton}
+        >
+          <Text style={styles.buttonText}>{textoBoton}</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -23,9 +45,7 @@ export const ErrorState = ({
 const styles = StyleSheet.create({
   container: {
     padding: 20,
-    backgroundColor: Colors.dangerLight,
     borderWidth: 1,
-    borderColor: Colors.dangerBorder,
     borderRadius: 4,
     alignItems: "center",
     marginVertical: 12,
@@ -33,18 +53,16 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 14,
     fontWeight: "700",
-    color: Colors.danger,
     marginBottom: 4,
+    textAlign: "center",
   },
   message: {
     fontSize: 13,
-    color: Colors.textSecondary,
     textAlign: "center",
     lineHeight: 18,
   },
   button: {
     marginTop: 14,
-    backgroundColor: Colors.danger,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 4,
