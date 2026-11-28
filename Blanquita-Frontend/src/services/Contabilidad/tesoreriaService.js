@@ -1,15 +1,26 @@
 import { manejarErrorBackend } from "@/utils/validators";
 import { fetchConCache, invalidarCache } from "@/lib/api-cache";
 
-export async function ObtenerInicioContableResumen({ idSucursal = null, idCaja = 1, limitMovs = 7 } = {}) {
+export async function ObtenerInicioContableResumen({
+  idSucursal = null,
+  idCaja = 1,
+  limitMovs = 7,
+  forceRefresh = false,
+} = {}) {
   const params = new URLSearchParams();
   if (idCaja) params.append("id_caja", idCaja);
   if (limitMovs) params.append("limit_movs", limitMovs);
   if (idSucursal && idSucursal !== "todas") params.append("id_sucursal", idSucursal);
-  const res = await fetchConCache(`/api/tesoreria/inicio-resumen?${params.toString()}`, {}, 45000);
+  const res = await fetchConCache(
+    `/api/tesoreria/inicio-resumen?${params.toString()}`,
+    { forceRefresh },
+    45000
+  );
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
+
+export const ObtenerInicioTesoreriaResumen = ObtenerInicioContableResumen;
 
 // ==========================================
 // CUENTAS BANCARIAS

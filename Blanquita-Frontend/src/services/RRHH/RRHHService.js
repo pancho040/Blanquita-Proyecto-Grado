@@ -2,12 +2,20 @@ import { manejarErrorBackend } from "@/utils/validators";
 import { fetchConCache, invalidarCache } from "@/lib/api-cache";
 
 // 1. DASHBOARD RESUMEN
-export async function ObtenerInicioRRHHResumen(idSucursal = null, fecha = null) {
+export async function ObtenerInicioRRHHResumen(
+  idSucursal = null,
+  fecha = null,
+  { forceRefresh = false } = {}
+) {
   const params = new URLSearchParams();
   if (idSucursal && idSucursal !== "todas") params.append("id_sucursal", idSucursal);
   if (fecha) params.append("fecha", fecha);
   const q = params.toString();
-  const response = await fetchConCache(`/api/rrhh/inicio-resumen${q ? `?${q}` : ""}`, {}, 45000);
+  const response = await fetchConCache(
+    `/api/rrhh/inicio-resumen${q ? `?${q}` : ""}`,
+    { forceRefresh },
+    60000
+  );
   if (!response.ok) await manejarErrorBackend(response);
   return await response.json();
 }

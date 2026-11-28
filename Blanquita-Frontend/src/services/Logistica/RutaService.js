@@ -1,12 +1,20 @@
 import { manejarErrorBackend } from "@/utils/validators";
 import { fetchConCache, invalidarCache } from "@/lib/api-cache";
 
-export async function ObtenerInicioLogisticaResumen(fecha = null, idSucursal = null) {
+export async function ObtenerInicioLogisticaResumen(
+  fecha = null,
+  idSucursal = null,
+  { forceRefresh = false } = {}
+) {
   const params = new URLSearchParams();
   if (fecha) params.append("fecha", fecha);
   if (idSucursal && idSucursal !== "todas") params.append("id_sucursal", idSucursal);
   const q = params.toString();
-  const response = await fetchConCache(`/api/logistica/inicio-resumen${q ? `?${q}` : ""}`, {}, 45000);
+  const response = await fetchConCache(
+    `/api/logistica/inicio-resumen${q ? `?${q}` : ""}`,
+    { forceRefresh },
+    30000
+  );
   if (!response.ok) {
     await manejarErrorBackend(response);
   }

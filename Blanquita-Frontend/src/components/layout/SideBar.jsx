@@ -6,7 +6,7 @@ import { esUsuarioGeneral } from "@/lib/sucursalContext";
 import { PREFIJO_POR_ROL, Roles } from "@/constants/Values";
 import { usuarioTieneAccesoRuta, obtenerPermisosEfectivosUsuario, obtenerUsuarioConPermisosGuardados } from "@/constants/RolesPermisos";
 import { cerrarSesion } from "@/lib/logout-client";
-import { fetchConCache } from "@/lib/api-cache";
+import { fetchConCache, prefetchConCache } from "@/lib/api-cache";
 
 const ANCHO_EXPANDIDO = "17rem";
 const ANCHO_COLAPSADO = "4.5rem";
@@ -116,16 +116,22 @@ function resolverRuta(basePath, prefijo, rutaItem, rutaSub = null) {
   return `/${base}`.replace(/\/+/g, "/").replace(/\/$/, "");
 }
 
+const obtenerHoyIso = () => new Date().toISOString().split("T")[0];
+
 const MAPA_PRECARGA = {
-  "/administracion": ["/api/tesoreria/dashboard-kpis", "/api/cxc/cartera-resumen"],
-  "/administracion/inicio": ["/api/tesoreria/dashboard-kpis", "/api/cxc/cartera-resumen"],
-  "/rrhh": ["/api/rrhh/resumen", "/api/rrhh/empleados"],
-  "/rrhh/inicio": ["/api/rrhh/resumen", "/api/rrhh/empleados"],
+  "/gerencia": () => [{ url: "/api/gerencia/dashboard-ejecutivo?dias=7", ttl: 60000 }],
+  "/gerencia/inicio": () => [{ url: "/api/gerencia/dashboard-ejecutivo?dias=7", ttl: 60000 }],
+  "/administracion": () => [{ url: "/api/gerencia/admin-resumen", ttl: 45000 }],
+  "/administracion/inicio": () => [{ url: "/api/gerencia/admin-resumen", ttl: 45000 }],
+  "/rrhh": () => [{ url: `/api/rrhh/inicio-resumen?fecha=${obtenerHoyIso()}`, ttl: 60000 }],
+  "/rrhh/inicio": () => [{ url: `/api/rrhh/inicio-resumen?fecha=${obtenerHoyIso()}`, ttl: 60000 }],
   "/rrhh/empleados": ["/api/rrhh/empleados"],
   "/rrhh/planillas": ["/api/rrhh/periodos"],
   "/rrhh/asistencia": ["/api/rrhh/empleados"],
   "/rrhh/turnos": ["/api/rrhh/turnos"],
-  "/contabilidad/inicio": ["/api/tesoreria/dashboard-kpis"],
+  "/contabilidad/inicio": () => [
+    { url: "/api/tesoreria/inicio-resumen?id_caja=1&limit_movs=7", ttl: 45000 },
+  ],
   "/contabilidad/caja": ["/api/tesoreria/categorias-caja"],
   "/contabilidad/bancos": ["/api/tesoreria/bancos?solo_activas=true"],
   "/contabilidad/cuentas-cobrar": ["/api/cxc/cartera-resumen"],
@@ -135,7 +141,9 @@ const MAPA_PRECARGA = {
   "/contabilidad/inventario-camion": ["/api/logistica/repartidores"],
   "/contabilidad/inventario-comercial": ["/api/logistica/inventario/sucursal/1"],
   "/contabilidad/cuentas-pagar": ["/api/cxp/kpis-resumen"],
-  "/logistica/inicio": ["/api/logistica/repartidores", "/api/logistica/zonas"],
+  "/logistica/inicio": () => [
+    { url: `/api/logistica/inicio-resumen?fecha=${obtenerHoyIso()}`, ttl: 30000 },
+  ],
   "/logistica/despachos": ["/api/logistica/repartidores"],
   "/logistica/inventario-precios": ["/api/logistica/inventario/sucursal/1"],
   "/logistica/rutas": ["/api/logistica/rutas", "/api/logistica/zonas"],
@@ -148,10 +156,15 @@ function precargarDatosRuta(ruta) {
   if (_timerPrecarga) clearTimeout(_timerPrecarga);
   _timerPrecarga = setTimeout(() => {
     const normalizada = normalizarRuta(ruta);
-    const endpoints = MAPA_PRECARGA[normalizada];
-    if (endpoints && Array.isArray(endpoints)) {
-      endpoints.forEach((ep) => {
-        fetchConCache(ep, {}, 45000).catch(() => {});
+    const entrada = MAPA_PRECARGA[normalizada];
+    const items = typeof entrada === "function" ? entrada() : entrada;
+    if (Array.isArray(items)) {
+      items.forEach((item) => {
+        const ep = typeof item === "string" ? item : item?.url;
+        const ttl = typeof item === "string" ? 45000 : item?.ttl || 45000;
+        if (ep) {
+          prefetchConCache(ep, ttl).catch(() => {});
+        }
       });
     }
   }, 40);

@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { invalidarCache } from "@/lib/api-cache";
 
 import {
   ObtenerInicioContableResumen,
@@ -37,9 +36,6 @@ export default function InicioContador({ usuario }) {
   const cargarDashboard = useCallback(async (forzar = false) => {
     if (forzar) {
       setRefrescando(true);
-      invalidarCache("/api/tesoreria");
-      invalidarCache("/api/cxc");
-      invalidarCache("/api/cxp");
     } else {
       setCargando(true);
     }
@@ -52,6 +48,7 @@ export default function InicioContador({ usuario }) {
         idSucursal: sidFiltro,
         idCaja: sidCaja,
         limitMovs: 7,
+        forceRefresh: forzar,
       });
 
       setCajaActual(data?.caja_actual || null);
@@ -85,16 +82,20 @@ export default function InicioContador({ usuario }) {
   }, [sucursal, cargandoAlcance, cargarDashboard]);
 
   const totalBancosBOB = bancos
-    .filter((b) => b.TipoMoneda === "BOB")
+    .filter((b) => (b.Moneda || b.TipoMoneda || "BOB") === "BOB")
     .reduce((acc, b) => acc + (parseFloat(b.SaldoActual) || 0), 0);
 
   const totalBancosUSD = bancos
-    .filter((b) => b.TipoMoneda === "USD")
+    .filter((b) => (b.Moneda || b.TipoMoneda) === "USD")
     .reduce((acc, b) => acc + (parseFloat(b.SaldoActual) || 0), 0);
 
-  const totalCaja = parseFloat(cajaActual?.SaldoActual || cajaActual?.TotalEfectivoActual || 0);
+  const totalCaja = parseFloat(
+    cajaActual?.SaldoActual ?? cajaActual?.Detalle?.SaldoTeorico ?? cajaActual?.TotalEfectivoActual ?? 0
+  );
   const totalCartera = parseFloat(cartera?.TotalPorCobrar || cartera?.SaldoPendienteTotal || 0);
-  const totalPagar = parseFloat(cxp?.TotalSaldoPendiente || cxp?.TotalPorPagar || 0);
+  const totalPagar = parseFloat(
+    cxp?.TotalDeuda ?? cxp?.TotalSaldoPendiente ?? cxp?.TotalPorPagar ?? 0
+  );
 
   return (
     <div className="space-y-4">
@@ -281,7 +282,7 @@ export default function InicioContador({ usuario }) {
                       <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                         <span>{b.NombreBanco}</span>
                         <span className="text-[10px] px-1.5 py-0.2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded font-mono">
-                          {b.TipoMoneda}
+                          {b.Moneda || b.TipoMoneda || "BOB"}
                         </span>
                       </div>
                       <div className="text-[11px] text-slate-600 dark:text-slate-400 font-mono tabular-nums">
@@ -290,7 +291,7 @@ export default function InicioContador({ usuario }) {
                     </div>
                     <div className="text-right">
                       <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-                        {b.TipoMoneda === "USD" ? "$us " : "Bs. "}
+                        {(b.Moneda || b.TipoMoneda) === "USD" ? "$us " : "Bs. "}
                         {parseFloat(b.SaldoActual || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
                       <span className="text-[10px] text-slate-600 dark:text-slate-400">

@@ -16,7 +16,6 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { invalidarCache } from "@/lib/api-cache";
 import PageHeader from "@/components/common/PageHeader";
 import BranchFilter from "@/components/common/BranchFilter";
 import { usePaginaSucursal } from "@/stores/branchStore";
@@ -65,14 +64,13 @@ export default function DashboardGerencial({ usuario = null }) {
     if (!listoParaConsultar) return;
     if (forzar) {
       setRefrescando(true);
-      invalidarCache();
     } else {
       setCargando(true);
     }
 
     try {
       const sid = sucursal === "todas" ? null : Number(sucursal);
-      const data = await ObtenerAdminDashboardResumen(sid);
+      const data = await ObtenerAdminDashboardResumen(sid, { forceRefresh: forzar });
 
       setKpisTesoreria(data?.kpis_tesoreria || null);
       setBancos(Array.isArray(data?.bancos) ? data.bancos : []);
@@ -100,18 +98,22 @@ export default function DashboardGerencial({ usuario = null }) {
 
   // Cálculos consolidados
   const totalBancosBOB = bancos
-    .filter((b) => b.TipoMoneda === "BOB")
+    .filter((b) => (b.Moneda || b.TipoMoneda || "BOB") === "BOB")
     .reduce((acc, b) => acc + (parseFloat(b.SaldoActual) || 0), 0);
 
   const totalBancosUSD = bancos
-    .filter((b) => b.TipoMoneda === "USD")
+    .filter((b) => (b.Moneda || b.TipoMoneda) === "USD")
     .reduce((acc, b) => acc + (parseFloat(b.SaldoActual) || 0), 0);
 
-  const totalCajaFisica = parseFloat(caja?.SaldoActual || caja?.TotalEfectivoActual || 0);
+  const totalCajaFisica = parseFloat(
+    caja?.SaldoActual ?? caja?.Detalle?.SaldoTeorico ?? caja?.TotalEfectivoActual ?? 0
+  );
   const liquidezTotalBOB = totalBancosBOB + totalCajaFisica;
 
   const totalCarteraPendiente = parseFloat(cartera?.TotalPorCobrar || cartera?.SaldoPendienteTotal || 0);
-  const totalCxPPendiente = parseFloat(kpisCxP?.TotalSaldoPendiente || kpisCxP?.TotalPorPagar || 0);
+  const totalCxPPendiente = parseFloat(
+    kpisCxP?.TotalDeuda ?? kpisCxP?.TotalSaldoPendiente ?? kpisCxP?.TotalPorPagar ?? 0
+  );
 
   const repartidoresEnCalle = repartidores.filter((r) => r.Estado === "EN_RUTA" || r.IdEstadoRepartidor === 2).length;
   const asignacionesHoy = asignaciones.length;
@@ -326,11 +328,11 @@ export default function DashboardGerencial({ usuario = null }) {
                       </div>
                       <div className="text-right">
                         <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-                          {b.TipoMoneda === "USD" ? "$us " : "Bs. "}
+                          {(b.Moneda || b.TipoMoneda) === "USD" ? "$us " : "Bs. "}
                           {parseFloat(b.SaldoActual || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
                         <span className="text-xs font-mono text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                          {b.TipoMoneda}
+                          {b.Moneda || b.TipoMoneda || "BOB"}
                         </span>
                       </div>
                     </div>

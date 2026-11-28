@@ -23,7 +23,6 @@ import {
 import { Button } from "@/components/ui/button";
 import StatusBadge from "@/components/common/StatusBadge";
 import { toast } from "sonner";
-import { invalidarCache } from "@/lib/api-cache";
 
 import {
   ObtenerInicioLogisticaResumen,
@@ -58,7 +57,6 @@ export default function InicioSupervisor({ usuario }) {
   const cargarLogistica = useCallback(async (forzar = false) => {
     if (forzar) {
       setRefrescando(true);
-      invalidarCache("/api/logistica");
     } else {
       setCargando(true);
     }
@@ -67,7 +65,7 @@ export default function InicioSupervisor({ usuario }) {
       const hoyStr = new Date().toISOString().split("T")[0];
       const sid = (!sucursal || sucursal === "todas") ? null : sucursal;
 
-      const data = await ObtenerInicioLogisticaResumen(hoyStr, sid);
+      const data = await ObtenerInicioLogisticaResumen(hoyStr, sid, { forceRefresh: forzar });
 
       setAsignaciones(Array.isArray(data?.asignaciones) ? data.asignaciones : []);
       setRepartidores(Array.isArray(data?.repartidores) ? data.repartidores : []);

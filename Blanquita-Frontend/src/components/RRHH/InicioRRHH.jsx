@@ -22,7 +22,6 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import StatusBadge from "@/components/common/StatusBadge";
 import { toast } from "sonner";
-import { invalidarCache } from "@/lib/api-cache";
 import PageHeader from "@/components/common/PageHeader";
 import BranchFilter from "@/components/common/BranchFilter";
 import { usePaginaSucursal } from "@/stores/branchStore";
@@ -65,7 +64,6 @@ export default function InicioRRHH({ usuario = null }) {
     if (!listoParaConsultar) return;
     if (forzar) {
       setRefrescando(true);
-      invalidarCache("/api/rrhh");
     } else {
       setCargando(true);
     }
@@ -74,7 +72,7 @@ export default function InicioRRHH({ usuario = null }) {
       const hoyStr = new Date().toISOString().split("T")[0];
       const sid = sucursal === "todas" ? null : Number(sucursal);
 
-      const data = await ObtenerInicioRRHHResumen(sid, hoyStr);
+      const data = await ObtenerInicioRRHHResumen(sid, hoyStr, { forceRefresh: forzar });
 
       setResumen(data?.resumen || null);
       setEmpleados(Array.isArray(data?.empleados) ? data.empleados : []);

@@ -17,16 +17,40 @@ export async function BuscarReporteGlobal(codigo, idSucursal = null, options = {
   return await res.json();
 }
 
-export async function ObtenerAdminDashboardResumen(idSucursal = null) {
-  const query = idSucursal && idSucursal !== "todas" ? `?id_sucursal=${idSucursal}` : "";
-  const res = await fetchConCache(`/api/gerencia/admin-resumen${query}`, {}, 45000);
+export async function ObtenerDashboardEjecutivo(
+  idSucursal = null,
+  { dias = 7, forceRefresh = false } = {}
+) {
+  const params = new URLSearchParams();
+  params.append("dias", String(dias || 7));
+  if (idSucursal && idSucursal !== "todas") {
+    params.append("id_sucursal", String(idSucursal));
+  }
+  const res = await fetchConCache(
+    `/api/gerencia/dashboard-ejecutivo?${params.toString()}`,
+    { forceRefresh },
+    60000
+  );
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
 
-export async function ObtenerKPIsEjecutivos(idSucursal = null) {
+export async function ObtenerAdminDashboardResumen(
+  idSucursal = null,
+  { forceRefresh = false } = {}
+) {
   const query = idSucursal && idSucursal !== "todas" ? `?id_sucursal=${idSucursal}` : "";
-  const res = await fetchConCache(`/api/gerencia/kpis-ejecutivos${query}`, {}, 10000);
+  const res = await fetchConCache(`/api/gerencia/admin-resumen${query}`, { forceRefresh }, 45000);
+  if (!res.ok) await manejarErrorBackend(res);
+  return await res.json();
+}
+
+export async function ObtenerKPIsEjecutivos(
+  idSucursal = null,
+  { forceRefresh = false } = {}
+) {
+  const query = idSucursal && idSucursal !== "todas" ? `?id_sucursal=${idSucursal}` : "";
+  const res = await fetchConCache(`/api/gerencia/kpis-ejecutivos${query}`, { forceRefresh }, 45000);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
@@ -39,18 +63,24 @@ export async function FirmarDocumentoGerencial(datos) {
   });
   if (!res.ok) await manejarErrorBackend(res);
   invalidarCache("/api/gerencia");
-  invalidarCache("/api/tesoreria");
   return await res.json();
 }
 
-export async function ListarFirmasHistorial(limit = 20) {
-  const res = await fetchConCache(`/api/gerencia/firmas-historial?limit=${limit}`, {}, 15000);
+export async function ListarFirmasHistorial(
+  limit = 30,
+  { forceRefresh = false } = {}
+) {
+  const res = await fetchConCache(
+    `/api/gerencia/firmas-historial?limit=${limit}`,
+    { forceRefresh },
+    60000
+  );
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
 
-export async function ListarBancosReferenciales() {
-  const res = await fetchConCache("/api/gerencia/bancos-referenciales", {}, 15000);
+export async function ListarBancosReferenciales({ forceRefresh = false } = {}) {
+  const res = await fetchConCache("/api/gerencia/bancos-referenciales", { forceRefresh }, 45000);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
@@ -63,12 +93,15 @@ export async function ConciliarBancoReferencial(idCuenta, datos) {
   });
   if (!res.ok) await manejarErrorBackend(res);
   invalidarCache("/api/gerencia");
-  invalidarCache("/api/tesoreria");
   return await res.json();
 }
 
-export async function ObtenerReporteConsolidadoPlanta() {
-  const res = await fetchConCache("/api/gerencia/reporte-consolidado-planta", {}, 30000);
+export async function ObtenerReporteConsolidadoPlanta({ forceRefresh = false } = {}) {
+  const res = await fetchConCache(
+    "/api/gerencia/reporte-consolidado-planta",
+    { forceRefresh },
+    120000
+  );
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
