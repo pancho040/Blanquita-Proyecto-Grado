@@ -392,7 +392,7 @@ export default function NotificacionesBell({
         aria-label="Campana de notificaciones de logística"
         aria-expanded={abierto}
         title="Notificaciones en tiempo real"
-        className="rounded-xl bg-white/90 dark:bg-slate-800 hover:bg-white dark:hover:bg-slate-700 border border-white/40 dark:border-slate-700 transition-all duration-150 cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-white/40"
+        className="rounded bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-[#1C96C5] dark:hover:text-[#38BDF8] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5]"
         style={{
           position: "relative",
           display: "inline-flex",
@@ -404,32 +404,13 @@ export default function NotificacionesBell({
         }}
       >
         <Bell
-          className="text-slate-600 dark:text-slate-400"
-          style={{ width: "20px", height: "20px", flexShrink: 0, display: "block" }}
+          style={{ width: "18px", height: "18px", flexShrink: 0, display: "block" }}
         />
 
-        {/* Badge numérico blindado (solo si noLeidas > 0) */}
+        {/* Badge numérico (4px radio per DESIGN.md) */}
         {cantidadNoLeidas > 0 && (
           <span
-            style={{
-              position: "absolute",
-              top: "2px",
-              right: "2px",
-              transform: "translate(35%, -35%)",
-              minWidth: "18px",
-              height: "18px",
-              padding: "0 4px",
-              borderRadius: "9999px",
-              backgroundColor: "#dc2626",
-              color: "#ffffff",
-              fontSize: "10px",
-              fontWeight: 700,
-              lineHeight: "18px",
-              textAlign: "center",
-              pointerEvents: "none",
-              zIndex: 20,
-              boxShadow: "0 0 0 2px #ffffff",
-            }}
+            className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded bg-red-700 text-white text-[10px] font-bold font-mono leading-[18px] text-center pointer-events-none z-20 ring-2 ring-white dark:ring-slate-900"
           >
             {cantidadNoLeidas > 99 ? "99+" : cantidadNoLeidas}
           </span>
@@ -439,19 +420,19 @@ export default function NotificacionesBell({
       {/* Dropdown Flotante de Notificaciones */}
       {abierto && (
         <div
-          className="absolute right-0 top-full mt-2 w-80 sm:w-96 md:w-[420px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg z-[100] text-slate-800 dark:text-slate-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150 select-text"
+          className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-16 sm:top-full mt-2 sm:w-80 md:w-96 rounded-md bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 shadow-md z-[100] text-slate-800 dark:text-slate-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150 select-text"
         >
           {/* Cabecera del Dropdown */}
-          <div className="p-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/50 flex items-center justify-between gap-2">
+          <div className="p-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#20A7DB] text-white shadow-xs shrink-0">
+              <div className="flex h-7 w-7 items-center justify-center rounded bg-[#1C96C5] text-white shrink-0">
                 <Bell size={15} className="shrink-0" />
               </div>
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-none">
                   Notificaciones
                 </h3>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                <span className="text-[11px] text-slate-600 dark:text-slate-400 font-medium">
                   {cantidadNoLeidas === 0
                     ? "Al día (0 pendientes)"
                     : `${cantidadNoLeidas} pendiente${cantidadNoLeidas > 1 ? "s" : ""}`}
@@ -463,7 +444,7 @@ export default function NotificacionesBell({
               <button
                 type="button"
                 onClick={marcarTodasComoLeidas}
-                className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-[#1C96C5] hover:text-[#0f6080] hover:bg-sky-50 dark:bg-sky-950/70 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-[#157A9E] dark:text-[#38BDF8] hover:bg-sky-50 dark:hover:bg-slate-800 rounded transition-colors duration-150 cursor-pointer"
                 title="Marcar todas las notificaciones como leídas"
               >
                 <CheckCheck size={14} className="shrink-0" />
@@ -473,15 +454,15 @@ export default function NotificacionesBell({
           </div>
 
           {/* Selector de Sucursal y Categorías */}
-          <div className="px-3 pt-2 pb-2 space-y-2 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div className="px-3 pt-2 pb-2 space-y-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
             {/* Filtro Sucursal (solo para usuarios multisede) */}
             {puedeVerTodas && (
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                  <Building2 size={12} className="shrink-0 text-slate-400 dark:text-slate-500" />
+                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1">
+                  <Building2 size={12} className="shrink-0 text-slate-500 dark:text-slate-400" />
                   <span>Sede:</span>
                 </span>
-                <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-50 dark:bg-slate-800">
+                <div className="inline-flex rounded border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-50 dark:bg-slate-800">
                   {[
                     { id: "TODAS", label: "Todas" },
                     { id: "1", label: "Sucre" },
@@ -491,10 +472,10 @@ export default function NotificacionesBell({
                       key={s.id}
                       type="button"
                       onClick={() => setFiltroSucursal(s.id)}
-                      className={`px-2 py-0.5 text-[11px] font-bold rounded-md transition-all ${
+                      className={`px-2 py-0.5 text-[11px] font-bold rounded transition-colors duration-150 cursor-pointer ${
                         filtroSucursal === s.id
-                          ? "bg-[#1C96C5] text-white shadow-2xs"
-                          : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
+                          ? "bg-[#1C96C5] text-white"
+                          : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                       }`}
                     >
                       {s.label}
@@ -516,10 +497,10 @@ export default function NotificacionesBell({
                   key={tab.id}
                   type="button"
                   onClick={() => setFiltroCategoria(tab.id)}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer shrink-0 ${
+                  className={`px-2.5 py-1 text-xs font-semibold rounded transition-colors duration-150 cursor-pointer shrink-0 ${
                     filtroCategoria === tab.id
-                      ? "bg-[#20A7DB] text-white shadow-xs"
-                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      ? "bg-[#1C96C5] text-white"
+                      : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                   }`}
                 >
                   {tab.label}
@@ -531,14 +512,14 @@ export default function NotificacionesBell({
           {/* Lista de Notificaciones con Scroll suave */}
           <div className="max-h-[380px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
             {notificacionesFiltradas.length === 0 ? (
-              <div className="py-12 px-4 text-center flex flex-col items-center justify-center text-slate-400 dark:text-slate-500">
-                <div className="h-12 w-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-2.5">
-                  <Inbox size={22} className="opacity-60 shrink-0" />
+              <div className="py-12 px-4 text-center flex flex-col items-center justify-center text-slate-500 dark:text-slate-400">
+                <div className="h-12 w-12 rounded border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-2.5">
+                  <Inbox size={22} className="opacity-70 shrink-0" />
                 </div>
-                <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                   No hay notificaciones en este filtro
                 </p>
-                <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                   Las alertas de camiones y choferes aparecerán aquí en vivo.
                 </p>
               </div>
@@ -550,32 +531,32 @@ export default function NotificacionesBell({
                 const sedeLabel = esPotosiNotif ? "POTOSÍ" : "SUCRE";
 
                 const bgIcono = {
-                  amber: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
-                  emerald: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
-                  blue: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
-                  rose: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
-                }[notif.color] || "bg-sky-100 dark:bg-sky-900/80 text-sky-700 dark:text-sky-300";
+                  amber: "bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] dark:bg-[#451A03] dark:text-[#FBBF24] dark:border-[#92400E]",
+                  emerald: "bg-[#F0FDF4] text-[#15803D] border border-[#86EFAC] dark:bg-[#052E16] dark:text-[#4ADE80] dark:border-[#166534]",
+                  blue: "bg-[#F0F9FF] text-[#0369A1] border border-[#BAE6FD] dark:bg-[#082F49] dark:text-[#38BDF8] dark:border-[#075985]",
+                  rose: "bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5] dark:bg-[#450A0A] dark:text-[#F87171] dark:border-[#991B1B]",
+                }[notif.color] || "bg-[#F0F9FF] text-[#0369A1] border border-[#BAE6FD] dark:bg-[#082F49] dark:text-[#38BDF8] dark:border-[#075985]";
 
                 return (
                   <div
                     key={notif.id}
                     onClick={() => marcarComoLeida(notif.id)}
-                    className={`p-3.5 transition-colors relative flex items-start gap-3 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/80 dark:hover:bg-slate-800/60 cursor-pointer ${
+                    className={`p-3.5 transition-colors duration-150 relative flex items-start gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer ${
                       noLeida
-                        ? "bg-sky-50/40 dark:bg-sky-950/20 font-medium"
-                        : "bg-white dark:bg-slate-900 opacity-80 hover:opacity-100"
+                        ? "bg-sky-50/50 dark:bg-sky-950/30 font-medium"
+                        : "bg-white dark:bg-slate-900 opacity-85 hover:opacity-100"
                     }`}
                   >
                     {/* Indicador de no leída */}
                     {noLeida && (
-                      <span className="absolute left-1.5 top-5 h-2 w-2 rounded-full bg-[#20A7DB] ring-2 ring-sky-200 dark:ring-sky-900" />
+                      <span className="absolute left-1.5 top-5 h-2 w-2 rounded-full bg-[#1C96C5]" />
                     )}
 
                     {/* Icono de tipo */}
                     <div
-                      className={`h-9 w-9 shrink-0 rounded-xl flex items-center justify-center shadow-2xs ${bgIcono}`}
+                      className={`h-9 w-9 shrink-0 rounded flex items-center justify-center ${bgIcono}`}
                     >
-                      <IconoComp size={18} className="shrink-0" />
+                      <IconoComp size={17} className="shrink-0" />
                     </div>
 
                     {/* Contenido Principal */}
@@ -587,23 +568,23 @@ export default function NotificacionesBell({
                           </span>
                           <Badge
                             variant="outline"
-                            className={`text-[9px] font-extrabold uppercase px-1.5 py-0 border shrink-0 ${
+                            className={`text-[9px] font-bold uppercase px-1.5 py-0 border shrink-0 ${
                               esPotosiNotif
-                                ? "border-purple-300 dark:border-purple-800 text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/70"
-                                : "border-sky-300 dark:border-sky-800 text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/70"
+                                ? "border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800"
+                                : "border-[#BAE6FD] dark:border-[#075985] text-[#157A9E] dark:text-[#38BDF8] bg-[#F0F9FF] dark:bg-[#082F49]"
                             }`}
                           >
-                            [{sedeLabel}]
+                            {sedeLabel}
                           </Badge>
                         </div>
-                        <span className="text-[10px] text-slate-400 dark:text-slate-500 shrink-0">
+                        <span className="text-[10px] text-slate-600 dark:text-slate-400 shrink-0">
                           {notif.fecha}
                         </span>
                       </div>
 
                       {notif.nombreChofer && (
-                        <p className="text-[11px] font-semibold text-[#1C96C5] dark:text-sky-400 truncate mt-0.5 flex items-center gap-1">
-                          <User size={12} className="shrink-0 text-slate-400 dark:text-slate-500" />
+                        <p className="text-[11px] font-semibold text-[#157A9E] dark:text-[#38BDF8] truncate mt-0.5 flex items-center gap-1">
+                          <User size={12} className="shrink-0 text-slate-500 dark:text-slate-400" />
                           <span>{notif.nombreChofer}</span>
                         </p>
                       )}
@@ -628,7 +609,7 @@ export default function NotificacionesBell({
                                   solicitud: notif.payload?.solicitud || notif.solicitud,
                                 });
                               }}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-white bg-[#20A7DB] hover:bg-[#1C96C5] shadow-2xs transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold text-white bg-[#1C96C5] hover:bg-[#157A9E] transition-colors duration-150 cursor-pointer"
                             >
                               <span>{notif.accionTexto || "Ver y Aprobar Stock"}</span>
                               <ExternalLink size={12} className="shrink-0" />
@@ -640,7 +621,7 @@ export default function NotificacionesBell({
                                 marcarComoLeida(notif.id, e);
                                 setAbierto(false);
                               }}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-white bg-[#20A7DB] hover:bg-[#1C96C5] shadow-2xs transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold text-white bg-[#1C96C5] hover:bg-[#157A9E] transition-colors duration-150 cursor-pointer"
                             >
                               <span>{notif.accionTexto || "Ver y Gestionar"}</span>
                               <ExternalLink size={12} className="shrink-0" />
@@ -653,7 +634,7 @@ export default function NotificacionesBell({
                                 type="button"
                                 onClick={(e) => marcarComoLeida(notif.id, e)}
                                 title="Marcar como leída"
-                                className="p-1 rounded-md text-slate-400 dark:text-slate-500 hover:text-emerald-600 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                className="p-1.5 rounded text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors duration-150 cursor-pointer"
                               >
                                 <Check size={14} className="shrink-0" />
                               </button>
@@ -662,7 +643,7 @@ export default function NotificacionesBell({
                               type="button"
                               onClick={(e) => eliminarNotificacion(notif.id, e)}
                               title="Eliminar notificación"
-                              className="p-1 rounded-md text-slate-400 dark:text-slate-500 hover:text-rose-600 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                              className="p-1.5 rounded text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors duration-150 cursor-pointer"
                             >
                               <Trash2 size={13} className="shrink-0" />
                             </button>
@@ -677,16 +658,16 @@ export default function NotificacionesBell({
           </div>
 
           {/* Pie del Dropdown */}
-          <div className="p-2.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 flex items-center justify-between text-xs">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+          <div className="p-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between text-xs">
+            <span className="text-[11px] text-slate-600 dark:text-slate-400 font-medium flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
               Conexión activa a flota
             </span>
             {notificaciones.length > 0 && (
               <button
                 type="button"
                 onClick={vaciarNotificaciones}
-                className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+                className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 transition-colors duration-150 cursor-pointer"
               >
                 Limpiar lista
               </button>

@@ -1,15 +1,15 @@
-import { useTheme } from "next-themes"
 import { Toaster as Sonner } from "sonner";
-import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react";
+import { useTheme } from "@/stores/themeStore";
 
 const Toaster = ({
   ...props
 }) => {
-  const { theme = "system" } = useTheme()
+  const { temaResuelto = "light" } = useTheme();
 
   return (
     <Sonner
-      theme={theme}
+      theme={temaResuelto}
       className="toaster group"
       icons={{
         success: (
@@ -43,6 +43,6 @@ const Toaster = ({
       }}
       {...props} />
   );
-}
+};
 
-export { Toaster }
+export { Toaster };

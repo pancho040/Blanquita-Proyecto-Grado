@@ -1,24 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { aplicarTema, guardarYAplicarTema, resolverTemaEfectivo } from "@/lib/theme";
+import { useTheme } from "@/stores/themeStore";
 
 export default function ThemeToggle() {
-  const [tema, setTema] = useState("light");
-
-  useEffect(() => {
-    const inicial = resolverTemaEfectivo();
-    aplicarTema(inicial);
-    setTema(inicial);
-  }, []);
-
-  const alternarTema = () => {
-    const siguiente = tema === "dark" ? "light" : "dark";
-    const aplicado = guardarYAplicarTema(siguiente);
-    setTema(aplicado);
-  };
-
-  const esOscuro = tema === "dark";
+  const { esOscuro, alternarTema } = useTheme();
 
   return (
     <Button
@@ -28,12 +14,12 @@ export default function ThemeToggle() {
       onClick={alternarTema}
       aria-label={esOscuro ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
       title={esOscuro ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
-      className="relative h-9 w-9 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 text-white transition-colors cursor-pointer shadow-2xs"
+      className="relative h-10 w-10 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 hover:text-[#1C96C5] dark:hover:text-[#38BDF8] transition-colors duration-150 cursor-pointer"
     >
       {esOscuro ? (
-        <Sun className="h-[1.15rem] w-[1.15rem]" />
+        <Sun className="h-[1.1rem] w-[1.1rem]" />
       ) : (
-        <Moon className="h-[1.15rem] w-[1.15rem]" />
+        <Moon className="h-[1.1rem] w-[1.1rem]" />
       )}
       <span className="sr-only">{esOscuro ? "Tema claro" : "Tema oscuro"}</span>
     </Button>

@@ -38,103 +38,104 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+    --radius-sm: calc(var(--radius) * 0.5);
+    --radius-md: var(--radius);
+    --radius-lg: calc(var(--radius) * 1.5);
+    --radius-xl: calc(var(--radius) * 1.5);
+    --radius-2xl: calc(var(--radius) * 2);
+    --radius-3xl: calc(var(--radius) * 2);
+    --radius-4xl: calc(var(--radius) * 2);
 }
 
 :root {
-    /* Blanco opaco (slate-50 / #f8fafc): mismo fondo que las vistas de inventario y producción */
-    --background: oklch(0.984 0.003 247.858);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    /* Paleta Slate Light + Acento institucional #1C96C5 (DESIGN.md) */
+    --background: #F8FAFC;
+    --foreground: #0F172A;
+    --card: #FFFFFF;
+    --card-foreground: #0F172A;
+    --popover: #FFFFFF;
+    --popover-foreground: #0F172A;
+    --primary: #1C96C5;
+    --primary-foreground: #FFFFFF;
+    --secondary: #F1F5F9;
+    --secondary-foreground: #0F172A;
+    --muted: #F1F5F9;
+    --muted-foreground: #475569;
+    --accent: #F1F5F9;
+    --accent-foreground: #0F172A;
+    --destructive: #B91C1C;
+    --border: #E2E8F0;
+    --input: #CBD5E1;
+    --ring: #1C96C5;
+    --chart-1: #1C96C5;
+    --chart-2: #15803D;
+    --chart-3: #B45309;
+    --chart-4: #475569;
+    --chart-5: #0369A1;
+    --radius: 0.25rem;
+    --sidebar: #FFFFFF;
+    --sidebar-foreground: #0F172A;
+    --sidebar-primary: #1C96C5;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #F1F5F9;
+    --sidebar-accent-foreground: #0F172A;
+    --sidebar-border: #E2E8F0;
+    --sidebar-ring: #1C96C5;
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    /* Paleta Slate Dark + Acento institucional #1C96C5 / #38BDF8 (DESIGN.md) */
+    --background: #020617;
+    --foreground: #F8FAFC;
+    --card: #0F172A;
+    --card-foreground: #F8FAFC;
+    --popover: #0F172A;
+    --popover-foreground: #F8FAFC;
+    --primary: #1C96C5;
+    --primary-foreground: #FFFFFF;
+    --secondary: #1E293B;
+    --secondary-foreground: #F8FAFC;
+    --muted: #1E293B;
+    --muted-foreground: #94A3B8;
+    --accent: #1E293B;
+    --accent-foreground: #F8FAFC;
+    --destructive: #F87171;
+    --border: #1E293B;
+    --input: #334155;
+    --ring: #38BDF8;
+    --chart-1: #38BDF8;
+    --chart-2: #4ADE80;
+    --chart-3: #FBBF24;
+    --chart-4: #94A3B8;
+    --chart-5: #1C96C5;
+    --sidebar: #0F172A;
+    --sidebar-foreground: #F8FAFC;
+    --sidebar-primary: #1C96C5;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #1E293B;
+    --sidebar-accent-foreground: #F8FAFC;
+    --sidebar-border: #1E293B;
+    --sidebar-ring: #38BDF8;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    }
+  }
   body {
     @apply bg-background text-foreground;
-    }
+  }
   html {
     @apply font-sans;
-    }
+  }
   html.dark {
     color-scheme: dark;
-    }
+  }
   html.dark select,
   html.dark input:not([type="checkbox"]):not([type="radio"]),
   html.dark textarea {
     color-scheme: dark;
-    }
+  }
 }
 
 /* Hueco reservado para el SideBar de escritorio.
@@ -154,11 +155,13 @@
     /* Fuentes del sistema, minimalistas y limpias */
     --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --font-heading: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    /* Colores principales */
+    /* Colores institucionales */
+    --color-brand: #1C96C5;
+    --color-brand-hover: #157A9E;
     --color-c1: #62C1E5;
     --color-c2: #A0D9EF;
     --color-c3: #1C96C5;
-    --color-c4: #20A7DB;
+    --color-c4: #157A9E;
 
     /* Eco-Pack */
     --color-eco1: #BE106A;
@@ -187,6 +190,51 @@
 }
 
 /* ==========================================================================
+   MODO OSCURO PARA MAPAS LEAFLET (LOGISTICA / CLIENTES)
+   ========================================================================== */
+.dark .leaflet-container {
+    background-color: #020617;
+    color: #F8FAFC;
+}
+
+.dark .leaflet-tile-pane {
+    filter: brightness(0.85) invert(1) contrast(1.05) hue-rotate(195deg) saturate(0.6);
+}
+
+.dark .leaflet-popup-content-wrapper {
+    background-color: #0F172A;
+    color: #F8FAFC;
+    border: 1px solid #334155;
+    border-radius: 4px;
+    box-shadow: 0 4px 12px rgba(2, 6, 23, 0.45);
+}
+
+.dark .leaflet-popup-tip {
+    background-color: #0F172A;
+    border: 1px solid #334155;
+}
+
+.dark .leaflet-control-zoom a {
+    background-color: #0F172A;
+    color: #CBD5E1;
+    border-color: #334155;
+}
+
+.dark .leaflet-control-zoom a:hover {
+    background-color: #1E293B;
+    color: #F8FAFC;
+}
+
+.dark .leaflet-control-attribution {
+    background-color: rgba(15, 23, 42, 0.85);
+    color: #94A3B8;
+}
+
+.dark .leaflet-control-attribution a {
+    color: #38BDF8;
+}
+
+/* ==========================================================================
    VIEW TRANSITIONS: TRANSICION LIMPIA E INMEDIATA SIN PARPADEO
    ========================================================================== */
 ::view-transition-old(root),
@@ -204,6 +252,21 @@
         margin: 8mm 10mm 10mm 10mm;
     }
 
+    :root,
+    .dark,
+    html.dark {
+        color-scheme: light !important;
+        --background: #FFFFFF;
+        --foreground: #000000;
+        --card: #FFFFFF;
+        --card-foreground: #000000;
+        --popover: #FFFFFF;
+        --popover-foreground: #000000;
+        --muted: #F8FAFC;
+        --muted-foreground: #334155;
+        --border: #CBD5E1;
+    }
+
     /* Ocultar elementos de navegacion y controles en papel */
     #shell-sidebar-wrapper,
     #shell-navbar-wrapper,
@@ -219,10 +282,13 @@
         display: none !important;
     }
 
-    /* Fondo blanco puro y texto negro de alto contraste */
+    /* Fondo blanco puro y texto negro de alto contraste (incluyendo modo oscuro activo) */
     html,
-    body {
-        background: #ffffff !important;
+    html.dark,
+    body,
+    html.dark body {
+        background: #FFFFFF !important;
+        background-color: #FFFFFF !important;
         color: #000000 !important;
         font-size: 8.5pt !important;
         line-height: 1.25 !important;
@@ -233,12 +299,22 @@
         print-color-adjust: exact !important;
     }
 
+    .dark *,
+    html.dark * {
+        background-color: #FFFFFF !important;
+        color: #000000 !important;
+        border-color: #CBD5E1 !important;
+        box-shadow: none !important;
+    }
+
     main {
         margin: 0 !important;
         padding: 0 !important;
         max-width: 100% !important;
         width: 100% !important;
         overflow: visible !important;
+        background: #FFFFFF !important;
+        color: #000000 !important;
     }
 
     /* Tablas minimalistas ajustadas al 100% del ancho de hoja sin desbordar */
@@ -255,14 +331,15 @@
     th,
     td {
         padding: 4px 6px !important;
-        border: 1px solid #94a3b8 !important;
+        border: 1px solid #CBD5E1 !important;
         color: #000000 !important;
-        background: transparent !important;
+        background: #FFFFFF !important;
         word-break: normal !important;
     }
 
-    th {
-        background-color: #f1f5f9 !important;
+    th,
+    html.dark th {
+        background-color: #F1F5F9 !important;
         font-weight: 700 !important;
         text-transform: uppercase !important;
         font-size: 7.5pt !important;
@@ -296,6 +373,7 @@
     }
 
     .rounded,
+    .rounded-md,
     .rounded-lg,
     .rounded-xl,
     .rounded-2xl {

@@ -37,6 +37,18 @@ describe('Adaptación de detail cuando es un objeto estructurado (Web)', () => {
     expect(extraerMensajeError(data2)).toBe('Mensaje desde message');
   });
 
+  it('extraerMensajeError soporta data.error (429 SlowAPI) y data.errores_campo', () => {
+    expect(extraerMensajeError({ error: 'Límite de solicitudes excedido' })).toBe('Límite de solicitudes excedido');
+    expect(
+      extraerMensajeError({
+        errores_campo: [
+          { campo: 'monto', mensaje: 'debe ser mayor a 0' },
+          { campo: 'fecha', mensaje: 'formato inválido' }
+        ]
+      })
+    ).toBe('monto: debe ser mayor a 0 | fecha: formato inválido');
+  });
+
   it('interpretarErrorSucursal no lanza TypeError con detail objeto y extrae mensaje de sucursal', () => {
     const error403 = {
       status: 403,

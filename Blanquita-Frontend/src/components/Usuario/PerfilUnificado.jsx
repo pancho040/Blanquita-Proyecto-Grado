@@ -9,7 +9,7 @@ import TabPills from "@/components/common/TabPills";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { guardarYAplicarTema, obtenerTemaGuardado } from "@/lib/theme";
+import { useTheme } from "@/stores/themeStore";
 import { manejarErrorBackend } from "@/utils/validators";
 
 const TABS = [
@@ -30,8 +30,8 @@ export default function PerfilUnificado({ usuario, tabInicial = "datos" }) {
   const [passConfirmar, setPassConfirmar] = useState("");
   const [cambiandoPass, setCambiandoPass] = useState(false);
 
-  // Preferencias tema
-  const [temaSeleccionado, setTemaSeleccionado] = useState(() => obtenerTemaGuardado() || "system");
+  // Preferencias tema conectadas al store único (SSR safe + sincronizado con ThemeToggle)
+  const { tema: temaSeleccionado, cambiarTema } = useTheme();
 
   async function handleCambiarContrasena(e) {
     e.preventDefault();
@@ -70,8 +70,7 @@ export default function PerfilUnificado({ usuario, tabInicial = "datos" }) {
   }
 
   function seleccionarTema(opcion) {
-    setTemaSeleccionado(opcion);
-    guardarYAplicarTema(opcion);
+    cambiarTema(opcion);
     toast.success("Preferencia de tema guardada.");
   }
 
@@ -92,8 +91,8 @@ export default function PerfilUnificado({ usuario, tabInicial = "datos" }) {
       />
 
       {tab === "datos" && <Perfil usuario={usuario} />}
-      {tab === "mi-firma" && <RegistrarFirma usuario={usuario} />}
-      {tab === "seguridad" && <ActivarMfa usuario={usuario} />}
+      {tab === "mi-firma" && <RegistrarFirma usuario={usuario} embebido={true} />}
+      {tab === "seguridad" && <ActivarMfa usuario={usuario} embebido={true} />}
 
       {tab === "contrasena" && (
         <Card className="max-w-lg border border-slate-200 dark:border-slate-800">
@@ -115,7 +114,7 @@ export default function PerfilUnificado({ usuario, tabInicial = "datos" }) {
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Confirmar nueva contraseña</label>
                 <Input type="password" value={passConfirmar} onChange={(e) => setPassConfirmar(e.target.value)} required minLength={8} />
               </div>
-              <Button type="submit" disabled={cambiandoPass} className="bg-sky-600 hover:bg-sky-700 text-white">
+              <Button type="submit" variant="brand" disabled={cambiandoPass}>
                 {cambiandoPass && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                 Actualizar contraseña
               </Button>
@@ -139,7 +138,7 @@ export default function PerfilUnificado({ usuario, tabInicial = "datos" }) {
               <Button
                 key={op.id}
                 type="button"
-                variant={temaSeleccionado === op.id ? "default" : "outline"}
+                variant={temaSeleccionado === op.id ? "brand" : "outline"}
                 onClick={() => seleccionarTema(op.id)}
               >
                 {op.label}

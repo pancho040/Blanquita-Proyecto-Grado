@@ -10,23 +10,23 @@ export default function EstadoError({
   titulo = "Ocurrió un error al cargar los datos",
   mensaje = "No se pudo sincronizar la información con el servidor. Verifique su conexión.",
   onReintentar = null,
-  className = ""
+  className = "",
 }) {
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center p-8 text-center rounded border border-[#FECACA] bg-[#FEF2F2]",
+        "flex flex-col items-center justify-center p-8 text-center rounded border border-[#FCA5A5] dark:border-[#991B1B] bg-[#FEF2F2] dark:bg-[#450A0A]",
         className
       )}
     >
-      <div className="p-2.5 bg-white dark:bg-slate-900 border border-[#FECACA] rounded text-[#B91C1C] mb-2.5">
+      <div className="p-2.5 bg-white dark:bg-slate-900 border border-[#FCA5A5] dark:border-[#991B1B] rounded text-[#B91C1C] dark:text-[#F87171] mb-2.5">
         <AlertCircle className="h-5 w-5" />
       </div>
-      <h3 className="text-sm font-semibold text-[#B91C1C]">
+      <h3 className="text-sm font-semibold text-[#B91C1C] dark:text-[#F87171]">
         {titulo}
       </h3>
       {mensaje && (
-        <p className="text-xs text-[#991B1B] mt-1 max-w-sm">
+        <p className="text-xs text-[#991B1B] dark:text-red-300 mt-1 max-w-sm">
           {mensaje}
         </p>
       )}
@@ -35,7 +35,7 @@ export default function EstadoError({
           onClick={onReintentar}
           variant="outline"
           size="sm"
-          className="mt-3.5 border-[#FECACA] bg-white dark:bg-slate-900 text-[#B91C1C] hover:bg-red-50 gap-1.5 rounded"
+          className="mt-3.5 border-[#FCA5A5] dark:border-[#991B1B] bg-white dark:bg-slate-900 text-[#B91C1C] dark:text-[#F87171] hover:bg-red-50 dark:hover:bg-red-950 gap-1.5 rounded cursor-pointer"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           <span>Reintentar</span>

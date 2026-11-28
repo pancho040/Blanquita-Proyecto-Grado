@@ -332,53 +332,50 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
     <aside
       aria-live="polite"
       aria-label="Notificaciones en vivo de logística"
-      className="fixed top-4 right-4 z-[9999] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"
+      className="fixed top-4 left-4 sm:left-auto right-4 z-[9999] flex flex-col gap-2.5 max-w-[calc(100vw-2rem)] sm:max-w-sm w-full pointer-events-none"
     >
       {toasts.map((toast) => {
         const Icono = toast.icono || Truck;
 
-        // Estilos semánticos por color
+        // Estilos semánticos por color (superficies sólidas con contraste AA en claro y oscuro)
         const colorClasses = {
-          amber: "border-amber-400 bg-amber-50/95 text-amber-950 dark:bg-amber-950/90 dark:text-amber-100",
-          emerald: "border-emerald-500 bg-emerald-50/95 text-emerald-950 dark:bg-emerald-950/90 dark:text-emerald-100",
-          blue: "border-sky-500 bg-sky-50/95 text-sky-950 dark:bg-sky-950/90 dark:text-sky-100",
-          indigo: "border-indigo-400 bg-indigo-50/95 text-indigo-950 dark:bg-indigo-950/90 dark:text-indigo-100",
-          rose: "border-rose-500 bg-rose-50/95 text-rose-950 dark:bg-rose-950/90 dark:text-rose-100",
-          slate: "border-slate-400 bg-slate-50/95 text-slate-900 dark:bg-slate-900/90 dark:text-slate-100",
-        }[toast.color] || "border-[#20A7DB] bg-white/95 text-slate-900 dark:text-slate-100";
+          amber: "border-[#FDE68A] dark:border-[#92400E] bg-[#FFFBEB] dark:bg-[#451A03] text-slate-900 dark:text-amber-100",
+          emerald: "border-[#86EFAC] dark:border-[#166534] bg-[#F0FDF4] dark:bg-[#052E16] text-slate-900 dark:text-emerald-100",
+          blue: "border-[#BAE6FD] dark:border-[#075985] bg-[#F0F9FF] dark:bg-[#082F49] text-slate-900 dark:text-sky-100",
+          indigo: "border-[#BAE6FD] dark:border-[#075985] bg-[#F0F9FF] dark:bg-[#082F49] text-slate-900 dark:text-sky-100",
+          rose: "border-[#FCA5A5] dark:border-[#991B1B] bg-[#FEF2F2] dark:bg-[#450A0A] text-slate-900 dark:text-rose-100",
+          slate: "border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100",
+        }[toast.color] || "border-[#1C96C5] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100";
 
         const badgeClasses = {
-          amber: "bg-amber-100 dark:bg-amber-900/80 text-amber-800 dark:text-amber-300 border-amber-300",
-          emerald: "bg-emerald-100 dark:bg-emerald-900/80 text-emerald-800 dark:text-emerald-300 border-emerald-300",
-          blue: "bg-sky-100 dark:bg-sky-900/80 text-sky-800 dark:text-sky-300 border-sky-300",
-          indigo: "bg-indigo-100 dark:bg-indigo-900/80 text-indigo-800 dark:text-indigo-300 border-indigo-300",
-          rose: "bg-rose-100 dark:bg-rose-900/80 text-rose-800 dark:text-rose-300 border-rose-300",
-          slate: "bg-slate-200 text-slate-800 dark:text-slate-100 border-slate-300",
-        }[toast.color] || "bg-sky-100 dark:bg-sky-900/80 text-sky-800 dark:text-sky-300";
+          amber: "bg-amber-100 dark:bg-amber-900/80 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800",
+          emerald: "bg-emerald-100 dark:bg-emerald-900/80 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800",
+          blue: "bg-sky-100 dark:bg-sky-900/80 text-[#157A9E] dark:text-[#38BDF8] border-sky-300 dark:border-sky-800",
+          indigo: "bg-sky-100 dark:bg-sky-900/80 text-[#157A9E] dark:text-[#38BDF8] border-sky-300 dark:border-sky-800",
+          rose: "bg-rose-100 dark:bg-rose-900/80 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800",
+          slate: "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-700",
+        }[toast.color] || "bg-sky-100 dark:bg-sky-900/80 text-[#157A9E] dark:text-[#38BDF8] border-sky-300 dark:border-sky-800";
 
         const buttonClasses = {
-          amber: "bg-amber-600 hover:bg-amber-700 text-white",
-          emerald: "bg-emerald-600 hover:bg-emerald-700 text-white",
-          blue: "bg-[#20A7DB] hover:bg-[#1C96C5] text-white",
-          indigo: "bg-indigo-600 hover:bg-indigo-700 text-white",
-          rose: "bg-rose-600 hover:bg-rose-700 text-white",
-          slate: "bg-slate-700 hover:bg-slate-800 text-white",
-        }[toast.color] || "bg-[#20A7DB] hover:bg-[#1C96C5] text-white";
+          amber: "bg-amber-700 hover:bg-amber-800 text-white",
+          emerald: "bg-emerald-700 hover:bg-emerald-800 text-white",
+          blue: "bg-[#1C96C5] hover:bg-[#157A9E] text-white",
+          indigo: "bg-[#1C96C5] hover:bg-[#157A9E] text-white",
+          rose: "bg-red-700 hover:bg-red-800 text-white",
+          slate: "bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white",
+        }[toast.color] || "bg-[#1C96C5] hover:bg-[#157A9E] text-white";
 
         return (
           <div
             key={toast.id}
             role="alert"
-            className={`pointer-events-auto rounded-2xl border-2 p-3.5 shadow-xl backdrop-blur-md transition-all duration-300 animate-in slide-in-from-top-3 fade-in ${colorClasses}`}
-            style={{
-              boxShadow: "0 10px 30px -5px rgba(0, 0, 0, 0.15), 0 0 1px 1px rgba(0, 0, 0, 0.05)",
-            }}
+            className={`pointer-events-auto rounded-md border p-3.5 shadow-md transition-colors duration-150 animate-in slide-in-from-top-3 fade-in ${colorClasses}`}
           >
             <div className="flex items-start gap-3">
               <div
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border shadow-xs ${badgeClasses}`}
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded border ${badgeClasses}`}
               >
-                <Icono size={20} />
+                <Icono size={18} />
               </div>
 
               <div className="flex-1 min-w-0">
@@ -386,7 +383,7 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
                   <h4 className="text-xs font-bold tracking-tight truncate leading-tight">
                     {toast.titulo}
                   </h4>
-                  <span className="text-[10px] font-medium opacity-70 shrink-0">
+                  <span className="text-[10px] font-mono tabular-nums opacity-75 shrink-0">
                     {toast.hora}
                   </span>
                 </div>
@@ -415,7 +412,7 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
                             solicitud: toast.payload?.solicitud || toast.payload,
                           });
                         }}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer ${buttonClasses}`}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold transition-colors duration-150 cursor-pointer ${buttonClasses}`}
                       >
                         <span>{toast.accionTexto || "Ver y Aprobar Stock"}</span>
                         <ExternalLink size={12} />
@@ -424,7 +421,7 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
                       <a
                         href={toast.accionUrl}
                         onClick={() => removerToast(toast.id)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer ${buttonClasses}`}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold transition-colors duration-150 cursor-pointer ${buttonClasses}`}
                       >
                         <span>{toast.accionTexto || "Ver"}</span>
                         <ExternalLink size={12} />
@@ -438,7 +435,7 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
                 type="button"
                 onClick={() => removerToast(toast.id)}
                 aria-label="Cerrar notificación"
-                className="shrink-0 p-1 rounded-lg opacity-60 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                className="shrink-0 p-1 rounded opacity-70 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 transition-colors duration-150 cursor-pointer"
               >
                 <X size={15} />
               </button>
