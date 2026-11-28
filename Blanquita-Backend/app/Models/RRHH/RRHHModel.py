@@ -48,6 +48,8 @@ class EmpleadoResponse(BaseModel):
     EsAsegurado: bool = True
     IdSucursal: Optional[int] = 1
 
+from app.Constants.Branding import BRAND_PRIMARY
+
 # =============================================================================
 # MODELOS TURNOS Y HORARIOS
 # =============================================================================
@@ -56,7 +58,7 @@ class TurnoCrear(BaseModel):
     HoraInicio: str = Field(..., description="Formato HH:MM:SS o HH:MM")
     HoraFin: str = Field(..., description="Formato HH:MM:SS o HH:MM")
     Area: Optional[str] = "General"
-    Color: Optional[str] = "#20A7DB"
+    Color: Optional[str] = BRAND_PRIMARY
     DescripcionTurno: Optional[str] = None
 
 class TurnoActualizar(BaseModel):
@@ -73,7 +75,7 @@ class TurnoResponse(BaseModel):
     HoraInicio: str
     HoraFin: str
     Area: Optional[str] = "General"
-    Color: Optional[str] = "#20A7DB"
+    Color: Optional[str] = BRAND_PRIMARY
     DescripcionTurno: Optional[str] = None
 
 # =============================================================================

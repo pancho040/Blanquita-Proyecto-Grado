@@ -192,7 +192,7 @@ class RRHHRepository:
                 TO_CHAR(t."HoraInicio", 'HH24:MI:SS') as "HoraInicio",
                 TO_CHAR(t."HoraFin", 'HH24:MI:SS') as "HoraFin",
                 COALESCE(t."Area", 'General') as "Area",
-                COALESCE(t."Color", '#20A7DB') as "Color",
+                COALESCE(t."Color", '#1C96C5') as "Color",
                 t."DescripcionTurno"
             FROM "Turno" t
             {where}
@@ -208,7 +208,7 @@ class RRHHRepository:
                 TO_CHAR(t."HoraInicio", 'HH24:MI:SS') as "HoraInicio",
                 TO_CHAR(t."HoraFin", 'HH24:MI:SS') as "HoraFin",
                 COALESCE(t."Area", 'General') as "Area",
-                COALESCE(t."Color", '#20A7DB') as "Color",
+                COALESCE(t."Color", '#1C96C5') as "Color",
                 t."DescripcionTurno"
             FROM "Turno" t
             WHERE t."IdTurno" = :id_turno;

@@ -31,6 +31,27 @@ from app.Auth.Dependencies import get_current_user, require_role
 from app.Auth.AlcanceSucursal import AlcanceUsuario, DependenciaAlcanceSucursal
 from app.Auth.Limiter import limiter, clave_usuario_sin_ip
 from app.utils.ClientIp import obtener_ip_cliente
+from app.Constants.Branding import (
+    BRAND_PRIMARY,
+    BRAND_PRIMARY_DARK,
+    DANGER,
+    DANGER_BG,
+    DANGER_BORDER,
+    RAZON_SOCIAL,
+    SLATE_100,
+    SLATE_200,
+    SLATE_50,
+    SLATE_600,
+    SLATE_700,
+    SLATE_900,
+    SUCCESS,
+    SUCCESS_BG,
+    SUCCESS_BORDER,
+    WARNING,
+    WARNING_BG,
+    WARNING_BORDER,
+    WHITE,
+)
 from app.Constants.Roles import (
     ROL_OPERADOR,
     ROL_LIDER_INVENTARIO_PRODUCCION,
@@ -1809,23 +1830,25 @@ VERIFICADOR_SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
 }
 
-HTML_404_TEMPLATE = """<!DOCTYPE html>
+HTML_404_TEMPLATE = f"""<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verificador Oficial – Papelera Blanquita</title>
+    <title>Verificador Oficial – {RAZON_SOCIAL}</title>
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #1e293b; margin: 0; padding: 20px; }
-        .card { max-width: 520px; margin: 40px auto; background: #ffffff; border-radius: 12px; padding: 24px; border: 1px solid #e2e8f0; text-align: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
-        h1 { font-size: 1.25rem; color: #dc2626; margin-top: 0; }
-        p { color: #64748b; font-size: 0.95rem; line-height: 1.5; }
+        body {{ font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: {SLATE_50}; color: {SLATE_900}; margin: 0; padding: 20px; }}
+        .card {{ max-width: 520px; margin: 40px auto; background: {WHITE}; border-radius: 4px; padding: 24px; border: 1px solid {SLATE_200}; border-top: 3px solid {BRAND_PRIMARY}; text-align: center; }}
+        .brand {{ font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: {BRAND_PRIMARY_DARK}; margin-bottom: 8px; }}
+        h1 {{ font-size: 1.25rem; color: {DANGER}; margin: 0 0 8px 0; }}
+        p {{ color: {SLATE_600}; font-size: 0.9rem; line-height: 1.5; margin: 0; }}
     </style>
 </head>
 <body>
     <div class="card">
+        <div class="brand">{RAZON_SOCIAL}</div>
         <h1>Documento No Encontrado</h1>
-        <p>El código de verificación consultado no existe o no es válido en el sistema oficial de Papelera Blanquita.</p>
+        <p>El código de verificación consultado no existe o no es válido en el sistema oficial de {RAZON_SOCIAL}.</p>
     </div>
 </body>
 </html>"""
@@ -1917,23 +1940,27 @@ def verificador_publico_minimo(
     safe_fecha = html.escape(fecha_emision_str)
 
     if doc["Estado"] == "ANULADO":
-        estado_badge = '<span style="background:#dc2626;color:#fff;padding:4px 10px;border-radius:12px;font-weight:bold;">ANULADO</span>'
-        integro_badge = '<span style="color:#dc2626;font-weight:bold;">Documento No Válido (Anulado)</span>'
+        estado_badge = f'<span style="background:{DANGER_BG};color:{DANGER};border:1px solid {DANGER_BORDER};padding:2px 8px;border-radius:4px;font-weight:600;font-size:0.8rem;">ANULADO</span>'
+        integro_badge = f'<span style="color:{DANGER};font-weight:600;">Documento No Válido (Anulado)</span>'
     elif doc["Estado"] == "FIRMADO" and cadena_integra:
-        estado_badge = '<span style="background:#22c55e;color:#fff;padding:4px 10px;border-radius:12px;font-weight:bold;">FIRMADO Y VÁLIDO</span>'
-        integro_badge = '<span style="color:#22c55e;font-weight:bold;">Conforme e Íntegro</span>'
+        estado_badge = f'<span style="background:{SUCCESS_BG};color:{SUCCESS};border:1px solid {SUCCESS_BORDER};padding:2px 8px;border-radius:4px;font-weight:600;font-size:0.8rem;">FIRMADO Y VÁLIDO</span>'
+        integro_badge = f'<span style="color:{SUCCESS};font-weight:600;">Conforme e Íntegro</span>'
     elif cadena_integra:
-        estado_badge = '<span style="background:#eab308;color:#000;padding:4px 10px;border-radius:12px;font-weight:bold;">EN PROCESO DE FIRMA</span>'
-        integro_badge = '<span style="color:#22c55e;font-weight:bold;">Conforme e Íntegro</span>'
+        estado_badge = f'<span style="background:{WARNING_BG};color:{WARNING};border:1px solid {WARNING_BORDER};padding:2px 8px;border-radius:4px;font-weight:600;font-size:0.8rem;">EN PROCESO DE FIRMA</span>'
+        integro_badge = f'<span style="color:{SUCCESS};font-weight:600;">Conforme e Íntegro</span>'
     else:
-        estado_badge = '<span style="background:#ef4444;color:#fff;padding:4px 10px;border-radius:12px;font-weight:bold;">OBSERVADO</span>'
-        integro_badge = '<span style="color:#ef4444;font-weight:bold;">Cadena de firmas alterada / No íntegro</span>'
+        estado_badge = f'<span style="background:{DANGER_BG};color:{DANGER};border:1px solid {DANGER_BORDER};padding:2px 8px;border-radius:4px;font-weight:600;font-size:0.8rem;">OBSERVADO</span>'
+        integro_badge = f'<span style="color:{DANGER};font-weight:600;">Cadena de firmas alterada / No íntegro</span>'
 
     if is_html:
         filas_slots = "".join([
-            f"<li style='padding:6px 0;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;'>"
+            f"<li style='padding:8px 0;border-bottom:1px solid {SLATE_100};display:flex;justify-content:space-between;align-items:center;'>"
             f"<span>{html.escape(str(s['slot']))}</span>"
-            f"<span style='font-weight:bold;color:{'#16a34a' if s['firmado'] else '#ca8a04'};'>{'Firmado' if s['firmado'] else 'Pendiente'}</span>"
+            f"<span style='font-weight:600;font-size:0.8rem;padding:2px 8px;border-radius:4px;"
+            f"background:{SUCCESS_BG if s['firmado'] else WARNING_BG};"
+            f"color:{SUCCESS if s['firmado'] else WARNING};"
+            f"border:1px solid {SUCCESS_BORDER if s['firmado'] else WARNING_BORDER};'>"
+            f"{'Firmado' if s['firmado'] else 'Pendiente'}</span>"
             f"</li>"
             for s in slots_resumen
         ]) or "<li style='padding:8px;text-align:center;'>Sin slots configurados</li>"
@@ -1943,21 +1970,29 @@ def verificador_publico_minimo(
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verificación Oficial – Papelera Blanquita</title>
+    <title>Verificación Oficial – {RAZON_SOCIAL}</title>
     <style>
-        body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #1e293b; margin: 0; padding: 20px; }}
-        .card {{ max-width: 540px; margin: 30px auto; background: #ffffff; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.08); padding: 24px; border: 1px solid #e2e8f0; }}
-        h1 {{ font-size: 1.25rem; color: #0f172a; margin-top: 0; }}
-        h3 {{ font-size: 1rem; color: #334155; margin-top: 20px; border-top: 1px solid #e2e8f0; padding-top: 12px; }}
-        ul {{ list-style: none; padding: 0; margin: 8px 0; font-size: 0.9rem; }}
-        p {{ margin: 6px 0; font-size: 0.95rem; line-height: 1.4; }}
+        body {{ font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: {SLATE_50}; color: {SLATE_900}; margin: 0; padding: 20px; }}
+        .card {{ max-width: 540px; margin: 30px auto; background: {WHITE}; border-radius: 4px; padding: 24px; border: 1px solid {SLATE_200}; border-top: 3px solid {BRAND_PRIMARY}; }}
+        .header-brand {{ display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid {SLATE_200}; }}
+        .brand-name {{ font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: {BRAND_PRIMARY_DARK}; }}
+        .brand-tag {{ font-size: 0.7rem; font-weight: 600; color: {WHITE}; background: {BRAND_PRIMARY}; padding: 2px 8px; border-radius: 4px; }}
+        h1 {{ font-size: 1.25rem; color: {SLATE_900}; margin: 0 0 12px 0; font-weight: 600; letter-spacing: -0.01em; }}
+        h3 {{ font-size: 0.875rem; color: {SLATE_700}; margin-top: 20px; border-top: 1px solid {SLATE_200}; padding-top: 12px; text-transform: uppercase; letter-spacing: 0.04em; }}
+        ul {{ list-style: none; padding: 0; margin: 8px 0; font-size: 0.875rem; }}
+        p {{ margin: 6px 0; font-size: 0.875rem; line-height: 1.5; color: {SLATE_700}; }}
+        .code {{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.85rem; color: {SLATE_900}; background: {SLATE_100}; padding: 2px 6px; border-radius: 4px; border: 1px solid {SLATE_200}; }}
     </style>
 </head>
 <body>
     <div class="card">
+        <div class="header-brand">
+            <span class="brand-name">{RAZON_SOCIAL}</span>
+            <span class="brand-tag">Verificador Oficial</span>
+        </div>
         <h1>Verificación de Autenticidad Digital</h1>
-        <p><strong>Papelera Blanquita S.R.L.</strong> – Plataforma Oficial</p>
-        <p><strong>Código:</strong> {safe_codigo}</p>
+        <p><strong>{RAZON_SOCIAL}</strong> – Plataforma Oficial</p>
+        <p><strong>Código:</strong> <span class="code">{safe_codigo}</span></p>
         <p><strong>Tipo de Documento:</strong> {safe_tipo}</p>
         <p><strong>Fecha de Emisión:</strong> {safe_fecha}</p>
         <p><strong>Estado:</strong> {estado_badge}</p>

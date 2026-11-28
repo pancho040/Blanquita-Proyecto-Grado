@@ -619,7 +619,7 @@ class RutaRepository:
                 ar."Observacion",
                 r."IdRutaDistribucion",
                 r."NombreRuta",
-                '#20A7DB' as "ColorHex",
+                '#1C96C5' as "ColorHex",
                 COALESCE(z."NombreZona", CASE WHEN u."IdSucursal" = 2 THEN 'Potosí' ELSE 'Sucre' END) as "NombreZona",
                 u."IdUsuario" as "IdUsuarioRepartidor",
                 CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno") as "NombreRepartidor",

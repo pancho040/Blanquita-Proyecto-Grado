@@ -14,6 +14,16 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from app.Constants.Branding import (
+    BRAND_PRIMARY,
+    BRAND_PRIMARY_DARK,
+    BRAND_TINT_TOTAL,
+    RAZON_SOCIAL,
+    SLATE_200,
+    SLATE_50,
+    SLATE_600,
+    SLATE_900,
+)
 from app.utils.dates import date_formatter
 Columna = tuple[str, str | Callable]
 
@@ -37,15 +47,18 @@ def _obtener_logo() -> ImageReader | None:
 
 
 class Reporte:
-    EMPRESA = "Papel Blanquita"
+    EMPRESA = RAZON_SOCIAL
     MARGEN = 2 * cm
     ALTO_ENCABEZADO = 2.6 * cm
     ALTO_LOGO = 1.5 * cm
 
-    COLOR_PRIMARIO = colors.HexColor("#1f4e79")
-    COLOR_FILA_ALTERNA = colors.HexColor("#f2f6fb")
-    COLOR_TOTAL = colors.HexColor("#dce6f1")
-    COLOR_BORDE = colors.HexColor("#b0b0b0")
+    COLOR_PRIMARIO = colors.HexColor(BRAND_PRIMARY)
+    COLOR_PRIMARIO_OSCURO = colors.HexColor(BRAND_PRIMARY_DARK)
+    COLOR_FILA_ALTERNA = colors.HexColor(SLATE_50)
+    COLOR_TOTAL = colors.HexColor(BRAND_TINT_TOTAL)
+    COLOR_BORDE = colors.HexColor(SLATE_200)
+    COLOR_TEXTO = colors.HexColor(SLATE_900)
+    COLOR_MUTED = colors.HexColor(SLATE_600)
 
     def __init__(
         self,
@@ -179,7 +192,7 @@ class Reporte:
         url_verificacion = f"{url_base}/v/{codigo_verificacion}"
 
         leyenda_sello_interno = (
-            "Sello electrónico interno de Papelera Blanquita S.R.L. Registro de trazabilidad interna. "
+            f"Sello electrónico interno de {RAZON_SOCIAL} Registro de trazabilidad interna. "
             "Para efectos legales o tributarios, este documento debe imprimirse y firmarse manualmente."
         )
 
@@ -195,9 +208,9 @@ class Reporte:
 
             info_verificacion = [
                 Paragraph("<b>SELLO ELECTRÓNICO INTERNO</b>", self._estilo_celda),
-                Paragraph(f"<b>Cód:</b> <font name='Helvetica-Bold' color='{self.COLOR_PRIMARIO.hexval()}'>{codigo_verificacion}</font> | <b>Validador:</b> {url_verificacion}", self._estilo_celda),
+                Paragraph(f"<b>Cód:</b> <font name='Helvetica-Bold' color='{BRAND_PRIMARY_DARK}'>{codigo_verificacion}</font> | <b>Validador:</b> {url_verificacion}", self._estilo_celda),
                 Paragraph(f"<b>Firmas Requeridas:</b> {len(slots)} en secuencia legal (Chofer, Cliente, Contabilidad)", self._estilo_celda),
-                Paragraph(f"<font size='6' color='#475569'><b>Aviso:</b> {leyenda_sello_interno}</font>", self._estilo_celda),
+                Paragraph(f"<font size='6' color='{SLATE_600}'><b>Aviso:</b> {leyenda_sello_interno}</font>", self._estilo_celda),
             ]
 
             tabla_qr = Table(
@@ -223,7 +236,7 @@ class Reporte:
         # 2. Encabezado de la hoja de firmas
         self.titulo_seccion("HOJA DE FIRMAS Y REGISTRO DE TRAZABILIDAD")
         self.parrafo(
-            "Sello electrónico interno de Papelera Blanquita S.R.L. Registro de trazabilidad interna. "
+            f"Sello electrónico interno de {RAZON_SOCIAL} Registro de trazabilidad interna. "
             "Para efectos legales o tributarios, este documento debe imprimirse y firmarse manualmente. "
             "Para verificar la secuencia de firmantes y la trazabilidad de este reporte, escanee el código QR adjunto "
             "o ingrese el código de verificación en el portal institucional."
@@ -241,11 +254,11 @@ class Reporte:
         # 4. Tabla de información de verificación (QR a la izquierda, detalles a la derecha)
         info_verificacion = [
             Paragraph("<b>SELLO ELECTRÓNICO INTERNO</b>", self._estilo_parrafo),
-            Paragraph(f"<b>Código de Verificación:</b> <font name='Helvetica-Bold' color='{self.COLOR_PRIMARIO.hexval()}'>{codigo_verificacion}</font>", self._estilo_parrafo),
+            Paragraph(f"<b>Código de Verificación:</b> <font name='Helvetica-Bold' color='{BRAND_PRIMARY_DARK}'>{codigo_verificacion}</font>", self._estilo_parrafo),
             Paragraph(f"<b>Portal de Validación:</b> {url_verificacion}", self._estilo_parrafo),
             Paragraph(f"<b>Fecha de Emisión:</b> {date_formatter(self.generado_en)}", self._estilo_parrafo),
             Paragraph(f"<b>Firmas Requeridas:</b> {len(slots)} firma(s) en secuencia", self._estilo_parrafo),
-            Paragraph(f"<font size='7' color='#475569'><b>Aviso:</b> {leyenda_sello_interno}</font>", self._estilo_parrafo),
+            Paragraph(f"<font size='7' color='{SLATE_600}'><b>Aviso:</b> {leyenda_sello_interno}</font>", self._estilo_parrafo),
         ]
 
         tabla_qr = Table(

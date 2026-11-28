@@ -137,3 +137,13 @@ def obtener_detalle_auditoria(
     if row.get("IdSucursal"):
         alcance.validar_recurso(row.get("IdSucursal"), nombre_recurso="auditoria", responder_404=True)
     return dict(row)
+
+
+# Alias de ruta /administracion/auditoria compartiendo los mismos controladores
+AuditAdministracionRouter = APIRouter(
+    prefix="/administracion/auditoria",
+    tags=["Administración - Auditoría Transaccional"],
+)
+AuditAdministracionRouter.add_api_route("", listar_auditoria, methods=["GET"], response_model=dict)
+AuditAdministracionRouter.add_api_route("/{id_audit}", obtener_detalle_auditoria, methods=["GET"], response_model=dict)
+

@@ -1,10 +1,14 @@
+import logging
 import os
-from typing import Optional
+from typing import Any, Dict, List, Optional
 from fastapi import FastAPI, Request, WebSocket, HTTPException, Depends, status
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy.orm import Session
 from app.Config.supabase import get_db, engine
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+
+logger = logging.getLogger(__name__)
 
 from app.Routes.Usuario.UsuarioRouter import UsuarioRouter
 from app.Routes.Usuario.AuthRouter import AuthRouter
@@ -50,7 +54,7 @@ from app.Routes.Contabilidad.CuentasPagarRouter import CuentasPagarRouter
 from app.Routes.Contabilidad.ImportacionRouter import ImportacionRouter
 from app.Routes.Distribuidor.DistribuidorRouter import DistribuidorRouter
 from app.Routes.RRHH.RRHHRouter import RRHHRouter
-from app.Routes.Usuario.AuditRouter import AuditRouter
+from app.Routes.Usuario.AuditRouter import AuditRouter, AuditAdministracionRouter
 from app.Routes.Reportes.ReportesRouter import ReportesRouter
 from app.Routes.Gerencia.GerenciaRouter import router as GerenciaRouter
 from app.Routes.Movil.MovilRouter import MovilRouter
@@ -61,7 +65,6 @@ from app.Routes.Firma.FirmaRouter import FirmaRouter
 from app.Routes.Reportes.DocumentosFirmablesRouter import DocumentosFirmablesRouter
 
 from slowapi.errors import RateLimitExceeded
-from slowapi import _rate_limit_exceeded_handler
 from app.Auth.Limiter import limiter
 from slowapi.middleware import SlowAPIMiddleware
 from starlette.middleware.gzip import GZipMiddleware
@@ -70,13 +73,16 @@ from app.Config.supabase import engine
 from sqlalchemy import text
 
 
-
-app=FastAPI(debug=True
-            ,title="Backend Blanquita"
-            ,version="1.0.0"
-            ,redirect_slashes=True
-            ,docs_url="/documentacion")
 ENTORNO = os.getenv("ENTORNO", "desarrollo").lower()
+DEBUG_ACTIVO = ENTORNO not in ("produccion", "production")
+
+app = FastAPI(
+    debug=DEBUG_ACTIVO,
+    title="Backend Blanquita",
+    version="1.0.0",
+    redirect_slashes=True,
+    docs_url="/documentacion",
+)
 cors_env = os.getenv("CORS_ALLOWED_ORIGINS", "").strip()
 
 if cors_env:
@@ -132,10 +138,112 @@ async def agregar_cabeceras_control_cliente(request: Request, call_next):
     return response
 
 app.state.limiter = limiter
-app.add_exception_handler(
-    RateLimitExceeded,
-    _rate_limit_exceeded_handler
-)
+
+
+def _formatear_campo_validacion(loc: Any) -> str:
+    if not isinstance(loc, (list, tuple)):
+        return str(loc or "solicitud")
+    partes = [str(p) for p in loc]
+    if len(partes) > 1 and partes[0] in ("body", "query", "path", "header", "cookie"):
+        partes = partes[1:]
+    return ".".join(partes) if partes else "solicitud"
+
+
+def _traducir_mensaje_validacion(err: Dict[str, Any]) -> str:
+    tipo = str(err.get("type") or "")
+    msg = str(err.get("msg") or "Valor inválido")
+    ctx = err.get("ctx") or {}
+    if tipo == "missing":
+        return "Campo obligatorio"
+    if tipo == "string_too_short" and "min_length" in ctx:
+        return f"Debe tener al menos {ctx['min_length']} caracteres"
+    if tipo == "string_too_long" and "max_length" in ctx:
+        return f"Debe tener como máximo {ctx['max_length']} caracteres"
+    if tipo == "literal_error" and "expected" in ctx:
+        return f"Valor no permitido; valores válidos: {ctx['expected']}"
+    if tipo in ("int_parsing", "float_parsing", "decimal_parsing"):
+        return "Debe ser un valor numérico válido"
+    if tipo == "bool_parsing":
+        return "Debe ser un valor booleano válido"
+    if tipo == "date_from_datetime_parsing" or tipo.startswith("date_"):
+        return "Formato de fecha inválido"
+    if tipo == "greater_than_equal" and "ge" in ctx:
+        return f"Debe ser mayor o igual a {ctx['ge']}"
+    if tipo == "greater_than" and "gt" in ctx:
+        return f"Debe ser mayor a {ctx['gt']}"
+    if tipo == "less_than_equal" and "le" in ctx:
+        return f"Debe ser menor o igual a {ctx['le']}"
+    return msg
+
+
+@app.exception_handler(RequestValidationError)
+async def custom_validation_exception_handler(request: Request, exc: RequestValidationError):
+    errores_campo: Dict[str, str] = {}
+    errores_lista: List[Dict[str, Any]] = []
+    resumen_partes: List[str] = []
+
+    for err in exc.errors():
+        campo = _formatear_campo_validacion(err.get("loc"))
+        mensaje_campo = _traducir_mensaje_validacion(err)
+        tipo_err = str(err.get("type") or "validation_error")
+        if campo not in errores_campo:
+            errores_campo[campo] = mensaje_campo
+            resumen_partes.append(f"{campo}: {mensaje_campo}")
+        errores_lista.append({
+            "campo": campo,
+            "mensaje": mensaje_campo,
+            "tipo": tipo_err,
+            "loc": [str(p) for p in (err.get("loc") or [])],
+        })
+
+    resumen = (
+        f"Datos inválidos en la solicitud ({'; '.join(resumen_partes[:4])})"
+        if resumen_partes
+        else "Datos inválidos en la solicitud."
+    )
+    return JSONResponse(
+        status_code=getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422),
+        content={
+            "codigo": "VALIDATION_ERROR",
+            "mensaje": resumen,
+            "detail": resumen,
+            "errores_campo": errores_campo,
+            "errores": errores_lista,
+        },
+    )
+
+
+@app.exception_handler(RateLimitExceeded)
+async def custom_rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded):
+    detalle_limite = str(getattr(exc, "detail", "") or "").strip()
+    mensaje = (
+        f"Límite de solicitudes excedido ({detalle_limite}). Intente nuevamente en unos momentos."
+        if detalle_limite
+        else "Límite de solicitudes excedido. Intente nuevamente en unos momentos."
+    )
+    headers = {}
+    retry_after = getattr(exc, "retry_after", None)
+    if retry_after is not None:
+        headers["Retry-After"] = str(retry_after)
+    response = JSONResponse(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        content={
+            "codigo": "RATE_LIMIT_EXCEEDED",
+            "mensaje": mensaje,
+            "detail": mensaje,
+            "error": mensaje,
+        },
+        headers=headers,
+    )
+    if hasattr(request.app.state, "limiter") and hasattr(request.state, "view_rate_limit"):
+        try:
+            response = request.app.state.limiter._inject_headers(
+                response, request.state.view_rate_limit
+            )
+        except Exception:
+            pass
+    return response
+
 
 @app.exception_handler(HTTPException)
 async def custom_http_exception_handler(request: Request, exc: HTTPException):
@@ -145,11 +253,26 @@ async def custom_http_exception_handler(request: Request, exc: HTTPException):
             contenido["codigo"] = "ERROR"
         if "detail" not in contenido:
             contenido["detail"] = contenido.get("mensaje", "")
+        if "mensaje" not in contenido:
+            contenido["mensaje"] = str(contenido.get("detail", ""))
         return JSONResponse(status_code=exc.status_code, content=contenido, headers=exc.headers)
     return JSONResponse(
         status_code=exc.status_code,
         content={"detail": exc.detail, "codigo": "ERROR", "mensaje": str(exc.detail)},
         headers=exc.headers
+    )
+
+
+@app.exception_handler(Exception)
+async def custom_unhandled_exception_handler(request: Request, exc: Exception):
+    logger.exception("Error interno no controlado en %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={
+            "codigo": "INTERNAL_ERROR",
+            "mensaje": "Error interno del servidor",
+            "detail": "Error interno del servidor",
+        },
     )
 
 @app.on_event("startup")
@@ -308,6 +431,8 @@ app.include_router(RRHHRouter, prefix="/api")
 #ROUTERS AUDITORÍA TRANSACCIONAL
 app.include_router(AuditRouter)
 app.include_router(AuditRouter, prefix="/api")
+app.include_router(AuditAdministracionRouter)
+app.include_router(AuditAdministracionRouter, prefix="/api")
 
 # ROUTERS REPORTES Y ANALÍTICA
 app.include_router(ReportesRouter)

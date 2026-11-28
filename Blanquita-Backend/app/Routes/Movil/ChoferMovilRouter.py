@@ -3722,7 +3722,8 @@ def obtener_historial_chofer(
             COUNT(DISTINCT p."IdPedido") as paradas_totales,
             COUNT(DISTINCT CASE WHEN p."IdEstadoPedido" = 3 THEN p."IdPedido" END) as paradas_entregadas,
             COUNT(DISTINCT CASE WHEN p."IdEstadoPedido" = 4 THEN p."IdPedido" END) as paradas_no_entregadas,
-            COALESCE(SUM(pp."Monto"), 0.0) as monto_cobrado_total
+            COALESCE(SUM(pp."Monto"), 0.0) as monto_cobrado_total,
+            COUNT(*) OVER() as _total_registros
         FROM public."AsignacionRuta" ar
         LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
         LEFT JOIN public."Pedido" p ON p."IdAsignacionRuta" = ar."IdAsignacionRuta"
@@ -3735,12 +3736,31 @@ def obtener_historial_chofer(
 
     filas = db.execute(sql, params).mappings().fetchall()
     items = []
+    total_real: Optional[int] = None
     for f in filas:
         d = dict(f)
+        raw_total = d.pop("_total_registros", None)
+        if total_real is None and raw_total is not None:
+            total_real = int(raw_total)
         if isinstance(d.get("fecha"), date):
             d["fecha"] = d["fecha"].isoformat()
         d["monto_cobrado_total"] = float(d.get("monto_cobrado_total") or 0.0)
         items.append(d)
+
+    if total_real is None:
+        if offset > 0:
+            try:
+                sql_count = text(f"""
+                    SELECT COUNT(*)
+                    FROM public."AsignacionRuta" ar
+                    WHERE {where_str};
+                """)
+                count_params = {k: v for k, v in params.items() if k not in ("limit", "offset")}
+                total_real = int(db.execute(sql_count, count_params).scalar() or 0)
+            except Exception:
+                total_real = len(items)
+        else:
+            total_real = len(items)
 
     return {
         "codigo": "EXITO",
@@ -3748,7 +3768,7 @@ def obtener_historial_chofer(
         "request_id": req_id,
         "datos": {
             "historial": items,
-            "total": len(items),
+            "total": total_real,
             "limit": limit,
             "offset": offset
         }

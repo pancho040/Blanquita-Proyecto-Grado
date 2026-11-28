@@ -33,6 +33,7 @@ from pyhanko.sign import fields, signers, validation, timestamps
 from pyhanko.stamp import StaticStampStyle
 from pyhanko_certvalidator import ValidationContext
 
+from app.Constants.Branding import BRAND_PRIMARY_DARK, SLATE_200, SLATE_700, hex_to_rgba
 from app.Reportes.LayoutFirmas import SlotFirma
 from app.Services.Firma.CertificadoService import CertificadoService, CertificadoException
 from functools import lru_cache
@@ -200,9 +201,9 @@ class PdfFirmaService:
             dt_bolivia = datetime.now(TZ_BOLIVIA)
         fecha_str = dt_bolivia.strftime("%Y-%m-%d %H:%M:%S UTC-4")
 
-        color_titulo = (26, 54, 93, 255)      # Azul corporativo oscuro #1A365D
-        color_texto = (45, 55, 72, 255)       # Gris oscuro #2D3748
-        color_borde = (203, 213, 224, 255)    # Gris suave #CBD5E0
+        color_titulo = hex_to_rgba(BRAND_PRIMARY_DARK)  # Variante AA de #1C96C5 (#157A9E)
+        color_texto = hex_to_rgba(SLATE_700)            # Slate-700 #334155
+        color_borde = hex_to_rgba(SLATE_200)            # Slate-200 #E2E8F0
 
         # Dibujar marco sutil perimetral
         draw.rectangle([(1, 1), (w_px - 2, h_px - 2)], outline=color_borde, width=int(1 * scale))

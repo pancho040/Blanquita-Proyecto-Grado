@@ -19,6 +19,19 @@ from reportlab.pdfgen import canvas
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
+from app.Constants.Branding import (
+    BRAND_PRIMARY,
+    DANGER,
+    INFO,
+    RAZON_SOCIAL,
+    SLATE_200,
+    SLATE_50,
+    SLATE_600,
+    SLATE_900,
+    SUCCESS,
+    WARNING,
+)
+
 
 CLAVE_REGEX = re.compile(r"^[A-Z0-9_]{1,32}$")
 
@@ -197,11 +210,11 @@ def generar_pdf_sintetico_con_marcos(
     ancho, alto = letter
 
     colores_marco = [
-        colors.HexColor("#2B6CB0"),  # Azul
-        colors.HexColor("#2F855A"),  # Verde
-        colors.HexColor("#C53030"),  # Rojo
-        colors.HexColor("#D69E2E"),  # Amarillo/Dorado
-        colors.HexColor("#6B46C1"),  # Violeta
+        colors.HexColor(BRAND_PRIMARY),  # Azul institucional Blanquita
+        colors.HexColor(SUCCESS),        # Verde AA
+        colors.HexColor(DANGER),         # Rojo AA
+        colors.HexColor(WARNING),        # Ámbar AA
+        colors.HexColor(INFO),           # Azul informativo AA
     ]
 
     slots_por_pagina: Dict[int, List[SlotFirma]] = {}
@@ -211,19 +224,22 @@ def generar_pdf_sintetico_con_marcos(
 
     for p in range(1, paginas + 1):
         # 1. Cabecera
+        c.setFillColor(colors.HexColor(BRAND_PRIMARY))
         c.setFont("Helvetica-Bold", 14)
-        c.drawString(40, alto - 45, "PAPELERA BLANQUITA S.R.L.")
+        c.drawString(40, alto - 45, RAZON_SOCIAL.upper())
+        c.setFillColor(colors.HexColor(SLATE_900))
         c.setFont("Helvetica", 9)
         c.drawString(40, alto - 58, "Sistema Integral de Gestión ERP — Módulo de Reportes Oficiales")
         c.drawRightString(ancho - 40, alto - 45, f"Código: {codigo_reporte}")
         c.drawRightString(ancho - 40, alto - 58, f"Página {p} de {paginas}")
 
         # Línea divisoria cabecera
-        c.setStrokeColor(colors.HexColor("#CBD5E0"))
+        c.setStrokeColor(colors.HexColor(SLATE_200))
         c.setLineWidth(1)
         c.line(40, alto - 66, ancho - 40, alto - 66)
 
         # 2. Contenido simulado de la página
+        c.setFillColor(colors.HexColor(SLATE_900))
         c.setFont("Helvetica-Bold", 12)
         c.drawString(40, alto - 90, f"{titulo} (Sección {p})")
 
@@ -240,7 +256,7 @@ def generar_pdf_sintetico_con_marcos(
         for idx, slot in enumerate(slots_esta_pag):
             color = colores_marco[idx % len(colores_marco)]
             c.setStrokeColor(color)
-            c.setFillColor(colors.HexColor("#F7FAFC"))
+            c.setFillColor(colors.HexColor(SLATE_50))
             c.setLineWidth(1.2)
             # Dibujar fondo sutil y marco
             c.roundRect(slot.x, slot.y, slot.ancho, slot.alto, radius=4, stroke=1, fill=1)
@@ -249,17 +265,17 @@ def generar_pdf_sintetico_con_marcos(
             c.setFillColor(color)
             c.setFont("Helvetica-Bold", 8)
             c.drawString(slot.x + 8, slot.y + slot.alto - 14, f"[{slot.orden}] {slot.etiqueta.upper()}")
-            c.setFillColor(colors.HexColor("#718096"))
+            c.setFillColor(colors.HexColor(SLATE_600))
             c.setFont("Helvetica", 7)
             c.drawString(slot.x + 8, slot.y + 8, f"Campo: {slot.nombre_campo}")
 
         # 4. Pie de página estándar
-        c.setStrokeColor(colors.HexColor("#E2E8F0"))
+        c.setStrokeColor(colors.HexColor(SLATE_200))
         c.line(40, 30, ancho - 40, 30)
         c.setFont("Helvetica", 7)
-        c.setFillColor(colors.HexColor("#A0AEC0"))
+        c.setFillColor(colors.HexColor(SLATE_600))
         c.drawString(40, 20, "Documento digital con validez probatoria conforme a la Ley N° 164 de Bolivia.")
-        c.drawRightString(ancho - 40, 20, "Blanquita ERP — Hash SHA-256 verificado")
+        c.drawRightString(ancho - 40, 20, f"{RAZON_SOCIAL} — Hash SHA-256 verificado")
 
         c.showPage()
 

@@ -1,5 +1,8 @@
-from typing import Any, Dict, List, Optional
+import json
+import threading
+from typing import Any, Dict, List, Literal, Optional
 from fastapi import APIRouter, Body, Depends, status, HTTPException, Query
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
@@ -23,9 +26,147 @@ from app.Services.Usuario.UsuarioService import UsuarioService
 
 UsuarioRouter = APIRouter(prefix="/Usuario", tags=["Funciones Usuario"])
 
+_TABLA_PREF_UI = "UsuarioPreferenciasUI"
+_ACCION_PREF_UI = "ACTUALIZAR_PREFERENCIAS_UI"
+_PREFERENCIAS_UI_DEFAULT: Dict[str, str] = {"tema": "light", "densidad": "comfortable"}
+_PREFERENCIAS_UI_CACHE: Dict[int, Dict[str, str]] = {}
+_PREFERENCIAS_UI_LOCK = threading.Lock()
+
+
+class PreferenciasUIResponse(BaseModel):
+    tema: Literal["light", "dark", "system"] = "light"
+    densidad: Literal["compact", "comfortable"] = "comfortable"
+
+
+class PreferenciasUIUpdate(BaseModel):
+    tema: Optional[Literal["light", "dark", "system"]] = None
+    densidad: Optional[Literal["compact", "comfortable"]] = None
+
+
+def _normalizar_preferencias_ui(raw: Any) -> Dict[str, str]:
+    datos: Dict[str, Any] = {}
+    if isinstance(raw, dict):
+        datos = raw
+    elif isinstance(raw, str) and raw.strip():
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, dict):
+                datos = parsed
+        except Exception:
+            datos = {}
+
+    tema = datos.get("tema")
+    densidad = datos.get("densidad")
+    return {
+        "tema": tema if tema in ("light", "dark", "system") else _PREFERENCIAS_UI_DEFAULT["tema"],
+        "densidad": densidad if densidad in ("compact", "comfortable") else _PREFERENCIAS_UI_DEFAULT["densidad"],
+    }
+
+
+def _leer_preferencias_ui_usuario(id_usuario: int, db: Session) -> Dict[str, str]:
+    """Lee preferencias UI desde AuditLog (savepoint seguro) con respaldo en memoria."""
+    if id_usuario > 0 and db is not None:
+        try:
+            with db.begin_nested():
+                row = db.execute(
+                    text("""
+                        SELECT "DatosNuevos"
+                        FROM public."AuditLog"
+                        WHERE "TablaAfectada" = :tabla
+                          AND "Accion" = :accion
+                          AND "IdRegistroAfectado" = :uid
+                        ORDER BY "IdAuditLog" DESC
+                        LIMIT 1
+                    """),
+                    {
+                        "tabla": _TABLA_PREF_UI,
+                        "accion": _ACCION_PREF_UI,
+                        "uid": str(id_usuario),
+                    },
+                ).fetchone()
+            if row and row[0] is not None:
+                prefs = _normalizar_preferencias_ui(row[0])
+                with _PREFERENCIAS_UI_LOCK:
+                    _PREFERENCIAS_UI_CACHE[id_usuario] = dict(prefs)
+                return prefs
+        except Exception:
+            pass
+
+    with _PREFERENCIAS_UI_LOCK:
+        if id_usuario in _PREFERENCIAS_UI_CACHE:
+            return dict(_PREFERENCIAS_UI_CACHE[id_usuario])
+    return dict(_PREFERENCIAS_UI_DEFAULT)
+
+
+def _guardar_preferencias_ui_usuario(
+    id_usuario: int,
+    anteriores: Dict[str, str],
+    nuevas: Dict[str, str],
+    db: Session,
+) -> Dict[str, str]:
+    """Guarda preferencias UI en memoria y best-effort en AuditLog sin alterar DDL."""
+    with _PREFERENCIAS_UI_LOCK:
+        _PREFERENCIAS_UI_CACHE[id_usuario] = dict(nuevas)
+
+    if id_usuario > 0 and db is not None:
+        try:
+            with db.begin_nested():
+                db.execute(
+                    text("""
+                        INSERT INTO public."AuditLog" (
+                            "IdUsuario", "Accion", "TablaAfectada", "IdRegistroAfectado",
+                            "DatosAnteriores", "DatosNuevos", "FechaHora", "Detalle"
+                        )
+                        VALUES (
+                            :uid, :accion, :tabla, :uid_str,
+                            CAST(:anteriores AS jsonb), CAST(:nuevos AS jsonb), now(), :detalle
+                        )
+                    """),
+                    {
+                        "uid": id_usuario,
+                        "accion": _ACCION_PREF_UI,
+                        "tabla": _TABLA_PREF_UI,
+                        "uid_str": str(id_usuario),
+                        "anteriores": json.dumps(anteriores),
+                        "nuevos": json.dumps(nuevas),
+                        "detalle": f"Actualización de preferencias UI (tema={nuevas['tema']}, densidad={nuevas['densidad']})",
+                    },
+                )
+            db.commit()
+        except Exception:
+            pass
+
+    return nuevas
+
 
 def get_usuario_service(db: Session = Depends(get_db)) -> UsuarioService:
     return UsuarioService(db)
+
+
+@UsuarioRouter.get("/preferencias", response_model=PreferenciasUIResponse)
+def ObtenerPreferenciasUI(
+    usuario_actual: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Retorna las preferencias de interfaz (tema y densidad) del usuario autenticado."""
+    id_u = int(usuario_actual.get("IdUsuario") or usuario_actual.get("id") or 0)
+    return _leer_preferencias_ui_usuario(id_u, db)
+
+
+@UsuarioRouter.patch("/preferencias", response_model=PreferenciasUIResponse)
+def ActualizarPreferenciasUI(
+    payload: PreferenciasUIUpdate,
+    usuario_actual: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Actualiza las preferencias de interfaz (tema y densidad) del usuario autenticado."""
+    id_u = int(usuario_actual.get("IdUsuario") or usuario_actual.get("id") or 0)
+    actuales = _leer_preferencias_ui_usuario(id_u, db)
+    nuevas = {
+        "tema": payload.tema if payload.tema is not None else actuales["tema"],
+        "densidad": payload.densidad if payload.densidad is not None else actuales["densidad"],
+    }
+    return _guardar_preferencias_ui_usuario(id_u, actuales, nuevas, db)
 
 
 @UsuarioRouter.post(
