@@ -179,13 +179,13 @@ export default function MapaSelectorUbicacion({
       {/* Cabecera del selector */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1.5">
         <label className="text-xs font-semibold text-slate-800 dark:text-slate-200 uppercase tracking-wide flex items-center gap-1.5">
-          <MapPin className="h-3.5 w-3.5 text-[#1C96C5]" />
+          <MapPin className="h-3.5 w-3.5 text-[#1C96C5] dark:text-[#38BDF8]" />
           <span>{label}</span>
         </label>
         <button
           type="button"
           onClick={centrarEnPin}
-          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1C96C5] hover:underline"
+          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#157A9E] dark:text-[#38BDF8] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5] rounded px-1 cursor-pointer"
         >
           <Crosshair className="h-3 w-3" />
           <span>Centrar en el pin</span>
@@ -199,9 +199,9 @@ export default function MapaSelectorUbicacion({
             key={idx}
             type="button"
             onClick={() => aplicarPreset(p)}
-            className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-slate-50 dark:bg-slate-800/60 hover:bg-sky-50 dark:hover:bg-sky-950/50 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-sky-300 transition-colors font-medium"
+            className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-slate-50 dark:bg-slate-800/60 hover:bg-sky-50 dark:hover:bg-sky-950/60 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-sky-300 dark:hover:border-sky-700 transition-colors duration-150 font-medium cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5]"
           >
-            <MapPin className="h-3 w-3 text-[#1C96C5]" />
+            <MapPin className="h-3 w-3 text-[#1C96C5] dark:text-[#38BDF8]" />
             <span>{p.nombre}</span>
           </button>
         ))}

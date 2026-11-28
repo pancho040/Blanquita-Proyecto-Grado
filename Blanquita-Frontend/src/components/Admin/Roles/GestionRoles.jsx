@@ -29,6 +29,7 @@ import PageHeader from "@/components/common/PageHeader";
 import TabPills from "@/components/common/TabPills";
 import BarraFiltros, { FilterSelect } from "@/components/common/BarraFiltros";
 import StatusBadge from "@/components/common/StatusBadge";
+import SelectField from "@/components/common/SelectField";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 
@@ -339,6 +340,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
       >
         {tabActiva === "usuarios" && (
           <Button
+            type="button"
             variant="brand"
             onClick={() => setModalCrearAbierto(true)}
             className="gap-1.5 font-semibold"
@@ -401,124 +403,128 @@ export default function GestionRoles({ usuario: usuarioActual }) {
 
           {/* TABLA DE USUARIOS */}
           <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold uppercase tracking-wider sticky top-0">
-                <tr>
-                  <th className="py-2.5 px-3">Usuario / Colaborador</th>
-                  <th className="py-2.5 px-3">Rol Asignado</th>
-                  <th className="py-2.5 px-3">Sucursal Asignada</th>
-                  <th className="py-2.5 px-3">Régimen</th>
-                  <th className="py-2.5 px-3">Estado</th>
-                  <th className="py-2.5 px-3 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {usuariosFiltrados.length === 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold uppercase tracking-wider sticky top-0">
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-slate-400 dark:text-slate-500">
-                      No se encontraron usuarios con los filtros seleccionados.
-                    </td>
+                    <th className="py-2.5 px-3">Usuario / Colaborador</th>
+                    <th className="py-2.5 px-3">Rol Asignado</th>
+                    <th className="py-2.5 px-3">Sucursal Asignada</th>
+                    <th className="py-2.5 px-3">Régimen</th>
+                    <th className="py-2.5 px-3">Estado</th>
+                    <th className="py-2.5 px-3 text-right">Acciones</th>
                   </tr>
-                ) : (
-                  usuariosFiltrados.map((u) => {
-                    const rolInfo = roles.find((r) => r.id === u.idRol);
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {usuariosFiltrados.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-slate-600 dark:text-slate-400">
+                        No se encontraron usuarios con los filtros seleccionados.
+                      </td>
+                    </tr>
+                  ) : (
+                    usuariosFiltrados.map((u) => {
+                      const rolInfo = roles.find((r) => r.id === u.idRol);
 
-                    return (
-                      <tr key={u.id} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
-                        <td className="py-2.5 px-3">
-                          <div>
-                            <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs">
-                              {u.nombre}
+                      return (
+                        <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
+                          <td className="py-2.5 px-3">
+                            <div>
+                              <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs">
+                                {u.nombre}
+                              </div>
+                              <div className="text-[11px] text-slate-600 dark:text-slate-400 font-mono">
+                                @{u.usuario} • {u.correo}
+                              </div>
                             </div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-                              @{u.usuario} • {u.correo}
-                            </div>
-                          </div>
-                        </td>
+                          </td>
 
-                        <td className="py-2.5 px-3">
-                          <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
-                              rolInfo?.badgeColor || "bg-slate-100 dark:bg-slate-800 text-slate-700 border-slate-200"
-                            }`}
-                          >
-                            {rolInfo?.nombre || "Sin Rol"}
-                          </span>
-                        </td>
+                          <td className="py-2.5 px-3">
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
+                                rolInfo?.badgeColor || "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700"
+                              }`}
+                            >
+                              {rolInfo?.nombre || "Sin Rol"}
+                            </span>
+                          </td>
 
-                        <td className="py-2.5 px-3">
-                          {u.idSucursal === 1 ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300 border border-sky-200">
-                              <MapPin size={11} />
-                              Sucre (Central)
-                            </span>
-                          ) : u.idSucursal === 2 ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-200">
-                              <MapPin size={11} />
-                              Potosí
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800">
-                              <Building size={11} />
-                              Multisede / Todas
-                            </span>
-                          )}
-                        </td>
+                          <td className="py-2.5 px-3">
+                            {u.idSucursal === 1 ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+                                <MapPin size={11} />
+                                Sucre (Central)
+                              </span>
+                            ) : u.idSucursal === 2 ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                <MapPin size={11} />
+                                Potosí
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                                <Building size={11} />
+                                Multisede / Todas
+                              </span>
+                            )}
+                          </td>
 
-                        <td className="py-2.5 px-3">
-                          {u.personalizado ? (
-                            <span className="text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70 border border-amber-200 px-2 py-0.5 rounded text-[11px] font-medium">
-                              Personalizado
-                            </span>
-                          ) : (
-                            <span className="text-slate-600 dark:text-slate-400 text-[11px]">
-                              Estándar
-                            </span>
-                          )}
-                        </td>
+                          <td className="py-2.5 px-3">
+                            {u.personalizado ? (
+                              <span className="text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70 border border-amber-200 dark:border-amber-800 px-2 py-0.5 rounded text-[11px] font-medium">
+                                Personalizado
+                              </span>
+                            ) : (
+                              <span className="text-slate-600 dark:text-slate-400 text-[11px]">
+                                Estándar
+                              </span>
+                            )}
+                          </td>
 
-                        <td className="py-2.5 px-3">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleEstadoUsuario(u.id)}
-                            className="cursor-pointer"
-                            title="Haga clic para alternar estado"
-                          >
-                            <StatusBadge estado={u.activo ? "ACTIVO" : "INACTIVO"} />
-                          </button>
-                        </td>
+                          <td className="py-2.5 px-3">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleEstadoUsuario(u.id)}
+                              className="cursor-pointer"
+                              title="Haga clic para alternar estado"
+                            >
+                              <StatusBadge estado={u.activo ? "ACTIVO" : "INACTIVO"} />
+                            </button>
+                          </td>
 
-                        <td className="py-2.5 px-3 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            {Number(u.idRol) === 6 && (
+                          <td className="py-2.5 px-3 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              {Number(u.idRol) === 6 && (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleAbrirModalPin(u)}
+                                  className="gap-1 h-7 text-xs font-medium rounded text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 dark:hover:text-emerald-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 border-emerald-300 dark:border-emerald-800 cursor-pointer"
+                                  title="Configurar o Restablecer PIN de firma móvil"
+                                >
+                                  <Lock size={12} />
+                                  <span>PIN Móvil</span>
+                                </Button>
+                              )}
                               <Button
+                                type="button"
                                 variant="outline"
                                 size="sm"
-                                onClick={() => handleAbrirModalPin(u)}
-                                className="gap-1 h-7 text-xs font-medium rounded text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 hover:bg-emerald-50 dark:bg-emerald-950/70 border-emerald-300 cursor-pointer"
-                                title="Configurar o Restablecer PIN de firma móvil"
+                                onClick={() => handleAbrirEditar(u)}
+                                className="gap-1.5 h-7 text-xs font-medium rounded hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                               >
-                                <Lock size={12} />
-                                <span>PIN Móvil</span>
+                                <Sliders size={12} />
+                                <span>Permisos</span>
                               </Button>
-                            )}
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleAbrirEditar(u)}
-                              className="gap-1.5 h-7 text-xs font-medium rounded hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 cursor-pointer"
-                            >
-                              <Sliders size={12} />
-                              <span>Permisos</span>
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
@@ -535,7 +541,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
               return (
                 <div
                   key={r.id}
-                  className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 p-3.5 flex flex-col justify-between hover:border-slate-300 transition-colors"
+                  className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 p-3.5 flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
@@ -593,7 +599,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {MODULOS_SISTEMA.map((mod) => (
-                    <tr key={mod.id} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800">
+                    <tr key={mod.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
                       <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">
                         {mod.nombre}
                       </td>
@@ -606,12 +612,12 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                         return (
                           <td key={r.id} className="py-2 px-3 text-center">
                             {tieneLectura ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 px-2 py-0.5 rounded border border-emerald-200">
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
                                 <CheckCircle2 size={11} />
                                 {tieneAprobacion ? "Total" : tieneEscritura ? "Edición" : "Lectura"}
                               </span>
                             ) : (
-                              <span className="text-slate-300 font-mono">—</span>
+                              <span className="text-slate-400 dark:text-slate-600 font-mono">—</span>
                             )}
                           </td>
                         );
@@ -742,53 +748,35 @@ export default function GestionRoles({ usuario: usuarioActual }) {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Rol en el Sistema *
-                </label>
-                <select
-                  value={nuevoUsuario.idRol}
-                  onChange={(e) =>
-                    setNuevoUsuario({
-                      ...nuevoUsuario,
-                      idRol: Number(e.target.value),
-                    })
-                  }
-                  className="w-full h-8 px-2.5 rounded border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900"
-                >
-                  {roles.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.nombre}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SelectField
+                etiqueta="Rol en el Sistema *"
+                value={nuevoUsuario.idRol}
+                onValueChange={(val) =>
+                  setNuevoUsuario({
+                    ...nuevoUsuario,
+                    idRol: Number(val),
+                  })
+                }
+                selectClassName="h-8"
+                opciones={roles.map((r) => ({ value: r.id, label: r.nombre }))}
+              />
 
-              <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
-                  <MapPin size={13} className="text-[#1C96C5]" />
-                  Sucursal de Operación *
-                </label>
-                <select
-                  value={nuevoUsuario.idSucursal}
-                  onChange={(e) =>
-                    setNuevoUsuario({
-                      ...nuevoUsuario,
-                      idSucursal:
-                        e.target.value === "todas"
-                          ? "todas"
-                          : Number(e.target.value),
-                    })
-                  }
-                  className="w-full h-8 px-2.5 rounded border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900"
-                >
-                  <option value={1}>Sucursal Central Sucre</option>
-                  <option value={2}>Sucursal Potosí</option>
-                  <option value="todas">
-                    Multisede / General (Todas las Sedes)
-                  </option>
-                </select>
-              </div>
+              <SelectField
+                etiqueta="Sucursal de Operación *"
+                value={nuevoUsuario.idSucursal}
+                onValueChange={(val) =>
+                  setNuevoUsuario({
+                    ...nuevoUsuario,
+                    idSucursal: val === "todas" ? "todas" : Number(val),
+                  })
+                }
+                selectClassName="h-8"
+                opciones={[
+                  { value: 1, label: "Sucursal Central Sucre" },
+                  { value: 2, label: "Sucursal Potosí" },
+                  { value: "todas", label: "Multisede / General (Todas las Sedes)" },
+                ]}
+              />
             </div>
 
             <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded text-xs text-slate-600 dark:text-slate-400 space-y-1">

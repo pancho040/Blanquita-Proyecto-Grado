@@ -168,6 +168,7 @@ export default function TablaClientes({ usuario = null }) {
         }
       >
         <Button
+          type="button"
           onClick={handleCrearNuevo}
           className="bg-[#1C96C5] hover:bg-[#157A9E] text-white gap-2 h-8 px-3 font-semibold rounded text-xs shadow-none"
         >
@@ -263,6 +264,7 @@ export default function TablaClientes({ usuario = null }) {
 
               {(filtroMora !== "TODOS" || filtroTipoCredito !== "TODOS" || busqueda) && (
                 <Button
+                  type="button"
                   size="sm"
                   variant="ghost"
                   onClick={() => {
@@ -271,7 +273,7 @@ export default function TablaClientes({ usuario = null }) {
                     limpiarBusqueda();
                     setOrden("NOMBRE_ASC");
                   }}
-                  className="h-8 px-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 rounded"
+                  className="h-8 px-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded"
                   title="Restablecer filtros"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
@@ -287,11 +289,11 @@ export default function TablaClientes({ usuario = null }) {
 
         <div>
           {errorAlcance ? (
-            <div className="p-8 text-center bg-red-50/50 dark:bg-red-950/20 rounded-xl border border-red-200 dark:border-red-800 m-3">
-              <AlertCircle className="mx-auto h-8 w-8 text-red-500 mb-2" />
+            <div className="p-8 text-center bg-red-50/50 dark:bg-red-950/30 rounded border border-red-200 dark:border-red-800 m-3">
+              <AlertCircle className="mx-auto h-8 w-8 text-red-600 dark:text-red-400 mb-2" />
               <p className="text-sm font-semibold text-red-800 dark:text-red-200">No se pudo cargar tu sede</p>
-              <p className="text-xs text-red-600 dark:text-red-400 mt-1 mb-3">Ocurrió un error al verificar tu alcance territorial de sucursales.</p>
-              <Button onClick={reintentar} size="sm" variant="outline" className="gap-2">
+              <p className="text-xs text-red-700 dark:text-red-300 mt-1 mb-3">Ocurrió un error al verificar tu alcance territorial de sucursales.</p>
+              <Button type="button" onClick={reintentar} size="sm" variant="outline" className="gap-2">
                 <RotateCcw className="h-3.5 w-3.5" />
                 Reintentar
               </Button>
@@ -319,7 +321,7 @@ export default function TablaClientes({ usuario = null }) {
               <p className="text-xs text-slate-600 dark:text-slate-400 max-w-sm mx-auto mt-1 mb-4">
                 Puedes ajustar los criterios de búsqueda o registrar un nuevo cliente con el botón superior.
               </p>
-              <Button onClick={handleCrearNuevo} size="sm" className="bg-[#1C96C5] hover:bg-[#157A9E] text-white gap-2 h-8 text-xs rounded">
+              <Button type="button" onClick={handleCrearNuevo} size="sm" className="bg-[#1C96C5] hover:bg-[#157A9E] text-white gap-2 h-8 text-xs rounded">
                 <Plus className="h-4 w-4" />
                 <span>Registrar Cliente</span>
               </Button>
@@ -341,11 +343,11 @@ export default function TablaClientes({ usuario = null }) {
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {paginacion.itemsPaginados.map((c) => (
-                      <tr key={c.IdCliente} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
+                      <tr key={c.IdCliente} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors duration-150">
                         <td className="px-3 py-2.5">
                           <div className="font-semibold text-slate-900 dark:text-slate-100">{c.RazonSocial}</div>
                           {c.NombreComercial && (
-                            <div className="text-[11px] text-[#1C96C5] font-medium mt-0.5">"{c.NombreComercial}"</div>
+                            <div className="text-[11px] text-[#157A9E] dark:text-[#38BDF8] font-medium mt-0.5">"{c.NombreComercial}"</div>
                           )}
                         </td>
                         <td className="px-3 py-2.5 text-xs font-mono text-slate-700 dark:text-slate-300">{c.NitCi}</td>
@@ -355,21 +357,22 @@ export default function TablaClientes({ usuario = null }) {
                               href={`https://wa.me/591${c.Telefono.replace(/[^0-9]/g, "")}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 text-xs text-emerald-700 hover:underline font-medium"
+                              className="inline-flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400 hover:underline font-medium"
                             >
-                              <Phone className="h-3 w-3 text-emerald-600" />
+                              <Phone className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                               <span>{c.Telefono}</span>
                             </a>
                           ) : (
-                            <span className="text-xs text-slate-500 dark:text-slate-400 italic">—</span>
+                            <span className="text-xs text-slate-600 dark:text-slate-400 italic">—</span>
                           )}
                         </td>
                         <td className="px-3 py-2.5 text-center">
                           <Button
+                            type="button"
                             variant="outline"
                             size="sm"
                             onClick={() => setClienteDetalleId(c.IdCliente)}
-                            className="h-7 text-xs text-[#1C96C5] border-sky-300 hover:bg-sky-50 dark:bg-sky-950/70 dark:hover:bg-sky-950/50 gap-1.5 font-medium rounded"
+                            className="h-7 text-xs text-[#157A9E] dark:text-[#38BDF8] border-sky-300 dark:border-sky-800 hover:bg-sky-50 dark:hover:bg-sky-950/60 gap-1.5 font-medium rounded"
                             title="Ver sucursales y ficha técnica"
                           >
                             <Store className="h-3.5 w-3.5" />
@@ -386,10 +389,11 @@ export default function TablaClientes({ usuario = null }) {
                         </td>
                         <td className="px-3 py-2.5 text-right">
                           <Button
+                            type="button"
                             variant="outline"
                             size="sm"
                             onClick={() => handleEditar(c)}
-                            className="h-7 px-2.5 text-xs text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] hover:border-[#1C96C5] gap-1 font-medium rounded"
+                            className="h-7 px-2.5 text-xs text-slate-700 dark:text-slate-300 hover:text-[#157A9E] dark:hover:text-[#38BDF8] hover:border-[#1C96C5] dark:hover:border-[#38BDF8] gap-1 font-medium rounded"
                             title="Editar Datos del Cliente"
                           >
                             <Edit2 className="h-3.5 w-3.5" />

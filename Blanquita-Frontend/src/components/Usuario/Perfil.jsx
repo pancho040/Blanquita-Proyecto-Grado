@@ -31,9 +31,9 @@ import { obtenerPerfil, editarPerfil } from "../../services/Usuario/Perfil";
 import { dateFormatter } from "@/utils/dates";
 
 const ESTADO_ESTILO = {
-  1: "border-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300",
-  2: "border-slate-300 bg-slate-100 dark:bg-slate-800 text-slate-700",
-  3: "border-red-300 bg-red-50 dark:bg-rose-950/70 text-red-800 dark:text-rose-300",
+  1: "border-[#86EFAC] dark:border-[#166534] bg-[#F0FDF4] dark:bg-[#052E16] text-[#15803D] dark:text-[#4ADE80]",
+  2: "border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300",
+  3: "border-[#FCA5A5] dark:border-[#991B1B] bg-[#FEF2F2] dark:bg-[#450A0A] text-[#B91C1C] dark:text-[#F87171]",
 };
 
 const MAX_NOMBRE = 15;
@@ -125,10 +125,11 @@ function Campo({ icono: Icono, etiqueta, valor, copiable = false }) {
           <span>{valor || "—"}</span>
           {copiable && valor && (
             <Button
+              type="button"
               variant="ghost"
               size="icon-xs"
               onClick={() => copiar(valor, etiqueta)}
-              className="h-5 w-5 shrink-0 text-slate-400 dark:text-slate-500 hover:text-slate-900 cursor-pointer rounded"
+              className="h-5 w-5 shrink-0 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 cursor-pointer rounded"
             >
               <Copy size={12} strokeWidth={2} />
             </Button>
@@ -307,15 +308,17 @@ function DialogEditarPerfil({ abierto, onOpenChange, perfil, onGuardado }) {
 
         <DialogFooter className="border-t border-slate-100 dark:border-slate-800 pt-3 gap-2">
           <DialogClose
-            render={<Button variant="outline" size="sm" disabled={guardando} className="h-8 text-xs rounded" />}
+            render={<Button type="button" variant="outline" size="sm" disabled={guardando} className="h-8 text-xs rounded" />}
           >
             Cancelar
           </DialogClose>
           <Button
+            type="button"
+            variant="brand"
             onClick={guardar}
             size="sm"
             disabled={guardando || !cambios}
-            className="h-8 gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded cursor-pointer"
+            className="h-8 gap-1.5 text-xs font-semibold rounded cursor-pointer"
           >
             {guardando ? (
               <>
@@ -361,12 +364,12 @@ export default function Perfil() {
   }, []);
 
   return (
-    <div className="contenido-con-sidebar mt-20 md:mt-0 flex min-h-screen flex-col bg-[#F8FAFC] font-sans text-slate-900 dark:text-slate-100">
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 pb-28 sm:px-6 lg:max-w-5xl">
+    <div className="flex flex-col bg-[#F8FAFC] dark:bg-slate-950 font-sans text-slate-900 dark:text-slate-100">
+      <main className="mx-auto w-full max-w-3xl flex-1 py-2 lg:max-w-5xl">
         {cargando && <PerfilSkeleton />}
 
         {!cargando && error && (
-          <div className="rounded border border-red-200 bg-red-50 dark:bg-rose-950/70 p-4 text-center text-xs font-semibold text-red-700 dark:text-rose-300">
+          <div className="rounded border border-[#FCA5A5] dark:border-[#991B1B] bg-[#FEF2F2] dark:bg-[#450A0A] p-4 text-center text-xs font-semibold text-[#B91C1C] dark:text-[#F87171]">
             {error}
           </div>
         )}
@@ -374,8 +377,9 @@ export default function Perfil() {
         {!cargando && !error && perfil && (
           <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-5 lg:space-y-0">
             <section className="overflow-hidden rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-              <div className="relative flex h-full flex-col items-center gap-4 bg-slate-900 p-5 text-white sm:flex-row sm:text-left">
+              <div className="relative flex h-full flex-col items-center gap-4 bg-slate-900 dark:bg-slate-900 p-5 text-white sm:flex-row sm:text-left">
                 <Button
+                  type="button"
                   onClick={() => setEditando(true)}
                   variant="outline"
                   size="sm"
@@ -385,7 +389,7 @@ export default function Perfil() {
                   Editar
                 </Button>
 
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded border border-white/20 bg-white dark:bg-slate-900 text-xl font-bold font-mono tracking-wider">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded border border-[#1C96C5]/40 bg-[#1C96C5]/20 text-white text-xl font-bold font-mono tracking-wider">
                   {iniciales(perfil.PrimerNombre, perfil.ApellidoPaterno)}
                 </div>
                 <div className="min-w-0">
@@ -393,9 +397,10 @@ export default function Perfil() {
                     {perfil.NombreCompleto}
                   </div>
                   <div className="mt-1 flex items-center justify-center gap-1.5 text-xs text-slate-300 font-mono tabular-nums sm:justify-start">
-                    <IdCard size={14} strokeWidth={2} className="text-slate-400 dark:text-slate-500" />
+                    <IdCard size={14} strokeWidth={2} className="text-slate-400" />
                     <span>CI {perfil.Ci}</span>
                     <Button
+                      type="button"
                       variant="ghost"
                       size="icon-xs"
                       onClick={() => copiar(perfil.Ci, "CI")}

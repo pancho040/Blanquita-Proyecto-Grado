@@ -96,7 +96,7 @@ export default function Login() {
           <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
             Papelera Blanquita
           </h1>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-0.5">
             Sistema de Gestión y Control ERP
           </p>
         </div>
@@ -123,7 +123,7 @@ export default function Login() {
                 autoComplete="username"
                 placeholder="Ej. 10000001"
                 disabled={cargando}
-                className="h-9 text-xs font-medium rounded border-slate-300 dark:border-slate-700 focus-visible:ring-1 focus-visible:ring-slate-900 focus-visible:border-slate-900"
+                className="h-9 text-xs font-medium rounded border-slate-300 dark:border-slate-700 focus-visible:ring-1 focus-visible:ring-[#1C96C5] focus-visible:border-[#1C96C5]"
               />
             </div>
 
@@ -148,13 +148,13 @@ export default function Login() {
                   autoComplete="current-password"
                   disabled={cargando}
                   placeholder="••••••••••••"
-                  className="h-9 pr-9 text-xs font-medium rounded border-slate-300 dark:border-slate-700 focus-visible:ring-1 focus-visible:ring-slate-900 focus-visible:border-slate-900"
+                  className="h-9 pr-9 text-xs font-medium rounded border-slate-300 dark:border-slate-700 focus-visible:ring-1 focus-visible:ring-[#1C96C5] focus-visible:border-[#1C96C5]"
                 />
                 <button
                   type="button"
                   tabIndex={-1}
                   onClick={() => setMostrarClave(!mostrarClave)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
                 >
                   {mostrarClave ? (
                     <EyeOff className="h-4 w-4" />
@@ -167,7 +167,7 @@ export default function Login() {
 
             {/* Alerta de Error Minimalista */}
             {error && (
-              <div className="p-2.5 text-xs font-medium text-red-700 dark:text-rose-300 bg-red-50 dark:bg-rose-950/70 rounded border border-red-200 text-center">
+              <div className="p-2.5 text-xs font-medium text-[#B91C1C] dark:text-[#F87171] bg-[#FEF2F2] dark:bg-[#450A0A] rounded border border-[#FCA5A5] dark:border-[#991B1B] text-center">
                 {error}
               </div>
             )}

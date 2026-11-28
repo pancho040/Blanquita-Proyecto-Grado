@@ -60,24 +60,24 @@ export default function HojaDeRutaModal({ asignacion, abierto, onCerrar }) {
           /* DOCUMENTO FORMAL IMPRIMIBLE */
           <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded space-y-6 text-slate-900 dark:text-slate-100 print:border-none print:p-0">
             {/* MEMBRETE CORPORATIVO */}
-            <div className="border-b-2 border-slate-800 pb-4 flex justify-between items-start">
+            <div className="border-b-2 border-slate-800 dark:border-slate-700 pb-4 flex justify-between items-start gap-4">
               <div>
-                <h1 className="text-xl font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">
+                <h2 className="text-xl font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">
                   Papelera Blanquita
-                </h1>
+                </h2>
                 <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase">
                   Shema Asociados S.R.L. • Logística y Distribución • Sucre, Bolivia
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                   Parque Industrial de Sucre
                 </p>
               </div>
 
               <div className="text-right">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
                   HOJA DE RUTA N°
                 </span>
-                <span className="text-lg font-black text-[#1C96C5]">
+                <span className="text-lg font-black text-[#157A9E] dark:text-[#38BDF8]">
                   HR-{asignacion?.IdAsignacionRuta?.toString().padStart(5, "0")}
                 </span>
                 <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 mt-0.5">
@@ -89,29 +89,29 @@ export default function HojaDeRutaModal({ asignacion, abierto, onCerrar }) {
             {/* METADATOS DEL DESPACHO */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-3.5 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-xs">
               <div>
-                <span className="text-slate-500 dark:text-slate-400 block uppercase text-[10px] font-bold">Conductor / Chofer</span>
+                <span className="text-slate-600 dark:text-slate-400 block uppercase text-[10px] font-bold">Conductor / Chofer</span>
                 <strong className="text-slate-900 dark:text-slate-100 font-semibold">{asignacion?.NombreRepartidor}</strong>
               </div>
 
               <div>
-                <span className="text-slate-500 dark:text-slate-400 block uppercase text-[10px] font-bold">Ruta & Zona</span>
+                <span className="text-slate-600 dark:text-slate-400 block uppercase text-[10px] font-bold">Ruta & Zona</span>
                 <strong className="text-slate-900 dark:text-slate-100 font-semibold">{asignacion?.NombreRuta} ({asignacion?.NombreZona})</strong>
               </div>
 
               <div>
-                <span className="text-slate-500 dark:text-slate-400 block uppercase text-[10px] font-bold">Odómetro Inicial</span>
+                <span className="text-slate-600 dark:text-slate-400 block uppercase text-[10px] font-bold">Odómetro Inicial</span>
                 <strong className="text-slate-900 dark:text-slate-100">{asignacion?.KilometrajeInicial ? `${asignacion.KilometrajeInicial} km` : "Pendiente"}</strong>
               </div>
 
               <div>
-                <span className="text-slate-500 dark:text-slate-400 block uppercase text-[10px] font-bold">Odómetro Final</span>
+                <span className="text-slate-600 dark:text-slate-400 block uppercase text-[10px] font-bold">Odómetro Final</span>
                 <strong className="text-slate-900 dark:text-slate-100">{asignacion?.KilometrajeFinal ? `${asignacion.KilometrajeFinal} km` : "____________"}</strong>
               </div>
             </div>
 
             {asignacion?.Observacion && (
-              <div className="p-2.5 rounded bg-sky-50/50 dark:bg-sky-950/70 border border-sky-100 text-xs">
-                <span className="font-bold text-sky-900">Instrucciones Operativas:</span> {asignacion.Observacion}
+              <div className="p-2.5 rounded bg-sky-50/70 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 text-xs text-slate-800 dark:text-slate-200">
+                <span className="font-bold text-sky-900 dark:text-sky-200">Instrucciones Operativas:</span> {asignacion.Observacion}
               </div>
             )}
 
@@ -135,30 +135,30 @@ export default function HojaDeRutaModal({ asignacion, abierto, onCerrar }) {
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                     {puntos.length === 0 ? (
                       <tr>
-                        <td colSpan="5" className="p-4 text-center text-slate-400 dark:text-slate-500 italic">
+                        <td colSpan="5" className="p-4 text-center text-slate-600 dark:text-slate-400 italic">
                           No hay paradas asociadas a esta ruta.
                         </td>
                       </tr>
                     ) : (
                       puntos.map((p, idx) => (
-                        <tr key={p.IdPuntoVenta} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800">
+                        <tr key={p.IdPuntoVenta} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors duration-150">
                           <td className="p-2.5 text-center font-bold text-slate-700 dark:text-slate-300">
                             {idx + 1}
                           </td>
                           <td className="p-2.5">
                             <strong className="text-slate-900 dark:text-slate-100">{p.NombreCliente}</strong>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400">{p.NombrePuntoVenta}</p>
+                            <p className="text-[11px] text-slate-600 dark:text-slate-400">{p.NombrePuntoVenta}</p>
                           </td>
                           <td className="p-2.5 text-slate-700 dark:text-slate-300">
                             <p>{p.Direccion}</p>
-                            {p.Referencia && <p className="text-[10px] text-slate-500 dark:text-slate-400 italic">Ref: {p.Referencia}</p>}
+                            {p.Referencia && <p className="text-[10px] text-slate-600 dark:text-slate-400 italic">Ref: {p.Referencia}</p>}
                           </td>
                           <td className="p-2.5 text-center">
                             Bs. _________
                           </td>
                           <td className="p-2.5 text-center border-l border-slate-200 dark:border-slate-800">
-                            <div className="h-8 border-b border-dashed border-slate-400"></div>
-                            <span className="text-[9px] text-slate-400 dark:text-slate-500 uppercase">Firma de Recibido</span>
+                            <div className="h-8 border-b border-dashed border-slate-400 dark:border-slate-600"></div>
+                            <span className="text-[9px] text-slate-600 dark:text-slate-400 uppercase">Firma de Recibido</span>
                           </td>
                         </tr>
                       ))
@@ -169,19 +169,19 @@ export default function HojaDeRutaModal({ asignacion, abierto, onCerrar }) {
             </div>
 
             {/* SECCIÓN DE FIRMAS Y LIQUIDACIÓN */}
-            <div className="grid grid-cols-2 gap-8 pt-8 text-center text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-8 text-center text-xs">
               <div className="space-y-1">
-                <div className="border-t border-slate-400 pt-2 w-48 mx-auto font-semibold text-slate-800 dark:text-slate-200">
+                <div className="border-t border-slate-400 dark:border-slate-600 pt-2 w-48 mx-auto font-semibold text-slate-800 dark:text-slate-200">
                   Firma del Conductor
                 </div>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">C.I. {asignacion?.NombreRepartidor}</p>
+                <p className="text-[10px] text-slate-600 dark:text-slate-400">C.I. {asignacion?.NombreRepartidor}</p>
               </div>
 
               <div className="space-y-1">
-                <div className="border-t border-slate-400 pt-2 w-48 mx-auto font-semibold text-slate-800 dark:text-slate-200">
+                <div className="border-t border-slate-400 dark:border-slate-600 pt-2 w-48 mx-auto font-semibold text-slate-800 dark:text-slate-200">
                   Supervisor de Logística
                 </div>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">Despacho y Control de Carga</p>
+                <p className="text-[10px] text-slate-600 dark:text-slate-400">Despacho y Control de Carga</p>
               </div>
             </div>
           </div>

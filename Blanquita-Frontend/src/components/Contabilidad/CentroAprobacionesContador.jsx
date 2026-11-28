@@ -567,7 +567,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
             size="sm"
             onClick={() => cargarTodo(true)}
             disabled={cargandoRuta || cargandoQR || cargandoCaja}
-            className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800"
+            className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
             title="Actualizar listados de aprobaciones"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-slate-600 dark:text-slate-400 ${cargandoRuta || cargandoQR || cargandoCaja ? "animate-spin" : ""}`} />
@@ -638,17 +638,17 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
           onClick={() => setTabActiva("rendiciones")}
           className={`p-3.5 rounded border transition-all cursor-pointer ${
             tabActiva === "rendiciones"
-              ? "bg-[#FAF5FF] dark:bg-purple-950/40 border-[#E9D5FF] dark:border-purple-800 shadow-xs"
+              ? "bg-sky-50 dark:bg-sky-950/50 border-[#1C96C5] dark:border-[#38BDF8]"
               : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
           }`}
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-              <Truck className="w-3.5 h-3.5 text-[#7E22CE] dark:text-purple-400" />
+              <Truck className="w-3.5 h-3.5 text-[#1C96C5] dark:text-[#38BDF8]" />
               Rendiciones Chofer
             </span>
             <span className={`px-2 py-0.5 rounded text-xs font-bold font-mono ${
-              rendicionesChoferes.length > 0 ? "bg-[#7E22CE] text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+              rendicionesChoferes.length > 0 ? "bg-[#1C96C5] text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
             }`}>
               {rendicionesChoferes.length}
             </span>
@@ -1180,7 +1180,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                             setObservacionCobro(`Verificado y aprobado conforme por ${usuario?.NombreCompleto || "Contador"}`);
                             setModalCobroOpen(true);
                           }}
-                          className="h-8 gap-1 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800"
+                          className="h-8 gap-1 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
                         >
                           <Eye className="w-3.5 h-3.5 text-[#1C96C5]" /> Ver Detalle
                         </Button>
@@ -1291,7 +1291,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                           variant="outline"
                           size="sm"
                           onClick={() => setFotoModal(abono.UrlComprobante)}
-                          className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800"
+                          className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
                         >
                           <ZoomIn className="w-3.5 h-3.5 text-[#1C96C5]" /> Ver Comprobante
                         </Button>
@@ -1440,12 +1440,12 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
               {paginacionRendiciones.itemsPaginados.map((rend) => (
                 <div
                   key={`rend-${rend.id_operacion}`}
-                  className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 hover:border-slate-300 transition-colors"
+                  className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">{rend.chofer}</span>
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono border bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border-purple-200">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono border bg-sky-50 dark:bg-sky-950/70 text-[#157A9E] dark:text-[#38BDF8] border-sky-200 dark:border-sky-800">
                         {rend.ruta_nombre || `Asignación #${rend.id_asignacion}`}
                       </span>
                     </div>
@@ -1536,7 +1536,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                         <p className="text-slate-800 dark:text-slate-200 line-clamp-2 mt-0.5">{sol.DestinoJustificacion}</p>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2 text-center text-xs pt-1">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center text-xs pt-1">
                         <div className="p-1.5 bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800">
                           <span className="text-[10px] text-slate-500 dark:text-slate-400 block uppercase">Entregado</span>
                           <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
@@ -1623,7 +1623,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {reintegrosStock.map((r) => (
-                    <tr key={r.id_operacion} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800">
+                    <tr key={r.id_operacion} className="hover:bg-slate-50 dark:hover:bg-slate-800">
                       <td className="px-3 py-2">
                         <div className="font-semibold text-slate-900 dark:text-slate-100">{r.chofer || "Chofer"}</div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400">{r.ruta_nombre || "Ruta"}</div>

@@ -93,17 +93,17 @@ export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
 
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>
-      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-200 dark:border-slate-800">
+      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded-md border border-slate-200 dark:border-slate-800">
         <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3">
           <DialogTitle className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <Store className="h-5 w-5 text-[#1C96C5]" />
+            <Store className="h-5 w-5 text-[#1C96C5] dark:text-[#38BDF8]" />
             <span>Ficha del Cliente & Puntos de Entrega</span>
           </DialogTitle>
         </DialogHeader>
 
         {loading || !cliente ? (
           <div className="flex flex-col justify-center items-center py-20 gap-3">
-            <Loader2 className="h-8 w-8 animate-spin text-[#1C96C5]" />
+            <Loader2 className="h-8 w-8 animate-spin text-[#1C96C5] dark:text-[#38BDF8]" />
             <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">Cargando ficha comercial del cliente...</p>
           </div>
         ) : (
@@ -116,7 +116,7 @@ export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
                 </span>
                 <p className="font-bold text-slate-900 dark:text-slate-100 text-sm mt-0.5">{cliente.RazonSocial}</p>
                 {cliente.NombreComercial && (
-                  <p className="text-xs text-[#1C96C5] font-medium mt-0.5">"{cliente.NombreComercial}"</p>
+                  <p className="text-xs text-[#157A9E] dark:text-[#38BDF8] font-medium mt-0.5">"{cliente.NombreComercial}"</p>
                 )}
               </div>
 
@@ -141,27 +141,27 @@ export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
                     href={`https://wa.me/591${cliente.Telefono.replace(/[^0-9]/g, "")}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 hover:underline text-xs mt-0.5"
+                    className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400 hover:underline text-xs mt-0.5"
                   >
-                    <Phone className="h-3.5 w-3.5 text-emerald-600" />
+                    <Phone className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>{cliente.Telefono} (WhatsApp)</span>
                   </a>
                 ) : (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 italic mt-0.5">No registrado</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 italic mt-0.5">No registrado</p>
                 )}
                 {cliente.CorreoElectronico && (
                   <p className="text-[11px] text-slate-600 dark:text-slate-400 truncate mt-0.5">{cliente.CorreoElectronico}</p>
                 )}
               </div>
 
-              <div className="p-3.5 rounded bg-sky-50 dark:bg-sky-950/70 border border-sky-200">
-                <span className="text-xs font-semibold text-sky-900 uppercase tracking-wider block">
+              <div className="p-3.5 rounded bg-sky-50 dark:bg-sky-950/70 border border-sky-200 dark:border-sky-800">
+                <span className="text-xs font-semibold text-sky-900 dark:text-sky-200 uppercase tracking-wider block">
                   Límite de Crédito
                 </span>
                 <p className="font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 text-base mt-0.5">
                   Bs. {Number(cliente.LimiteCreditoBs).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
                 </p>
-                <p className="text-[11px] text-sky-800">Plazo máximo: {cliente.DiasCredito} días</p>
+                <p className="text-[11px] text-sky-800 dark:text-sky-300">Plazo máximo: {cliente.DiasCredito} días</p>
               </div>
 
               <div className="p-3.5 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 sm:col-span-2">
@@ -184,7 +184,7 @@ export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                 <div>
                   <h4 className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2 text-sm">
-                    <MapPin className="h-4 w-4 text-[#1C96C5]" />
+                    <MapPin className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
                     <span>Puntos de Entrega & Sucursales ({cliente.PuntosVenta?.length || 0})</span>
                   </h4>
                   <p className="text-xs text-slate-600 dark:text-slate-400">
@@ -192,10 +192,11 @@ export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
                   </p>
                 </div>
                 <Button
+                  type="button"
                   size="sm"
                   variant="outline"
                   onClick={() => setMostrandoFormPV(!mostrandoFormPV)}
-                  className="gap-1.5 border-[#1C96C5] text-[#1C96C5] hover:bg-sky-50 dark:bg-sky-950/70 dark:hover:bg-sky-950/50 font-medium rounded text-xs h-8"
+                  className="gap-1.5 border-[#1C96C5] dark:border-sky-700 text-[#157A9E] dark:text-[#38BDF8] hover:bg-sky-50 dark:hover:bg-sky-950/60 font-medium rounded text-xs h-8"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>{mostrandoFormPV ? "Ocultar Formulario" : "Nueva Sucursal con Mapa"}</span>
@@ -204,13 +205,13 @@ export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
 
               {/* Formulario Nueva Sucursal con Mapa Selector de Sucre */}
               {mostrandoFormPV && (
-                <form onSubmit={handleCrearPV} className="p-4 rounded border border-sky-300 bg-sky-50/50 dark:bg-sky-950/70 space-y-3">
-                  <div className="flex items-center justify-between border-b border-sky-200 pb-2">
+                <form onSubmit={handleCrearPV} className="p-4 rounded border border-sky-300 dark:border-sky-800 bg-sky-50/50 dark:bg-sky-950/40 space-y-3">
+                  <div className="flex items-center justify-between border-b border-sky-200 dark:border-sky-800 pb-2">
                     <p className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
-                      <Navigation className="h-4 w-4 text-[#1C96C5]" />
+                      <Navigation className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
                       <span>Registrar Nueva Sucursal / Tienda en Sucre</span>
                     </p>
-                    <span className="text-[11px] text-sky-800 font-medium">Ubicación interactiva</span>
+                    <span className="text-[11px] text-sky-800 dark:text-sky-300 font-medium">Ubicación interactiva</span>
                   </div>
 
                   {/* MAPA LEAFLET EN EL MODAL */}
@@ -255,7 +256,7 @@ export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
                     />
                   </div>
 
-                  <div className="flex justify-end gap-2 pt-2 border-t border-sky-200">
+                  <div className="flex justify-end gap-2 pt-2 border-t border-sky-200 dark:border-sky-800">
                     <Button type="button" variant="outline" size="sm" onClick={() => setMostrandoFormPV(false)} className="rounded text-xs h-8">
                       Cancelar
                     </Button>
@@ -273,24 +274,22 @@ export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
                   <div className="text-center py-6 border border-dashed border-slate-300 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-800/60">
                     <Store className="h-7 w-7 text-slate-400 dark:text-slate-500 mx-auto mb-1" />
                     <p className="text-xs text-slate-700 dark:text-slate-300 font-medium">No tiene puntos de entrega registrados</p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Agrega el primer punto de entrega con el botón "Nueva Sucursal".</p>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-400">Agrega el primer punto de entrega con el botón "Nueva Sucursal".</p>
                   </div>
                 ) : (
                   cliente.PuntosVenta.map((pv) => (
                     <div 
                       key={pv.IdPuntoVenta} 
-                      className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-sky-300 transition-colors"
+                      className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-sky-300 dark:hover:border-sky-700 transition-colors duration-150"
                     >
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-xs text-slate-900 dark:text-slate-100">{pv.NombrePuntoVenta}</span>
-                          <span className="text-[11px] px-1.5 py-0.5 rounded text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/70 border border-sky-200 font-medium">
-                            Activa
-                          </span>
+                          <StatusBadge estado="ACTIVA" label="Activa" />
                         </div>
                         <p className="text-xs text-slate-700 dark:text-slate-300 mt-0.5">{pv.Direccion}</p>
                         {pv.Referencia && (
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 italic mt-0.5">Ref: {pv.Referencia}</p>
+                          <p className="text-[11px] text-slate-600 dark:text-slate-400 italic mt-0.5">Ref: {pv.Referencia}</p>
                         )}
                       </div>
 
@@ -300,13 +299,13 @@ export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
                             href={`https://www.openstreetmap.org/?mlat=${pv.Latitud}&mlon=${pv.Longitud}#map=17/${pv.Latitud}/${pv.Longitud}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium text-[#1C96C5] bg-sky-50 dark:bg-sky-950/70 border border-sky-200 hover:bg-sky-100 transition-colors"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium text-[#157A9E] dark:text-[#38BDF8] bg-sky-50 dark:bg-sky-950/70 border border-sky-200 dark:border-sky-800 hover:bg-sky-100 dark:hover:bg-sky-900/60 transition-colors duration-150"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
                             <span>Abrir Mapa GPS</span>
                           </a>
                         ) : (
-                          <span className="text-xs text-slate-500 dark:text-slate-400 italic">Sin GPS</span>
+                          <span className="text-xs text-slate-600 dark:text-slate-400 italic">Sin GPS</span>
                         )}
                       </div>
                     </div>

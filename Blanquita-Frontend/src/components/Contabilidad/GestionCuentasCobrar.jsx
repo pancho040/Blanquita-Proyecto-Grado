@@ -1,30 +1,31 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import PageHeader from "@/components/common/PageHeader";
-import BranchFilter from "@/components/common/BranchFilter";
+import {
+  PageHeader,
+  BranchFilter,
+  PaginacionTabla,
+  FiltroEstadoPills,
+  StatusBadge,
+  SkeletonRow,
+  SkeletonMetrics,
+} from "@/components/common";
 import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
 import {
   HandCoins,
   PlusCircle,
   Search,
   AlertTriangle,
-  CheckCircle2,
-  Calendar,
   Building,
-  User,
   Eye,
   FileText,
-  DollarSign,
   ArrowDownLeft,
   ShieldAlert,
-  ChevronLeft,
-  ChevronRight,
   MessageSquare,
   Printer,
+  FileSpreadsheet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -42,13 +43,8 @@ import {
   ObtenerClientesCxC,
 } from "@/services/Contabilidad/cuentasCobrarService";
 import { ObtenerCuentasBancarias } from "@/services/Contabilidad/tesoreriaService";
-import PaginacionTabla from "@/components/common/PaginacionTabla";
-import FiltroEstadoPills from "@/components/common/FiltroEstadoPills";
-import { SkeletonRow, SkeletonMetrics } from "@/components/common/LoadingStates";
 import ModalImportarExcel from "./ModalImportarExcel";
-import StatusBadge from "@/components/common/StatusBadge";
 import { ImportarCuentasCobrar } from "@/services/Contabilidad/importacionService";
-import { FileSpreadsheet } from "lucide-react";
 import { cache, invalidateContabilidad } from "@/lib/cacheService";
 
 export default function GestionCuentasCobrar({ usuario }) {
@@ -365,6 +361,7 @@ export default function GestionCuentasCobrar({ usuario }) {
       <PageHeader
         title="Cuentas por Cobrar"
         subtitle="Cartera de clientes, mora y abonos bancarios."
+        icono={HandCoins}
         branchFilter={
           <BranchFilter
             sucursal={sucursal}
@@ -379,21 +376,23 @@ export default function GestionCuentasCobrar({ usuario }) {
           type="button"
           variant="outline"
           onClick={() => setModalImportarOpen(true)}
-          className="h-8 rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 flex items-center gap-1.5 text-xs font-medium"
+          className="h-8 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 text-xs font-medium"
           title="Importar cartera de clientes y cuentas por cobrar desde Excel"
         >
-          <FileSpreadsheet className="h-3.5 w-3.5 text-[#15803D]" />
+          <FileSpreadsheet className="h-3.5 w-3.5 text-[#15803D] dark:text-[#4ADE80]" />
           <span>Importar Excel</span>
         </Button>
         <Button
+          type="button"
           variant="outline"
           onClick={() => setModalCrearOpen(true)}
-          className="h-8 rounded flex items-center gap-1.5 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-xs font-medium"
+          className="h-8 rounded flex items-center gap-1.5 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium"
         >
-          <PlusCircle className="h-3.5 w-3.5 text-[#1C96C5]" />
+          <PlusCircle className="h-3.5 w-3.5 text-[#1C96C5] dark:text-[#38BDF8]" />
           <span>Nueva Cuenta</span>
         </Button>
         <Button
+          type="button"
           onClick={() => abrirModalAbono()}
           className="h-8 rounded bg-[#1C96C5] hover:bg-[#157A9E] text-white flex items-center gap-1.5 text-xs font-medium shadow-none"
         >
@@ -409,42 +408,42 @@ export default function GestionCuentasCobrar({ usuario }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
           {/* Total Cartera */}
           <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400 uppercase tracking-wider">
               Total Cartera
             </span>
             <div className="mt-2">
               <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                 Bs. {(resumen?.TotalPorCobrar || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
               </div>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">{resumen?.TotalCuentasActivas || 0} créditos pendientes</span>
+              <span className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 block">{resumen?.TotalCuentasActivas || 0} créditos pendientes</span>
             </div>
           </div>
 
           {/* Cartera Vigente */}
           <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400 uppercase tracking-wider">
               Cartera al Día
             </span>
             <div className="mt-2">
-              <div className="text-xl font-bold font-mono tabular-nums text-[#15803D]">
+              <div className="text-xl font-bold font-mono tabular-nums text-[#15803D] dark:text-[#4ADE80]">
                 Bs. {(resumen?.CarteraVigente || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
               </div>
-              <span className="text-[11px] text-[#15803D] font-medium mt-0.5 block">Dentro de plazo normal</span>
+              <span className="text-[11px] text-[#15803D] dark:text-[#4ADE80] font-medium mt-0.5 block">Dentro de plazo normal</span>
             </div>
           </div>
 
           {/* Cartera Vencida */}
-          <div className="bg-[#FEF2F2] p-3.5 rounded border border-[#FCA5A5] flex flex-col justify-between">
+          <div className="bg-[#FEF2F2] dark:bg-[#450A0A] p-3.5 rounded border border-[#FCA5A5] dark:border-[#991B1B] flex flex-col justify-between">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-[#B91C1C] uppercase tracking-wider flex items-center gap-1">
+              <span className="text-[11px] font-semibold text-[#B91C1C] dark:text-[#F87171] uppercase tracking-wider flex items-center gap-1">
                 <ShieldAlert className="h-3.5 w-3.5" /> Mora &gt; 15 Días
               </span>
             </div>
             <div className="mt-2">
-              <div className="text-xl font-bold font-mono tabular-nums text-[#B91C1C]">
+              <div className="text-xl font-bold font-mono tabular-nums text-[#B91C1C] dark:text-[#F87171]">
                 Bs. {(resumen?.CarteraVencida || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
               </div>
-              <span className="text-[11px] text-[#B91C1C] font-medium mt-0.5 block">
+              <span className="text-[11px] text-[#B91C1C] dark:text-[#F87171] font-medium mt-0.5 block">
                 {resumen?.ClientesEnMora || 0} clientes en riesgo de bloqueo
               </span>
             </div>
@@ -452,14 +451,14 @@ export default function GestionCuentasCobrar({ usuario }) {
 
           {/* Total Abonos del Período */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 rounded flex flex-col justify-between">
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400 uppercase tracking-wider">
               Recuperado
             </span>
             <div className="mt-2">
               <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                 Bs. {(resumen?.TotalAbonado || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
               </div>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Depósitos verificados</span>
+              <span className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 block">Depósitos verificados</span>
             </div>
           </div>
         </div>
@@ -470,7 +469,7 @@ export default function GestionCuentasCobrar({ usuario }) {
         {/* Barra de Filtros */}
         <div className="p-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="relative flex-1 sm:w-80 w-full">
-            <Search className="absolute left-2.5 top-2 h-4 w-4 text-slate-400 dark:text-slate-500" />
+            <Search className="absolute left-2.5 top-2 h-4 w-4 text-slate-500 dark:text-slate-400" />
             <Input
               placeholder="Buscar cliente, ciudad o nota de venta..."
               value={busqueda}
@@ -484,6 +483,7 @@ export default function GestionCuentasCobrar({ usuario }) {
 
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
             <button
+              type="button"
               onClick={() => {
                 setFiltroSoloVencidas(!filtroSoloVencidas);
                 setPagina(1);
@@ -491,7 +491,7 @@ export default function GestionCuentasCobrar({ usuario }) {
               className={`h-8 px-2.5 text-xs font-medium rounded border transition-colors flex items-center gap-1.5 ${
                 filtroSoloVencidas
                   ? "bg-[#B91C1C] text-white border-[#B91C1C]"
-                  : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70"
+                  : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
               }`}
             >
               <AlertTriangle className="h-3.5 w-3.5" />
@@ -517,7 +517,7 @@ export default function GestionCuentasCobrar({ usuario }) {
         {/* Tabla */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-            <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+            <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
               <tr>
                 <th className="py-2.5 px-3">Cliente / Razón Social</th>
                 <th className="py-2.5 px-3">Ciudad</th>
@@ -537,7 +537,7 @@ export default function GestionCuentasCobrar({ usuario }) {
                 ))
               ) : cuentasAMostrar.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="py-8 text-center text-slate-400 dark:text-slate-500">
+                  <td colSpan="9" className="py-8 text-center text-slate-600 dark:text-slate-400">
                     No se encontraron cuentas que coincidan con la búsqueda.
                   </td>
                 </tr>
@@ -547,53 +547,54 @@ export default function GestionCuentasCobrar({ usuario }) {
                   const esMoraGrave = diasMora > 15;
 
                   return (
-                    <tr key={c.IdCuentaCobrar} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
+                    <tr key={c.IdCuentaCobrar} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
                       <td className="py-2 px-3">
                         <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs">
                           {c.RazonSocial || c.NombreComercial}
                         </div>
-                        {c.NIT_CI && <div className="text-[11px] font-mono text-slate-400 dark:text-slate-500">NIT: {c.NIT_CI}</div>}
+                        {c.NIT_CI && <div className="text-[11px] font-mono text-slate-600 dark:text-slate-400">NIT: {c.NIT_CI}</div>}
                       </td>
                       <td className="py-2 px-3 text-slate-600 dark:text-slate-400 font-medium">
                         {c.Ciudad || "Sucre"}
                       </td>
-                      <td className="py-2 px-3 font-mono font-medium text-[#1C96C5]">
+                      <td className="py-2 px-3 font-mono font-medium text-[#157A9E] dark:text-[#38BDF8]">
                         {c.NumeroNota || `NV-${c.IdNotaVenta || c.IdCuentaCobrar}`}
                       </td>
-                      <td className="py-2 px-3 font-mono text-slate-500 dark:text-slate-400">
+                      <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">
                         {c.FechaEmision ? new Date(c.FechaEmision).toLocaleDateString("es-BO") : "-"}
                       </td>
                       <td className="py-2 px-3 text-center">
                         {c.Estado === "Pagada" ? (
-                          <span className="text-[11px] text-[#15803D] font-medium">Al día</span>
+                          <span className="text-[11px] text-[#15803D] dark:text-[#4ADE80] font-medium">Al día</span>
                         ) : esMoraGrave ? (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C] font-mono font-bold text-[11px]">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#FCA5A5] dark:border-[#991B1B] bg-[#FEF2F2] dark:bg-[#450A0A] text-[#B91C1C] dark:text-[#F87171] font-mono font-bold text-[11px]">
                             <AlertTriangle className="h-3 w-3" /> {diasMora} d
                           </span>
                         ) : diasMora > 0 ? (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded border border-[#FDE68A] bg-[#FFFBEB] text-[#B45309] font-mono font-medium text-[11px]">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded border border-[#FDE68A] dark:border-[#92400E] bg-[#FFFBEB] dark:bg-[#451A03] text-[#B45309] dark:text-[#FBBF24] font-mono font-medium text-[11px]">
                             {diasMora} d
                           </span>
                         ) : (
-                          <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">0 d</span>
+                          <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400">0 d</span>
                         )}
                       </td>
                       <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
                         Bs. {Number(c.MontoTotal || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
                       <td className="py-2 px-3 text-right font-mono tabular-nums font-bold whitespace-nowrap">
-                        <span className={Number(c.SaldoPendiente || 0) > 0 ? "text-[#B91C1C]" : "text-[#15803D]"}>
+                        <span className={Number(c.SaldoPendiente || 0) > 0 ? "text-[#B91C1C] dark:text-[#F87171]" : "text-[#15803D] dark:text-[#4ADE80]"}>
                           Bs. {Number(c.SaldoPendiente || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                       </td>
                       <td className="py-2 px-3 text-center">
                         <StatusBadge
-                          status={
+                          estado={c.Estado}
+                          variant={
                             c.Estado === "Pagada"
-                              ? "aprobado"
+                              ? "success"
                               : c.Estado === "Parcial"
-                              ? "info"
-                              : "pendiente"
+                                ? "info"
+                                : "warning"
                           }
                           label={c.Estado}
                         />
@@ -601,10 +602,11 @@ export default function GestionCuentasCobrar({ usuario }) {
                       <td className="py-2 px-3 text-center">
                         <div className="flex items-center justify-center gap-1">
                           <Button
+                            type="button"
                             variant="ghost"
                             size="sm"
                             onClick={() => abrirDetalle(c)}
-                            className="h-7 w-7 p-0 rounded text-slate-600 dark:text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800"
+                            className="h-7 w-7 p-0 rounded text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
                             title="Ver historial de abonos"
                           >
                             <Eye className="h-3.5 w-3.5" />
@@ -612,10 +614,11 @@ export default function GestionCuentasCobrar({ usuario }) {
                           {Number(c.SaldoPendiente || 0) > 0 && (
                             <>
                               <Button
+                                type="button"
                                 variant="outline"
                                 size="sm"
                                 onClick={() => enviarRecordatorioMora(c)}
-                                className="h-7 px-2 text-[11px] rounded text-[#15803D] border-[#86EFAC] bg-[#F0FDF4] hover:bg-[#DCFCE7] flex items-center gap-1 font-medium"
+                                className="h-7 px-2 text-[11px] rounded text-[#15803D] dark:text-[#4ADE80] border-[#86EFAC] dark:border-[#166534] bg-[#F0FDF4] dark:bg-[#052E16] hover:bg-[#DCFCE7] dark:hover:bg-emerald-950 flex items-center gap-1 font-medium"
                                 title="Enviar recordatorio de mora vía WhatsApp"
                               >
                                 <MessageSquare className="h-3 w-3" />
@@ -623,10 +626,11 @@ export default function GestionCuentasCobrar({ usuario }) {
                               </Button>
 
                               <Button
+                                type="button"
                                 variant="outline"
                                 size="sm"
                                 onClick={() => abrirModalAbono(c)}
-                                className="h-7 px-2 text-[11px] rounded text-[#1C96C5] border-[#BAE6FD] bg-[#F0F9FF] hover:bg-[#E0F2FE] flex items-center gap-1 font-medium"
+                                className="h-7 px-2 text-[11px] rounded text-[#0369A1] dark:text-[#38BDF8] border-[#BAE6FD] dark:border-[#075985] bg-[#F0F9FF] dark:bg-[#082F49] hover:bg-[#E0F2FE] dark:hover:bg-sky-950 flex items-center gap-1 font-medium"
                               >
                                 <PlusCircle className="h-3 w-3" />
                                 Abonar
@@ -1072,22 +1076,22 @@ export default function GestionCuentasCobrar({ usuario }) {
           {detalleCuenta && (
             <div className="space-y-4 pt-1">
               {/* Tarjeta de Resumen del Crédito */}
-              <div className="grid grid-cols-3 gap-3 p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded text-xs">
                 <div>
-                  <span className="text-slate-500 dark:text-slate-400 block uppercase text-[11px] font-medium">Monto Total Nota:</span>
+                  <span className="text-slate-600 dark:text-slate-400 block uppercase text-[11px] font-medium">Monto Total Nota:</span>
                   <span className="font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 text-sm">
                     Bs. {Number(detalleCuenta.MontoTotal || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 dark:text-slate-400 block uppercase text-[11px] font-medium">Total Abonado:</span>
-                  <span className="font-bold font-mono tabular-nums text-[#15803D] text-sm">
+                  <span className="text-slate-600 dark:text-slate-400 block uppercase text-[11px] font-medium">Total Abonado:</span>
+                  <span className="font-bold font-mono tabular-nums text-[#15803D] dark:text-[#4ADE80] text-sm">
                     Bs. {Number((detalleCuenta.MontoTotal || 0) - (detalleCuenta.SaldoPendiente || 0)).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 dark:text-slate-400 block uppercase text-[11px] font-medium">Saldo Deudor:</span>
-                  <span className="font-bold font-mono tabular-nums text-[#B91C1C] text-sm">
+                  <span className="text-slate-600 dark:text-slate-400 block uppercase text-[11px] font-medium">Saldo Deudor:</span>
+                  <span className="font-bold font-mono tabular-nums text-[#B91C1C] dark:text-[#F87171] text-sm">
                     Bs. {Number(detalleCuenta.SaldoPendiente || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
@@ -1099,38 +1103,40 @@ export default function GestionCuentasCobrar({ usuario }) {
                   Historial de Abonos y Depósitos Registrados
                 </h4>
                 <div className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
-                  <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-                    <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                      <tr>
-                        <th className="py-2 px-3">Fecha</th>
-                        <th className="py-2 px-3">N° Depósito</th>
-                        <th className="py-2 px-3">Banco Destino</th>
-                        <th className="py-2 px-3">Depositante</th>
-                        <th className="py-2 px-3 text-right">Monto (Bs.)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {detalleCuenta.Abonos && detalleCuenta.Abonos.length > 0 ? (
-                        detalleCuenta.Abonos.map((ab) => (
-                          <tr key={ab.IdAbono} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800">
-                            <td className="py-2 px-3 font-mono">{ab.FechaAbono ? new Date(ab.FechaAbono).toLocaleDateString("es-BO") : "-"}</td>
-                            <td className="py-2 px-3 font-mono font-medium text-slate-800 dark:text-slate-200">{ab.NumeroDeposito || "-"}</td>
-                            <td className="py-2 px-3 font-medium text-slate-700 dark:text-slate-300">{ab.NombreBanco || "Efectivo"}</td>
-                            <td className="py-2 px-3 text-slate-600 dark:text-slate-400">{ab.Depositante || "-"}</td>
-                            <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#15803D]">
-                              Bs. {Number(ab.MontoAbono || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+                      <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
+                        <tr>
+                          <th className="py-2 px-3">Fecha</th>
+                          <th className="py-2 px-3">N° Depósito</th>
+                          <th className="py-2 px-3">Banco Destino</th>
+                          <th className="py-2 px-3">Depositante</th>
+                          <th className="py-2 px-3 text-right">Monto (Bs.)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {detalleCuenta.Abonos && detalleCuenta.Abonos.length > 0 ? (
+                          detalleCuenta.Abonos.map((ab) => (
+                            <tr key={ab.IdAbono} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
+                              <td className="py-2 px-3 font-mono">{ab.FechaAbono ? new Date(ab.FechaAbono).toLocaleDateString("es-BO") : "-"}</td>
+                              <td className="py-2 px-3 font-mono font-medium text-slate-800 dark:text-slate-200">{ab.NumeroDeposito || "-"}</td>
+                              <td className="py-2 px-3 font-medium text-slate-700 dark:text-slate-300">{ab.NombreBanco || "Efectivo"}</td>
+                              <td className="py-2 px-3 text-slate-600 dark:text-slate-400">{ab.Depositante || "-"}</td>
+                              <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#15803D] dark:text-[#4ADE80]">
+                                Bs. {Number(ab.MontoAbono || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan="5" className="py-6 text-center text-slate-600 dark:text-slate-400">
+                              No se registran abonos aún para esta cuenta.
                             </td>
                           </tr>
-                        ))
-                      ) : (
-                        <tr>
-                          <td colSpan="5" className="py-6 text-center text-slate-400 dark:text-slate-500">
-                            No se registran abonos aún para esta cuenta.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1142,12 +1148,12 @@ export default function GestionCuentasCobrar({ usuario }) {
               variant="outline"
               size="sm"
               onClick={() => window.print()}
-              className="h-8 rounded gap-1.5 text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 border-slate-300 dark:border-slate-700"
+              className="h-8 rounded gap-1.5 text-xs text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-slate-100 border-slate-300 dark:border-slate-700"
             >
-              <Printer className="h-3.5 w-3.5 text-[#1C96C5]" />
+              <Printer className="h-3.5 w-3.5 text-[#1C96C5] dark:text-[#38BDF8]" />
               <span>Imprimir Estado de Cuenta</span>
             </Button>
-            <Button variant="outline" onClick={() => setModalDetalleOpen(false)} className="h-8 rounded text-xs border-slate-300 dark:border-slate-700">
+            <Button type="button" variant="outline" onClick={() => setModalDetalleOpen(false)} className="h-8 rounded text-xs border-slate-300 dark:border-slate-700">
               Cerrar
             </Button>
           </DialogFooter>

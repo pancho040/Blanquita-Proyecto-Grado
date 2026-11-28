@@ -7,7 +7,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import SelectField from "@/components/common/SelectField";
 import {
   ROLES_CONFIG,
   MODULOS_SISTEMA,
@@ -257,29 +257,29 @@ export default function ModalPermisosUsuario({
 
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>
-      <DialogContent className="w-full sm:max-w-4xl lg:max-w-5xl max-h-[92vh] overflow-y-auto p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xl">
+      <DialogContent className="w-full sm:max-w-4xl lg:max-w-5xl max-h-[92vh] overflow-y-auto p-6 rounded-md border border-slate-200 dark:border-slate-800 shadow-md">
         <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
-          <div className="flex items-center justify-between pr-10">
+          <div className="flex items-center justify-between pr-10 gap-2">
             <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-lg border border-sky-200 bg-sky-50 dark:bg-sky-950/70 text-[#1C96C5] flex items-center justify-center font-bold">
+              <div className="h-9 w-9 rounded border border-[#BAE6FD] dark:border-[#075985] bg-[#F0F9FF] dark:bg-[#082F49] text-[#1C96C5] dark:text-[#38BDF8] flex items-center justify-center font-bold">
                 <ShieldCheck size={20} />
               </div>
               <div>
                 <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100">
                   Configuración Granular de Roles y Accesos
                 </DialogTitle>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   <strong className="text-slate-800 dark:text-slate-200 font-semibold">{usuario.nombre}</strong> (@{usuario.usuario})
                 </p>
               </div>
             </div>
             <div className="flex items-center pr-2">
               {personalizado ? (
-                <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border border-amber-300 bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 shadow-2xs">
+                <span className="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold border border-[#FDE68A] dark:border-[#92400E] bg-[#FFFBEB] dark:bg-[#451A03] text-[#B45309] dark:text-[#FBBF24]">
                   Permisos Dinámicos
                 </span>
               ) : (
-                <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 shadow-2xs">
+                <span className="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold border border-[#86EFAC] dark:border-[#166534] bg-[#F0FDF4] dark:bg-[#052E16] text-[#15803D] dark:text-[#4ADE80]">
                   Heredado de Rol
                 </span>
               )}
@@ -289,25 +289,16 @@ export default function ModalPermisosUsuario({
 
         <div className="space-y-4 py-3">
           {/* SELECCIÓN DE ROL Y SUCURSAL */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3.5 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
             <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                Rol Base del Usuario
-              </label>
-              <select
+              <SelectField
+                etiqueta="Rol Base del Usuario"
                 value={rolSeleccionado}
-                onChange={(e) => handleCambiarRol(Number(e.target.value))}
-                className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 outline-none focus:ring-1 focus:ring-[#1C96C5] focus:border-[#1C96C5]"
-              >
-                {ROLES_CONFIG.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.nombre}
-                  </option>
-                ))}
-              </select>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                {rolActualCfg?.descripcion}
-              </p>
+                onValueChange={(val) => handleCambiarRol(Number(val))}
+                selectClassName="h-8"
+                opciones={ROLES_CONFIG.map((r) => ({ value: r.id, label: r.nombre }))}
+                ayuda={rolActualCfg?.descripcion}
+              />
             </div>
 
             <div>
@@ -430,28 +421,28 @@ export default function ModalPermisosUsuario({
                 return (
                   <div
                     key={mod.id}
-                    className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-2xs"
+                    className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden bg-white dark:bg-slate-900"
                   >
                     {/* Encabezado del Módulo */}
                     <div
                       onClick={() => alternarExpansionModulo(mod.id)}
-                      className="p-3.5 bg-slate-50/70 dark:bg-slate-800/70 hover:bg-slate-100/60 cursor-pointer transition-colors flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800"
+                      className="p-3.5 bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <button
                           type="button"
-                          className="text-slate-400 dark:text-slate-500 hover:text-slate-700"
+                          className="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                         >
                           {estaExpandido ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                         </button>
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-bold text-slate-900 dark:text-slate-100">{mod.nombre}</span>
-                            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                            <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
                               ({partesHabilitadas} de {partesTotal} funciones activas)
                             </span>
                           </div>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                             {mod.descripcion}
                           </p>
                         </div>
@@ -467,7 +458,7 @@ export default function ModalPermisosUsuario({
                             onChange={(e) => handleToggleModuloTotal(mod.id, e)}
                             className="h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-[#1C96C5] focus:ring-[#1C96C5] disabled:opacity-50 cursor-pointer"
                           />
-                          <span className={`text-xs font-semibold ${accesoTotal ? "text-emerald-700" : "text-slate-600"}`}>
+                          <span className={`text-xs font-semibold ${accesoTotal ? "text-emerald-700 dark:text-emerald-400" : "text-slate-600 dark:text-slate-400"}`}>
                             Todo el Módulo
                           </span>
                         </label>
@@ -491,10 +482,10 @@ export default function ModalPermisosUsuario({
                               return (
                                 <label
                                   key={parte.id}
-                                  className={`flex items-start gap-3 p-3 rounded-lg border text-xs transition-colors select-none ${
+                                  className={`flex items-start gap-3 p-3 rounded border text-xs transition-colors select-none ${
                                     habilitada
-                                      ? "border-[#BAE6FD] dark:border-sky-800 bg-[#F0F9FF]/70 dark:bg-sky-950/50 text-slate-900 dark:text-slate-100"
-                                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
+                                      ? "border-[#BAE6FD] dark:border-[#075985] bg-[#F0F9FF] dark:bg-[#082F49]/60 text-slate-900 dark:text-slate-100"
+                                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
                                   } ${personalizado ? "cursor-pointer" : "cursor-default"}`}
                                 >
                                   <input

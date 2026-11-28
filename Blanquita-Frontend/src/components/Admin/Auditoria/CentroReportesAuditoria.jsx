@@ -28,6 +28,7 @@ import { exportarAExcelCSV } from "@/components/common/Reportes/exportarCsv";
 import { getReporteAuditoriaSeguridad } from "@/services/Reportes/reportesService";
 import PageHeader from "@/components/common/PageHeader";
 import BranchFilter from "@/components/common/BranchFilter";
+import SelectField from "@/components/common/SelectField";
 import { usePaginaSucursal } from "@/stores/branchStore";
 
 export default function CentroReportesAuditoria({ usuario = null }) {
@@ -146,28 +147,32 @@ export default function CentroReportesAuditoria({ usuario = null }) {
           }
         >
           <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={cargarReporte}
             disabled={loading}
-            className="gap-1.5 h-8 text-xs font-semibold rounded text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-700"
+            className="gap-1.5 h-8 text-xs font-semibold rounded text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-700"
           >
             <RotateCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-[#1C96C5]" : ""}`} />
             <span>Actualizar</span>
           </Button>
           <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={handlePrint}
-            className="gap-1.5 h-8 text-xs font-semibold rounded text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-700"
+            className="gap-1.5 h-8 text-xs font-semibold rounded text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-700"
           >
             <Printer className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
             <span>Imprimir</span>
           </Button>
           <Button
+            type="button"
+            variant="brand"
             size="sm"
             onClick={exportarCSV}
-            className="gap-1.5 h-8 text-xs font-semibold rounded bg-[#1C96C5] hover:bg-[#157A9E] text-white border-transparent cursor-pointer shadow-none"
+            className="gap-1.5 h-8 text-xs font-semibold rounded cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Exportar CSV</span>
@@ -199,7 +204,7 @@ export default function CentroReportesAuditoria({ usuario = null }) {
             valor: m.modificaciones_transaccionales || 0,
             subtitulo: "Updates y ajustes de registros",
             icono: Layers,
-            colorScheme: "indigo",
+            colorScheme: "sky",
             formato: "numero",
           },
           {
@@ -249,18 +254,19 @@ export default function CentroReportesAuditoria({ usuario = null }) {
           </div>
           <div>
             <Label className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold mb-1 block uppercase">Tipo de Acción</Label>
-            <select
+            <SelectField
               value={filtroAccion}
-              onChange={(e) => setFiltroAccion(e.target.value)}
-              className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900"
-            >
-              <option value="TODAS">Todas las Acciones</option>
-              <option value="CREACION">Creación</option>
-              <option value="MODIFICACION">Modificación</option>
-              <option value="ELIMINACION">Eliminación</option>
-              <option value="CIERRE_CAJA">Cierre de Caja</option>
-              <option value="APROBACION_NOMINA">Aprobación de Nómina</option>
-            </select>
+              onValueChange={setFiltroAccion}
+              selectClassName="h-8"
+              opciones={[
+                { value: "TODAS", label: "Todas las Acciones" },
+                { value: "CREACION", label: "Creación" },
+                { value: "MODIFICACION", label: "Modificación" },
+                { value: "ELIMINACION", label: "Eliminación" },
+                { value: "CIERRE_CAJA", label: "Cierre de Caja" },
+                { value: "APROBACION_NOMINA", label: "Aprobación de Nómina" },
+              ]}
+            />
           </div>
           <div>
             <Label className="text-[11px] text-slate-600 dark:text-slate-400 font-semibold mb-1 block uppercase">Búsqueda rápida</Label>
@@ -278,10 +284,11 @@ export default function CentroReportesAuditoria({ usuario = null }) {
 
         <div className="pt-1 flex justify-end">
           <Button
+            type="button"
             variant="ghost"
             size="sm"
             onClick={limpiarFiltros}
-            className="text-xs h-7 text-slate-500 dark:text-slate-400 hover:text-slate-900 rounded"
+            className="text-xs h-7 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded"
           >
             Limpiar filtros
           </Button>
@@ -318,18 +325,18 @@ export default function CentroReportesAuditoria({ usuario = null }) {
               {/* Cuerpo pantalla con paginación */}
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 print:hidden">
                 {paginacion.itemsPaginados.map((item, idx) => (
-                  <tr key={item.id || idx} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
+                  <tr key={item.id || idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
                     <td className="py-2 px-3 whitespace-nowrap font-mono tabular-nums text-[11px]">
                       <div className="font-medium text-slate-800 dark:text-slate-200">
                         {item.fecha_hora ? new Date(item.fecha_hora).toLocaleDateString("es-BO") : "—"}
                       </div>
-                      <div className="text-[10px] text-slate-400 dark:text-slate-500">
+                      <div className="text-[10px] text-slate-600 dark:text-slate-400">
                         {item.fecha_hora ? new Date(item.fecha_hora).toLocaleTimeString("es-BO") : ""}
                       </div>
                     </td>
                     <td className="py-2 px-3 font-semibold text-slate-900 dark:text-slate-100">{item.usuario_nombre}</td>
                     <td className="py-2 px-3">
-                      <span className="text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800">
+                      <span className="text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">
                         {item.rol}
                       </span>
                     </td>
@@ -338,12 +345,12 @@ export default function CentroReportesAuditoria({ usuario = null }) {
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
                           item.accion === "CREACION"
-                            ? "bg-[#F0FDF4] text-[#15803D] border-[#86EFAC]"
+                            ? "bg-[#F0FDF4] dark:bg-[#052E16] text-[#15803D] dark:text-[#4ADE80] border-[#86EFAC] dark:border-[#166534]"
                             : item.accion === "MODIFICACION"
-                            ? "bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD]"
+                            ? "bg-[#F0F9FF] dark:bg-[#082F49] text-[#0369A1] dark:text-[#38BDF8] border-[#BAE6FD] dark:border-[#075985]"
                             : item.accion === "ELIMINACION"
-                            ? "bg-[#FEF2F2] text-[#B91C1C] border-[#FCA5A5]"
-                            : "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]"
+                            ? "bg-[#FEF2F2] dark:bg-[#450A0A] text-[#B91C1C] dark:text-[#F87171] border-[#FCA5A5] dark:border-[#991B1B]"
+                            : "bg-[#FFFBEB] dark:bg-[#451A03] text-[#B45309] dark:text-[#FBBF24] border-[#FDE68A] dark:border-[#92400E]"
                         }`}
                       >
                         {item.accion}

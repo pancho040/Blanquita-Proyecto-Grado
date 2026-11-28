@@ -10,6 +10,8 @@ import {
   ActionButton,
   StatusBadge,
   PaginacionTabla,
+  SelectField,
+  FileUploadField,
 } from "@/components/common";
 import AvisoAccesoCorporativo from "@/components/common/AvisoAccesoCorporativo";
 import {
@@ -162,8 +164,8 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
     }
   };
 
-  const handleSubirBoleta = async (e) => {
-    const file = e.target.files[0];
+  const handleSubirBoleta = async (fileOrEvent) => {
+    const file = fileOrEvent?.target ? fileOrEvent.target.files?.[0] : fileOrEvent;
     if (!file || !modalBoleta) return;
     try {
       setSubiendoBoleta(true);
@@ -218,7 +220,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
 
       {cargando ? (
         <SectionCard>
-          <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+          <div className="py-10 text-center text-xs text-slate-600 dark:text-slate-400">
             Cargando datos mayoristas...
           </div>
         </SectionCard>
@@ -226,7 +228,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
         <div className="space-y-3">
           {pedidos.length === 0 ? (
             <SectionCard>
-              <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+              <div className="py-10 text-center text-xs text-slate-600 dark:text-slate-400">
                 No hay pedidos mayoristas registrados.
               </div>
             </SectionCard>
@@ -235,28 +237,28 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
               <SectionCard key={`ped-${ped.id || idx}`} className="space-y-3">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-semibold text-slate-900 dark:text-slate-100 text-sm font-mono">
                         {ped.codigo_pedido}
                       </span>
-                      <StatusBadge status={ped.estado} />
+                      <StatusBadge estado={ped.estado} />
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                       <span>
                         {ped.nombre_distribuidor} ({ped.ciudad}) • {new Date(ped.fecha_pedido).toLocaleDateString()}
                       </span>
                     </p>
                   </div>
                   <div className="text-left sm:text-right">
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block">Monto Total</span>
+                    <span className="text-xs text-slate-600 dark:text-slate-400 block">Monto Total</span>
                     <p className="text-base font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                       Bs. {Number(ped.monto_total).toFixed(2)}
                     </p>
                   </div>
                 </div>
 
-                <div className="border border-slate-200 dark:border-slate-700 rounded-lg p-3 bg-slate-50 dark:bg-slate-800/70 divide-y divide-slate-200 dark:divide-slate-700 text-xs">
+                <div className="border border-slate-200 dark:border-slate-700 rounded p-3 bg-slate-50 dark:bg-slate-800/70 divide-y divide-slate-200 dark:divide-slate-700 text-xs">
                   {ped.detalles.map((d) => (
                     <div key={d.id} className="py-1.5 flex justify-between items-center gap-2">
                       <span className="font-medium text-slate-800 dark:text-slate-200">
@@ -302,7 +304,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
                       href={ped.url_comprobante}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-xs text-[#0369A1] dark:text-[#38BDF8] hover:underline font-medium self-center px-1"
+                      className="text-xs text-[#157A9E] dark:text-[#38BDF8] hover:underline font-medium self-center px-1"
                     >
                       Ver Boleta
                     </a>
@@ -326,61 +328,58 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
       ) : tabActiva === "nuevo_pedido" ? (
         <SectionCard>
           <form onSubmit={handleCrearPedido} className="space-y-4">
-            <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase block mb-1.5">
-                Distribuidor Destino
-              </label>
-              <select
-                value={distribuidorId}
-                onChange={(e) => setDistribuidorId(e.target.value)}
-                className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
-                required
-              >
-                {distribuidores.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.nombre_comercial} ({d.ciudad}) - Contacto: {d.contacto_nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SelectField
+              etiqueta="Distribuidor Destino"
+              required
+              value={distribuidorId}
+              onValueChange={setDistribuidorId}
+              opciones={distribuidores.map((d) => ({
+                value: d.id,
+                label: `${d.nombre_comercial} (${d.ciudad}) - Contacto: ${d.contacto_nombre}`,
+              }))}
+            />
 
             <div>
               <h2 className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-2">
                 Catálogo Mayorista y Stock en Planta (Planta Sucre)
               </h2>
-              <div className="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-                <div className="bg-slate-50 dark:bg-slate-800 p-2.5 font-semibold grid grid-cols-12 text-slate-700 dark:text-slate-200 uppercase text-xs">
-                  <span className="col-span-6">Producto</span>
-                  <span className="col-span-3 text-center">Stock Disponible</span>
-                  <span className="col-span-3 text-center">Cantidad Solicitada</span>
-                </div>
-                {catalogo.map((c) => (
-                  <div
-                    key={c.presentacion_id}
-                    className="p-2.5 grid grid-cols-12 items-center hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
-                  >
-                    <div className="col-span-6">
-                      <p className="font-medium text-slate-900 dark:text-slate-100">{c.producto_nombre}</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {c.codigo_presentacion} • {c.tipo_contenedor}
-                      </p>
+              <div className="border border-slate-200 dark:border-slate-700 rounded overflow-hidden text-xs">
+                <div className="overflow-x-auto">
+                  <div className="min-w-[460px] divide-y divide-slate-100 dark:divide-slate-800">
+                    <div className="bg-slate-50 dark:bg-slate-800 p-2.5 font-semibold grid grid-cols-12 text-slate-700 dark:text-slate-200 uppercase text-xs">
+                      <span className="col-span-6">Producto</span>
+                      <span className="col-span-3 text-center">Stock Disponible</span>
+                      <span className="col-span-3 text-center">Cantidad Solicitada</span>
                     </div>
-                    <span className="col-span-3 text-center font-mono tabular-nums font-semibold text-slate-800 dark:text-slate-200">
-                      {c.stock_disponible} paq.
-                    </span>
-                    <div className="col-span-3 flex justify-center">
-                      <Input
-                        type="number"
-                        min="0"
-                        max={c.stock_disponible}
-                        value={carrito[c.presentacion_id] || ""}
-                        onChange={(e) => handleCantidadCarrito(c.presentacion_id, e.target.value)}
-                        placeholder="0"
-                        className="w-24 text-center text-xs h-8 rounded border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-mono tabular-nums"
-                      />
-                    </div>
+                    {catalogo.map((c) => (
+                      <div
+                        key={c.presentacion_id}
+                        className="p-2.5 grid grid-cols-12 items-center hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors duration-150"
+                      >
+                        <div className="col-span-6">
+                          <p className="font-medium text-slate-900 dark:text-slate-100">{c.producto_nombre}</p>
+                          <p className="text-xs text-slate-600 dark:text-slate-400">
+                            {c.codigo_presentacion} • {c.tipo_contenedor}
+                          </p>
+                        </div>
+                        <span className="col-span-3 text-center font-mono tabular-nums font-semibold text-slate-800 dark:text-slate-200">
+                          {c.stock_disponible} paq.
+                        </span>
+                        <div className="col-span-3 flex justify-center">
+                          <Input
+                            type="number"
+                            min="0"
+                            max={c.stock_disponible}
+                            value={carrito[c.presentacion_id] || ""}
+                            onChange={(e) => handleCantidadCarrito(c.presentacion_id, e.target.value)}
+                            placeholder="0"
+                            className="w-24 text-center text-xs h-8 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-mono tabular-nums"
+                          />
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                </div>
               </div>
             </div>
 
@@ -393,7 +392,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
                 placeholder="Notas opcionales de entrega o transporte..."
                 value={observacionDist}
                 onChange={(e) => setObservacionDist(e.target.value)}
-                className="text-xs h-9 rounded-lg border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                className="text-xs h-9 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
               />
             </div>
 
@@ -413,10 +412,10 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
             {paginacionCatalogo.itemsPaginados.map((c, idx) => (
               <div
                 key={`cat-${c.presentacion_id || idx}`}
-                className="p-3.5 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg"
+                className="p-3.5 bg-slate-50/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded"
               >
                 <p className="font-medium text-slate-900 dark:text-slate-100 text-xs">{c.producto_nombre}</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{c.tipo_contenedor}</p>
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{c.tipo_contenedor}</p>
                 <p className="text-base font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-2">
                   {c.stock_disponible} paq.
                 </p>
@@ -433,7 +432,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
 
       {/* Modal Ajuste Supervisión */}
       <Dialog open={!!modalAjuste} onOpenChange={() => setModalAjuste(null)}>
-        <DialogContent className="max-w-lg rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <DialogContent className="max-w-lg rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
           <DialogHeader>
             <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100">
               Ajustar Proforma de Pedido
@@ -441,12 +440,12 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
           </DialogHeader>
           {modalAjuste && (
             <div className="space-y-3 pt-2 text-xs">
-              <div className="divide-y divide-slate-200 dark:divide-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 bg-slate-50 dark:bg-slate-800/70">
+              <div className="divide-y divide-slate-200 dark:divide-slate-700 border border-slate-200 dark:border-slate-700 rounded p-2.5 bg-slate-50 dark:bg-slate-800/70">
                 {modalAjuste.detalles.map((d) => (
                   <div key={d.id} className="py-2 flex justify-between items-center gap-2">
                     <span className="font-medium text-slate-800 dark:text-slate-200">{d.nombre_producto}</span>
                     <div className="flex items-center gap-2 font-mono tabular-nums">
-                      <span className="text-slate-500 dark:text-slate-400 text-xs">
+                      <span className="text-slate-600 dark:text-slate-400 text-xs">
                         Sol: {d.cantidad_solicitada}
                       </span>
                       <Input
@@ -458,7 +457,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
                             [d.id]: e.target.value,
                           })
                         }
-                        className="w-20 text-center text-xs h-7 rounded border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-mono tabular-nums"
+                        className="w-20 text-center text-xs h-7 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-mono tabular-nums"
                       />
                     </div>
                   </div>
@@ -468,7 +467,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
                 placeholder="Observación de ajuste para el distribuidor"
                 value={obsSupervision}
                 onChange={(e) => setObsSupervision(e.target.value)}
-                className="text-xs h-8 rounded border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
               />
               <ActionButton
                 onClick={handleGuardarAjuste}
@@ -484,8 +483,8 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
       </Dialog>
 
       {/* Modal Subir Boleta */}
-      <Dialog open={!!modalBoleta} onOpenChange={() => setModalBoleta(null)}>
-        <DialogContent className="max-w-md rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+      <Dialog open={!!modalBoleta} onOpenChange={() => !subiendoBoleta && setModalBoleta(null)}>
+        <DialogContent className="max-w-md rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
           <DialogHeader>
             <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100">
               Adjuntar Boleta de Depósito Bancario
@@ -496,15 +495,15 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
               Adjunte la fotografía o comprobante de transferencia a Banco Unión por el pedido{" "}
               <strong className="text-slate-900 dark:text-slate-100">{modalBoleta?.codigo_pedido}</strong>:
             </p>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleSubirBoleta}
+            <FileUploadField
+              etiqueta="Comprobante de depósito"
+              accept="image/*,.pdf"
               disabled={subiendoBoleta}
-              className="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-sky-50 dark:bg-sky-950/70 dark:file:bg-sky-950 file:text-[#1C96C5] dark:file:text-sky-300 file:font-semibold hover:file:bg-sky-100 dark:hover:file:bg-sky-900 cursor-pointer"
+              placeholder="Haz clic o arrastra la imagen o PDF de la boleta"
+              onSeleccionar={handleSubirBoleta}
             />
             {subiendoBoleta && (
-              <p className="text-xs text-[#1C96C5] dark:text-sky-400 font-medium">
+              <p className="text-xs text-[#157A9E] dark:text-[#38BDF8] font-medium">
                 Subiendo comprobante...
               </p>
             )}

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PageHeader, StatusBadge, SelectField, FileUploadField } from "@/components/common";
 import { toast } from "sonner";
 import FirmaDigital from "@/components/common/FirmaDigital";
 import { CrearNotaVenta, ObtenerClientesCxC } from "@/services/Contabilidad/cuentasCobrarService";
@@ -245,9 +246,13 @@ export default function EntregaChoferMovil({
     0
   );
 
-  const handleSubirQR = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+  const handleSubirQR = async (fileOrEvent) => {
+    const file = fileOrEvent?.target ? fileOrEvent.target.files?.[0] : fileOrEvent;
+    if (!file) {
+      setArchivoQR(null);
+      setComprobanteQRId(null);
+      return;
+    }
     try {
       setSubiendoQR(true);
       const res = await SubirArchivoComprobante(file, "CobroQR", usuario?.IdUsuario || choferId || 1);
@@ -353,79 +358,111 @@ export default function EntregaChoferMovil({
   return (
     <div className={`space-y-4 ${enModal ? "p-1" : "w-full max-w-4xl mx-auto"}`}>
       {/* Cabecera Sólida Industrial */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <div className="w-8 h-8 bg-[#F0F9FF] border border-[#BAE6FD] rounded flex items-center justify-center text-[#1C96C5] shrink-0 mt-0.5">
-            <Truck className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-sm font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-                Registro de Entrega & Nota de Venta
-              </h1>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
-                {esChofer ? "Móvil Chofer" : "Panel Supervisor"}
-              </span>
+      {enModal ? (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-8 h-8 bg-[#F0F9FF] dark:bg-[#082F49] border border-[#BAE6FD] dark:border-[#075985] rounded flex items-center justify-center text-[#1C96C5] dark:text-[#38BDF8] shrink-0 mt-0.5">
+              <Truck className="w-4 h-4" />
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Emisión de comprobante en ruta con descargo de existencias del furgón y firma digital.
-            </p>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+                  Registro de Entrega & Nota de Venta
+                </h2>
+                <StatusBadge estado="INFORMATIVO" label={esChofer ? "Móvil Chofer" : "Panel Supervisor"} />
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                Emisión de comprobante en ruta con descargo de existencias del furgón y firma digital.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {!esChofer && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setModalExpedienteAbierto(true)}
+                className="h-9 px-3 text-xs bg-[#1C96C5] hover:bg-[#157A9E] text-white font-semibold gap-1.5 rounded"
+                title="Abrir Detalle del Chofer (Carga, Paradas, Verificación y Liquidación)"
+              >
+                <UserCheck className="w-3.5 h-3.5" />
+                <span>Gestionar Chofer / Detalle de Ruta</span>
+              </Button>
+            )}
+
+            {onCerrar && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onCerrar}
+                className="h-9 px-2.5 text-xs rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100"
+              >
+                <X className="w-3.5 h-3.5 mr-1" /> Cerrar
+              </Button>
+            )}
           </div>
         </div>
-
-        <div className="flex items-center gap-2">
+      ) : (
+        <PageHeader
+          titulo="Registro de Entrega & Nota de Venta"
+          subtitulo="Emisión de comprobante en ruta con descargo de existencias del furgón y firma digital."
+          icono={Truck}
+          badge={<StatusBadge estado="INFORMATIVO" label={esChofer ? "Móvil Chofer" : "Panel Supervisor"} />}
+          mostrarFiltro={false}
+        >
           {!esChofer && (
             <Button
               type="button"
               size="sm"
               onClick={() => setModalExpedienteAbierto(true)}
-              className="h-8 px-3 text-xs bg-[#1C96C5] hover:bg-[#157A9E] text-white font-semibold gap-1.5 rounded shadow-xs"
+              className="h-9 px-3 text-xs bg-[#1C96C5] hover:bg-[#157A9E] text-white font-semibold gap-1.5 rounded"
               title="Abrir Detalle del Chofer (Carga, Paradas, Verificación y Liquidación)"
             >
               <UserCheck className="w-3.5 h-3.5" />
               <span>Gestionar Chofer / Detalle de Ruta</span>
             </Button>
           )}
-
           {onCerrar && (
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={onCerrar}
-              className="h-8 px-2.5 text-xs rounded border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900"
+              className="h-9 px-2.5 text-xs rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100"
             >
               <X className="w-3.5 h-3.5 mr-1" /> Cerrar
             </Button>
           )}
-        </div>
-      </div>
+        </PageHeader>
+      )}
 
       <form onSubmit={handleSubmit} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4 space-y-4">
         {/* Sección 1: Repartidor y Camión */}
         <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block mb-1">
-              Chofer Repartidor
-            </label>
             {esChofer ? (
-              <div className="h-8 text-xs font-medium text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2.5 rounded flex items-center gap-2">
-                <UserCheck className="w-3.5 h-3.5 text-[#1C96C5]" />
-                <span>{usuario?.NombreCompleto || "Chofer"}</span>
-              </div>
+              <>
+                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block mb-1">
+                  Chofer Repartidor
+                </label>
+                <div className="h-9 text-xs font-medium text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2.5 rounded flex items-center gap-2">
+                  <UserCheck className="w-3.5 h-3.5 text-[#1C96C5] dark:text-[#38BDF8]" />
+                  <span>{usuario?.NombreCompleto || "Chofer"}</span>
+                </div>
+              </>
             ) : (
-              <select
-                value={choferId || ""}
-                onChange={(e) => handleCambioChofer(e.target.value)}
-                className="w-full h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-slate-800 dark:text-slate-200 focus:border-slate-900 focus:outline-none"
+              <SelectField
+                etiqueta="Chofer Repartidor"
                 required
-              >
-                {repartidores.map((r) => (
-                  <option key={r.IdUsuario} value={r.IdUsuario}>
-                    {r.NombreCompleto} {r.Ci ? `(CI: ${r.Ci})` : ""}
-                  </option>
-                ))}
-              </select>
+                value={choferId || ""}
+                onValueChange={handleCambioChofer}
+                opciones={repartidores.map((r) => ({
+                  value: r.IdUsuario,
+                  label: `${r.NombreCompleto}${r.Ci ? ` (CI: ${r.Ci})` : ""}`,
+                }))}
+              />
             )}
           </div>
 
@@ -434,9 +471,9 @@ export default function EntregaChoferMovil({
               <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                 Placa del Vehículo
               </label>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              <span className="text-[11px] text-slate-600 dark:text-slate-400">
                 {cargandoStock ? (
-                  <span className="text-[#1C96C5] flex items-center gap-1">
+                  <span className="text-[#157A9E] dark:text-[#38BDF8] flex items-center gap-1">
                     <Loader2 className="w-3 h-3 animate-spin" /> Verificando camión...
                   </span>
                 ) : (
@@ -449,37 +486,30 @@ export default function EntregaChoferMovil({
               value={placaCamion}
               onChange={(e) => setPlacaCamion(e.target.value.toUpperCase())}
               placeholder="Ej. 5738UPK"
-              className="h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono uppercase bg-white dark:bg-slate-900"
+              className="h-9 text-xs rounded border-slate-300 dark:border-slate-700 font-mono uppercase bg-white dark:bg-slate-900"
               required
             />
           </div>
         </div>
 
         {/* Sección 2: Cliente Receptor */}
-        <div>
-          <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block mb-1">
-            Cliente Receptor / Punto de Venta *
-          </label>
-          <select
-            value={clienteSeleccionado}
-            onChange={(e) => setClienteSeleccionado(e.target.value)}
-            className="w-full h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-slate-900 dark:text-slate-100 focus:border-slate-900 focus:outline-none"
-            required
-          >
-            <option value="">-- Seleccionar cliente --</option>
-            {clientes.map((c) => (
-              <option key={c.IdCliente} value={c.IdCliente}>
-                {c.RazonSocial || c.NombreCompleto} {c.Ciudad ? `• ${c.Ciudad}` : ""} {c.NitCi ? `(NIT/CI: ${c.NitCi})` : ""}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SelectField
+          etiqueta="Cliente Receptor / Punto de Venta"
+          required
+          placeholder="-- Seleccionar cliente --"
+          value={clienteSeleccionado}
+          onValueChange={setClienteSeleccionado}
+          opciones={clientes.map((c) => ({
+            value: c.IdCliente,
+            label: `${c.RazonSocial || c.NombreCompleto}${c.Ciudad ? ` • ${c.Ciudad}` : ""}${c.NitCi ? ` (NIT/CI: ${c.NitCi})` : ""}`,
+          }))}
+        />
 
         {/* Sección 3: Tabla Industrial de Productos Entregados */}
         <div>
-          <div className="flex justify-between items-center mb-1.5">
+          <div className="flex justify-between items-center mb-1.5 gap-2">
             <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+              <FileText className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
               Detalle de Productos Entregados
             </span>
             <Button
@@ -487,99 +517,102 @@ export default function EntregaChoferMovil({
               variant="outline"
               size="sm"
               onClick={agregarLinea}
-              className="h-7 text-xs px-2.5 rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 gap-1"
+              className="h-9 text-xs px-3 rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1"
             >
-              <Plus className="w-3.5 h-3.5 text-[#1C96C5]" /> Agregar Ítem
+              <Plus className="w-3.5 h-3.5 text-[#1C96C5] dark:text-[#38BDF8]" /> Agregar Ítem
             </Button>
           </div>
 
           {productosDisponibles.length === 0 ? (
-            <div className="p-3 bg-amber-50 dark:bg-amber-950/70 rounded border border-amber-200 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
+            <div className="p-3 bg-amber-50 dark:bg-amber-950/70 rounded border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>No se encontraron presentaciones activas en el catálogo ni en el camión.</span>
             </div>
           ) : (
             <div className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
-              <table className="w-full text-xs text-left border-collapse">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
-                  <tr>
-                    <th className="px-3 py-2">Presentación / Producto a Bordo</th>
-                    <th className="px-3 py-2 text-center w-24">Cantidad</th>
-                    <th className="px-3 py-2 text-right w-28">P. Unit (Bs.)</th>
-                    <th className="px-3 py-2 text-right w-28">Subtotal (Bs.)</th>
-                    <th className="px-2 py-2 text-center w-10"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {lineas.map((linea, idx) => {
-                    const subtotal = Number(linea.cantidad || 0) * Number(linea.precio_unitario || 0);
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left border-collapse min-w-[560px]">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th className="px-3 py-2">Presentación / Producto a Bordo</th>
+                      <th className="px-3 py-2 text-center w-24">Cantidad</th>
+                      <th className="px-3 py-2 text-right w-28">P. Unit (Bs.)</th>
+                      <th className="px-3 py-2 text-right w-28">Subtotal (Bs.)</th>
+                      <th className="px-2 py-2 text-center w-10"></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {lineas.map((linea, idx) => {
+                      const subtotal = Number(linea.cantidad || 0) * Number(linea.precio_unitario || 0);
 
-                    return (
-                      <tr key={idx} className="hover:bg-slate-50/80 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors">
-                        <td className="px-3 py-1.5">
-                          <select
-                            value={linea.presentacion_id}
-                            onChange={(e) => actualizarLinea(idx, "presentacion_id", e.target.value)}
-                            className="w-full h-8 text-xs px-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:border-slate-900 focus:outline-none"
-                            required
-                          >
-                            {productosDisponibles.map((prod) => (
-                              <option key={prod.presentacion_id} value={prod.presentacion_id}>
-                                {prod.stockCamion > 0
-                                  ? `[En Camión: ${prod.stockCamion} u.] ${prod.nombre}`
-                                  : `[Sin stock camión] ${prod.nombre}`}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-
-                        <td className="px-3 py-1.5 text-center">
-                          <Input
-                            type="number"
-                            min="1"
-                            value={linea.cantidad}
-                            onChange={(e) => actualizarLinea(idx, "cantidad", e.target.value)}
-                            className="h-8 text-xs text-center font-mono tabular-nums rounded border-slate-300 dark:border-slate-700"
-                            required
-                          />
-                        </td>
-
-                        <td className="px-3 py-1.5 text-right">
-                          <Input
-                            type="number"
-                            step="0.5"
-                            min="0"
-                            value={linea.precio_unitario}
-                            onChange={(e) => actualizarLinea(idx, "precio_unitario", e.target.value)}
-                            className="h-8 text-xs text-right font-mono tabular-nums rounded border-slate-300 dark:border-slate-700"
-                            required
-                          />
-                        </td>
-
-                        <td className="px-3 py-1.5 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
-                          {subtotal.toFixed(2)}
-                        </td>
-
-                        <td className="px-2 py-1.5 text-center">
-                          {lineas.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => eliminarLinea(idx)}
-                              className="text-slate-400 dark:text-slate-500 hover:text-red-700 p-1 rounded transition-colors inline-flex items-center justify-center"
-                              title="Eliminar ítem"
+                      return (
+                        <tr key={idx} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors duration-150">
+                          <td className="px-3 py-1.5">
+                            <select
+                              value={linea.presentacion_id}
+                              onChange={(e) => actualizarLinea(idx, "presentacion_id", e.target.value)}
+                              className="w-full h-9 text-xs px-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:border-[#1C96C5] focus:ring-1 focus:ring-[#1C96C5] focus:outline-none"
+                              required
                             >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                              {productosDisponibles.map((prod) => (
+                                <option key={prod.presentacion_id} value={prod.presentacion_id}>
+                                  {prod.stockCamion > 0
+                                    ? `[En Camión: ${prod.stockCamion} u.] ${prod.nombre}`
+                                    : `[Sin stock camión] ${prod.nombre}`}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+
+                          <td className="px-3 py-1.5 text-center">
+                            <Input
+                              type="number"
+                              min="1"
+                              value={linea.cantidad}
+                              onChange={(e) => actualizarLinea(idx, "cantidad", e.target.value)}
+                              className="h-9 text-xs text-center font-mono tabular-nums rounded border-slate-300 dark:border-slate-700"
+                              required
+                            />
+                          </td>
+
+                          <td className="px-3 py-1.5 text-right">
+                            <Input
+                              type="number"
+                              step="0.5"
+                              min="0"
+                              value={linea.precio_unitario}
+                              onChange={(e) => actualizarLinea(idx, "precio_unitario", e.target.value)}
+                              className="h-9 text-xs text-right font-mono tabular-nums rounded border-slate-300 dark:border-slate-700"
+                              required
+                            />
+                          </td>
+
+                          <td className="px-3 py-1.5 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
+                            {subtotal.toFixed(2)}
+                          </td>
+
+                          <td className="px-2 py-1.5 text-center">
+                            {lineas.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => eliminarLinea(idx)}
+                                aria-label="Eliminar ítem"
+                                className="h-9 w-9 text-slate-500 dark:text-slate-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded transition-colors duration-150 inline-flex items-center justify-center cursor-pointer"
+                                title="Eliminar ítem"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
 
               <div className="bg-slate-50 dark:bg-slate-800/60 px-3 py-2 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                <span className="text-[11px] text-slate-600 dark:text-slate-400">
                   Descuento automático de inventario aplicado a la carga del chofer.
                 </span>
                 <div className="flex items-center gap-2">
@@ -611,10 +644,10 @@ export default function EntregaChoferMovil({
                   key={m.id}
                   type="button"
                   onClick={() => setMetodoPago(m.id)}
-                  className={`h-8 text-xs font-medium rounded border transition-colors flex items-center justify-center gap-1.5 ${
+                  className={`h-10 text-xs font-semibold rounded border transition-colors duration-150 flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5] ${
                     activo
                       ? "bg-[#1C96C5] text-white border-[#1C96C5]"
-                      : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70"
+                      : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
                   }`}
                 >
                   {m.id === "QR" && <QrCode className="w-3.5 h-3.5" />}
@@ -627,18 +660,17 @@ export default function EntregaChoferMovil({
 
           {(metodoPago === "QR" || metodoPago === "Mixto") && (
             <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded space-y-2">
-              <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                <QrCode className="w-3.5 h-3.5 text-[#1C96C5]" /> Comprobante QR Requerido
-              </span>
-              <input
-                type="file"
+              <FileUploadField
+                etiqueta="Comprobante QR Requerido"
                 accept="image/*"
-                onChange={handleSubirQR}
-                className="text-xs text-slate-600 dark:text-slate-400 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border file:border-slate-300 file:text-xs file:bg-white file:text-slate-700 hover:file:bg-slate-50 dark:bg-slate-800/70"
+                archivo={archivoQR}
+                disabled={subiendoQR}
+                placeholder="Adjuntar fotografía del comprobante QR"
+                onSeleccionar={handleSubirQR}
               />
-              {subiendoQR && <p className="text-xs text-[#1C96C5] animate-pulse">Subiendo comprobante QR...</p>}
+              {subiendoQR && <p className="text-xs text-[#157A9E] dark:text-[#38BDF8] animate-pulse">Subiendo comprobante QR...</p>}
               {archivoQR && (
-                <p className="text-xs text-emerald-700 font-medium flex items-center gap-1">
+                <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" /> Archivo adjunto: {archivoQR}
                 </p>
               )}
@@ -654,7 +686,7 @@ export default function EntregaChoferMovil({
                   placeholder="0.00"
                   value={montoEfectivo}
                   onChange={(e) => setMontoEfectivo(e.target.value)}
-                  className="text-xs h-8 text-right font-mono tabular-nums rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  className="text-xs h-9 text-right font-mono tabular-nums rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
                 />
               </div>
               <div>
@@ -664,7 +696,7 @@ export default function EntregaChoferMovil({
                   placeholder="0.00"
                   value={montoQR}
                   onChange={(e) => setMontoQR(e.target.value)}
-                  className="text-xs h-8 text-right font-mono tabular-nums rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  className="text-xs h-9 text-right font-mono tabular-nums rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
                 />
               </div>
               <div>
@@ -674,7 +706,7 @@ export default function EntregaChoferMovil({
                   placeholder="0.00"
                   value={montoCredito}
                   onChange={(e) => setMontoCredito(e.target.value)}
-                  className="text-xs h-8 text-right font-mono tabular-nums rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  className="text-xs h-9 text-right font-mono tabular-nums rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
                 />
               </div>
             </div>
@@ -684,7 +716,7 @@ export default function EntregaChoferMovil({
         {/* Sección 5: Firma Digital Táctil del Receptor */}
         <div className="space-y-2 pt-1 border-t border-slate-100 dark:border-slate-800">
           <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-            <UserCheck className="w-3.5 h-3.5 text-[#1C96C5]" />
+            <UserCheck className="w-3.5 h-3.5 text-[#1C96C5] dark:text-[#38BDF8]" />
             Firma Digital del Receptor en Punto de Venta *
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -692,14 +724,14 @@ export default function EntregaChoferMovil({
               placeholder="Nombre completo del receptor"
               value={nombreReceptor}
               onChange={(e) => setNombreReceptor(e.target.value)}
-              className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+              className="text-xs h-9 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
               required
             />
             <Input
               placeholder="C.I. del receptor"
               value={ciReceptor}
               onChange={(e) => setCiReceptor(e.target.value)}
-              className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+              className="text-xs h-9 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
               required
             />
           </div>
@@ -717,7 +749,7 @@ export default function EntregaChoferMovil({
         <Button
           type="submit"
           disabled={procesando || !firmaBase64 || lineas.length === 0}
-          className="w-full bg-[#1C96C5] hover:bg-[#157A9E] text-white font-medium h-9 text-xs rounded shadow-xs flex items-center justify-center gap-2 transition-colors"
+          className="w-full bg-[#1C96C5] hover:bg-[#157A9E] text-white font-semibold h-10 text-xs rounded flex items-center justify-center gap-2 transition-colors duration-150"
         >
           {procesando ? (
             <>

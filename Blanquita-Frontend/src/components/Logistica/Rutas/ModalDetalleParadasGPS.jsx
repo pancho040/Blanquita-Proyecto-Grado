@@ -140,8 +140,8 @@ export default function ModalDetalleParadasGPS({
                         key={idx}
                         className={`p-3 rounded border transition-colors ${
                           esEntregado
-                            ? "bg-emerald-50/20 dark:bg-emerald-950/70 border-emerald-200"
-                            : "bg-white dark:bg-slate-900 border-slate-200 hover:border-slate-300"
+                            ? "bg-emerald-50/20 dark:bg-emerald-950/70 border-emerald-200 dark:border-emerald-800"
+                            : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
                         }`}
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -151,7 +151,7 @@ export default function ModalDetalleParadasGPS({
                               className={`flex items-center justify-center h-6 w-6 rounded text-xs font-mono font-bold shrink-0 ${
                                 esEntregado
                                   ? "bg-emerald-600 text-white"
-                                  : "bg-slate-200 text-slate-800 dark:text-slate-100"
+                                  : "bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100"
                               }`}
                             >
                               {p.OrdenVisita || idx + 1}

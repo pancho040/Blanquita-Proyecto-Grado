@@ -60,7 +60,7 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
   return (
     <div className="p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-slate-900 dark:text-slate-100 text-xs print:border-black print:p-4 print:m-0 print:break-after-page shadow-xs">
       {/* Encabezado con Logotipo Oficial y Datos de Empresa */}
-      <div className="border-b-2 border-slate-900 pb-3 mb-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+      <div className="border-b-2 border-slate-900 dark:border-slate-600 print:border-black pb-3 mb-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div className="flex items-center gap-3">
           <img 
             src="/Logos/logo-shema.png" 
@@ -69,7 +69,7 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
             onError={(e) => { e.target.style.display = 'none'; }}
           />
           <div>
-            <h2 className="text-sm sm:text-base font-black tracking-wide uppercase text-slate-950 leading-tight">
+            <h2 className="text-sm sm:text-base font-black tracking-wide uppercase text-slate-950 dark:text-slate-100 print:text-black leading-tight">
               {empLegal.RazonSocial || "SHEMA ASOCIADOS S.R.L."}
             </h2>
             <p className="text-[10px] text-slate-700 dark:text-slate-300 font-medium">
@@ -78,14 +78,14 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
             <p className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
               NIT: {empLegal.Nit || "335142029"} &nbsp;|&nbsp; N° EMPLEADOR: {empLegal.NroPatronal || "060-210-348"}
             </p>
-            <p className="text-[10px] text-slate-500 dark:text-slate-400">
+            <p className="text-[10px] text-slate-600 dark:text-slate-400">
               {empLegal.Direccion || "Zona Lajastambo, Barrio Villa Tunari S/N"} &bull; Sucre - Bolivia &bull; Tel: {empLegal.Telefono || "64-55355"}
             </p>
           </div>
         </div>
 
         <div className="text-right sm:self-center shrink-0">
-          <span className="inline-block px-3 py-1 bg-slate-900 text-white font-extrabold text-[11px] uppercase tracking-wider rounded">
+          <span className="inline-block px-3 py-1 bg-[#1C96C5] text-white font-extrabold text-[11px] uppercase tracking-wider rounded print:bg-black">
             BOLETA DE PAGO
           </span>
           <div className="mt-1">
@@ -93,7 +93,9 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
               {per.NombrePeriodo || `Periodo ${per.Mes || ""}/${per.Anio || ""}`}
             </span>
             <span className={`block text-[10px] font-semibold mt-0.5 px-2 py-0.5 rounded border ${
-              esAsegurado ? "bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border-blue-200" : "bg-amber-50 text-amber-700 border-amber-200"
+              esAsegurado
+                ? "bg-[#F0F9FF] dark:bg-[#082F49] text-[#0369A1] dark:text-[#38BDF8] border-[#BAE6FD] dark:border-[#075985]"
+                : "bg-[#FFFBEB] dark:bg-[#451A03] text-[#B45309] dark:text-[#FBBF24] border-[#FDE68A] dark:border-[#92400E]"
             }`}>
               {esAsegurado ? "P. ASEGURADO (12.71% LEY)" : "P. EXTERNO (0% AFP)"}
             </span>
@@ -152,68 +154,72 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
         {/* I. Ingresos y Haberes */}
         <div className="border border-slate-300 dark:border-slate-700 rounded overflow-hidden">
-          <div className="bg-emerald-50 dark:bg-emerald-950/70 px-3 py-1 border-b border-emerald-200 font-bold text-emerald-900 dark:text-emerald-300 uppercase text-[10px] tracking-wider flex justify-between items-center">
+          <div className="bg-emerald-50 dark:bg-emerald-950/70 px-3 py-1 border-b border-emerald-200 dark:border-emerald-800 font-bold text-emerald-900 dark:text-emerald-300 uppercase text-[10px] tracking-wider flex justify-between items-center">
             <span>I. Remuneraciones / Haberes</span>
             <span>Importe Bs.</span>
           </div>
-          <table className="w-full text-xs">
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {listaHaberes.map((h, idx) => (
-                <tr key={idx} className="hover:bg-slate-50/50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70">
-                  <td className="py-1 px-3 text-slate-700 dark:text-slate-300">{h.Concepto}</td>
-                  <td className="py-1 px-3 text-right font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100">
-                    {Number(h.Monto || 0).toFixed(2)}
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {listaHaberes.map((h, idx) => (
+                  <tr key={idx} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/60">
+                    <td className="py-1 px-3 text-slate-700 dark:text-slate-300">{h.Concepto}</td>
+                    <td className="py-1 px-3 text-right font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100">
+                      {Number(h.Monto || 0).toFixed(2)}
+                    </td>
+                  </tr>
+                ))}
+                {listaHaberes.length === 0 && (
+                  <tr>
+                    <td colSpan="2" className="py-2 text-center text-slate-500 dark:text-slate-400 italic">Sin ingresos registrados</td>
+                  </tr>
+                )}
+              </tbody>
+              <tfoot>
+                <tr className="bg-emerald-100/60 dark:bg-emerald-950 font-bold border-t border-emerald-300 dark:border-emerald-800">
+                  <td className="py-1.5 px-3 text-emerald-950 dark:text-emerald-200 uppercase text-[11px]">TOTAL GANADO</td>
+                  <td className="py-1.5 px-3 text-right font-mono tabular-nums text-emerald-950 dark:text-emerald-200 font-bold">
+                    {totalGanado.toFixed(2)}
                   </td>
                 </tr>
-              ))}
-              {listaHaberes.length === 0 && (
-                <tr>
-                  <td colSpan="2" className="py-2 text-center text-slate-400 dark:text-slate-500 italic">Sin ingresos registrados</td>
-                </tr>
-              )}
-            </tbody>
-            <tfoot>
-              <tr className="bg-emerald-100/60 dark:bg-emerald-900/80 font-bold border-t border-emerald-300">
-                <td className="py-1.5 px-3 text-emerald-950 uppercase text-[11px]">TOTAL GANADO</td>
-                <td className="py-1.5 px-3 text-right font-mono tabular-nums text-emerald-950 font-bold">
-                  {totalGanado.toFixed(2)}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
+              </tfoot>
+            </table>
+          </div>
         </div>
 
         {/* II. Descuentos y Retenciones */}
         <div className="border border-slate-300 dark:border-slate-700 rounded overflow-hidden">
-          <div className="bg-rose-50 dark:bg-rose-950/70 px-3 py-1 border-b border-rose-200 font-bold text-rose-900 dark:text-rose-300 uppercase text-[10px] tracking-wider flex justify-between items-center">
+          <div className="bg-rose-50 dark:bg-rose-950/70 px-3 py-1 border-b border-rose-200 dark:border-rose-800 font-bold text-rose-900 dark:text-rose-300 uppercase text-[10px] tracking-wider flex justify-between items-center">
             <span>II. Deducciones / Descuentos</span>
             <span>Importe Bs.</span>
           </div>
-          <table className="w-full text-xs">
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {listaDescuentos.map((d, idx) => (
-                <tr key={idx} className="hover:bg-slate-50/50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70">
-                  <td className="py-1 px-3 text-slate-700 dark:text-slate-300">{d.Concepto}</td>
-                  <td className="py-1 px-3 text-right font-mono tabular-nums font-medium text-rose-700">
-                    {Number(d.Monto || 0).toFixed(2)}
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {listaDescuentos.map((d, idx) => (
+                  <tr key={idx} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/60">
+                    <td className="py-1 px-3 text-slate-700 dark:text-slate-300">{d.Concepto}</td>
+                    <td className="py-1 px-3 text-right font-mono tabular-nums font-medium text-rose-700 dark:text-rose-400">
+                      {Number(d.Monto || 0).toFixed(2)}
+                    </td>
+                  </tr>
+                ))}
+                {listaDescuentos.length === 0 && (
+                  <tr>
+                    <td colSpan="2" className="py-2 text-center text-slate-500 dark:text-slate-400 italic">Sin descuentos aplicados</td>
+                  </tr>
+                )}
+              </tbody>
+              <tfoot>
+                <tr className="bg-rose-100/60 dark:bg-rose-950 font-bold border-t border-rose-300 dark:border-rose-800">
+                  <td className="py-1.5 px-3 text-rose-950 dark:text-rose-200 uppercase text-[11px]">TOTAL DESCUENTOS</td>
+                  <td className="py-1.5 px-3 text-right font-mono tabular-nums text-rose-950 dark:text-rose-200 font-bold">
+                    {totalDescuentos.toFixed(2)}
                   </td>
                 </tr>
-              ))}
-              {listaDescuentos.length === 0 && (
-                <tr>
-                  <td colSpan="2" className="py-2 text-center text-slate-400 dark:text-slate-500 italic">Sin descuentos aplicados</td>
-                </tr>
-              )}
-            </tbody>
-            <tfoot>
-              <tr className="bg-rose-100/60 dark:bg-rose-900/80 font-bold border-t border-rose-300">
-                <td className="py-1.5 px-3 text-rose-950 uppercase text-[11px]">TOTAL DESCUENTOS</td>
-                <td className="py-1.5 px-3 text-right font-mono tabular-nums text-rose-950 font-bold">
-                  {totalDescuentos.toFixed(2)}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
+              </tfoot>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -228,7 +234,7 @@ function BoletaFisica({ boleta, tipoCopia = "" }) {
           </span>
         </div>
         <div className="text-right shrink-0">
-          <span className="text-xl font-black font-mono tabular-nums text-slate-950">
+          <span className="text-xl font-black font-mono tabular-nums text-slate-950 dark:text-slate-50 print:text-black">
             Bs. {liquidoPagable.toFixed(2)}
           </span>
         </div>
@@ -314,18 +320,18 @@ export default function BoletaPagoModal({
 
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>
-      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 shadow-xl rounded">
+      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 shadow-md rounded-md">
         {/* Cabecera del modal */}
         <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3 flex flex-row items-center justify-between print:hidden">
           <div className="flex items-center gap-2">
-            <div className="p-2 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200">
+            <div className="p-2 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700 text-[#1C96C5] dark:text-[#38BDF8]">
               <FileText className="h-5 w-5" />
             </div>
             <div>
               <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100">
                 {modoBatch ? "Boletas de Pago del Periodo (Impresión Masiva)" : "Boleta Oficial de Pago"}
               </DialogTitle>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-slate-600 dark:text-slate-400">
                 {modoBatch 
                   ? `Se generaron ${listaBoletas.length} boletas listas para entrega` 
                   : "Formato oficial para entrega al personal y archivo de RRHH"}
@@ -336,9 +342,10 @@ export default function BoletaPagoModal({
           <div className="flex items-center gap-2">
             <Button
               type="button"
+              variant="brand"
               onClick={handleImprimir}
               disabled={cargando || (!boleta && !listaBoletas.length)}
-              className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 h-8 rounded flex items-center gap-1.5 shadow-xs"
+              className="text-xs font-semibold px-3.5 h-8 rounded flex items-center gap-1.5"
             >
               <Printer className="h-3.5 w-3.5" />
               Imprimir {modoBatch ? `(${listaBoletas.length})` : "Boleta"}

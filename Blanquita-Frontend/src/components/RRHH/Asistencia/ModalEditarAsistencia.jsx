@@ -3,12 +3,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import SelectField from "@/components/common/SelectField";
 import { toast } from "sonner";
 import { ActualizarAsistencia } from "@/services/RRHH/RRHHService";
 import { 
   Clock, 
-  Calendar, 
-  User, 
   AlertTriangle, 
   CheckCircle2, 
   FileText,
@@ -17,13 +16,13 @@ import {
 } from "lucide-react";
 
 const ESTADOS_ASISTENCIA = [
-  { valor: "PRESENTE", etiqueta: "Presente (Puntual)", color: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50" },
-  { valor: "ATRASO", etiqueta: "Atraso", color: "text-amber-600 bg-amber-50 dark:bg-amber-950/50" },
-  { valor: "FALTA", etiqueta: "Falta Injustificada", color: "text-rose-600 bg-rose-50 dark:bg-rose-950/50" },
-  { valor: "PERMISO", etiqueta: "Permiso Autorizado", color: "text-blue-600 bg-blue-50 dark:bg-blue-950/50" },
-  { valor: "VACACION", etiqueta: "Vacación Legal", color: "text-indigo-600 bg-indigo-50 dark:bg-indigo-950/50" },
-  { valor: "LICENCIA", etiqueta: "Baja Médica / Licencia", color: "text-purple-600 bg-purple-50 dark:bg-purple-950/50" },
-  { valor: "DESCANSO", etiqueta: "Día de Descanso", color: "text-slate-600 bg-slate-50 dark:bg-slate-800" },
+  { valor: "PRESENTE", etiqueta: "Presente (Puntual)", color: "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50" },
+  { valor: "ATRASO", etiqueta: "Atraso", color: "text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50" },
+  { valor: "FALTA", etiqueta: "Falta Injustificada", color: "text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50" },
+  { valor: "PERMISO", etiqueta: "Permiso Autorizado", color: "text-[#0369A1] dark:text-[#38BDF8] bg-[#F0F9FF] dark:bg-[#082F49]" },
+  { valor: "VACACION", etiqueta: "Vacación Legal", color: "text-[#157A9E] dark:text-[#38BDF8] bg-[#F0F9FF] dark:bg-[#082F49]" },
+  { valor: "LICENCIA", etiqueta: "Baja Médica / Licencia", color: "text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50" },
+  { valor: "DESCANSO", etiqueta: "Día de Descanso", color: "text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800" },
 ];
 
 export default function ModalEditarAsistencia({ asistencia, abierto, onCerrar, onGuardado }) {
@@ -169,7 +168,7 @@ export default function ModalEditarAsistencia({ asistencia, abierto, onCerrar, o
             </div>
             <div>
               <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1">
-                <Award className="h-3.5 w-3.5 text-blue-500" />
+                <Award className="h-3.5 w-3.5 text-[#1C96C5] dark:text-[#38BDF8]" />
                 Horas Extras (decimal)
               </Label>
               <Input
@@ -185,23 +184,13 @@ export default function ModalEditarAsistencia({ asistencia, abierto, onCerrar, o
           </div>
 
           {/* Estado de Asistencia */}
-          <div>
-            <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Estado de la Jornada
-            </Label>
-            <select
-              name="Estado"
-              value={formData.Estado}
-              onChange={handleChange}
-              className="mt-1 w-full h-9 px-3 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            >
-              {ESTADOS_ASISTENCIA.map(e => (
-                <option key={e.valor} value={e.valor}>
-                  {e.etiqueta}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            etiqueta="Estado de la Jornada"
+            name="Estado"
+            value={formData.Estado}
+            onChange={handleChange}
+            opciones={ESTADOS_ASISTENCIA.map((e) => ({ value: e.valor, label: e.etiqueta }))}
+          />
 
           {/* Justificación y Observaciones */}
           <div>
@@ -215,7 +204,7 @@ export default function ModalEditarAsistencia({ asistencia, abierto, onCerrar, o
               onChange={handleChange}
               rows={3}
               placeholder="Ej. Marcación no registrada por huella dañada, confirmado por supervisor de planta..."
-              className="mt-1 w-full p-2 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-slate-900"
+              className="mt-1 w-full p-2 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#1C96C5] focus:border-[#1C96C5]"
             />
           </div>
 
@@ -231,8 +220,9 @@ export default function ModalEditarAsistencia({ asistencia, abierto, onCerrar, o
             </Button>
             <Button
               type="submit"
+              variant="brand"
               disabled={loading}
-              className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-4 h-8 rounded flex items-center gap-1.5"
+              className="text-xs font-medium px-4 h-8 rounded flex items-center gap-1.5"
             >
               {loading ? (
                 <>

@@ -153,24 +153,24 @@ export default function ModalActaDespachoCarga({
         ) : (
           <div className="space-y-4 pt-1 print:p-0">
             {/* MEMBRETE CORPORATIVO */}
-            <div className="border-b-2 border-slate-900 pb-3 flex justify-between items-start">
+            <div className="border-b-2 border-slate-900 dark:border-slate-700 pb-3 flex justify-between items-start gap-4">
               <div>
-                <h1 className="text-base font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100">
+                <h2 className="text-base font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100">
                   Empresa de Papel Blanquita (Shema Asociados S.R.L.)
-                </h1>
+                </h2>
                 <p className="text-[11px] font-medium text-slate-600 dark:text-slate-400 uppercase">
                   División de Logística, Almacén Central y Despacho • Sucre y Potosí, Bolivia
                 </p>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-[10px] text-slate-600 dark:text-slate-400 mt-0.5">
                   Parque Industrial de Sucre • Tel: (4) 64-51234 • NIT: 1024589028
                 </p>
               </div>
 
               <div className="text-right">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
                   ACTA DE DESPACHO N°
                 </span>
-                <span className="text-base font-mono font-black text-[#1C96C5]">
+                <span className="text-base font-mono font-black text-[#157A9E] dark:text-[#38BDF8]">
                   DSP-{String(idAsig || 1).padStart(5, "0")}
                 </span>
                 <p className="text-xs font-mono text-slate-700 dark:text-slate-300 mt-0.5">
@@ -182,19 +182,19 @@ export default function ModalActaDespachoCarga({
             {/* DATOS DE LA OPERACIÓN Y CUSTODIA */}
             <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
               <div>
-                <strong className="text-slate-500 dark:text-slate-400 block font-medium uppercase text-[10px]">Sucursal / Almacén:</strong>
+                <strong className="text-slate-600 dark:text-slate-400 block font-medium uppercase text-[10px]">Sucursal / Almacén:</strong>
                 <span className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 block">{sucursalNombre}</span>
               </div>
               <div>
-                <strong className="text-slate-500 dark:text-slate-400 block font-medium uppercase text-[10px]">Ruta Asignada:</strong>
+                <strong className="text-slate-600 dark:text-slate-400 block font-medium uppercase text-[10px]">Ruta Asignada:</strong>
                 <span className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 block">{rutaNombre}</span>
               </div>
               <div>
-                <strong className="text-slate-500 dark:text-slate-400 block font-medium uppercase text-[10px]">Vendedor / Chofer:</strong>
+                <strong className="text-slate-600 dark:text-slate-400 block font-medium uppercase text-[10px]">Vendedor / Chofer:</strong>
                 <span className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 block">{choferNombre}</span>
               </div>
               <div>
-                <strong className="text-slate-500 dark:text-slate-400 block font-medium uppercase text-[10px]">Encargada de Despacho:</strong>
+                <strong className="text-slate-600 dark:text-slate-400 block font-medium uppercase text-[10px]">Encargada de Despacho:</strong>
                 <span className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 block">
                   {usuario?.nombre || usuario?.NombreCompleto || "Encargada de Almacén"}
                 </span>
@@ -207,80 +207,82 @@ export default function ModalActaDespachoCarga({
                 <h4 className="font-semibold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-300">
                   Desglose de Productos Físicos Entregados en Camión
                 </h4>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                <span className="text-[11px] text-slate-600 dark:text-slate-400 font-mono">
                   {listaFinal.length} {listaFinal.length === 1 ? "ítem" : "ítems"} registrados
                 </span>
               </div>
 
               <div className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
-                <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                    <tr>
-                      <th className="py-2 px-3 text-center w-10">#</th>
-                      <th className="py-2 px-3">Presentación / Producto</th>
-                      <th className="py-2 px-3 text-center">Unidad</th>
-                      <th className="py-2 px-3 text-center font-bold">Cantidad Entregada</th>
-                      <th className="py-2 px-3">Observaciones</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {listaFinal.length === 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+                    <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                       <tr>
-                        <td colSpan={5} className="py-6 text-center text-slate-400 dark:text-slate-500 italic">
-                          No se encontraron líneas de carga registradas en este despacho.
-                        </td>
+                        <th className="py-2 px-3 text-center w-10">#</th>
+                        <th className="py-2 px-3">Presentación / Producto</th>
+                        <th className="py-2 px-3 text-center">Unidad</th>
+                        <th className="py-2 px-3 text-center font-bold">Cantidad Entregada</th>
+                        <th className="py-2 px-3">Observaciones</th>
                       </tr>
-                    ) : (
-                      listaFinal.map((it, idx) => {
-                        const cantAprob = Number(
-                          it.stock_adicional_aprobado ??
-                          it.cantidad_aprobada ??
-                          it.stock_adicional_solicitado ??
-                          it.cantidad ??
-                          0
-                        );
-                        const prodNombre =
-                          it.NombreProducto ||
-                          it.nombre_producto ||
-                          it.producto ||
-                          it.Presentacion ||
-                          `Presentación #${it.id_presentacion || it.presentacion_id || idx + 1}`;
-                        const unidad = it.TipoContenedor || it.unidad || "Paquetes";
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {listaFinal.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="py-6 text-center text-slate-600 dark:text-slate-400 italic">
+                            No se encontraron líneas de carga registradas en este despacho.
+                          </td>
+                        </tr>
+                      ) : (
+                        listaFinal.map((it, idx) => {
+                          const cantAprob = Number(
+                            it.stock_adicional_aprobado ??
+                            it.cantidad_aprobada ??
+                            it.stock_adicional_solicitado ??
+                            it.cantidad ??
+                            0
+                          );
+                          const prodNombre =
+                            it.NombreProducto ||
+                            it.nombre_producto ||
+                            it.producto ||
+                            it.Presentacion ||
+                            `Presentación #${it.id_presentacion || it.presentacion_id || idx + 1}`;
+                          const unidad = it.TipoContenedor || it.unidad || "Paquetes";
 
-                        return (
-                          <tr key={idx} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800">
-                            <td className="py-2 px-3 text-center font-mono text-slate-400 dark:text-slate-500">
-                              {idx + 1}
-                            </td>
-                            <td className="py-2 px-3 font-semibold text-slate-900 dark:text-slate-100">
-                              {prodNombre}
-                            </td>
-                            <td className="py-2 px-3 text-center text-slate-500 dark:text-slate-400">
-                              {unidad}
-                            </td>
-                            <td className="py-2 px-3 text-center font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 text-sm">
-                              {cantAprob}
-                            </td>
-                            <td className="py-2 px-3 text-slate-500 dark:text-slate-400 text-[11px]">
-                              {it.observacion || "Carga física completa"}
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                  <tfoot className="bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 font-bold">
-                    <tr>
-                      <td colSpan={3} className="py-2 px-3 text-right uppercase text-[11px] text-slate-600 dark:text-slate-400">
-                        Total Paquetes / Bultos Despachados:
-                      </td>
-                      <td className="py-2 px-3 text-center font-mono tabular-nums text-sm text-[#1C96C5]">
-                        {totalEntregado}
-                      </td>
-                      <td className="py-2 px-3"></td>
-                    </tr>
-                  </tfoot>
-                </table>
+                          return (
+                            <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors duration-150">
+                              <td className="py-2 px-3 text-center font-mono text-slate-600 dark:text-slate-400">
+                                {idx + 1}
+                              </td>
+                              <td className="py-2 px-3 font-semibold text-slate-900 dark:text-slate-100">
+                                {prodNombre}
+                              </td>
+                              <td className="py-2 px-3 text-center text-slate-600 dark:text-slate-400">
+                                {unidad}
+                              </td>
+                              <td className="py-2 px-3 text-center font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 text-sm">
+                                {cantAprob}
+                              </td>
+                              <td className="py-2 px-3 text-slate-600 dark:text-slate-400 text-[11px]">
+                                {it.observacion || "Carga física completa"}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                    <tfoot className="bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 font-bold">
+                      <tr>
+                        <td colSpan={3} className="py-2 px-3 text-right uppercase text-[11px] text-slate-600 dark:text-slate-400">
+                          Total Paquetes / Bultos Despachados:
+                        </td>
+                        <td className="py-2 px-3 text-center font-mono tabular-nums text-sm text-[#157A9E] dark:text-[#38BDF8]">
+                          {totalEntregado}
+                        </td>
+                        <td className="py-2 px-3"></td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
               </div>
             </div>
 
@@ -290,26 +292,26 @@ export default function ModalActaDespachoCarga({
             </div>
 
             {/* SECCIÓN FORMAL DE DOBLE FIRMA */}
-            <div className="pt-8 grid grid-cols-2 gap-10 text-center text-xs text-slate-600 dark:text-slate-400">
-              <div className="border-t border-slate-400 pt-2">
+            <div className="pt-8 grid grid-cols-1 sm:grid-cols-2 gap-10 text-center text-xs text-slate-600 dark:text-slate-400">
+              <div className="border-t border-slate-400 dark:border-slate-600 pt-2">
                 <p className="font-bold text-slate-900 dark:text-slate-100 text-sm">ENTREGUÉ CONFORME</p>
                 <p className="font-medium text-slate-700 dark:text-slate-300 mt-1">
                   {usuario?.nombre || usuario?.NombreCompleto || "Encargada de Almacén"}
                 </p>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">Despacho / Almacén Central Papelera Blanquita</p>
+                <p className="text-[10px] text-slate-600 dark:text-slate-400">Despacho / Almacén Central Papelera Blanquita</p>
               </div>
 
-              <div className="border-t border-slate-400 pt-2">
+              <div className="border-t border-slate-400 dark:border-slate-600 pt-2">
                 <p className="font-bold text-slate-900 dark:text-slate-100 text-sm">RECIBÍ CONFORME</p>
                 <p className="font-medium text-slate-700 dark:text-slate-300 mt-1">{choferNombre}</p>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">Vendedor / Transportista - Verificación Física</p>
+                <p className="text-[10px] text-slate-600 dark:text-slate-400">Vendedor / Transportista - Verificación Física</p>
               </div>
             </div>
           </div>
         )}
 
         <DialogFooter className="border-t border-slate-200 dark:border-slate-800 pt-3 print:hidden">
-          <Button variant="outline" onClick={onCerrar} className="h-8 rounded text-xs border-slate-300 dark:border-slate-700">
+          <Button type="button" variant="outline" onClick={onCerrar} className="h-8 rounded text-xs border-slate-300 dark:border-slate-700">
             Cerrar
           </Button>
           <Button

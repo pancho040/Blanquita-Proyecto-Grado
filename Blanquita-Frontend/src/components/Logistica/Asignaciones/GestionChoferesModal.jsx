@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/common";
 import { toast } from "sonner";
 import { 
   ObtenerRepartidores, 
@@ -223,7 +223,7 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
                 </p>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-sky-200">
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
                 <Button 
                   type="button" 
                   variant="outline" 
@@ -249,26 +249,27 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
           <div className="space-y-4 pt-2">
             {loading ? (
               <div className="py-20 flex flex-col justify-center items-center gap-3">
-                <Loader2 className="h-8 w-8 animate-spin text-[#1C96C5]" />
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Cargando nómina de conductores...</p>
+                <Loader2 className="h-8 w-8 animate-spin text-[#1C96C5] dark:text-[#38BDF8]" />
+                <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">Cargando nómina de conductores...</p>
               </div>
             ) : repartidores.length === 0 ? (
               <div className="text-center py-16 border border-dashed border-slate-200 dark:border-slate-800 rounded bg-slate-50 dark:bg-slate-800/60">
-                <Users className="h-10 w-10 text-slate-300 mx-auto mb-2" />
+                <Users className="h-10 w-10 text-slate-400 dark:text-slate-500 mx-auto mb-2" />
                 <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">No hay choferes registrados</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 mb-4">
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 mb-4">
                   Registra el primer conductor de la empresa con el botón superior.
                 </p>
                 <Button 
+                  type="button"
                   size="sm" 
                   onClick={() => setMostrandoFormulario(true)} 
-                  className="bg-[#1C96C5] text-white"
+                  className="bg-[#1C96C5] hover:bg-[#157A9E] text-white"
                 >
                   Registrar Primer Chofer
                 </Button>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded border border-slate-200 dark:border-slate-800 shadow-none">
+              <div className="overflow-x-auto rounded border border-slate-200 dark:border-slate-800">
                 <table className="w-full text-sm text-left border-collapse">
                   <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-600 dark:text-slate-400 uppercase font-semibold border-b border-slate-200 dark:border-slate-800">
                     <tr>
@@ -282,11 +283,11 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
                     {repartidores.map((c) => (
-                      <tr key={c.IdUsuario} className="hover:bg-slate-50/70 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors">
+                      <tr key={c.IdUsuario} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors duration-150">
                         <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">
                           {c.NombreCompleto}
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-700 dark:text-slate-300">
+                        <td className="px-4 py-3 text-xs font-mono text-slate-700 dark:text-slate-300">
                           {c.Ci}
                         </td>
                         <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
@@ -295,31 +296,33 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
                               href={`https://wa.me/591${c.Celular.replace(/[^0-9]/g, "")}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 text-xs text-emerald-700 hover:underline font-medium"
+                              className="inline-flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400 hover:underline font-medium"
                             >
-                              <Phone className="h-3 w-3 text-emerald-600" />
+                              <Phone className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                               <span>{c.Celular}</span>
                             </a>
                           ) : (
-                            <span className="text-xs text-slate-400 dark:text-slate-500 italic">—</span>
+                            <span className="text-xs text-slate-600 dark:text-slate-400 italic">—</span>
                           )}
                         </td>
                         <td className="px-4 py-3 text-center text-xs">
-                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold border border-slate-200 dark:border-slate-800 font-mono tabular-nums text-[11px]">
+                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold border border-slate-200 dark:border-slate-700 font-mono tabular-nums text-[11px]">
                             {c.TotalAsignaciones || 0}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-center">
-                          <Badge className={c.IdEstadoUsuario === 1 ? "bg-emerald-500 text-white font-medium text-xs" : "bg-slate-400 text-white font-medium text-xs"}>
-                            {c.IdEstadoUsuario === 1 ? "Activo" : "Inactivo"}
-                          </Badge>
+                          <StatusBadge
+                            estado={c.IdEstadoUsuario === 1 ? "ACTIVO" : "INACTIVO"}
+                            label={c.IdEstadoUsuario === 1 ? "Activo" : "Inactivo"}
+                          />
                         </td>
                         <td className="px-4 py-3 text-right">
                           <Button
+                            type="button"
                             size="sm"
                             variant="outline"
                             onClick={() => handleToggleEstado(c)}
-                            className="h-8 px-2.5 text-xs text-slate-700 dark:text-slate-300 hover:border-slate-400 shadow-2xs"
+                            className="h-8 px-2.5 text-xs text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-600"
                           >
                             {c.IdEstadoUsuario === 1 ? "Desactivar" : "Activar"}
                           </Button>

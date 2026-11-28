@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { SelectField } from "@/components/common";
 import { toast } from "sonner";
 import { CrearCliente, ActualizarCliente } from "@/services/Logistica/ClienteService";
 import { 
@@ -179,22 +180,22 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
 
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>
-      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-200 dark:border-slate-800">
+      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded-md border border-slate-200 dark:border-slate-800">
         <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3">
           <DialogTitle className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <Store className="h-5 w-5 text-[#1C96C5]" />
+            <Store className="h-5 w-5 text-[#1C96C5] dark:text-[#38BDF8]" />
             <span>{clienteEditar ? "Editar Datos del Cliente" : "Registro de Nuevo Cliente"}</span>
           </DialogTitle>
 
           {/* Selector de Pestañas (Tabs) */}
-          <div className="flex border-b border-slate-200 dark:border-slate-800 gap-1 pt-3">
+          <div className="flex overflow-x-auto border-b border-slate-200 dark:border-slate-800 gap-1 pt-3">
             <button
               type="button"
               onClick={() => setTabActiva("comercial")}
-              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
+              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors duration-150 flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                 tabActiva === "comercial"
-                  ? "border-[#1C96C5] text-[#1C96C5]"
-                  : "border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-100"
+                  ? "border-[#1C96C5] text-[#157A9E] dark:text-[#38BDF8]"
+                  : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
               }`}
             >
               <Building2 className="h-3.5 w-3.5" />
@@ -204,10 +205,10 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
             <button
               type="button"
               onClick={() => setTabActiva("ubicacion")}
-              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
+              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors duration-150 flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                 tabActiva === "ubicacion"
-                  ? "border-[#1C96C5] text-[#1C96C5]"
-                  : "border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-100"
+                  ? "border-[#1C96C5] text-[#157A9E] dark:text-[#38BDF8]"
+                  : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
               }`}
             >
               <MapPin className="h-3.5 w-3.5" />
@@ -217,10 +218,10 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
             <button
               type="button"
               onClick={() => setTabActiva("credito")}
-              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
+              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors duration-150 flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                 tabActiva === "credito"
-                  ? "border-[#1C96C5] text-[#1C96C5]"
-                  : "border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-100"
+                  ? "border-[#1C96C5] text-[#157A9E] dark:text-[#38BDF8]"
+                  : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
               }`}
             >
               <CreditCard className="h-3.5 w-3.5" />
@@ -237,32 +238,27 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
               <div className="p-4 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-3">
                 {/* Selector de Sucursal */}
                 <div>
-                  <Label htmlFor="IdSucursal" className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    Sucursal de Operación *
-                  </Label>
-                  <select
+                  <SelectField
                     id="IdSucursal"
                     name="IdSucursal"
-                    value={formData.IdSucursal || ""}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, IdSucursal: e.target.value ? Number(e.target.value) : "" }))}
-                    disabled={Boolean(clienteEditar) || (sucursalActiva && sucursalActiva !== "todas")}
-                    className="mt-1 w-full h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-800 dark:text-slate-200 font-medium"
+                    etiqueta="Sucursal de Operación"
                     required
-                  >
-                    <option value="">-- Seleccionar sucursal --</option>
-                    {sucursalesPermitidas && sucursalesPermitidas.length > 0 ? (
-                      sucursalesPermitidas.map((s) => (
-                        <option key={s.id} value={s.id}>{s.nombre}</option>
-                      ))
-                    ) : (
-                      <>
-                        <option value="1">Sucre</option>
-                        <option value="2">Potosí</option>
-                      </>
-                    )}
-                  </select>
+                    placeholder="-- Seleccionar sucursal --"
+                    value={formData.IdSucursal || ""}
+                    onValueChange={(val) => setFormData((prev) => ({ ...prev, IdSucursal: val ? Number(val) : "" }))}
+                    disabled={Boolean(clienteEditar) || (sucursalActiva && sucursalActiva !== "todas")}
+                    selectClassName="h-8 font-medium"
+                    opciones={
+                      sucursalesPermitidas && sucursalesPermitidas.length > 0
+                        ? sucursalesPermitidas.map((s) => ({ value: s.id, label: s.nombre }))
+                        : [
+                            { value: "1", label: "Sucre" },
+                            { value: "2", label: "Potosí" },
+                          ]
+                    }
+                  />
                   {!formData.IdSucursal && (!sucursalActiva || sucursalActiva === "todas") && (
-                    <p className="text-[11px] text-amber-700 mt-1">
+                    <p className="text-[11px] text-amber-700 dark:text-amber-400 mt-1">
                       Requerido: seleccione la sucursal a la que pertenece territorialmente este cliente.
                     </p>
                   )}
@@ -345,19 +341,14 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                   </div>
                 </div>
 
-                <div>
-                  <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Tipo de Negocio / Canal Comercial</Label>
-                  <select
-                    name="TipoNegocio"
-                    value={formData.TipoNegocio}
-                    onChange={handleChange}
-                    className="mt-1 w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-slate-800 dark:text-slate-200 h-8 font-medium"
-                  >
-                    {TIPOS_COMERCIO.map((t) => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
-                  </select>
-                </div>
+                <SelectField
+                  name="TipoNegocio"
+                  etiqueta="Tipo de Negocio / Canal Comercial"
+                  value={formData.TipoNegocio}
+                  onChange={handleChange}
+                  selectClassName="h-8 font-medium"
+                  opciones={TIPOS_COMERCIO.map((t) => ({ value: t, label: t }))}
+                />
               </div>
             </div>
           )}

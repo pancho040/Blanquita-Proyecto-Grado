@@ -179,7 +179,7 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
                   name="EsAsegurado"
                   checked={formData.EsAsegurado}
                   onChange={handleChange}
-                  className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                  className="rounded border-slate-300 dark:border-slate-700 text-[#1C96C5] focus:ring-[#1C96C5] h-4 w-4"
                 />
                 <span>
                   {formData.EsAsegurado ? "Personal Asegurado (Aplica Gestora 12.71%)" : "Personal Externo (0% Gestora / AFP)"}
@@ -372,8 +372,9 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
             </Button>
             <Button
               type="submit"
+              variant="brand"
               disabled={loading}
-              className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 flex items-center gap-2"
+              className="text-xs font-semibold px-4 flex items-center gap-2"
             >
               {loading ? (
                 <>

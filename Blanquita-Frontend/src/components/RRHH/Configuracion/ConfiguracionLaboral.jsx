@@ -6,15 +6,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import PageHeader from "@/components/common/PageHeader";
 import { toast } from "sonner";
 import { 
   Settings2, 
   Clock, 
-  DollarSign, 
   Building2, 
-  CheckCircle2, 
   Loader2, 
-  ShieldAlert,
   Save,
   Scale
 } from "lucide-react";
@@ -96,8 +94,8 @@ export default function ConfiguracionLaboral() {
 
   if (cargando) {
     return (
-      <div className="py-24 text-center text-slate-400 dark:text-slate-500">
-        <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2 text-blue-500" />
+      <div className="py-24 text-center text-slate-600 dark:text-slate-400">
+        <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2 text-[#1C96C5]" />
         Cargando parámetros laborales...
       </div>
     );
@@ -105,28 +103,18 @@ export default function ConfiguracionLaboral() {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      {/* Cabecera */}
-      <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded border border-slate-200 dark:border-slate-800 flex items-center justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded border border-slate-200 dark:border-slate-800">
-              <Settings2 className="h-5 w-5" />
-            </span>
-            <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100">
-              Configuración Laboral
-            </h1>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Tolerancia biométrica, horas extras y aportes de ley.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        titulo="Configuración Laboral"
+        subtitulo="Tolerancia biométrica, horas extras, aportes de ley y datos institucionales."
+        icono={Settings2}
+        mostrarFiltro={false}
+      />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Parámetros de Biométrico y Turnos */}
         <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded border border-slate-200 dark:border-slate-800 space-y-3">
           <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-            <Clock className="h-4 w-4 text-blue-500" />
+            <Clock className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
             <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
               Tolerancia y Jornadas Laborales
             </h2>
@@ -145,7 +133,7 @@ export default function ConfiguracionLaboral() {
                 onChange={handleChange}
                 className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
               />
-              <span className="text-[11px] text-slate-400 dark:text-slate-500">
+              <span className="text-[11px] text-slate-600 dark:text-slate-400">
                 Marcaciones dentro de este margen no computan como atraso.
               </span>
             </div>
@@ -162,7 +150,7 @@ export default function ConfiguracionLaboral() {
                 onChange={handleChange}
                 className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
               />
-              <span className="text-[11px] text-slate-400 dark:text-slate-500">
+              <span className="text-[11px] text-slate-600 dark:text-slate-400">
                 Estándar legal boliviano: 240 horas mensuales (8 hrs/día).
               </span>
             </div>
@@ -172,7 +160,7 @@ export default function ConfiguracionLaboral() {
         {/* Parámetros de Ley y Nómina */}
         <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded border border-slate-200 dark:border-slate-800 space-y-3">
           <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-            <Scale className="h-4 w-4 text-emerald-500" />
+            <Scale className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
               Legislación Laboral Boliviana y Aportes
             </h2>
@@ -192,7 +180,7 @@ export default function ConfiguracionLaboral() {
                 onChange={handleChange}
                 className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
               />
-              <span className="text-[11px] text-slate-400 dark:text-slate-500">
+              <span className="text-[11px] text-slate-600 dark:text-slate-400">
                 2.0 equivale al 100% de recargo según la LGT.
               </span>
             </div>
@@ -210,7 +198,7 @@ export default function ConfiguracionLaboral() {
                 onChange={handleChange}
                 className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
               />
-              <span className="text-[11px] text-slate-400 dark:text-slate-500">
+              <span className="text-[11px] text-slate-600 dark:text-slate-400">
                 Porcentaje obligatorio de ley (12.71%).
               </span>
             </div>
@@ -228,7 +216,7 @@ export default function ConfiguracionLaboral() {
                 onChange={handleChange}
                 className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
               />
-              <span className="text-[11px] text-slate-400 dark:text-slate-500">
+              <span className="text-[11px] text-slate-600 dark:text-slate-400">
                 Base de cálculo para bonos de antigüedad.
               </span>
             </div>
@@ -286,8 +274,9 @@ export default function ConfiguracionLaboral() {
         <div className="flex justify-end">
           <Button
             type="submit"
+            variant="brand"
             disabled={guardando}
-            className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-4 h-8 rounded flex items-center gap-1.5"
+            className="text-xs font-medium px-4 h-8 rounded flex items-center gap-1.5"
           >
             {guardando ? (
               <>

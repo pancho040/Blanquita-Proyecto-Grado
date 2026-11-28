@@ -430,7 +430,7 @@ export default function GestionNotasVenta({ usuario }) {
           type="button"
           variant="outline"
           onClick={() => setModalImportarOpen(true)}
-          className="h-8 rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 flex items-center gap-1.5 text-xs font-medium"
+          className="h-8 rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 text-xs font-medium"
           title="Importar control de notas de venta y despachos en camión desde Excel"
         >
           <FileSpreadsheet className="h-3.5 w-3.5 text-[#15803D]" />
@@ -598,7 +598,7 @@ export default function GestionNotasVenta({ usuario }) {
                 </tr>
               ) : (
                 notas.map((n, idx) => (
-                  <tr key={n.IdNotaVenta || n.NumeroNota || `nota-${idx}`} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
+                  <tr key={n.IdNotaVenta || n.NumeroNota || `nota-${idx}`} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                     <td className="py-2 px-3 font-mono font-medium text-[#1C96C5]">
                       {n.NumeroNota}
                     </td>
@@ -657,7 +657,7 @@ export default function GestionNotasVenta({ usuario }) {
                         variant="ghost"
                         size="sm"
                         onClick={() => verDetalle(n)}
-                        className="h-7 w-7 p-0 rounded text-slate-600 dark:text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800"
+                        className="h-7 w-7 p-0 rounded text-slate-600 dark:text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800"
                         title="Ver detalle del despacho"
                       >
                         <Eye className="h-3.5 w-3.5" />
@@ -805,7 +805,7 @@ export default function GestionNotasVenta({ usuario }) {
                     className={`h-6 px-2.5 rounded text-[11px] flex items-center gap-1.5 transition-colors ${
                       formNota.tipo_cliente === "registrado"
                         ? "bg-[#1C96C5] text-white font-medium"
-                        : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
+                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
                     }`}
                   >
                     <UserCheck className="w-3 h-3" />
@@ -817,7 +817,7 @@ export default function GestionNotasVenta({ usuario }) {
                     className={`h-6 px-2.5 rounded text-[11px] flex items-center gap-1.5 transition-colors ${
                       formNota.tipo_cliente === "ocasional"
                         ? "bg-[#1C96C5] text-white font-medium"
-                        : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
+                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
                     }`}
                   >
                     <UserPlus className="w-3 h-3" />
@@ -932,7 +932,7 @@ export default function GestionNotasVenta({ usuario }) {
               </div>
 
               {/* Transporte y Despacho */}
-              <div className="grid grid-cols-3 gap-3 pt-1 border-t border-slate-200 dark:border-slate-800">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 border-t border-slate-200 dark:border-slate-800">
                 <div>
                   <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">N° Camión</label>
                   <Input
@@ -979,7 +979,7 @@ export default function GestionNotasVenta({ usuario }) {
                     type="button"
                     variant="outline"
                     onClick={cargarPresentacionesEstandar}
-                    className="h-7 text-[11px] px-2.5 rounded border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 flex items-center gap-1"
+                    className="h-7 text-[11px] px-2.5 rounded border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1"
                   >
                     <RefreshCw className="w-3 h-3 text-[#1C96C5]" />
                     <span>Cargar Estándar (7)</span>
@@ -995,7 +995,7 @@ export default function GestionNotasVenta({ usuario }) {
                 </div>
               </div>
 
-              <div className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+              <div className="border border-slate-200 dark:border-slate-800 rounded overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                     <tr>
@@ -1013,7 +1013,7 @@ export default function GestionNotasVenta({ usuario }) {
                       const pu = parseFloat(it.precio_unitario) || 0;
                       const sub = it.es_bonificacion ? 0 : cant * pu;
                       return (
-                        <tr key={it.id} className="hover:bg-slate-50/50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70">
+                        <tr key={it.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/70">
                           <td className="py-1.5 px-3">
                             <select
                               value={it.presentacion}
@@ -1222,7 +1222,7 @@ export default function GestionNotasVenta({ usuario }) {
                 <h4 className="font-semibold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
                   Ítems y Productos Despachados
                 </h4>
-                <div className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+                <div className="border border-slate-200 dark:border-slate-800 rounded overflow-x-auto">
                   <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
                     <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                       <tr>
@@ -1241,7 +1241,7 @@ export default function GestionNotasVenta({ usuario }) {
                         </tr>
                       ) : (
                         detalleNota.Detalles.map((d, idx) => (
-                          <tr key={d.IdDetalleNotaVenta || d.IdDetalleNota || d.id || `det-${idx}`} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800">
+                          <tr key={d.IdDetalleNotaVenta || d.IdDetalleNota || d.id || `det-${idx}`} className="hover:bg-slate-50 dark:hover:bg-slate-800">
                             <td className="py-2 px-3 font-semibold text-slate-900 dark:text-slate-100">
                               {d.Presentacion || d.NombreProducto || d.presentacion || d.nombre_producto || "Producto"}
                               {d.EsBonificacionBandeo && (

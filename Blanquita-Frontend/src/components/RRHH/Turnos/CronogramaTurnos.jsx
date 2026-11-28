@@ -28,8 +28,7 @@ import {
 } from "lucide-react";
 import ModalTurno from "./ModalTurno";
 import { cache } from "@/lib/cacheService";
-import PageHeader from "@/components/common/PageHeader";
-import BranchFilter from "@/components/common/BranchFilter";
+import { PageHeader, BranchFilter, SelectField } from "@/components/common";
 import { usePaginaSucursal } from "@/stores/branchStore";
 
 const DIAS_SEMANA_NOMBRES = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -260,16 +259,17 @@ export default function CronogramaTurnos({ usuario = null }) {
               setTurnoEditar(null);
               setModalTurnoAbierto(true);
             }}
-            className="border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-xs h-8 gap-1.5 rounded font-medium"
+            className="border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs h-8 gap-1.5 rounded font-medium"
           >
-            <Clock className="h-4 w-4 text-[#1C96C5]" />
+            <Clock className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
             <span>Horarios</span>
           </Button>
 
           <Button
             type="button"
+            variant="brand"
             onClick={handleImprimir}
-            className="bg-slate-900 hover:bg-slate-800 text-white text-xs h-8 gap-1.5 font-medium px-3 rounded"
+            className="text-xs h-8 gap-1.5 font-medium px-3 rounded"
           >
             <Printer className="h-4 w-4" />
             <span>Imprimir</span>
@@ -278,34 +278,37 @@ export default function CronogramaTurnos({ usuario = null }) {
       </div>
 
       {/* 2. BARRA DE NAVEGACIÓN DE SEMANA & FILTROS */}
-      <Card className="border-slate-200 dark:border-slate-800 shadow-2xs bg-white dark:bg-slate-900 print:hidden">
+      <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded print:hidden">
         <CardContent className="p-4 flex flex-col md:flex-row items-center justify-between gap-4">
           {/* Navegación por semanas */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
+              type="button"
               size="sm"
               variant="outline"
               onClick={() => moverSemana(-7)}
-              className="h-9 px-2.5 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800"
+              className="h-9 px-2.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
               title="Semana anterior"
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
 
             <Button
+              type="button"
               size="sm"
               variant="outline"
               onClick={irSemanaActual}
-              className="h-9 px-3 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800"
+              className="h-9 px-3 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               Esta Semana
             </Button>
 
             <Button
+              type="button"
               size="sm"
               variant="outline"
               onClick={() => moverSemana(7)}
-              className="h-9 px-2.5 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800"
+              className="h-9 px-2.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
               title="Semana siguiente"
             >
               <ChevronRight className="h-4 w-4" />
@@ -319,16 +322,16 @@ export default function CronogramaTurnos({ usuario = null }) {
           {/* Filtro por área */}
           <div className="flex items-center gap-2 w-full md:w-auto">
             <Label className="text-xs font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap">Área:</Label>
-            <select
+            <SelectField
               value={areaSeleccionada}
-              onChange={(e) => setAreaSeleccionada(e.target.value)}
-              className="text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-800 dark:text-slate-200 font-medium h-8"
-            >
-              <option value="TODAS">Todas las Áreas de Planta</option>
-              {AREAS_DEF.map((a) => (
-                <option key={a} value={a}>{a}</option>
-              ))}
-            </select>
+              onValueChange={setAreaSeleccionada}
+              selectClassName="h-8"
+              className="flex-1 md:w-56"
+              opciones={[
+                { value: "TODAS", label: "Todas las Áreas de Planta" },
+                ...AREAS_DEF.map((a) => ({ value: a, label: a })),
+              ]}
+            />
           </div>
         </CardContent>
       </Card>
@@ -336,14 +339,14 @@ export default function CronogramaTurnos({ usuario = null }) {
       {/* 3. MATRIZ VISUAL DEL CRONOGRAMA (FORMATO IDÉNTICO A LA HOJA DEL BIOMÉTRICO) */}
       <div className="bg-white dark:bg-slate-900 rounded border border-slate-300 dark:border-slate-700 p-4 sm:p-5 space-y-4 print:border print:border-black print:p-2 print:rounded-none">
         {/* MEMBRETE IMPRESO FORMAL */}
-        <div className="text-center border-b-2 border-slate-800 pb-3">
-          <h1 className="text-xl sm:text-2xl font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">
+        <div className="text-center border-b-2 border-slate-300 dark:border-slate-700 print:border-black pb-3">
+          <h2 className="text-xl sm:text-2xl font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">
             CRONOGRAMA DE TURNOS
-          </h1>
+          </h2>
           <p className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wide mt-0.5">
             EMPRESA DE PAPEL BLANQUITA • PLANTA INDUSTRIAL SUCRE
           </p>
-          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mt-0.5">
             Semana operativa: del {diasSemana[0]?.diaMes} al {diasSemana[5]?.diaMes}
           </p>
         </div>
@@ -351,19 +354,19 @@ export default function CronogramaTurnos({ usuario = null }) {
         {loading ? (
           <div className="py-24 flex flex-col justify-center items-center gap-3 print:hidden">
             <Loader2 className="h-8 w-8 animate-spin text-[#1C96C5]" />
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Cargando cronograma semanal...</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">Cargando cronograma semanal...</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse border border-slate-800 text-xs">
+            <table className="w-full border-collapse border border-slate-300 dark:border-slate-700 print:border-black text-xs">
               {/* CABECERA: AREA Y DÍAS LUNES A SÁBADO */}
               <thead>
-                <tr className="bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-black text-center border-b-2 border-slate-800">
-                  <th className="border border-slate-800 p-3 w-32 uppercase text-xs">
+                <tr className="bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-black text-center border-b-2 border-slate-300 dark:border-slate-700 print:border-black">
+                  <th className="border border-slate-300 dark:border-slate-700 print:border-black p-3 w-32 uppercase text-xs">
                     ÁREA
                   </th>
                   {diasSemana.map((d) => (
-                    <th key={d.fechaStr} className="border border-slate-800 p-2 text-center min-w-[130px]">
+                    <th key={d.fechaStr} className="border border-slate-300 dark:border-slate-700 print:border-black p-2 text-center min-w-[130px]">
                       <div className="font-extrabold uppercase text-xs">{d.nombre}</div>
                       <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">{d.diaMes}</div>
                     </th>
@@ -374,9 +377,9 @@ export default function CronogramaTurnos({ usuario = null }) {
               {/* FILAS POR ÁREA (Rebobinado, Servilletas, etc.) */}
               <tbody>
                 {areasMostrar.map((area) => (
-                  <tr key={area} className="border-b border-slate-800">
+                  <tr key={area} className="border-b border-slate-300 dark:border-slate-700 print:border-black">
                     {/* Nombre del Área a la izquierda */}
-                    <td className="border border-slate-800 p-3 bg-slate-50 dark:bg-slate-800/60 font-bold text-slate-900 dark:text-slate-100 text-sm align-middle text-center">
+                    <td className="border border-slate-300 dark:border-slate-700 print:border-black p-3 bg-slate-50 dark:bg-slate-800/60 font-bold text-slate-900 dark:text-slate-100 text-sm align-middle text-center">
                       <div className="uppercase">{area}</div>
                     </td>
 
@@ -388,20 +391,20 @@ export default function CronogramaTurnos({ usuario = null }) {
                       return (
                         <td 
                           key={dia.fechaStr} 
-                          className="border border-slate-800 p-2 align-top bg-white dark:bg-slate-900 hover:bg-sky-50/30 dark:hover:bg-sky-950/50 transition-colors min-h-[90px]"
+                          className="border border-slate-300 dark:border-slate-700 print:border-black p-2 align-top bg-white dark:bg-slate-900 hover:bg-sky-50/40 dark:hover:bg-sky-950/40 transition-colors min-h-[90px]"
                         >
                           <div className="space-y-1.5 flex flex-col justify-between h-full">
                             {/* Lista de colaboradores asignados */}
                             <div className="space-y-1">
                               {asignados.length === 0 ? (
-                                <div className="text-center py-2 text-[11px] text-slate-300 italic print:text-slate-400">
+                                <div className="text-center py-2 text-[11px] text-slate-500 dark:text-slate-400 italic">
                                   {dia.nombre === "Sábado" ? "Turno se informará día antes" : "(Sin asignación)"}
                                 </div>
                               ) : (
                                 asignados.map((asig) => (
                                   <div
                                     key={asig.IdAsistenciaDiaria}
-                                    className="p-1.5 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-1 group"
+                                    className="p-1.5 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-1 group"
                                   >
                                     <div>
                                       <div className="flex items-center gap-1.5">
@@ -413,7 +416,7 @@ export default function CronogramaTurnos({ usuario = null }) {
                                           {asig.PrimerNombre} {asig.ApellidoPaterno?.[0]}.
                                         </p>
                                       </div>
-                                      <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono tabular-nums block pl-3">
+                                      <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono tabular-nums block pl-3">
                                         {asig.TurnoHoraInicio} - {asig.TurnoHoraFin}
                                       </span>
                                     </div>
@@ -422,7 +425,7 @@ export default function CronogramaTurnos({ usuario = null }) {
                                     <button
                                       type="button"
                                       onClick={() => handleDesasignar(asig)}
-                                      className="opacity-0 group-hover:opacity-100 text-slate-400 dark:text-slate-500 hover:text-red-600 transition-opacity p-0.5 print:hidden"
+                                      className="opacity-0 group-hover:opacity-100 text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-rose-400 transition-opacity p-0.5 print:hidden cursor-pointer"
                                       title="Desasignar turno"
                                     >
                                       <Trash2 className="h-3 w-3" />
@@ -435,10 +438,11 @@ export default function CronogramaTurnos({ usuario = null }) {
                             {/* Botón para asignar más personal al día (oculto al imprimir) */}
                             <div className="pt-1 print:hidden text-center">
                               <Button
+                                type="button"
                                 size="sm"
                                 variant="ghost"
                                 onClick={() => abrirModalAsignar(dia, area)}
-                                className="w-full h-6 text-[10px] font-semibold text-slate-500 dark:text-slate-400 hover:text-[#1C96C5] hover:bg-sky-50 dark:bg-sky-950/70 dark:hover:bg-sky-950/50 border border-dashed border-slate-200 dark:border-slate-800 gap-1 rounded"
+                                className="w-full h-6 text-[10px] font-semibold text-slate-600 dark:text-slate-400 hover:text-[#157A9E] dark:hover:text-[#38BDF8] hover:bg-[#F0F9FF] dark:hover:bg-[#082F49]/60 border border-dashed border-slate-300 dark:border-slate-700 gap-1 rounded"
                               >
                                 <Plus className="h-2.5 w-2.5" />
                                 <span>Asignar</span>
@@ -480,43 +484,35 @@ export default function CronogramaTurnos({ usuario = null }) {
             </DialogHeader>
 
             <form onSubmit={handleGuardarAsignacion} className="space-y-4 pt-2">
-              <div>
-                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Colaborador / Empleado *</Label>
-                <select
-                  value={empleadoSeleccionado}
-                  onChange={(e) => setEmpleadoSeleccionado(e.target.value)}
-                  required
-                  className="mt-1 w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-800 dark:text-slate-200 font-medium"
-                >
-                  <option value="">-- Seleccionar Empleado --</option>
-                  {empleados.map((emp) => (
-                    <option key={emp.IdUsuario} value={emp.IdUsuario}>
-                      {emp.NombreCompleto} ({emp.Area || "General"} - {emp.Cargo})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SelectField
+                etiqueta="Colaborador / Empleado *"
+                value={empleadoSeleccionado}
+                onValueChange={setEmpleadoSeleccionado}
+                required
+                placeholder="-- Seleccionar Empleado --"
+                selectClassName="h-8"
+                opciones={empleados.map((emp) => ({
+                  value: emp.IdUsuario,
+                  label: `${emp.NombreCompleto} (${emp.Area || "General"} - ${emp.Cargo})`,
+                }))}
+              />
 
-              <div>
-                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Turno & Horario *</Label>
-                <select
-                  value={turnoSeleccionado}
-                  onChange={(e) => setTurnoSeleccionado(e.target.value)}
-                  required
-                  className="mt-1 w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-800 dark:text-slate-200 font-medium"
-                >
-                  <option value="">-- Seleccionar Turno --</option>
-                  {turnos.map((t) => (
-                    <option key={t.IdTurno} value={t.IdTurno}>
-                      {t.NombreTurno} ({t.HoraInicio} a {t.HoraFin})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SelectField
+                etiqueta="Turno & Horario *"
+                value={turnoSeleccionado}
+                onValueChange={setTurnoSeleccionado}
+                required
+                placeholder="-- Seleccionar Turno --"
+                selectClassName="h-8"
+                opciones={turnos.map((t) => ({
+                  value: t.IdTurno,
+                  label: `${t.NombreTurno} (${t.HoraInicio} a ${t.HoraFin})`,
+                }))}
+              />
 
               <DialogFooter className="gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <Button type="button" variant="outline" onClick={() => setModalAsignar(false)}>Cancelar</Button>
-                <Button type="submit" disabled={guardandoAsignacion} className="bg-slate-900 hover:bg-slate-800 text-white px-4 h-8 text-xs font-medium rounded">
+                <Button type="submit" variant="brand" disabled={guardandoAsignacion} className="px-4 h-8 text-xs font-medium rounded">
                   {guardandoAsignacion && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Confirmar Asignación
                 </Button>

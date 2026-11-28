@@ -1,13 +1,16 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { QrCode, CheckCircle2, XCircle, Eye, Clock, Image as ImageIcon, ZoomIn, RefreshCw, Search } from "lucide-react";
+import { QrCode, CheckCircle2, XCircle, Image as ImageIcon, ZoomIn, RefreshCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import StatusBadge from "@/components/common/StatusBadge";
-import PageHeader from "@/components/common/PageHeader";
-import BranchFilter from "@/components/common/BranchFilter";
+import {
+  StatusBadge,
+  PageHeader,
+  BranchFilter,
+  PaginacionTabla,
+  EstadoVacio,
+} from "@/components/common";
 import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
 import { usePaginacion } from "@/hooks/usePaginacion";
-import PaginacionTabla from "@/components/common/PaginacionTabla";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { ObtenerAbonosPendientes, ResolverAbonoKevin } from "@/services/Contabilidad/cuentasCobrarService";
@@ -75,7 +78,7 @@ export default function AprobacionCobrosQR({ usuario }) {
       const res = await ObtenerAbonosPendientes(sucursal);
       setAbonos(res || []);
       setUltimaActualizacion(new Date());
-    } catch (err) {
+    } catch {
       if (manual) toast.error("Error al cargar abonos pendientes");
     } finally {
       cargandoRef.current = false;
@@ -148,17 +151,18 @@ export default function AprobacionCobrosQR({ usuario }) {
             />
             <div className="flex items-center gap-1.5 border-l border-slate-200 dark:border-slate-800 pl-2">
               <Button
+                type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => cargarAbonos(true)}
                 disabled={cargando}
-                className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800"
+                className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
                 title="Actualizar listado de cobros pendientes"
               >
                 <RefreshCw className={`w-3.5 h-3.5 text-slate-600 dark:text-slate-400 ${cargando ? "animate-spin" : ""}`} />
                 Actualizar
               </Button>
-              <span className="text-[11px] text-slate-400 dark:text-slate-500 font-mono hidden md:inline" title="Última verificación">
+              <span className="text-[11px] text-slate-600 dark:text-slate-400 font-mono hidden md:inline" title="Última verificación">
                 ({textoRelativo})
               </span>
             </div>
@@ -169,7 +173,7 @@ export default function AprobacionCobrosQR({ usuario }) {
       {/* Barra de Filtro y Búsqueda */}
       <div className="bg-white dark:bg-slate-900 p-3 rounded border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="relative flex-1 w-full sm:max-w-xs">
-          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
+          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
           <Input
             placeholder="Buscar por cliente, chofer, N° nota o ref..."
             value={busqueda}
@@ -177,75 +181,73 @@ export default function AprobacionCobrosQR({ usuario }) {
             className="pl-8 h-8 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-full"
           />
         </div>
-        <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 w-full sm:w-auto justify-between sm:justify-end">
-          <span>Mostrando <strong>{paginacion.itemsPaginados.length}</strong> de <strong>{abonosFiltrados.length}</strong> cobros</span>
+        <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 w-full sm:w-auto justify-between sm:justify-end">
+          <span>Mostrando <strong className="text-slate-900 dark:text-slate-100">{paginacion.itemsPaginados.length}</strong> de <strong className="text-slate-900 dark:text-slate-100">{abonosFiltrados.length}</strong> cobros</span>
         </div>
       </div>
 
       {cargando ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-8 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-8 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">
           Cargando cobranzas pendientes...
         </div>
       ) : abonosFiltrados.length === 0 ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-10 text-center">
-          <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
-          <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-            {busqueda.trim() ? "No se encontraron cobros que coincidan con la búsqueda" : "No hay cobros QR pendientes de validación"}
-          </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            {busqueda.trim() ? "Intente con otro término o limpie el buscador." : "Todos los abonos en calle se encuentran conciliados."}
-          </p>
-        </div>
+        <EstadoVacio
+          icono={CheckCircle2}
+          titulo={busqueda.trim() ? "No se encontraron cobros que coincidan con la búsqueda" : "No hay cobros QR pendientes de validación"}
+          descripcion={busqueda.trim() ? "Intente con otro término o limpie el buscador." : "Todos los abonos en calle se encuentran conciliados."}
+        />
       ) : (
         <div className="space-y-3">
           <div className="space-y-3 overflow-x-auto">
             {paginacion.itemsPaginados.map((abono) => (
               <div
                 key={abono.IdAbonoCuentaCobrar}
-                className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:border-slate-300 transition-colors"
+                className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-bold text-slate-900 dark:text-slate-100 text-sm">{abono.ClienteNombre}</span>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium border bg-[#F0F9FF] border-[#BAE6FD] text-[#0369A1]">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium border bg-[#F0F9FF] dark:bg-[#082F49] border-[#BAE6FD] dark:border-[#075985] text-[#0369A1] dark:text-[#38BDF8]">
                       {abono.NumeroNotaVenta || `Cuenta #${abono.IdCuentaCobrar}`}
                     </span>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-400">
                     Chofer: <span className="font-medium text-slate-800 dark:text-slate-200">{abono.ChoferNombre || "Repartidor Asignado"}</span>
-                    <span className="mx-1.5 text-slate-300">|</span>
+                    <span className="mx-1.5 text-slate-300 dark:text-slate-700">|</span>
                     Ref: <span className="font-mono text-slate-700 dark:text-slate-300">{abono.NumeroReferencia || "S/Ref"}</span>
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
                     Saldo deudor actual: <span className="font-mono tabular-nums font-medium text-slate-700 dark:text-slate-300">Bs. {Number(abono.SaldoPendiente || 0).toFixed(2)}</span>
                   </p>
                 </div>
 
-                <div className="flex items-center gap-5 w-full md:w-auto justify-between md:justify-end">
+                <div className="flex items-center gap-5 w-full md:w-auto justify-between md:justify-end flex-wrap">
                   <div className="text-right">
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 uppercase font-medium tracking-wide block">Monto Cobrado</span>
-                    <p className="text-base font-bold text-[#15803D] font-mono tabular-nums">
+                    <span className="text-[11px] text-slate-600 dark:text-slate-400 uppercase font-medium tracking-wide block">Monto Cobrado</span>
+                    <p className="text-base font-bold text-[#15803D] dark:text-[#4ADE80] font-mono tabular-nums">
                       Bs. {Number(abono.MontoAbonado).toFixed(2)}
                     </p>
                   </div>
 
                   {abono.UrlComprobante ? (
                     <Button
+                      type="button"
                       variant="outline"
                       size="sm"
                       onClick={() => setFotoModal(abono.UrlComprobante)}
-                      className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800"
+                      className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
                     >
-                      <ZoomIn className="w-3.5 h-3.5 text-[#1C96C5]" /> Ver Foto
+                      <ZoomIn className="w-3.5 h-3.5 text-[#1C96C5] dark:text-[#38BDF8]" /> Ver Foto
                     </Button>
                   ) : (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400">
                       Sin Foto
                     </span>
                   )}
 
                   <div className="flex gap-2">
                     <Button
+                      type="button"
                       size="sm"
                       disabled={procesandoId === abono.IdAbonoCuentaCobrar}
                       onClick={() => handleResolver(abono.IdAbonoCuentaCobrar, true)}
@@ -254,6 +256,7 @@ export default function AprobacionCobrosQR({ usuario }) {
                       <CheckCircle2 className="w-3.5 h-3.5" /> Aprobar
                     </Button>
                     <Button
+                      type="button"
                       size="sm"
                       variant="destructive"
                       disabled={procesandoId === abono.IdAbonoCuentaCobrar}
@@ -277,10 +280,10 @@ export default function AprobacionCobrosQR({ usuario }) {
 
       {/* Modal Visor de Comprobante QR */}
       <Dialog open={!!fotoModal} onOpenChange={() => setFotoModal(null)}>
-        <DialogContent className="max-w-xl rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-4">
+        <DialogContent className="max-w-xl rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-4">
           <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
             <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <ImageIcon className="w-4 h-4 text-[#1C96C5]" /> Comprobante de Transferencia / QR
+              <ImageIcon className="w-4 h-4 text-[#1C96C5] dark:text-[#38BDF8]" /> Comprobante de Transferencia / QR
             </DialogTitle>
           </DialogHeader>
           <div className="mt-3 p-2 flex justify-center bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded max-h-[70vh] overflow-auto">

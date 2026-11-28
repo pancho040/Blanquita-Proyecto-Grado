@@ -6,10 +6,8 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
-  CardFooter
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
   Dialog,
@@ -17,26 +15,25 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter
+  DialogFooter,
 } from "@/components/ui/dialog";
+import { PageHeader, FileUploadField } from "@/components/common";
 import {
   PenTool,
-  Upload,
   RotateCcw,
   CheckCircle2,
   AlertTriangle,
   ShieldCheck,
   Lock,
-  KeyRound,
-  FileCheck
+  FileCheck,
 } from "lucide-react";
 import {
   obtenerMiFirma,
   registrarMiFirma,
-  obtenerMfaEstado
+  obtenerMfaEstado,
 } from "@/services/Firma/firmaService";
 
-export default function RegistrarFirma({ usuario }) {
+export default function RegistrarFirma({ usuario, embebido = false }) {
   const canvasRef = useRef(null);
   const [dibujando, setDibujando] = useState(false);
   const [tieneTrazo, setTieneTrazo] = useState(false);
@@ -51,12 +48,8 @@ export default function RegistrarFirma({ usuario }) {
   const [mfaRequeridoAviso, setMfaRequeridoAviso] = useState(false);
   const [contrasena, setContrasena] = useState("");
   const [codigoTotp, setCodigoTotp] = useState("");
-  const [stepUpTicket, setStepUpTicket] = useState(null);
 
-  const rutaSeguridadMfa =
-    usuario?.IdRol === 4 || (typeof window !== "undefined" && window.location.pathname.startsWith("/contabilidad"))
-      ? "/seguridad/mfa"
-      : "/seguridad/mfa";
+  const rutaSeguridadMfa = "/seguridad/mfa";
 
   useEffect(() => {
     cargarEstadoFirma();
@@ -93,7 +86,7 @@ export default function RegistrarFirma({ usuario }) {
     ctx.lineWidth = 2.5;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.strokeStyle = "#1e293b"; // Slate 800
+    ctx.strokeStyle = "#1e293b";
     setDibujando(true);
   }
 
@@ -126,9 +119,16 @@ export default function RegistrarFirma({ usuario }) {
     setPreviewUrl(null);
   }
 
-  function handleFileUpload(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  function handleSeleccionarArchivo(file) {
+    if (!file) {
+      setArchivoSubido(null);
+      if (previewUrl && previewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(previewUrl);
+      }
+      setPreviewUrl(null);
+      setTieneTrazo(false);
+      return;
+    }
 
     if (!["image/png", "image/jpeg"].includes(file.type)) {
       toast.error("Formato inválido. Solo se admiten archivos PNG o JPEG.");
@@ -170,7 +170,6 @@ export default function RegistrarFirma({ usuario }) {
       return;
     }
 
-    // Si ya tiene firma previa o su rol requiere MFA para registrar
     if (infoFirma?.requiere_mfa || infoFirma?.tiene_firma) {
       try {
         const estadoMfa = await obtenerMfaEstado();
@@ -221,15 +220,14 @@ export default function RegistrarFirma({ usuario }) {
 
     try {
       setGuardando(true);
-      // Solicitar elevación AAL2 al backend
       const res = await fetch("/api/firma/step-up", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           correo: usuario?.Correo || undefined,
           contrasena,
-          codigo_totp: codigoTotp || undefined
-        })
+          codigo_totp: codigoTotp || undefined,
+        }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -238,14 +236,18 @@ export default function RegistrarFirma({ usuario }) {
           setModalStepUp(false);
           setMfaRequeridoAviso(true);
         }
-        const msgError = typeof err.detail === "object" && err.detail
-          ? (err.detail.mensaje || err.detail.detail || err.detail.msg || err.detail.message || err.detail.codigo)
-          : (err.detail || "Fallo en la re-autenticación");
+        const msgError =
+          typeof err.detail === "object" && err.detail
+            ? err.detail.mensaje ||
+              err.detail.detail ||
+              err.detail.msg ||
+              err.detail.message ||
+              err.detail.codigo
+            : err.detail || "Fallo en la re-autenticación";
         throw new Error(msgError);
       }
       const data = await res.json();
       const ticket = data.ticket;
-      setStepUpTicket(ticket);
 
       const blob = await obtenerBlobFirma();
       if (blob) {
@@ -260,18 +262,27 @@ export default function RegistrarFirma({ usuario }) {
   if (cargando) {
     return (
       <div className="flex justify-center items-center py-20">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#1C96C5] border-t-transparent" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-4xl mx-auto space-y-5">
+      {!embebido && (
+        <PageHeader
+          titulo="Mi Firma Manuscrita"
+          subtitulo="Registra o actualiza tu estampa visual para la firma electrónica de documentos oficiales"
+          icono={PenTool}
+          mostrarFiltro={false}
+        />
+      )}
+
       {mfaRequeridoAviso && (
-        <Card className="border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800">
+        <Card className="border-[#FDE68A] bg-[#FFFBEB] dark:bg-[#451A03]/50 dark:border-[#92400E] rounded">
           <CardContent className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5 shrink-0" />
+              <AlertTriangle className="w-5 h-5 text-[#B45309] dark:text-[#FBBF24] mt-0.5 shrink-0" />
               <div>
                 <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
                   Primero configura tu autenticador en Seguridad MFA
@@ -283,7 +294,7 @@ export default function RegistrarFirma({ usuario }) {
             </div>
             <a
               href={rutaSeguridadMfa}
-              className="inline-flex items-center justify-center rounded-md bg-amber-600 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-700 shrink-0"
+              className="inline-flex items-center justify-center rounded bg-amber-600 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-700 shrink-0 transition-colors"
             >
               <ShieldCheck className="w-4 h-4 mr-1.5" />
               Ir a Seguridad MFA
@@ -294,37 +305,48 @@ export default function RegistrarFirma({ usuario }) {
 
       {/* Firma Actual Si Existe */}
       {infoFirma?.tiene_firma && (
-        <Card className="border border-slate-200 dark:border-slate-800 shadow-sm">
+        <Card className="border border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900">
           <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2 text-slate-800 dark:text-slate-200">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+            <CardTitle className="text-base flex items-center gap-2 text-slate-900 dark:text-slate-100">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               Firma Manuscrita Registrada
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-slate-600 dark:text-slate-400">
               Esta estampa visual se insertará en los documentos PDF que firmes electrónicamente
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col sm:flex-row items-center gap-6">
-            <div className="p-4 bg-slate-50 dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-lg max-w-sm w-full flex justify-center items-center">
+            <div className="p-4 bg-white border border-dashed border-slate-300 dark:border-slate-700 rounded max-w-sm w-full flex justify-center items-center">
               <img
                 src={infoFirma.url_firma}
                 alt="Firma actual"
                 className="max-h-28 object-contain"
               />
             </div>
-            <div className="space-y-2 text-xs text-slate-500 dark:text-slate-400">
+            <div className="space-y-2 text-xs text-slate-600 dark:text-slate-400">
               <p>
-                <span className="font-semibold text-slate-700 dark:text-slate-300">Hash SHA-256:</span>{" "}
-                <code className="bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded text-[11px] font-mono break-all">
+                <span className="font-semibold text-slate-800 dark:text-slate-200">
+                  Hash SHA-256:
+                </span>{" "}
+                <code className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 px-1.5 py-0.5 rounded text-[11px] font-mono break-all">
                   {infoFirma.sha256}
                 </code>
               </p>
               <p>
-                <span className="font-semibold text-slate-700 dark:text-slate-300">Dimensiones:</span> {infoFirma.ancho} x {infoFirma.alto} px
+                <span className="font-semibold text-slate-800 dark:text-slate-200">
+                  Dimensiones:
+                </span>{" "}
+                <span className="font-mono tabular-nums">
+                  {infoFirma.ancho} x {infoFirma.alto} px
+                </span>
               </p>
               <p>
-                <span className="font-semibold text-slate-700 dark:text-slate-300">Registrada el:</span>{" "}
-                {new Date(infoFirma.fecha_creacion).toLocaleString("es-BO")}
+                <span className="font-semibold text-slate-800 dark:text-slate-200">
+                  Registrada el:
+                </span>{" "}
+                <span className="font-mono tabular-nums">
+                  {new Date(infoFirma.fecha_creacion).toLocaleString("es-BO")}
+                </span>
               </p>
             </div>
           </CardContent>
@@ -332,23 +354,29 @@ export default function RegistrarFirma({ usuario }) {
       )}
 
       {/* Captura / Actualización de Firma */}
-      <Card className="border border-slate-200 dark:border-slate-800 shadow-sm">
+      <Card className="border border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900">
         <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2 text-slate-800 dark:text-slate-200">
-            <PenTool className="w-5 h-5 text-indigo-600" />
+          <CardTitle className="text-base flex items-center gap-2 text-slate-900 dark:text-slate-100">
+            <PenTool className="w-5 h-5 text-[#1C96C5] dark:text-[#38BDF8]" />
             {infoFirma?.tiene_firma ? "Actualizar Firma Manuscrita" : "Registrar Nueva Firma"}
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-slate-600 dark:text-slate-400">
             Puedes trazar tu firma manuscrita en el panel o subir una imagen escaneada en formato PNG o JPEG.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Contenedor Canvas */}
-          <div className="relative border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-950 overflow-hidden flex justify-center items-center">
+          {/* Contenedor Canvas: siempre superficie clara para legibilidad del trazo oscuro */}
+          <div className="relative border-2 border-dashed border-slate-300 dark:border-slate-700 rounded bg-white overflow-hidden flex justify-center items-center">
             {previewUrl ? (
               <div className="p-6 flex flex-col items-center">
-                <img src={previewUrl} alt="Vista previa de firma" className="max-h-48 object-contain" />
-                <span className="text-xs text-slate-500 dark:text-slate-400 mt-2">Imagen subida: {archivoSubido?.name}</span>
+                <img
+                  src={previewUrl}
+                  alt="Vista previa de firma"
+                  className="max-h-48 object-contain"
+                />
+                <span className="text-xs text-slate-600 mt-2">
+                  Imagen subida: {archivoSubido?.name}
+                </span>
               </div>
             ) : (
               <canvas
@@ -367,51 +395,48 @@ export default function RegistrarFirma({ usuario }) {
             )}
 
             {!tieneTrazo && !previewUrl && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 select-none">
-                <PenTool className="w-8 h-8 mb-2 opacity-50" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-500 select-none">
+                <PenTool className="w-8 h-8 mb-2 opacity-60" />
                 <span className="text-sm font-medium">Firma aquí con el ratón o lápiz óptico</span>
-                <span className="text-xs opacity-75">Mantén presionado para trazar</span>
+                <span className="text-xs">Mantén presionado para trazar</span>
               </div>
             )}
           </div>
 
+          <FileUploadField
+            etiqueta="O sube una imagen escaneada (PNG o JPEG, máx. 2 MB)"
+            accept="image/png, image/jpeg"
+            archivo={archivoSubido}
+            onSeleccionar={handleSeleccionarArchivo}
+            disabled={guardando}
+            placeholder="Haz clic o arrastra una imagen de tu firma"
+          />
+
           {/* Barra de herramientas */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={limpiarCanvas}
-                disabled={!tieneTrazo || guardando}
-              >
-                <RotateCcw className="w-4 h-4 mr-1" />
-                Limpiar
-              </Button>
-
-              <label className="cursor-pointer">
-                <input
-                  type="file"
-                  accept="image/png, image/jpeg"
-                  className="hidden"
-                  onChange={handleFileUpload}
-                  disabled={guardando}
-                />
-                <span className="inline-flex items-center justify-center rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
-                  <Upload className="w-4 h-4 mr-1" />
-                  Subir Imagen
-                </span>
-              </label>
-            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={limpiarCanvas}
+              disabled={!tieneTrazo || guardando}
+            >
+              <RotateCcw className="w-4 h-4 mr-1" />
+              Limpiar
+            </Button>
 
             <Button
               type="button"
+              variant="brand"
               onClick={handleSolicitarGuardar}
               disabled={!tieneTrazo || guardando}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white"
             >
               <FileCheck className="w-4 h-4 mr-1" />
-              {guardando ? "Procesando..." : infoFirma?.tiene_firma ? "Actualizar Firma" : "Registrar Firma"}
+              {guardando
+                ? "Procesando..."
+                : infoFirma?.tiene_firma
+                ? "Actualizar Firma"
+                : "Registrar Firma"}
             </Button>
           </div>
         </CardContent>
@@ -422,7 +447,7 @@ export default function RegistrarFirma({ usuario }) {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Lock className="w-5 h-5 text-indigo-600" />
+              <Lock className="w-5 h-5 text-[#1C96C5] dark:text-[#38BDF8]" />
               Re-autenticación Requerida (Step-Up AAL2)
             </DialogTitle>
             <DialogDescription>
@@ -463,6 +488,7 @@ export default function RegistrarFirma({ usuario }) {
 
           <DialogFooter className="flex gap-2 justify-end">
             <Button
+              type="button"
               variant="outline"
               onClick={() => setModalStepUp(false)}
               disabled={guardando}
@@ -470,9 +496,10 @@ export default function RegistrarFirma({ usuario }) {
               Cancelar
             </Button>
             <Button
+              type="button"
+              variant="brand"
               onClick={handleConfirmarStepUp}
               disabled={guardando || !contrasena}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white"
             >
               {guardando ? "Validando..." : "Confirmar y Guardar"}
             </Button>

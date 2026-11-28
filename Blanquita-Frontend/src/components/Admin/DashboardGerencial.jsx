@@ -134,11 +134,12 @@ export default function DashboardGerencial({ usuario = null }) {
         }
       >
         <Button
+          type="button"
           variant="outline"
           size="sm"
           onClick={() => cargarDatosGenerales(true)}
           disabled={refrescando || cargando}
-          className="h-8 text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 font-medium rounded"
+          className="h-8 text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium rounded"
         >
           <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-600 dark:text-slate-400 ${refrescando ? "animate-spin text-[#1C96C5]" : ""}`} />
           {refrescando ? "Sincronizando..." : "Actualizar datos"}
@@ -165,17 +166,17 @@ export default function DashboardGerencial({ usuario = null }) {
               <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1 font-mono tabular-nums">
                 <span>En Bancos: Bs. {totalBancosBOB.toLocaleString("es-BO", { maximumFractionDigits: 0 })}</span>
                 {totalBancosUSD > 0 && (
-                  <span className="text-[#15803D] font-semibold">
+                  <span className="text-[#15803D] dark:text-[#4ADE80] font-semibold">
                     ${totalBancosUSD.toLocaleString("en-US", { maximumFractionDigits: 0 })} USD
                   </span>
                 )}
               </div>
             </div>
             <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+              <span className="text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
                 Caja {caja?.Cerrado ? "Cerrada" : "Abierta"}: Bs. {totalCajaFisica.toFixed(2)}
               </span>
-              <a href="/contabilidad/inicio" className="text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 flex items-center">
+              <a href="/contabilidad/inicio" className="text-xs font-medium text-[#157A9E] dark:text-[#38BDF8] hover:underline flex items-center">
                 Tesorería <ChevronRight className="h-3 w-3 ml-0.5" />
               </a>
             </div>
@@ -189,7 +190,7 @@ export default function DashboardGerencial({ usuario = null }) {
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                 Cuentas por Cobrar
               </span>
-              <div className="p-1.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
+              <div className="p-1.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
                 <HandCoins className="h-4 w-4" />
               </div>
             </div>
@@ -199,16 +200,16 @@ export default function DashboardGerencial({ usuario = null }) {
               </div>
               <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1 font-mono tabular-nums">
                 <span>{cartera?.TotalClientesConDeuda || 0} clientes</span>
-                <span className="text-[#B45309] font-medium">
+                <span className="text-[#B45309] dark:text-[#FBBF24] font-medium">
                   {cartera?.FacturasVencidas || 0} vencidas
                 </span>
               </div>
             </div>
             <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+              <span className="text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
                 CxP: Bs. {totalCxPPendiente.toLocaleString("es-BO", { maximumFractionDigits: 0 })}
               </span>
-              <a href="/contabilidad/cuentas-cobrar" className="text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 flex items-center">
+              <a href="/contabilidad/cuentas-cobrar" className="text-xs font-medium text-[#157A9E] dark:text-[#38BDF8] hover:underline flex items-center">
                 Detalle <ChevronRight className="h-3 w-3 ml-0.5" />
               </a>
             </div>
@@ -222,7 +223,7 @@ export default function DashboardGerencial({ usuario = null }) {
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                 Distribución Hoy
               </span>
-              <div className="p-1.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
+              <div className="p-1.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
                 <Truck className="h-4 w-4" />
               </div>
             </div>
@@ -232,16 +233,16 @@ export default function DashboardGerencial({ usuario = null }) {
               </div>
               <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1 font-mono tabular-nums">
                 <span>{repartidoresEnCalle} repartidores en ruta</span>
-                <span className="text-[#15803D] font-medium">
+                <span className="text-[#15803D] dark:text-[#4ADE80] font-medium">
                   {entregadasHoy} concluidos
                 </span>
               </div>
             </div>
             <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+              <span className="text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
                 {repartidores.length} choferes de flota
               </span>
-              <a href="/logistica/inicio" className="text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 flex items-center">
+              <a href="/logistica/inicio" className="text-xs font-medium text-[#157A9E] dark:text-[#38BDF8] hover:underline flex items-center">
                 Logística <ChevronRight className="h-3 w-3 ml-0.5" />
               </a>
             </div>
@@ -255,7 +256,7 @@ export default function DashboardGerencial({ usuario = null }) {
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                 Fuerza Laboral
               </span>
-              <div className="p-1.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
+              <div className="p-1.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
                 <Users className="h-4 w-4" />
               </div>
             </div>
@@ -271,10 +272,10 @@ export default function DashboardGerencial({ usuario = null }) {
               </div>
             </div>
             <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+              <span className="text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
                 {rrhh?.TotalTurnosConfigurados || 4} turnos fábrica
               </span>
-              <a href="/rrhh/inicio" className="text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 flex items-center">
+              <a href="/rrhh/inicio" className="text-xs font-medium text-[#157A9E] dark:text-[#38BDF8] hover:underline flex items-center">
                 Personal <ChevronRight className="h-3 w-3 ml-0.5" />
               </a>
             </div>
@@ -300,7 +301,7 @@ export default function DashboardGerencial({ usuario = null }) {
                   </p>
                 </div>
                 <a href="/contabilidad/bancos">
-                  <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-700 dark:text-slate-300 rounded">
+                  <Button type="button" variant="ghost" size="sm" className="h-7 text-xs text-slate-700 dark:text-slate-300 rounded">
                     Ver todos
                   </Button>
                 </a>
@@ -308,13 +309,13 @@ export default function DashboardGerencial({ usuario = null }) {
             </CardHeader>
             <CardContent className="p-0">
               {bancos.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
+                <div className="p-6 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">
                   {cargando ? "Cargando cuentas..." : "No hay cuentas bancarias registradas."}
                 </div>
               ) : (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800">
                   {bancos.slice(0, 4).map((b) => (
-                    <div key={b.IdCuentaBancaria || b.NumeroCuenta} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
+                    <div key={b.IdCuentaBancaria || b.NumeroCuenta} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
                       <div className="space-y-0.5">
                         <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                           {b.NombreBanco}
@@ -353,7 +354,7 @@ export default function DashboardGerencial({ usuario = null }) {
                   </p>
                 </div>
                 <a href="/logistica/asignaciones">
-                  <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-700 dark:text-slate-300 rounded">
+                  <Button type="button" variant="ghost" size="sm" className="h-7 text-xs text-slate-700 dark:text-slate-300 rounded">
                     Ver despachos
                   </Button>
                 </a>
@@ -361,13 +362,13 @@ export default function DashboardGerencial({ usuario = null }) {
             </CardHeader>
             <CardContent className="p-0">
               {asignaciones.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
+                <div className="p-6 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">
                   {cargando ? "Consultando despachos..." : "No se han programado despachos para la fecha."}
                 </div>
               ) : (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800">
                   {asignaciones.slice(0, 4).map((a) => (
-                    <div key={a.IdAsignacionRuta || Math.random()} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
+                    <div key={a.IdAsignacionRuta || Math.random()} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
                       <div className="space-y-0.5">
                         <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                           <span>{a.Repartidor || a.NombreRepartidor || "Repartidor Asignado"}</span>
@@ -415,14 +416,14 @@ export default function DashboardGerencial({ usuario = null }) {
                   </p>
                 </div>
                 <a href="/rrhh/inicio">
-                  <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-700 dark:text-slate-300 rounded">
+                  <Button type="button" variant="ghost" size="sm" className="h-7 text-xs text-slate-700 dark:text-slate-300 rounded">
                     Panel RRHH
                   </Button>
                 </a>
               </div>
             </CardHeader>
             <CardContent className="p-4 space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 space-y-1">
                   <span className="text-xs uppercase font-semibold text-slate-600 dark:text-slate-400 tracking-wider block">
                     Asistencia del Día
@@ -430,7 +431,7 @@ export default function DashboardGerencial({ usuario = null }) {
                   <div className="text-lg font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                     {rrhh?.AsistenciasHoy || 0} marcaciones
                   </div>
-                  <p className="text-xs text-[#15803D] font-mono tabular-nums font-medium">
+                  <p className="text-xs text-[#15803D] dark:text-[#4ADE80] font-mono tabular-nums font-medium">
                     {rrhh?.TotalEmpleadosActivos
                       ? `${Math.round(((rrhh.AsistenciasHoy || 0) / rrhh.TotalEmpleadosActivos) * 100)}% de cobertura hoy`
                       : "Jornada en curso"}
@@ -476,7 +477,7 @@ export default function DashboardGerencial({ usuario = null }) {
                   </p>
                 </div>
                 <a href="/administracion/auditoria">
-                  <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-700 dark:text-slate-300 rounded">
+                  <Button type="button" variant="ghost" size="sm" className="h-7 text-xs text-slate-700 dark:text-slate-300 rounded">
                     Bitácora completa
                   </Button>
                 </a>
@@ -484,13 +485,13 @@ export default function DashboardGerencial({ usuario = null }) {
             </CardHeader>
             <CardContent className="p-0">
               {auditorias.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
+                <div className="p-6 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">
                   {cargando ? "Consultando bitácora..." : "No hay registros de auditoría recientes."}
                 </div>
               ) : (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800">
                   {auditorias.slice(0, 5).map((log) => (
-                    <div key={log.IdAuditLog || log.Id || Math.random()} className="p-2.5 sm:px-4 flex items-start justify-between gap-3 text-xs hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
+                    <div key={log.IdAuditLog || log.Id || Math.random()} className="p-2.5 sm:px-4 flex items-start justify-between gap-3 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
                       <div className="space-y-0.5 min-w-0">
                         <div className="font-medium text-slate-900 dark:text-slate-100 truncate">
                           {log.Detalle || log.Descripcion || `${log.Accion} en ${log.TablaAfectada}`}

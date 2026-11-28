@@ -6,10 +6,8 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
-  CardFooter
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -18,8 +16,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter
+  DialogFooter,
 } from "@/components/ui/dialog";
+import { StatusBadge, EstadoVacio } from "@/components/common";
 import {
   FileText,
   ShieldCheck,
@@ -31,9 +30,8 @@ import {
   Download,
   Archive,
   Lock,
-  AlertTriangle,
   PenTool,
-  Info
+  Info,
 } from "lucide-react";
 import {
   obtenerDocumentoDetalle,
@@ -41,7 +39,7 @@ import {
   emitirTicketFirma,
   firmarDocumento,
   rechazarDocumento,
-  obtenerMfaEstado
+  obtenerMfaEstado,
 } from "@/services/Firma/firmaService";
 
 function formatearFechaBolivia(fechaIso) {
@@ -226,13 +224,13 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
         sha256_esperado: doc.sha256_actual || doc.sha256_contenido,
         contrasena,
         codigo_totp: totpCode || undefined,
-        correo: usuario?.Correo || usuario?.correo
+        correo: usuario?.Correo || usuario?.correo,
       });
       const payload = {
         ticket: stepUpData?.ticket || ticketData?.ticket,
         clave_slot: miSlot.clave_slot,
         hash_contenido_visto: doc.sha256_contenido || doc.sha256_actual,
-        version_consentimiento: consentimientoVersion
+        version_consentimiento: consentimientoVersion,
       };
 
       const res = await firmarDocumento(doc.id, payload);
@@ -246,7 +244,11 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
         toast.error("Operación bloqueada temporalmente por exceso de intentos.");
       } else if (err.status === 401 || msg.includes("TICKET_EXPIRADO") || msg.includes("expirado")) {
         toast.error("Ticket de firma expirado. Solicita un nuevo ticket.");
-      } else if (msg.includes("DOCUMENTO_MODIFICADO") || msg.includes("VERSION_CAMBIADA") || msg.includes("modificado")) {
+      } else if (
+        msg.includes("DOCUMENTO_MODIFICADO") ||
+        msg.includes("VERSION_CAMBIADA") ||
+        msg.includes("modificado")
+      ) {
         toast.error("El documento ha cambiado o fue modificado.");
       } else if (msg.includes("MFA_NO_CONFIGURADO")) {
         toast.error("MFA no configurado. Debes configurar tu segundo factor.");
@@ -258,7 +260,6 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
         toast.error(msg || "Error al estampar la firma electrónica");
       }
     } finally {
-      // Limpieza estricta de credenciales en memoria ante éxito o falla
       setContrasena("");
       setTotpDigits(["", "", "", "", "", ""]);
       setFirmando(false);
@@ -282,7 +283,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
       setRechazando(true);
       await rechazarDocumento(doc.id, {
         clave_slot: miSlot.clave_slot,
-        motivo: motivoRechazo.trim()
+        motivo: motivoRechazo.trim(),
       });
       toast.success("Documento rechazado formalmente.");
       setModalRechazo(false);
@@ -298,16 +299,17 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
   if (cargando) {
     return (
       <div className="flex justify-center items-center py-24">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#1C96C5] border-t-transparent" />
       </div>
     );
   }
 
   if (!doc) {
     return (
-      <div className="text-center py-20 text-slate-500 dark:text-slate-400">
-        Documento no encontrado o no autorizado.
-      </div>
+      <EstadoVacio
+        titulo="Documento no encontrado"
+        descripcion="El documento no existe o no tienes autorización para visualizarlo."
+      />
     );
   }
 
@@ -319,20 +321,20 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Columna Izquierda: Visor PDF */}
       <div className="lg:col-span-8 space-y-4">
-        <Card className="border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col h-[750px]">
-          <CardHeader className="py-3 px-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-row items-center justify-between">
-            <div className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-indigo-600" />
-              <span className="font-semibold text-sm text-slate-800 dark:text-slate-200">
+        <Card className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden flex flex-col h-[750px] bg-white dark:bg-slate-900">
+          <CardHeader className="py-3 px-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-row flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <FileText className="w-5 h-5 text-[#1C96C5] dark:text-[#38BDF8] shrink-0" />
+              <span className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">
                 Visor Oficial de Reporte ({doc.tipo_reporte} v{doc.version_actual || 1})
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <a
                 href={`/api/documentos-firmables/${doc.id}/descargar`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="inline-flex items-center justify-center rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
               >
                 <Download className="w-3.5 h-3.5 mr-1" />
                 Descargar PDF
@@ -340,7 +342,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
               {esAdminOGerente && (
                 <a
                   href={`/api/documentos-firmables/${doc.id}/evidencia?formato=zip`}
-                  className="inline-flex items-center justify-center rounded border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/30 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/40"
+                  className="inline-flex items-center justify-center rounded border border-[#BAE6FD] dark:border-[#075985] bg-[#F0F9FF] dark:bg-[#082F49] px-2.5 py-1 text-xs font-medium text-[#157A9E] dark:text-[#38BDF8] hover:bg-sky-100 dark:hover:bg-sky-900/60 transition-colors"
                 >
                   <Archive className="w-3.5 h-3.5 mr-1" />
                   Paquete Evidencia (ZIP)
@@ -361,64 +363,65 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
       {/* Columna Derecha: Panel de Metadatos y Firma */}
       <div className="lg:col-span-4 space-y-5">
         {/* Metadatos Generales */}
-        <Card className="border border-slate-200 dark:border-slate-800 shadow-sm">
+        <Card className="border border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900">
           <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <CardTitle className="text-base text-slate-900 dark:text-slate-100 font-semibold">
                 Expediente Digital
               </CardTitle>
-              <Badge
-                className={
+              <StatusBadge
+                estado={doc.estado}
+                variant={
                   doc.estado === "FIRMADO"
-                    ? "bg-emerald-600 text-white"
+                    ? "success"
                     : doc.estado === "RECHAZADO"
-                    ? "bg-red-600 text-white"
-                    : "bg-blue-600 text-white"
+                    ? "danger"
+                    : "info"
                 }
-              >
-                {doc.estado}
-              </Badge>
+              />
             </div>
-            <CardDescription className="font-mono text-xs text-slate-500 dark:text-slate-400">
+            <CardDescription className="font-mono text-xs text-slate-600 dark:text-slate-400">
               Cód: {doc.codigo_verificacion || `#${doc.id}`}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
             <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-1.5">
-              <span className="text-slate-500 dark:text-slate-400">Tipo de Documento:</span>
-              <span className="font-medium text-slate-800 dark:text-slate-200">{doc.tipo_reporte}</span>
+              <span className="text-slate-600 dark:text-slate-400">Tipo de Documento:</span>
+              <span className="font-medium text-slate-900 dark:text-slate-100">
+                {doc.tipo_reporte}
+              </span>
             </div>
             <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-1.5">
-              <span className="text-slate-500 dark:text-slate-400">Fecha de Creación:</span>
-              <span className="font-medium text-slate-800 dark:text-slate-200">
+              <span className="text-slate-600 dark:text-slate-400">Fecha de Creación:</span>
+              <span className="font-medium font-mono tabular-nums text-slate-900 dark:text-slate-100">
                 {formatearFechaBolivia(doc.fecha_creacion)}
               </span>
             </div>
             <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 pb-1.5">
-              <span className="text-slate-500 dark:text-slate-400">Sucursal Territorial:</span>
-              <span className="font-medium text-slate-800 dark:text-slate-200">
+              <span className="text-slate-600 dark:text-slate-400">Sucursal Territorial:</span>
+              <span className="font-medium text-slate-900 dark:text-slate-100">
                 {doc.id_sucursal === 1 ? "Planta Sucre" : "Comercial Potosí"}
               </span>
             </div>
 
             {/* Hash SHA-256 del PDF */}
             <div className="pt-1 space-y-1">
-              <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
+              <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
                 <span className="flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   Hash SHA-256 (v{doc.version_actual || 1}):
                 </span>
                 <button
                   type="button"
                   onClick={() => copiarHash(doc.sha256_actual || doc.sha256_contenido)}
-                  className="text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
+                  className="text-[#157A9E] hover:text-[#1C96C5] dark:text-[#38BDF8] flex items-center gap-1 cursor-pointer"
                   title="Copiar Hash"
                 >
                   {copiadoHash ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
               </div>
               <p
-                className="font-mono text-[11px] p-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded break-all select-all text-slate-700 dark:text-slate-300 cursor-pointer"
+                className="font-mono text-[11px] p-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded break-all select-all text-slate-700 dark:text-slate-200 cursor-pointer"
                 onClick={() => copiarHash(doc.sha256_actual || doc.sha256_contenido)}
                 title="Haz clic para copiar"
               >
@@ -429,10 +432,10 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
         </Card>
 
         {/* Cadena de Slots y Firmantes */}
-        <Card className="border border-slate-200 dark:border-slate-800 shadow-sm">
+        <Card className="border border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Clock className="w-4 h-4 text-indigo-600" />
+              <Clock className="w-4 h-4 text-[#1C96C5] dark:text-[#38BDF8]" />
               Secuencia de Firmas Obligatorias
             </CardTitle>
           </CardHeader>
@@ -448,21 +451,21 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
               return (
                 <div
                   key={idx}
-                  className={`p-3 rounded-lg border text-xs flex items-start gap-3 ${
+                  className={`p-3 rounded border text-xs flex items-start gap-3 ${
                     firmado
-                      ? "bg-emerald-50/50 border-emerald-200 dark:bg-emerald-950/20 dark:border-emerald-800"
+                      ? "bg-[#F0FDF4] border-[#86EFAC] dark:bg-[#052E16]/50 dark:border-[#166534]"
                       : rechazado
-                      ? "bg-red-50/50 border-red-200 dark:bg-red-950/20 dark:border-red-800"
-                      : "bg-slate-50 border-slate-200 dark:bg-slate-900 dark:border-slate-800"
+                      ? "bg-[#FEF2F2] border-[#FCA5A5] dark:bg-[#450A0A]/50 dark:border-[#991B1B]"
+                      : "bg-slate-50 border-slate-200 dark:bg-slate-800/70 dark:border-slate-700"
                   }`}
                 >
                   <div className="mt-0.5">
                     {firmado ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     ) : rechazado ? (
-                      <XCircle className="w-4 h-4 text-red-600" />
+                      <XCircle className="w-4 h-4 text-red-600 dark:text-rose-400" />
                     ) : (
-                      <Clock className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                      <Clock className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                     )}
                   </div>
                   <div className="flex-1 space-y-1">
@@ -470,7 +473,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
                       <span className="font-semibold text-slate-900 dark:text-slate-100">
                         {idx + 1}. {tituloSlot}
                       </span>
-                      <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                      <span className="text-[10px] font-medium text-slate-600 dark:text-slate-400">
                         {estadoSlot}
                       </span>
                     </div>
@@ -483,12 +486,12 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
                       </p>
                     )}
                     {fechaFirma && (
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                      <p className="text-[10px] font-mono tabular-nums text-slate-600 dark:text-slate-400">
                         Fecha: {formatearFechaBolivia(fechaFirma)}
                       </p>
                     )}
                     {!firmado && !rechazado && (
-                      <p className="text-[10px] text-amber-700 dark:text-amber-400">
+                      <p className="text-[10px] text-amber-800 dark:text-amber-300">
                         Debe firmar:{" "}
                         {slot.candidatos_pendientes?.length
                           ? slot.candidatos_pendientes.join(", ")
@@ -504,29 +507,29 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
 
         {/* Panel de Acción de Firma (Si le toca al usuario actual) */}
         {miSlot && (
-          <Card className="border-2 border-indigo-500/30 bg-indigo-50/30 dark:bg-indigo-950/20 shadow-md">
+          <Card className="border border-[#BAE6FD] dark:border-[#075985] bg-[#F0F9FF] dark:bg-[#082F49]/40 rounded">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-bold text-indigo-900 dark:text-indigo-300 flex items-center gap-2">
-                <PenTool className="w-4 h-4 text-indigo-600" />
+              <CardTitle className="text-sm font-bold text-[#157A9E] dark:text-[#38BDF8] flex items-center gap-2">
+                <PenTool className="w-4 h-4 text-[#1C96C5] dark:text-[#38BDF8]" />
                 Tu Turno de Firmar ({miSlot.clave_slot})
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Checkbox de Consentimiento Obligatorio */}
-              <div className="p-3 bg-white dark:bg-slate-950 rounded-lg border border-indigo-200 dark:border-indigo-900 space-y-2">
+              <div className="p-3 bg-white dark:bg-slate-900 rounded border border-[#BAE6FD] dark:border-[#075985] space-y-2">
                 <label className="flex items-start gap-2.5 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={aceptoConsentimiento}
                     onChange={(e) => setAceptoConsentimiento(e.target.checked)}
-                    className="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                    className="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-[#1C96C5] focus:ring-[#1C96C5] cursor-pointer"
                   />
-                  <span className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed select-none">
+                  <span className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed select-none">
                     {consentimientoTexto ||
                       `He leído y estoy de acuerdo con el contenido íntegro de este documento (Hash: ${doc.sha256_contenido}) y acepto firmarlo electrónicamente con plena validez jurídica.`}
                   </span>
                 </label>
-                <div className="text-[10px] text-slate-400 dark:text-slate-500 pl-6">
+                <div className="text-[10px] text-slate-600 dark:text-slate-400 pl-6">
                   Versión del consentimiento: v{consentimientoVersion}
                 </div>
               </div>
@@ -534,9 +537,11 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
               {/* Botón de Firma y Rechazo */}
               <div className="space-y-2">
                 <Button
+                  type="button"
+                  variant="brand"
                   onClick={handleIniciarFirma}
                   disabled={!aceptoConsentimiento || firmando}
-                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium"
+                  className="w-full font-medium"
                 >
                   <PenTool className="w-4 h-4 mr-1.5" />
                   {firmando ? "Preparando..." : "Firmar Documento"}
@@ -547,7 +552,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
                     type="button"
                     variant="outline"
                     onClick={() => setModalRechazo(true)}
-                    className="w-full text-red-600 border-red-200 hover:bg-red-50 dark:bg-rose-950/70 text-xs h-8"
+                    className="w-full text-[#B91C1C] dark:text-[#F87171] border-[#FCA5A5] dark:border-[#991B1B] hover:bg-[#FEF2F2] dark:hover:bg-[#450A0A]/70 text-xs h-8"
                   >
                     Rechazar Documento
                   </Button>
@@ -558,9 +563,9 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
         )}
 
         {!miSlot && doc.estado !== "FIRMADO" && doc.estado !== "ANULADO" && doc.estado !== "RECHAZADO" && (
-          <Card className="border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50">
+          <Card className="border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 rounded">
             <CardContent className="p-4 text-xs text-slate-600 dark:text-slate-400 flex items-start gap-2">
-              <Info className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0 mt-0.5" />
+              <Info className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 mt-0.5" />
               <span>
                 No estás autorizado para firmar este documento o aún hay firmas previas pendientes en la secuencia.
               </span>
@@ -575,7 +580,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
           <form onSubmit={handleConfirmarFirma}>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Lock className="w-5 h-5 text-indigo-600" />
+                <Lock className="w-5 h-5 text-[#1C96C5] dark:text-[#38BDF8]" />
                 Confirmación de Identidad de Firma
               </DialogTitle>
               <DialogDescription>
@@ -585,13 +590,14 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
 
             {/* Cuenta Regresiva de Ticket */}
             {tiempoRestante > 0 && (
-              <div className="my-2 p-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md flex items-center justify-between text-xs">
-                <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-indigo-600" />
+              <div className="my-2 p-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded flex items-center justify-between text-xs">
+                <span className="text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-[#1C96C5] dark:text-[#38BDF8]" />
                   Tiempo restante del ticket:
                 </span>
-                <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
-                  {Math.floor(tiempoRestante / 60)}:{(tiempoRestante % 60).toString().padStart(2, "0")}
+                <span className="font-mono font-bold tabular-nums text-[#157A9E] dark:text-[#38BDF8]">
+                  {Math.floor(tiempoRestante / 60)}:
+                  {(tiempoRestante % 60).toString().padStart(2, "0")}
                 </span>
               </div>
             )}
@@ -629,7 +635,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
                       value={digito}
                       onChange={(e) => handleTotpChange(idx, e.target.value)}
                       onKeyDown={(e) => handleTotpKeyDown(idx, e)}
-                      className="w-11 h-12 text-center text-xl font-bold font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none"
+                      className="w-11 h-12 text-center text-xl font-bold font-mono rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:border-[#1C96C5] focus:ring-1 focus:ring-[#1C96C5] outline-none"
                     />
                   ))}
                 </div>
@@ -645,11 +651,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
               >
                 Cancelar
               </Button>
-              <Button
-                type="submit"
-                disabled={firmando || !contrasena}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white"
-              >
+              <Button type="submit" variant="brand" disabled={firmando || !contrasena}>
                 {firmando ? "Estampando Criptográficamente..." : "Confirmar y Firmar"}
               </Button>
             </DialogFooter>
@@ -662,7 +664,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
         <DialogContent className="sm:max-w-md">
           <form onSubmit={handleConfirmarRechazo}>
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-red-600">
+              <DialogTitle className="flex items-center gap-2 text-[#B91C1C] dark:text-[#F87171]">
                 <XCircle className="w-5 h-5" />
                 Rechazar Documento Oficial
               </DialogTitle>
@@ -682,7 +684,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
                 value={motivoRechazo}
                 onChange={(e) => setMotivoRechazo(e.target.value)}
               />
-              <span className="text-[10px] text-slate-400 dark:text-slate-500 block text-right">
+              <span className="text-[10px] text-slate-600 dark:text-slate-400 block text-right font-mono tabular-nums">
                 {motivoRechazo.trim().length} / 10 caracteres mínimos
               </span>
             </div>

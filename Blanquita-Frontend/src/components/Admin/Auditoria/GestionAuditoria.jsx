@@ -30,18 +30,19 @@ import { ObtenerLogsAuditoria, ObtenerDetalleAuditoria } from "@/services/Admin/
 import PaginacionTabla from "@/components/common/PaginacionTabla";
 import PageHeader from "@/components/common/PageHeader";
 import BranchFilter from "@/components/common/BranchFilter";
+import SelectField from "@/components/common/SelectField";
 import { usePaginaSucursal } from "@/stores/branchStore";
 
 
 const ACCIONES_COLOR = {
-  CREACION: "bg-[#F0FDF4] text-[#15803D] border-[#86EFAC]",
-  INSERT: "bg-[#F0FDF4] text-[#15803D] border-[#86EFAC]",
-  MODIFICACION: "bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD]",
-  UPDATE: "bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD]",
-  ELIMINACION: "bg-[#FEF2F2] text-[#B91C1C] border-[#FCA5A5]",
-  DELETE: "bg-[#FEF2F2] text-[#B91C1C] border-[#FCA5A5]",
-  CIERRE: "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]",
-  AUTORIZACION: "bg-purple-50 dark:bg-purple-950/70 text-purple-800 dark:text-purple-300 border-purple-200"
+  CREACION: "bg-[#F0FDF4] dark:bg-[#052E16] text-[#15803D] dark:text-[#4ADE80] border-[#86EFAC] dark:border-[#166534]",
+  INSERT: "bg-[#F0FDF4] dark:bg-[#052E16] text-[#15803D] dark:text-[#4ADE80] border-[#86EFAC] dark:border-[#166534]",
+  MODIFICACION: "bg-[#F0F9FF] dark:bg-[#082F49] text-[#0369A1] dark:text-[#38BDF8] border-[#BAE6FD] dark:border-[#075985]",
+  UPDATE: "bg-[#F0F9FF] dark:bg-[#082F49] text-[#0369A1] dark:text-[#38BDF8] border-[#BAE6FD] dark:border-[#075985]",
+  ELIMINACION: "bg-[#FEF2F2] dark:bg-[#450A0A] text-[#B91C1C] dark:text-[#F87171] border-[#FCA5A5] dark:border-[#991B1B]",
+  DELETE: "bg-[#FEF2F2] dark:bg-[#450A0A] text-[#B91C1C] dark:text-[#F87171] border-[#FCA5A5] dark:border-[#991B1B]",
+  CIERRE: "bg-[#FFFBEB] dark:bg-[#451A03] text-[#B45309] dark:text-[#FBBF24] border-[#FDE68A] dark:border-[#92400E]",
+  AUTORIZACION: "bg-[#F0F9FF] dark:bg-[#082F49] text-[#157A9E] dark:text-[#38BDF8] border-[#BAE6FD] dark:border-[#075985]",
 };
 
 export default function GestionAuditoria({ usuario = null }) {
@@ -179,7 +180,7 @@ export default function GestionAuditoria({ usuario = null }) {
           size="sm"
           onClick={() => cargarLogs()}
           disabled={cargando}
-          className="h-8 text-xs font-semibold rounded hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+          className="h-8 text-xs font-semibold rounded hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
         >
           <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${cargando ? "animate-spin text-[#1C96C5]" : ""}`} />
           <span>Actualizar</span>
@@ -190,18 +191,19 @@ export default function GestionAuditoria({ usuario = null }) {
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 text-xs font-semibold rounded hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 gap-1.5"
+            className="h-8 text-xs font-semibold rounded hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 gap-1.5"
           >
-            <FileText className="h-3.5 w-3.5 text-[#1C96C5]" />
+            <FileText className="h-3.5 w-3.5 text-[#1C96C5] dark:text-[#38BDF8]" />
             <span>Centro de Reportes</span>
           </Button>
         </a>
 
         <Button
           type="button"
+          variant="brand"
           size="sm"
           onClick={handleImprimir}
-          className="h-8 bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs font-semibold rounded gap-1.5 cursor-pointer border border-transparent shadow-none"
+          className="h-8 text-xs font-semibold rounded gap-1.5 cursor-pointer"
         >
           <Printer className="h-3.5 w-3.5" />
           <span>Imprimir</span>
@@ -223,21 +225,22 @@ export default function GestionAuditoria({ usuario = null }) {
           </div>
 
           <div>
-            <select
+            <SelectField
               value={filtroAccion}
-              onChange={(e) => {
-                setFiltroAccion(e.target.value);
+              onValueChange={(val) => {
+                setFiltroAccion(val);
                 setPagina(1);
               }}
-              className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900"
-            >
-              <option value="TODAS">Todas las Acciones</option>
-              <option value="CREACION">Creación / Inserción</option>
-              <option value="MODIFICACION">Modificación / Edición</option>
-              <option value="ELIMINACION">Eliminación / Borrado</option>
-              <option value="CIERRE">Cierre de Caja / Turno</option>
-              <option value="AUTORIZACION">Autorización / Aprobación</option>
-            </select>
+              selectClassName="h-8"
+              opciones={[
+                { value: "TODAS", label: "Todas las Acciones" },
+                { value: "CREACION", label: "Creación / Inserción" },
+                { value: "MODIFICACION", label: "Modificación / Edición" },
+                { value: "ELIMINACION", label: "Eliminación / Borrado" },
+                { value: "CIERRE", label: "Cierre de Caja / Turno" },
+                { value: "AUTORIZACION", label: "Autorización / Aprobación" },
+              ]}
+            />
           </div>
 
           <div>
@@ -300,10 +303,10 @@ export default function GestionAuditoria({ usuario = null }) {
               ) : (
                 logs.map((item) => {
                   const badgeClass =
-                    ACCIONES_COLOR[item.Accion] || "bg-slate-100 dark:bg-slate-800 text-slate-700 border-slate-200";
+                    ACCIONES_COLOR[item.Accion] || "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700";
 
                   return (
-                    <tr key={item.IdAuditLog} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
+                    <tr key={item.IdAuditLog} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
                       <td className="py-2 px-3 text-slate-600 dark:text-slate-400 whitespace-nowrap font-mono tabular-nums text-[11px]">
                         {item.FechaHora
                           ? new Date(item.FechaHora).toLocaleString("es-BO", {
@@ -321,7 +324,7 @@ export default function GestionAuditoria({ usuario = null }) {
                         <span className="font-semibold text-slate-900 dark:text-slate-100 block truncate max-w-[170px]">
                           {item.NombreUsuario || `Usuario #${item.IdUsuario}`}
                         </span>
-                        <span className="text-[10px] text-slate-400 dark:text-slate-500 block font-medium">
+                        <span className="text-[10px] text-slate-600 dark:text-slate-400 block font-medium">
                           {item.NombreRol || "Personal Operativo"}
                         </span>
                       </td>
@@ -352,10 +355,10 @@ export default function GestionAuditoria({ usuario = null }) {
                           variant="ghost"
                           size="icon-xs"
                           onClick={() => handleVerDetalle(item)}
-                          className="h-6 w-6 text-slate-400 dark:text-slate-500 hover:text-slate-900 rounded cursor-pointer"
+                          className="h-6 w-6 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded cursor-pointer"
                           title="Inspeccionar trazabilidad y cambios de datos"
                         >
-                          <Eye className="h-3.5 w-3.5 text-[#1C96C5]" />
+                          <Eye className="h-3.5 w-3.5 text-[#1C96C5] dark:text-[#38BDF8]" />
                         </Button>
                       </td>
                     </tr>
@@ -371,10 +374,14 @@ export default function GestionAuditoria({ usuario = null }) {
           paginaActual={pagina}
           totalPaginas={totalPaginas}
           totalItems={totalRegistros}
-          itemsPorPagina={limite}
-          onCambiarPagina={(p) => setPagina(p)}
-          onCambiarLimite={(l) => {
-            setLimite(l);
+          pageSize={limite}
+          indiceInicio={totalRegistros === 0 ? 0 : (pagina - 1) * limite + 1}
+          indiceFin={Math.min(pagina * limite, totalRegistros)}
+          puedeRetroceder={pagina > 1}
+          puedeAvanzar={pagina < totalPaginas}
+          cambiarPagina={(p) => setPagina(p)}
+          cambiarPageSize={(l) => {
+            setLimite(Number(l));
             setPagina(1);
           }}
         />
@@ -457,7 +464,7 @@ export default function GestionAuditoria({ usuario = null }) {
                           <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#1C96C5]"></span>
                           Modificaciones Realizadas ({diffs.length} {diffs.length === 1 ? "campo" : "campos"})
                         </span>
-                        <span className="inline-flex px-2 py-0.5 rounded text-[11px] font-semibold border border-sky-200 bg-sky-50 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300">
+                        <span className="inline-flex px-2 py-0.5 rounded text-[11px] font-semibold border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300">
                           Acción: {logSeleccionado.Accion}
                         </span>
                       </div>
@@ -473,7 +480,7 @@ export default function GestionAuditoria({ usuario = null }) {
                           </thead>
                           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                             {diffs.map((d) => (
-                              <tr key={d.campo} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
+                              <tr key={d.campo} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
                                 <td className="py-2 px-2.5 font-semibold text-slate-800 dark:text-slate-200">
                                   {d.campo}
                                 </td>

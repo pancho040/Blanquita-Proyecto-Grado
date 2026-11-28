@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import PageHeader from "@/components/common/PageHeader";
-import BranchFilter from "@/components/common/BranchFilter";
+import { PageHeader, BranchFilter, StatusBadge, PaginacionTabla, SelectField } from "@/components/common";
 import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
 import {
   Truck,
@@ -21,12 +20,10 @@ import BandejaDocumentos from "@/components/Firma/BandejaDocumentos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import StatusBadge from "@/components/common/StatusBadge";
 import { toast } from "sonner";
 import ReporteKpisGrid, { formatCurrency, formatNumber } from "@/components/common/Reportes/ReporteKpisGrid";
 import ReporteHeaderFormal from "@/components/common/Reportes/ReporteHeaderFormal";
 import { usePaginacion } from "@/hooks/usePaginacion";
-import PaginacionTabla from "@/components/common/PaginacionTabla";
 import { exportarAExcelCSV } from "@/components/common/Reportes/exportarCsv";
 import {
   getReporteDesempenoRutas,
@@ -184,7 +181,7 @@ export default function CentroReportesLogistica({ usuario = null }) {
               valor: m.total_recaudado_global_bs || m.recaudacion_total || 0,
               subtitulo: `Efectivo: ${formatCurrency(m.total_recaudado_efectivo_bs || 0)} | QR: ${formatCurrency(m.total_recaudado_qr_bs || 0)}`,
               icono: DollarSign,
-              colorScheme: "indigo",
+              colorScheme: "slate",
               formato: "moneda",
             },
             {
@@ -224,7 +221,7 @@ export default function CentroReportesLogistica({ usuario = null }) {
               valor: m.total_puntos_venta || 0,
               subtitulo: "Sucursales y tiendas vinculadas",
               icono: Navigation,
-              colorScheme: "indigo",
+              colorScheme: "slate",
               formato: "numero",
             },
             {
@@ -279,25 +276,28 @@ export default function CentroReportesLogistica({ usuario = null }) {
           }
         >
           <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={cargarReporte}
             disabled={loading}
-            className="gap-1.5 text-slate-700 dark:text-slate-300 hover:text-slate-900 border-slate-300 dark:border-slate-700 rounded h-8 text-xs font-medium"
+            className="gap-1.5 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 border-slate-300 dark:border-slate-700 rounded h-8 text-xs font-medium"
           >
-            <RotateCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-[#1C96C5]" : ""}`} />
+            <RotateCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-[#1C96C5] dark:text-[#38BDF8]" : ""}`} />
             Actualizar
           </Button>
           <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={handlePrint}
-            className="gap-1.5 text-slate-700 dark:text-slate-300 hover:text-slate-900 border-slate-300 dark:border-slate-700 rounded h-8 text-xs font-medium"
+            className="gap-1.5 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 border-slate-300 dark:border-slate-700 rounded h-8 text-xs font-medium"
           >
             <Printer className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
             Imprimir
           </Button>
           <Button
+            type="button"
             size="sm"
             onClick={exportarCSVActual}
             className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded h-8 text-xs font-semibold shadow-none"
@@ -316,14 +316,15 @@ export default function CentroReportesLogistica({ usuario = null }) {
             return (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setTabActiva(tab.id)}
-                className={`flex items-center gap-2 px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                className={`flex items-center gap-2 px-3 py-2 text-xs font-semibold border-b-2 transition-colors duration-150 whitespace-nowrap cursor-pointer ${
                   activa
-                    ? "border-[#1C96C5] text-[#1C96C5]"
-                    : "border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-100"
+                    ? "border-[#1C96C5] text-[#157A9E] dark:text-[#38BDF8]"
+                    : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${activa ? "text-[#1C96C5]" : "text-slate-500"}`} />
+                <Icon className={`w-3.5 h-3.5 ${activa ? "text-[#1C96C5] dark:text-[#38BDF8]" : "text-slate-500 dark:text-slate-400"}`} />
                 {tab.label}
               </button>
             );
@@ -346,7 +347,7 @@ export default function CentroReportesLogistica({ usuario = null }) {
       {/* Barra de Filtros */}
       <div className="no-print bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 p-3.5">
         <div className="flex items-center gap-1.5 mb-2.5 text-slate-800 dark:text-slate-200 font-semibold text-xs">
-          <Filter className="w-3.5 h-3.5 text-[#1C96C5]" />
+          <Filter className="w-3.5 h-3.5 text-[#1C96C5] dark:text-[#38BDF8]" />
           <span>Filtros de Búsqueda y Parámetros</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -371,37 +372,35 @@ export default function CentroReportesLogistica({ usuario = null }) {
                   className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
-              <div>
-                <Label className="text-xs text-slate-600 dark:text-slate-400 font-medium mb-1 block">Estado de Ruta</Label>
-                <select
-                  value={filtroEstado}
-                  onChange={(e) => setFiltroEstado(e.target.value)}
-                  className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#1C96C5]"
-                >
-                  <option value="TODOS">Todos los Estados</option>
-                  <option value="COMPLETADA">Completada</option>
-                  <option value="EN_RUTA">En Ruta / Despachada</option>
-                  <option value="PENDIENTE">Pendiente / Planificada</option>
-                  <option value="CANCELADA">Cancelada</option>
-                </select>
-              </div>
+              <SelectField
+                etiqueta="Estado de Ruta"
+                value={filtroEstado}
+                onValueChange={setFiltroEstado}
+                selectClassName="h-8"
+                opciones={[
+                  { value: "TODOS", label: "Todos los Estados" },
+                  { value: "COMPLETADA", label: "Completada" },
+                  { value: "EN_RUTA", label: "En Ruta / Despachada" },
+                  { value: "PENDIENTE", label: "Pendiente / Planificada" },
+                  { value: "CANCELADA", label: "Cancelada" },
+                ]}
+              />
             </>
           )}
 
           {/* Filtros para Cobertura de Clientes */}
           {tabActiva === "cobertura_clientes" && (
-            <div>
-              <Label className="text-xs text-slate-600 dark:text-slate-400 font-medium mb-1 block">Georreferenciación (GPS)</Label>
-              <select
-                value={filtroGps}
-                onChange={(e) => setFiltroGps(e.target.value)}
-                className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#1C96C5]"
-              >
-                <option value="TODOS">Todos los Clientes</option>
-                <option value="CON_GPS">Con Coordenadas GPS</option>
-                <option value="SIN_GPS">Sin Coordenadas GPS</option>
-              </select>
-            </div>
+            <SelectField
+              etiqueta="Georreferenciación (GPS)"
+              value={filtroGps}
+              onValueChange={setFiltroGps}
+              selectClassName="h-8"
+              opciones={[
+                { value: "TODOS", label: "Todos los Clientes" },
+                { value: "CON_GPS", label: "Con Coordenadas GPS" },
+                { value: "SIN_GPS", label: "Sin Coordenadas GPS" },
+              ]}
+            />
           )}
 
           {/* Búsqueda por texto */}
@@ -425,10 +424,11 @@ export default function CentroReportesLogistica({ usuario = null }) {
 
         <div className="mt-2.5 flex justify-end">
           <Button
+            type="button"
             variant="ghost"
             size="sm"
             onClick={limpiarFiltros}
-            className="text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 h-7 rounded"
+            className="text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 h-7 rounded"
           >
             Limpiar filtros
           </Button>
@@ -439,11 +439,11 @@ export default function CentroReportesLogistica({ usuario = null }) {
       <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
         {loading ? (
           <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-600 dark:text-slate-400">
-            <RotateCw className="w-7 h-7 animate-spin text-[#1C96C5]" />
+            <RotateCw className="w-7 h-7 animate-spin text-[#1C96C5] dark:text-[#38BDF8]" />
             <p className="text-xs font-medium">Cargando datos del reporte logístico...</p>
           </div>
         ) : reporteData.data && reporteData.data.length === 0 ? (
-          <div className="py-16 flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 gap-2">
+          <div className="py-16 flex flex-col items-center justify-center text-slate-600 dark:text-slate-400 gap-2">
             <Truck className="w-8 h-8 stroke-[1.5]" />
             <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">No se encontraron registros</p>
             <p className="text-xs text-slate-600 dark:text-slate-400">Intente modificando el rango de fechas o los filtros seleccionados.</p>
@@ -470,8 +470,8 @@ export default function CentroReportesLogistica({ usuario = null }) {
                   {paginacion.itemsPaginados.map((item, idx) => {
                     const efectividad = Number(item.porcentaje_efectividad || 0);
                     return (
-                      <tr key={item.id || idx} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
-                        <td className="py-2.5 px-3 font-semibold font-mono text-[#1C96C5]">
+                      <tr key={item.id || idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors duration-150">
+                        <td className="py-2.5 px-3 font-semibold font-mono text-[#157A9E] dark:text-[#38BDF8]">
                           {`DSP-${item.id}`}
                         </td>
                         <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-slate-100">{item.ruta_nombre}</td>
@@ -481,17 +481,17 @@ export default function CentroReportesLogistica({ usuario = null }) {
                           <StatusBadge estado={item.estado_asignacion} />
                         </td>
                         <td className="py-2.5 px-3 text-center font-mono tabular-nums">
-                          <span className="font-semibold text-emerald-700">{item.paradas_entregadas || 0}</span> /{" "}
+                          <span className="font-semibold text-emerald-700 dark:text-emerald-400">{item.paradas_entregadas || 0}</span> /{" "}
                           <span>{item.paradas_totales || 0}</span>
                         </td>
                         <td className="py-2.5 px-3 text-right font-mono tabular-nums">
                           <span
                             className={`font-semibold ${
                               efectividad >= 90
-                                ? "text-emerald-700"
+                                ? "text-emerald-700 dark:text-emerald-400"
                                 : efectividad >= 70
-                                ? "text-amber-700"
-                                : "text-rose-700"
+                                ? "text-amber-700 dark:text-amber-400"
+                                : "text-rose-700 dark:text-rose-400"
                             }`}
                           >
                             {efectividad.toFixed(1)}%
@@ -499,7 +499,7 @@ export default function CentroReportesLogistica({ usuario = null }) {
                         </td>
                         <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                           {formatCurrency(item.total_recaudado || 0)}
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-normal">
+                          <div className="text-[11px] text-slate-600 dark:text-slate-400 font-normal">
                             Ef: {formatCurrency(item.recaudacion_efectivo || 0)} | QR:{" "}
                             {formatCurrency(item.recaudacion_qr || 0)}
                           </div>
@@ -532,13 +532,13 @@ export default function CentroReportesLogistica({ usuario = null }) {
                     <td colSpan={5} className="py-2.5 px-3 text-right">
                       Totales del Período:
                     </td>
-                    <td className="py-2.5 px-3 text-center font-mono tabular-nums font-bold text-emerald-800">
+                    <td className="py-2.5 px-3 text-center font-mono tabular-nums font-bold text-emerald-800 dark:text-emerald-400">
                       {reporteData.metricas?.total_paradas_entregadas || 0} / {reporteData.metricas?.total_paradas_programadas || 0}
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-[#1C96C5]">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-[#157A9E] dark:text-[#38BDF8]">
                       {Number(reporteData.metricas?.efectividad_promedio || 0).toFixed(1)}%
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-emerald-800">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-emerald-800 dark:text-emerald-400">
                       {formatCurrency(reporteData.metricas?.total_recaudado_global_bs || 0)}
                     </td>
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
@@ -550,6 +550,7 @@ export default function CentroReportesLogistica({ usuario = null }) {
             )}
 
             {tabActiva === "cobertura_clientes" && (
+              <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 font-semibold uppercase tracking-wider">
@@ -568,8 +569,8 @@ export default function CentroReportesLogistica({ usuario = null }) {
                 {/* Cuerpo pantalla con paginación */}
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 print:hidden">
                   {paginacion.itemsPaginados.map((item, idx) => (
-                    <tr key={item.id || idx} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
-                      <td className="py-2.5 px-3 font-semibold font-mono text-[#1C96C5]">
+                    <tr key={item.id || idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors duration-150">
+                      <td className="py-2.5 px-3 font-semibold font-mono text-[#157A9E] dark:text-[#38BDF8]">
                         {`CLI-${item.id}`}
                       </td>
                       <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-slate-100">{item.razon_social}</td>
@@ -581,17 +582,17 @@ export default function CentroReportesLogistica({ usuario = null }) {
                       </td>
                       <td className="py-2.5 px-3 text-center">
                         {item.latitud && item.longitud ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 px-2 py-0.5 rounded border border-emerald-200 text-[11px] font-medium">
-                            <MapPin className="w-3 h-3 text-emerald-600" />
+                          <span className="inline-flex items-center gap-1 text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 text-[11px] font-medium">
+                            <MapPin className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                             GPS OK
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800 text-[11px]">
+                          <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-[11px]">
                             Sin GPS
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 text-center font-mono font-semibold text-[#1C96C5]">
+                      <td className="py-2.5 px-3 text-center font-mono font-semibold text-[#157A9E] dark:text-[#38BDF8]">
                         {item.puntos_venta_count || 0}
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums font-medium text-slate-800 dark:text-slate-200">
@@ -625,7 +626,7 @@ export default function CentroReportesLogistica({ usuario = null }) {
                     <td colSpan={7} className="py-2.5 px-3 text-right">
                       Totales de Cartera ({reporteData.metricas?.total_clientes || 0} clientes):
                     </td>
-                    <td className="py-2.5 px-3 text-center font-mono font-bold text-[#1C96C5]">
+                    <td className="py-2.5 px-3 text-center font-mono font-bold text-[#157A9E] dark:text-[#38BDF8]">
                       {reporteData.metricas?.total_puntos_venta || 0} puntos
                     </td>
                     <td colSpan={2} className="py-2.5 px-3 text-right font-bold text-slate-800 dark:text-slate-200">
@@ -634,6 +635,7 @@ export default function CentroReportesLogistica({ usuario = null }) {
                   </tr>
                 </tfoot>
               </table>
+              </div>
             )}
             <PaginacionTabla {...paginacion} />
           </div>

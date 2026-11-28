@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import SelectField from "@/components/common/SelectField";
 import { toast } from "sonner";
 import { ActualizarEmpleado } from "@/services/RRHH/RRHHService";
 import { 
@@ -220,19 +221,14 @@ export default function ModalEmpleado({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Área Operativa / Sección *</Label>
-                <select
-                  name="Area"
-                  value={formData.Area}
-                  onChange={handleChange}
-                  className="mt-1 w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:ring-1 focus:ring-slate-900"
-                >
-                  {AREAS_PLANTA.map((a) => (
-                    <option key={a} value={a}>{a}</option>
-                  ))}
-                </select>
-              </div>
+              <SelectField
+                etiqueta="Área Operativa / Sección *"
+                name="Area"
+                value={formData.Area}
+                onChange={handleChange}
+                selectClassName="h-8"
+                opciones={AREAS_PLANTA}
+              />
 
               <div>
                 <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Cargo Específico *</Label>
@@ -242,28 +238,26 @@ export default function ModalEmpleado({
                   onChange={handleChange}
                   placeholder="Ej. Operador de Rebobinado"
                   required
-                  className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-xs h-8 rounded font-medium focus:border-slate-900"
+                  className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-xs h-8 rounded font-medium focus:border-[#1C96C5]"
                 />
               </div>
 
-              <div>
-                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Sucursal Asignada *</Label>
-                <select
-                  name="IdSucursal"
-                  value={formData.IdSucursal}
-                  onChange={handleChange}
-                  required
-                  className="mt-1 w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:ring-1 focus:ring-slate-900"
-                >
-                  <option value="" disabled>-- Seleccionar sucursal --</option>
-                  {(sucursalesPermitidas && sucursalesPermitidas.length > 0 ? sucursalesPermitidas : [
-                    { id: 1, nombre: "Sucre" },
-                    { id: 2, nombre: "Potosí" }
-                  ]).map((s) => (
-                    <option key={s.id} value={s.id}>{s.nombre}</option>
-                  ))}
-                </select>
-              </div>
+              <SelectField
+                etiqueta="Sucursal Asignada *"
+                name="IdSucursal"
+                value={formData.IdSucursal}
+                onChange={handleChange}
+                required
+                placeholder="-- Seleccionar sucursal --"
+                selectClassName="h-8"
+                opciones={(sucursalesPermitidas && sucursalesPermitidas.length > 0
+                  ? sucursalesPermitidas
+                  : [
+                      { id: 1, nombre: "Sucre" },
+                      { id: 2, nombre: "Potosí" },
+                    ]
+                ).map((s) => ({ value: s.id, label: s.nombre }))}
+              />
             </div>
 
             {/* SUELDO BÁSICO CON PRESETS */}
@@ -298,10 +292,10 @@ export default function ModalEmpleado({
                     key={p}
                     type="button"
                     onClick={() => handlePresetSueldo(p)}
-                    className={`text-xs px-2 py-0.5 rounded font-mono tabular-nums transition-colors border ${
+                    className={`text-xs px-2 py-0.5 rounded font-mono tabular-nums transition-colors border cursor-pointer ${
                       Number(formData.SueldoBasico) === p
-                        ? "bg-slate-900 text-white border-slate-900 font-semibold"
-                        : "bg-white hover:bg-slate-100 dark:bg-slate-800 text-slate-700 border-slate-300"
+                        ? "bg-[#1C96C5] text-white border-[#1C96C5] font-semibold"
+                        : "bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"
                     }`}
                   >
                     Bs. {p}
@@ -357,8 +351,9 @@ export default function ModalEmpleado({
             </Button>
             <Button
               type="submit"
+              variant="brand"
               disabled={loading}
-              className="bg-slate-900 hover:bg-slate-800 text-white px-5 font-medium text-xs h-8 rounded"
+              className="px-5 font-medium text-xs h-8 rounded"
             >
               {loading && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
               Guardar Cambios

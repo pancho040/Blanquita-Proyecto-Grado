@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import { StatusBadge, SelectField } from "@/components/common";
 import { toast } from "sonner";
-import { Users, AlertTriangle, ArrowRight, Truck, X } from "lucide-react";
+import { Users, AlertTriangle, ArrowRight, X } from "lucide-react";
 import { ReasignarRuta } from "@/services/Logistica/RutaService";
 
 export default function ModalReasignarRuta({
@@ -61,17 +61,17 @@ export default function ModalReasignarRuta({
 
   return (
     <Dialog open={abierto} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="max-w-md w-full p-0 overflow-hidden">
+      <DialogContent showCloseButton={false} className="max-w-md w-full p-0 overflow-hidden rounded-md">
         <div className="shrink-0 flex items-start justify-between border-b border-slate-200 dark:border-slate-800 px-5 py-3.5 bg-white dark:bg-slate-900">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-amber-100 dark:bg-amber-900/80 text-amber-700 dark:text-amber-300 rounded-lg">
+            <div className="p-2 bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 rounded">
               <Users className="h-4 w-4" />
             </div>
             <div>
-              <DialogTitle className="text-sm font-bold text-slate-800 dark:text-slate-200">
+              <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 Reasignar ruta de reparto
               </DialogTitle>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                 {asignacion.NombreRuta}
               </p>
             </div>
@@ -79,28 +79,27 @@ export default function ModalReasignarRuta({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="p-1 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800"
+            aria-label="Cerrar"
+            className="p-1 rounded text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors duration-150 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleConfirmar} className="p-5 space-y-4 text-xs bg-slate-50/50 dark:bg-slate-800/50">
+        <form onSubmit={handleConfirmar} className="p-5 space-y-4 text-xs bg-slate-50/50 dark:bg-slate-950/40">
           {/* Chofer Actual */}
-          <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg flex items-center justify-between">
+          <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded flex items-center justify-between">
             <div>
-              <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium block">Chofer actual</span>
-              <strong className="text-xs text-slate-800 dark:text-slate-200">{asignacion.NombreRepartidor}</strong>
+              <span className="text-[11px] text-slate-600 dark:text-slate-400 font-medium block">Chofer actual</span>
+              <strong className="text-xs text-slate-900 dark:text-slate-100">{asignacion.NombreRepartidor}</strong>
             </div>
-            <Badge variant="outline" className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-              {asignacion.Estado}
-            </Badge>
+            <StatusBadge estado={asignacion.Estado} />
           </div>
 
           {/* Advertencia si hay entregas previas */}
           {tieneEntregas && (
-            <div className="p-3 bg-amber-50 dark:bg-amber-950/70 border border-amber-200 rounded-lg text-amber-900 dark:text-amber-300 flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+            <div className="p-3 bg-amber-50 dark:bg-amber-950/70 border border-amber-200 dark:border-amber-800 rounded text-amber-900 dark:text-amber-200 flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <div className="text-[11px] leading-relaxed">
                 <strong>Atención:</strong> Esta ruta ya cuenta con entregas completadas hoy. Las notas de venta emitidas se mantendrán registradas a nombre del chofer actual, y las entregas pendientes pasarán al nuevo chofer.
               </div>
@@ -108,27 +107,21 @@ export default function ModalReasignarRuta({
           )}
 
           {/* Selector de nuevo chofer */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
-              Nuevo chofer asignado *
-            </label>
-            <select
-              value={nuevoChoferId}
-              onChange={(e) => setNuevoChoferId(e.target.value)}
-              className="w-full h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-slate-800 dark:text-slate-200"
-              required
-            >
-              <option value="">-- Seleccionar chofer --</option>
-              {choferesDisponibles.map((rep) => (
-                <option key={rep.IdUsuario} value={rep.IdUsuario}>
-                  {rep.NombreCompleto || `${rep.PrimerNombre || ""} ${rep.ApellidoPaterno || ""}`.trim()}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            etiqueta="Nuevo chofer asignado"
+            required
+            placeholder="-- Seleccionar chofer --"
+            value={nuevoChoferId}
+            onValueChange={setNuevoChoferId}
+            selectClassName="h-8"
+            opciones={choferesDisponibles.map((rep) => ({
+              value: rep.IdUsuario,
+              label: rep.NombreCompleto || `${rep.PrimerNombre || ""} ${rep.ApellidoPaterno || ""}`.trim(),
+            }))}
+          />
 
           {/* Checkbox transferir stock */}
-          <div className="flex items-center gap-2 p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
+          <div className="flex items-center gap-2 p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded">
             <input
               type="checkbox"
               id="transferirStock"
@@ -151,7 +144,7 @@ export default function ModalReasignarRuta({
               onChange={(e) => setMotivo(e.target.value)}
               placeholder="Ej: Avería mecánica del camión, indisposición de salud del chofer, etc."
               rows={3}
-              className="text-xs bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
+              className="text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded"
               required
             />
           </div>
@@ -163,7 +156,7 @@ export default function ModalReasignarRuta({
               variant="outline"
               size="sm"
               onClick={() => onOpenChange(false)}
-              className="text-xs text-slate-600 dark:text-slate-400"
+              className="text-xs"
             >
               Cancelar
             </Button>
@@ -171,7 +164,7 @@ export default function ModalReasignarRuta({
               type="submit"
               size="sm"
               disabled={guardando || !nuevoChoferId || motivo.trim().length < 5}
-              className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold gap-1.5 shadow-2xs"
+              className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold gap-1.5"
             >
               <ArrowRight className="h-3.5 w-3.5" />
               <span>{guardando ? "Reasignando..." : "Confirmar reasignación"}</span>

@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import SelectField from "@/components/common/SelectField";
 import { toast } from "sonner";
 import { CrearTurno, ActualizarTurno } from "@/services/RRHH/RRHHService";
 import { Clock, Loader2, Palette } from "lucide-react";
@@ -126,19 +127,14 @@ export default function ModalTurno({ turno, abierto, onCerrar, onGuardado }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Área Destino</Label>
-              <select
-                value={formData.Area}
-                onChange={(e) => setFormData({ ...formData, Area: e.target.value })}
-                className="mt-1 w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-800 dark:text-slate-200"
-              >
-                {AREAS_TURNO.map((a) => (
-                  <option key={a} value={a}>{a}</option>
-                ))}
-              </select>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <SelectField
+              etiqueta="Área Destino"
+              value={formData.Area}
+              onValueChange={(val) => setFormData({ ...formData, Area: val })}
+              selectClassName="h-8"
+              opciones={AREAS_TURNO}
+            />
 
             <div>
               <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Color Identificador</Label>
@@ -149,8 +145,8 @@ export default function ModalTurno({ turno, abierto, onCerrar, onGuardado }) {
                     type="button"
                     onClick={() => setFormData({ ...formData, Color: c })}
                     style={{ backgroundColor: c }}
-                    className={`w-6 h-6 rounded border-2 transition-transform ${
-                      formData.Color === c ? "scale-125 border-slate-900" : "border-white hover:scale-110"
+                    className={`w-6 h-6 rounded border-2 transition-transform cursor-pointer ${
+                      formData.Color === c ? "scale-125 border-slate-900 dark:border-white" : "border-white dark:border-slate-800 hover:scale-110"
                     }`}
                   />
                 ))}
@@ -170,7 +166,7 @@ export default function ModalTurno({ turno, abierto, onCerrar, onGuardado }) {
 
           <DialogFooter className="gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
             <Button type="button" variant="outline" onClick={onCerrar}>Cancelar</Button>
-            <Button type="submit" disabled={loading} className="bg-slate-900 hover:bg-slate-800 text-white px-4 h-8 text-xs font-medium rounded">
+            <Button type="submit" variant="brand" disabled={loading} className="px-4 h-8 text-xs font-medium rounded">
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Guardar Turno
             </Button>

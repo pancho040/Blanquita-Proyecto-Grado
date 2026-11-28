@@ -698,7 +698,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
             size="sm"
             onClick={() => cargarAsignaciones(false, true)}
             disabled={loading}
-            className="h-8 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 gap-1.5 px-3 font-medium text-xs rounded"
+            className="h-8 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1.5 px-3 font-medium text-xs rounded"
             title="Actualizar despachos manualmente"
           >
             <RotateCcw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#1C96C5]" : ""}`} />
@@ -723,7 +723,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
           type="button"
           onClick={() => setModalChoferesAbierto(true)} 
           variant="outline"
-          className="h-8 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 gap-1.5 px-3 font-medium text-xs rounded"
+          className="h-8 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1.5 px-3 font-medium text-xs rounded"
         >
           <Users className="h-3.5 w-3.5 text-[#1C96C5]" />
           <span>Choferes</span>
@@ -759,7 +759,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
 
       {vistaActiva === "aprobaciones" && (
         <div className="space-y-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-2xs space-y-3">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4 space-y-3">
             <div className="border-b border-slate-200 dark:border-slate-800 pb-2">
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-[#1C96C5]" />
@@ -855,7 +855,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                   type="button"
                   onClick={() => ajustarFechaRapida(0)}
                   className={`px-3 py-1 rounded font-medium transition-colors ${
-                    fecha === hoyStr ? "bg-white dark:bg-slate-900 text-[#1C96C5] shadow-2xs font-bold" : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
+                    fecha === hoyStr ? "bg-white dark:bg-slate-900 text-[#1C96C5] shadow-2xs font-bold" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
                   }`}
                 >
                   Hoy
@@ -959,7 +959,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                   size="sm"
                   variant="outline"
                   onClick={() => setMenuColumnasAbierto((prev) => !prev)}
-                  className="h-9 px-2.5 text-xs border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 gap-1.5 cursor-pointer font-medium"
+                  className="h-9 px-2.5 text-xs border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1.5 cursor-pointer font-medium"
                   title="Personalizar columnas visibles"
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
@@ -1026,7 +1026,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
         {/* 4. Tabla de Asignaciones */}
         <CardContent className="p-0">
           {errorAlcance ? (
-            <div className="p-8 text-center bg-red-50/50 dark:bg-red-950/20 rounded-xl border border-red-200 dark:border-red-800 m-4">
+            <div className="p-8 text-center bg-red-50/50 dark:bg-red-950/20 rounded border border-red-200 dark:border-red-800 m-4">
               <AlertCircle className="mx-auto h-8 w-8 text-red-500 mb-2" />
               <p className="text-sm font-semibold text-red-800 dark:text-red-200">No se pudo cargar tu sede</p>
               <p className="text-xs text-red-600 dark:text-red-400 mt-1 mb-3">Ocurrió un error al verificar tu alcance territorial de sucursales.</p>
@@ -1092,7 +1092,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                       const esKebabAbierto = menuKebabAsignacion?.IdAsignacionRuta === a.IdAsignacionRuta;
 
                       return (
-                        <tr key={a.IdAsignacionRuta} className="hover:bg-sky-50/40 dark:bg-sky-950/70 dark:hover:bg-slate-800/70 transition-colors">
+                        <tr key={a.IdAsignacionRuta} className="hover:bg-sky-50/40 dark:hover:bg-slate-800/70 transition-colors">
                           <td className="px-4 py-3.5 min-w-[260px] max-w-[320px]">
                             <div className="space-y-0.5 whitespace-normal">
                               <div className="font-bold text-sm text-slate-900 dark:text-slate-100 leading-snug">
@@ -1208,7 +1208,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                                       setMenuKebabAnchor(e.currentTarget);
                                     }
                                   }}
-                                  className="h-8 w-8 p-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+                                  className="h-8 w-8 p-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                                   title="Más opciones de despacho"
                                   aria-label="Más opciones"
                                 >
@@ -1246,7 +1246,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                           setMenuKebabAnchor(null);
                           abrirModalExclusivo(MODAL_TIPOS.APROBAR_CARGA, { asignacion: asig });
                         }}
-                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-medium cursor-pointer"
+                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-medium cursor-pointer"
                       >
                         <Boxes className="h-4 w-4 text-[#1C96C5] shrink-0" />
                         <span>Aprobar Carga de Camión</span>
@@ -1261,7 +1261,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                           setAsignacionParaReasignarRuta(asig);
                           setModalReasignarRuta(true);
                         }}
-                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-amber-800 font-medium cursor-pointer"
+                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-amber-800 font-medium cursor-pointer"
                       >
                         <Users className="h-4 w-4 text-amber-600 shrink-0" />
                         <span>Reasignar a otro chofer</span>
@@ -1276,7 +1276,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                           setAsignacionParaEditarParadas(asig);
                           setModalEditorParadas(true);
                         }}
-                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-medium cursor-pointer"
+                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-medium cursor-pointer"
                       >
                         <Route className="h-4 w-4 text-slate-500 dark:text-slate-400 shrink-0" />
                         <span>Editar orden de paradas</span>
@@ -1295,7 +1295,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                           });
                           setModalStockCamion(true);
                         }}
-                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-medium cursor-pointer"
+                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-medium cursor-pointer"
                       >
                         <Boxes className="h-4 w-4 text-slate-500 dark:text-slate-400 shrink-0" />
                         <span>Ver inventario a bordo</span>
@@ -1311,7 +1311,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                           setMenuKebabAnchor(null);
                           setHojaRutaAsignacion(asig);
                         }}
-                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-medium cursor-pointer"
+                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-medium cursor-pointer"
                       >
                         <FileText className="h-4 w-4 text-slate-500 dark:text-slate-400 shrink-0" />
                         <span>Imprimir Hoja de Ruta</span>
@@ -1325,7 +1325,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                           setMenuKebabAnchor(null);
                           setActaDespachoAsignacion(asig);
                         }}
-                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-medium cursor-pointer"
+                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-medium cursor-pointer"
                         title="Imprimir Acta Oficial de Despacho y Entrega de Carga en Camión con doble firma"
                       >
                         <Printer className="h-4 w-4 text-[#1C96C5] shrink-0" />
@@ -1340,7 +1340,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                           setMenuKebabAnchor(null);
                           verRutaEnMapa(asig);
                         }}
-                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-[#1C96C5] font-medium cursor-pointer"
+                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-[#1C96C5] font-medium cursor-pointer"
                       >
                         <MapIcon className="h-4 w-4 text-[#1C96C5] shrink-0" />
                         <span>Ver paradas en mapa</span>
@@ -1354,7 +1354,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                           setMenuKebabAnchor(null);
                           abrirGestionarEstado(asig);
                         }}
-                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-medium cursor-pointer"
+                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-medium cursor-pointer"
                       >
                         <Gauge className="h-4 w-4 text-slate-500 dark:text-slate-400 shrink-0" />
                         <span>Control de Odómetro</span>
@@ -1369,7 +1369,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                             setMenuKebabAnchor(null);
                             cambiarEstadoRapido(asig, "En Ruta");
                           }}
-                          className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-sky-50 dark:bg-sky-950/70 dark:hover:bg-sky-950/50 text-[#1C96C5] font-bold cursor-pointer"
+                          className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-sky-50 dark:hover:bg-sky-950/50 text-[#1C96C5] font-bold cursor-pointer"
                         >
                           <PlayCircle className="h-4 w-4 text-[#1C96C5] shrink-0" />
                           <span>Marcar como En Ruta</span>
@@ -1616,7 +1616,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
               />
 
               {/* Paradas ordenadas */}
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+              <div className="p-3.5 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
                   Itinerario de Visitas en {Number(sucursal) === 2 ? "Potosí" : "Sucre"} ({puntosMapa.length} paradas):
                 </div>

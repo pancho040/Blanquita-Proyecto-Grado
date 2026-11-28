@@ -10,7 +10,6 @@ export default function GestionStockRepartidores({ usuario }) {
     sucursal,
     setSucursal,
     sucursalesPermitidas,
-    cargando: cargandoAlcance,
     esMultisede
   } = usePaginaSucursal({
     usuario,
@@ -22,6 +21,7 @@ export default function GestionStockRepartidores({ usuario }) {
       <PageHeader
         title="Stock en Camión de Repartidores"
         subtitle="Auditoría de inventario físico a bordo por vehículo y chofer asignado para venta y cobranza móvil."
+        icono={Truck}
         branchFilter={
           <BranchFilter
             sucursalSeleccionada={sucursal}
@@ -32,7 +32,7 @@ export default function GestionStockRepartidores({ usuario }) {
         }
       />
 
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4">
         <InventarioCamionTab usuario={usuario} />
       </div>
     </div>

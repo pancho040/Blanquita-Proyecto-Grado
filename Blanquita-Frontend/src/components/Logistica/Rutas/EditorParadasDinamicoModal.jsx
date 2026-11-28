@@ -356,26 +356,26 @@ export default function EditorParadasDinamicoModal({
           {/* Header Impecable (DESIGN.md) */}
           <div className="shrink-0 flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 px-6 py-4 bg-white dark:bg-slate-900">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="p-2.5 rounded-xl bg-sky-100 dark:bg-sky-900/80 text-[#1C96C5] shrink-0">
+              <div className="p-2.5 rounded bg-sky-100 dark:bg-sky-900/80 text-[#1C96C5] dark:text-[#38BDF8] shrink-0">
                 <ListOrdered className="h-5 w-5 shrink-0" />
               </div>
               <div className="min-w-0">
                 <DialogTitle className="text-base font-bold text-slate-800 dark:text-slate-200 leading-tight">
                   Editor de Paradas
                 </DialogTitle>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 truncate">
                   Orden de paradas para: <span className="font-semibold text-slate-700 dark:text-slate-300">{nombreRutaDisplay}</span>
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-3 shrink-0">
-              <Badge variant="outline" className="text-xs border-sky-300 text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/70 font-semibold px-2.5 py-1">
+              <Badge variant="outline" className="text-xs border-sky-300 dark:border-sky-700 text-[#157A9E] dark:text-[#38BDF8] bg-sky-50 dark:bg-sky-950/70 font-semibold px-2.5 py-1">
                 {paradas.length} paradas configuradas
               </Badge>
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                className="p-1 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 transition-colors"
+                className="p-1.5 rounded text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                 aria-label="Cerrar modal"
               >
                 <X className="h-4 w-4 shrink-0" />
@@ -444,10 +444,10 @@ export default function EditorParadasDinamicoModal({
                   return (
                     <div
                       key={`${parada.IdPuntoVenta}-${index}`}
-                      className={`flex items-center justify-between p-2.5 rounded-lg border transition-all ${
+                      className={`flex items-center justify-between p-2.5 rounded border transition-all ${
                         esEjecutada
-                          ? "bg-slate-50 dark:bg-slate-800/70 border-slate-200/80"
-                          : "bg-white dark:bg-slate-900 border-slate-200 hover:border-slate-300"
+                          ? "bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700"
+                          : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -455,8 +455,8 @@ export default function EditorParadasDinamicoModal({
                         <div
                           className={`w-7 h-7 rounded flex items-center justify-center font-bold text-xs ${
                             esEjecutada
-                              ? "bg-emerald-100 dark:bg-emerald-900/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300"
-                              : "bg-slate-100 dark:bg-slate-800 text-slate-700 border border-slate-200"
+                              ? "bg-emerald-100 dark:bg-emerald-900/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700"
+                              : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"
                           }`}
                         >
                           #{parada.OrdenVisita}
@@ -533,7 +533,7 @@ export default function EditorParadasDinamicoModal({
                                 type="button"
                                 disabled={index === 0}
                                 onClick={() => moverParada(index, -1)}
-                                className="p-1.5 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 disabled:opacity-30 disabled:cursor-not-allowed"
+                                className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 disabled:opacity-30 disabled:cursor-not-allowed"
                                 title="Mover arriba"
                               >
                                 <ArrowUp className="h-3.5 w-3.5" />
@@ -542,7 +542,7 @@ export default function EditorParadasDinamicoModal({
                                 type="button"
                                 disabled={index === paradas.length - 1}
                                 onClick={() => moverParada(index, 1)}
-                                className="p-1.5 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 disabled:opacity-30 disabled:cursor-not-allowed"
+                                className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 disabled:opacity-30 disabled:cursor-not-allowed"
                                 title="Mover abajo"
                               >
                                 <ArrowDown className="h-3.5 w-3.5" />
@@ -555,7 +555,7 @@ export default function EditorParadasDinamicoModal({
                               variant="outline"
                               size="sm"
                               onClick={() => abrirModalMover(parada)}
-                              className="h-7 px-2 text-[11px] border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 gap-1 rounded"
+                              className="h-7 px-2 text-[11px] border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1 rounded"
                               title="Mover cliente a otra ruta"
                             >
                               <ArrowRightLeft className="h-3 w-3 text-slate-500 dark:text-slate-400" />
@@ -568,7 +568,7 @@ export default function EditorParadasDinamicoModal({
                               variant="ghost"
                               size="sm"
                               onClick={() => eliminarParada(index)}
-                              className="h-7 w-7 p-0 text-rose-600 hover:bg-rose-50 dark:bg-rose-950/70 rounded"
+                              className="h-7 w-7 p-0 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/70 rounded"
                               title="Eliminar parada"
                             >
                               <Trash2 className="h-3.5 w-3.5" />

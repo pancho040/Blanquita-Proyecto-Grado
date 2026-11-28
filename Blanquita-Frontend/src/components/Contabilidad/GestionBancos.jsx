@@ -3,19 +3,18 @@ import {
   Landmark,
   PlusCircle,
   Building2,
-  CreditCard,
   Edit,
-  ArrowUpRight,
-  ArrowDownLeft,
   DollarSign,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import PageHeader from "@/components/common/PageHeader";
+import {
+  PageHeader,
+  KpiCard,
+  KpiGrid,
+  SelectField,
+  PaginacionTabla,
+} from "@/components/common";
 import {
   Dialog,
   DialogContent,
@@ -30,7 +29,6 @@ import {
   ActualizarCuentaBancaria,
   ObtenerMovimientosCaja,
 } from "@/services/Contabilidad/tesoreriaService";
-import PaginacionTabla from "@/components/common/PaginacionTabla";
 import { cache, invalidateContabilidad } from "@/lib/cacheService";
 import { esUsuarioGeneral } from "@/lib/sucursalContext";
 import AvisoAccesoCorporativo from "@/components/common/AvisoAccesoCorporativo";
@@ -221,6 +219,7 @@ export default function GestionBancos({ usuario }) {
         mostrarFiltro={false}
       >
         <Button
+          type="button"
           variant="brand"
           onClick={() => setModalNuevoOpen(true)}
           className="flex items-center gap-1.5 font-medium"
@@ -231,37 +230,29 @@ export default function GestionBancos({ usuario }) {
       </PageHeader>
 
       {/* Resumen de Fondos */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-            <span className="text-[11px] uppercase font-semibold tracking-wider">Disponibilidad en Bolivianos (BOB)</span>
-            <Landmark className="h-4 w-4 text-[#1C96C5]" />
-          </div>
-          <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1">
-            Bs. {totalBOB.toLocaleString("es-BO", { minimumFractionDigits: 2 })}
-          </div>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Consolidado en cuentas nacionales</span>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-            <span className="text-[11px] uppercase font-semibold tracking-wider">Disponibilidad en Dólares (USD)</span>
-            <DollarSign className="h-4 w-4 text-[#15803D]" />
-          </div>
-          <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1">
-            $us. {totalUSD.toLocaleString("es-BO", { minimumFractionDigits: 2 })}
-          </div>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Cuentas en moneda extranjera</span>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
-          <span className="text-[11px] uppercase font-semibold tracking-wider text-slate-500 dark:text-slate-400">Total Cuentas Activas</span>
-          <div className="text-2xl font-bold font-mono text-slate-900 dark:text-slate-100 mt-1">
-            {(bancos || []).filter((b) => b?.Activo).length} de {(bancos || []).length}
-          </div>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Banco Unión, BNB, BMSC y operativas</span>
-        </div>
-      </div>
+      <KpiGrid columnas={3}>
+        <KpiCard
+          titulo="Disponibilidad en Bolivianos (BOB)"
+          valor={cargando ? "---" : `Bs. ${totalBOB.toLocaleString("es-BO", { minimumFractionDigits: 2 })}`}
+          icon={Landmark}
+          variant="brand"
+          subtexto="Consolidado en cuentas nacionales"
+        />
+        <KpiCard
+          titulo="Disponibilidad en Dólares (USD)"
+          valor={cargando ? "---" : `$us. ${totalUSD.toLocaleString("es-BO", { minimumFractionDigits: 2 })}`}
+          icon={DollarSign}
+          variant="emerald"
+          subtexto="Cuentas en moneda extranjera"
+        />
+        <KpiCard
+          titulo="Total Cuentas Activas"
+          valor={`${(bancos || []).filter((b) => b?.Activo).length} de ${(bancos || []).length}`}
+          icon={Building2}
+          variant="default"
+          subtexto="Banco Unión, BNB, BMSC y operativas"
+        />
+      </KpiGrid>
 
       {/* Grid de Tarjetas Bancarias */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -276,8 +267,8 @@ export default function GestionBancos({ usuario }) {
               onClick={() => seleccionarBanco(b, 1)}
               className={`cursor-pointer rounded p-4 transition-colors relative border ${
                 esSeleccionado
-                  ? "border-[#1C96C5] bg-[#F0F9FF]"
-                  : "border-slate-200 hover:border-slate-300 bg-white dark:bg-slate-900"
+                  ? "border-[#1C96C5] bg-[#F0F9FF] dark:bg-[#082F49] dark:border-[#38BDF8]"
+                  : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900"
               }`}
             >
               {/* Encabezado Tarjeta */}
@@ -285,20 +276,24 @@ export default function GestionBancos({ usuario }) {
                 <div className="flex items-center gap-2">
                   <Building2
                     className={`h-4 w-4 ${
-                      esUnion ? "text-blue-700" : esBnb ? "text-[#15803D]" : "text-[#1C96C5]"
+                      esUnion
+                        ? "text-[#157A9E] dark:text-[#38BDF8]"
+                        : esBnb
+                          ? "text-[#15803D] dark:text-[#4ADE80]"
+                          : "text-[#1C96C5] dark:text-[#38BDF8]"
                     }`}
                   />
                   <div>
                     <h3 className="font-bold text-xs text-slate-900 dark:text-slate-100">{b.NombreBanco}</h3>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400">{b.TipoCuenta}</span>
+                    <span className="text-[11px] text-slate-600 dark:text-slate-400">{b.TipoCuenta}</span>
                   </div>
                 </div>
 
                 <span
                   className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-bold border ${
                     b.TipoMoneda === "USD"
-                      ? "bg-[#F0FDF4] text-[#15803D] border-[#86EFAC]"
-                      : "bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD]"
+                      ? "bg-[#F0FDF4] dark:bg-[#052E16] text-[#15803D] dark:text-[#4ADE80] border-[#86EFAC] dark:border-[#166534]"
+                      : "bg-[#F0F9FF] dark:bg-[#082F49] text-[#0369A1] dark:text-[#38BDF8] border-[#BAE6FD] dark:border-[#075985]"
                   }`}
                 >
                   {b.TipoMoneda}
@@ -309,12 +304,12 @@ export default function GestionBancos({ usuario }) {
               <div className="mt-3 text-xs font-mono font-medium text-slate-800 dark:text-slate-200 tracking-wide">
                 {b.NumeroCuenta}
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{b.Titular}</div>
+              <div className="text-[11px] text-slate-600 dark:text-slate-400 truncate mt-0.5">{b.Titular}</div>
 
               {/* Saldo y Acción */}
               <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex justify-between items-end">
                 <div>
-                  <span className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500 block">Saldo Actual</span>
+                  <span className="text-[10px] uppercase font-semibold text-slate-600 dark:text-slate-400 block">Saldo Actual</span>
                   <span className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                     {b.TipoMoneda === "USD" ? "$us. " : "Bs. "}
                     {Number(b.SaldoActual || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
@@ -322,13 +317,14 @@ export default function GestionBancos({ usuario }) {
                 </div>
 
                 <Button
+                  type="button"
                   variant="ghost"
                   size="sm"
                   onClick={(e) => {
                     e.stopPropagation();
                     abrirEditar(b);
                   }}
-                  className="h-7 w-7 p-0 text-slate-400 dark:text-slate-500 hover:text-slate-800 rounded"
+                  className="h-7 w-7 p-0 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded"
                   title="Editar cuenta"
                 >
                   <Edit className="h-3.5 w-3.5" />
@@ -344,7 +340,7 @@ export default function GestionBancos({ usuario }) {
         <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
           <div className="p-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex justify-between items-center">
             <div className="flex items-center gap-2">
-              <Building2 className="h-4 w-4 text-[#1C96C5]" />
+              <Building2 className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
               <h2 className="font-bold text-xs text-slate-900 dark:text-slate-100">
                 Movimientos: {bancoSeleccionado.NombreBanco} ({bancoSeleccionado.NumeroCuenta})
               </h2>
@@ -356,7 +352,7 @@ export default function GestionBancos({ usuario }) {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-              <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 text-xs uppercase font-semibold tracking-wider border-b border-slate-200 dark:border-slate-800">
+              <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 text-xs uppercase font-semibold tracking-wider border-b border-slate-200 dark:border-slate-800">
                 <tr>
                   <th className="py-2 px-3 text-center">Fecha</th>
                   <th className="py-2 px-3">N° Comprobante</th>
@@ -369,19 +365,19 @@ export default function GestionBancos({ usuario }) {
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {cargandoMovs ? (
                   <tr>
-                    <td colSpan="6" className="py-6 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
+                    <td colSpan="6" className="py-6 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">
                       Cargando movimientos bancarios...
                     </td>
                   </tr>
                 ) : movimientosBanco.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="py-6 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
+                    <td colSpan="6" className="py-6 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">
                       No se registran movimientos asociados a esta cuenta bancaria.
                     </td>
                   </tr>
                 ) : (
                   movimientosBanco.map((m) => (
-                    <tr key={m.IdMovimiento} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
+                    <tr key={m.IdMovimiento} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
                       <td className="py-2 px-3 text-center font-mono text-slate-600 dark:text-slate-400">
                         {m.FechaMovimiento ? new Date(m.FechaMovimiento).toLocaleDateString("es-BO") : "-"}
                       </td>
@@ -399,15 +395,15 @@ export default function GestionBancos({ usuario }) {
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
                             m.Tipo === "Ingreso"
-                              ? "bg-[#F0FDF4] text-[#15803D] border-[#86EFAC]"
-                              : "bg-[#FEF2F2] text-[#B91C1C] border-[#FCA5A5]"
+                              ? "bg-[#F0FDF4] dark:bg-[#052E16] text-[#15803D] dark:text-[#4ADE80] border-[#86EFAC] dark:border-[#166534]"
+                              : "bg-[#FEF2F2] dark:bg-[#450A0A] text-[#B91C1C] dark:text-[#F87171] border-[#FCA5A5] dark:border-[#991B1B]"
                           }`}
                         >
                           {m.Tipo === "Ingreso" ? "+ Ingreso" : "- Egreso"}
                         </span>
                       </td>
                       <td className="py-2 px-3 text-right font-mono tabular-nums font-bold whitespace-nowrap">
-                        <span className={m.Tipo === "Ingreso" ? "text-[#15803D]" : "text-[#B91C1C]"}>
+                        <span className={m.Tipo === "Ingreso" ? "text-[#15803D] dark:text-[#4ADE80]" : "text-[#B91C1C] dark:text-[#F87171]"}>
                           Bs. {Number(m.Monto || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
                         </span>
                       </td>
@@ -441,10 +437,10 @@ export default function GestionBancos({ usuario }) {
       {/* MODAL NUEVA CUENTA */}
       {modalNuevoOpen && (
       <Dialog open={modalNuevoOpen} onOpenChange={setModalNuevoOpen}>
-        <DialogContent className="w-full sm:max-w-2xl p-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <DialogContent className="w-full sm:max-w-2xl p-5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
           <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
             <DialogTitle className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
-              <Landmark className="h-4 w-4 text-[#1C96C5]" />
+              <Landmark className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
               Registrar Cuenta Bancaria
             </DialogTitle>
           </DialogHeader>
@@ -462,7 +458,7 @@ export default function GestionBancos({ usuario }) {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                   N° de Cuenta *
@@ -476,36 +472,31 @@ export default function GestionBancos({ usuario }) {
                 />
               </div>
 
-              <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Moneda *
-                </label>
-                <select
-                  value={formBanco.tipo_moneda}
-                  onChange={(e) => setFormBanco({ ...formBanco, tipo_moneda: e.target.value })}
-                  className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300"
-                >
-                  <option value="BOB">Bolivianos (Bs)</option>
-                  <option value="USD">Dólares ($)</option>
-                </select>
-              </div>
+              <SelectField
+                etiqueta="Moneda"
+                required
+                value={formBanco.tipo_moneda}
+                onValueChange={(val) => setFormBanco({ ...formBanco, tipo_moneda: val })}
+                selectClassName="h-8"
+                opciones={[
+                  { value: "BOB", label: "Bolivianos (Bs)" },
+                  { value: "USD", label: "Dólares ($)" },
+                ]}
+              />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Tipo de Cuenta
-                </label>
-                <select
-                  value={formBanco.tipo_cuenta}
-                  onChange={(e) => setFormBanco({ ...formBanco, tipo_cuenta: e.target.value })}
-                  className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300"
-                >
-                  <option value="Corriente">Corriente</option>
-                  <option value="Ahorro">Ahorro</option>
-                  <option value="Efectivo">Efectivo</option>
-                </select>
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <SelectField
+                etiqueta="Tipo de Cuenta"
+                value={formBanco.tipo_cuenta}
+                onValueChange={(val) => setFormBanco({ ...formBanco, tipo_cuenta: val })}
+                selectClassName="h-8"
+                opciones={[
+                  { value: "Corriente", label: "Corriente" },
+                  { value: "Ahorro", label: "Ahorro" },
+                  { value: "Efectivo", label: "Efectivo" },
+                ]}
+              />
 
               <div>
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
@@ -559,10 +550,10 @@ export default function GestionBancos({ usuario }) {
       {/* MODAL EDITAR CUENTA */}
       {modalEditarOpen && (
       <Dialog open={modalEditarOpen} onOpenChange={setModalEditarOpen}>
-        <DialogContent className="w-full sm:max-w-2xl p-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <DialogContent className="w-full sm:max-w-2xl p-5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
           <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
             <DialogTitle className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
-              <Edit className="h-4 w-4 text-[#1C96C5]" />
+              <Edit className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
               Actualizar Cuenta Bancaria
             </DialogTitle>
           </DialogHeader>
@@ -579,7 +570,7 @@ export default function GestionBancos({ usuario }) {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                   N° de Cuenta *

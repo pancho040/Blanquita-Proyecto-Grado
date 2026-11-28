@@ -1,4 +1,11 @@
-import StatusBadge from '@/components/common/StatusBadge';
+import {
+  StatusBadge,
+  PageHeader,
+  BranchFilter,
+  TabPills,
+  SelectField,
+  PaginacionTabla,
+} from "@/components/common";
 import React, { useState, useEffect, useCallback } from "react";
 import {
   Clock,
@@ -9,7 +16,6 @@ import {
   RotateCw,
   Search,
   Filter,
-  Calendar,
   AlertTriangle,
   CheckCircle2,
   TrendingDown,
@@ -23,17 +29,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import ReporteKpisGrid, { formatCurrency, formatNumber } from "@/components/common/Reportes/ReporteKpisGrid";
+import ReporteKpisGrid, { formatCurrency } from "@/components/common/Reportes/ReporteKpisGrid";
 import ReporteHeaderFormal from "@/components/common/Reportes/ReporteHeaderFormal";
 import { usePaginacion } from "@/hooks/usePaginacion";
-import PaginacionTabla from "@/components/common/PaginacionTabla";
 import { exportarAExcelCSV } from "@/components/common/Reportes/exportarCsv";
 import {
   getReporteAsistenciaPuntualidad,
   getReporteNominaHistorica,
 } from "@/services/Reportes/reportesService";
-import PageHeader from "@/components/common/PageHeader";
-import BranchFilter from "@/components/common/BranchFilter";
 import { usePaginaSucursal } from "@/stores/branchStore";
 
 const TABS = [
@@ -216,7 +219,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
               valor: `${Number(m.total_horas_extra || 0).toFixed(1)} hrs`,
               subtitulo: `${m.total_faltas || 0} faltas registradas`,
               icono: TrendingUp,
-              colorScheme: "indigo",
+              colorScheme: "sky",
             },
           ]}
         />
@@ -303,28 +306,32 @@ export default function CentroReportesRRHH({ usuario = null }) {
           }
         >
           <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={cargarReporte}
             disabled={loading}
-            className="gap-1.5 text-slate-700 dark:text-slate-300 hover:text-slate-900 border-slate-300 dark:border-slate-700 h-8 rounded"
+            className="gap-1.5 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 border-slate-300 dark:border-slate-700 h-8 rounded"
           >
-            <RotateCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-sky-600" : ""}`} />
+            <RotateCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-[#1C96C5]" : ""}`} />
             Actualizar
           </Button>
           <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={handlePrint}
-            className="gap-1.5 text-slate-700 dark:text-slate-300 hover:text-slate-900 border-slate-300 dark:border-slate-700 h-8 rounded"
+            className="gap-1.5 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 border-slate-300 dark:border-slate-700 h-8 rounded"
           >
             <Printer className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
             Imprimir
           </Button>
           <Button
+            type="button"
+            variant="brand"
             size="sm"
             onClick={exportarCSVActual}
-            className="gap-1.5 bg-[#1C96C5] hover:bg-[#157A9E] text-white cursor-pointer h-8 rounded shadow-none"
+            className="gap-1.5 cursor-pointer h-8 rounded"
           >
             <Download className="w-3.5 h-3.5" />
             Exportar CSV
@@ -332,27 +339,13 @@ export default function CentroReportesRRHH({ usuario = null }) {
         </PageHeader>
       </div>
 
-        {/* Pestañas de Navegación */}
-        <div className="flex border-b border-slate-200 dark:border-slate-800 mt-6 gap-2 overflow-x-auto">
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const activa = tabActiva === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setTabActiva(tab.id)}
-                className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
-                  activa
-                    ? "border-sky-600 text-sky-600 bg-sky-50/50 dark:bg-sky-950/70 rounded-t"
-                    : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-100 hover:border-slate-300"
-                }`}
-              >
-                <Icon className={`w-4 h-4 ${activa ? "text-sky-600" : "text-slate-400"}`} />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+      {/* Pestañas de Navegación */}
+      <TabPills
+        variant="bar"
+        tabActiva={tabActiva}
+        alCambiarTab={setTabActiva}
+        tabs={TABS.map((t) => ({ id: t.id, label: t.label, icon: t.icon }))}
+      />
 
       {tabActiva === "documentos_firmables" ? (
         <div className="mt-4">
@@ -366,14 +359,14 @@ export default function CentroReportesRRHH({ usuario = null }) {
       {/* Barra de Filtros */}
       <div className="no-print bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 p-4">
         <div className="flex items-center gap-2 mb-3 text-slate-700 dark:text-slate-300 font-semibold text-sm">
-          <Filter className="w-4 h-4 text-sky-600" />
+          <Filter className="w-4 h-4 text-[#1C96C5] dark:text-[#38BDF8]" />
           Filtros de Búsqueda y Parámetros
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {tabActiva === "asistencia" ? (
             <>
               <div>
-                <Label className="text-xs text-slate-500 dark:text-slate-400 font-medium mb-1 block">Desde Fecha</Label>
+                <Label className="text-xs text-slate-600 dark:text-slate-400 font-medium mb-1 block">Desde Fecha</Label>
                 <Input
                   type="date"
                   value={fechaInicio}
@@ -382,7 +375,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
                 />
               </div>
               <div>
-                <Label className="text-xs text-slate-500 dark:text-slate-400 font-medium mb-1 block">Hasta Fecha</Label>
+                <Label className="text-xs text-slate-600 dark:text-slate-400 font-medium mb-1 block">Hasta Fecha</Label>
                 <Input
                   type="date"
                   value={fechaFin}
@@ -393,27 +386,19 @@ export default function CentroReportesRRHH({ usuario = null }) {
             </>
           ) : (
             <>
+              <SelectField
+                etiqueta="Mes de Planilla"
+                value={mes}
+                onValueChange={(val) => setMes(Number(val))}
+                opciones={MESES.map((m) => ({ value: m.val, label: m.label }))}
+              />
               <div>
-                <Label className="text-xs text-slate-500 dark:text-slate-400 font-medium mb-1 block">Mes de Planilla</Label>
-                <select
-                  value={mes}
-                  onChange={(e) => setMes(Number(e.target.value))}
-                  className="w-full h-9 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-sky-500"
-                >
-                  {MESES.map((m) => (
-                    <option key={m.val} value={m.val}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <Label className="text-xs text-slate-500 dark:text-slate-400 font-medium mb-1 block">Gestión / Año</Label>
+                <Label className="text-xs text-slate-600 dark:text-slate-400 font-medium mb-1 block">Gestión / Año</Label>
                 <Input
                   type="number"
                   value={gestion}
                   onChange={(e) => setGestion(Number(e.target.value))}
-                  className="text-sm h-9"
+                  className="text-sm h-9 font-mono"
                   placeholder="2026"
                 />
               </div>
@@ -421,24 +406,22 @@ export default function CentroReportesRRHH({ usuario = null }) {
           )}
 
           {/* Filtro por Área */}
-          <div>
-            <Label className="text-xs text-slate-500 dark:text-slate-400 font-medium mb-1 block">Área de Trabajo</Label>
-            <select
-              value={filtroArea}
-              onChange={(e) => setFiltroArea(e.target.value)}
-              className="w-full h-9 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-sky-500"
-            >
-              <option value="TODOS">Todas las Áreas</option>
-              <option value="Administracion">Administración</option>
-              <option value="Logistica">Logística / Choferes</option>
-              <option value="Ventas">Ventas / Comercial</option>
-              <option value="Planta">Operaciones de Planta</option>
-            </select>
-          </div>
+          <SelectField
+            etiqueta="Área de Trabajo"
+            value={filtroArea}
+            onValueChange={setFiltroArea}
+            opciones={[
+              { value: "TODOS", label: "Todas las Áreas" },
+              { value: "Administracion", label: "Administración" },
+              { value: "Logistica", label: "Logística / Choferes" },
+              { value: "Ventas", label: "Ventas / Comercial" },
+              { value: "Planta", label: "Operaciones de Planta" },
+            ]}
+          />
 
           {/* Búsqueda por Empleado */}
           <div>
-            <Label className="text-xs text-slate-500 dark:text-slate-400 font-medium mb-1 block">Búsqueda rápida</Label>
+            <Label className="text-xs text-slate-600 dark:text-slate-400 font-medium mb-1 block">Búsqueda rápida</Label>
             <div className="relative">
               <Search className="w-4 h-4 absolute left-2.5 top-2.5 text-slate-400 dark:text-slate-500" />
               <Input
@@ -453,10 +436,11 @@ export default function CentroReportesRRHH({ usuario = null }) {
 
         <div className="mt-3 flex justify-end">
           <Button
+            type="button"
             variant="ghost"
             size="sm"
             onClick={limpiarFiltros}
-            className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800"
+            className="text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
           >
             Limpiar filtros
           </Button>
@@ -499,10 +483,10 @@ export default function CentroReportesRRHH({ usuario = null }) {
                   {paginacion.itemsPaginados.map((item, idx) => {
                     const atraso = Number(item.minutos_atraso || 0);
                     return (
-                      <tr key={item.id || idx} className="hover:bg-slate-50/70 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors">
-                        <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400 whitespace-nowrap font-medium">{item.fecha}</td>
+                      <tr key={item.id || idx} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors">
+                        <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400 whitespace-nowrap font-medium font-mono">{item.fecha}</td>
                         <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">{item.empleado_nombre}</td>
-                        <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400">{item.ci}</td>
+                        <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400 font-mono">{item.ci}</td>
                         <td className="py-2.5 px-3 font-medium text-slate-800 dark:text-slate-200">{item.cargo}</td>
                         <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">{item.turno}</td>
                         <td className="py-2.5 px-3 text-center font-mono tabular-nums text-slate-700 dark:text-slate-300">
@@ -513,20 +497,20 @@ export default function CentroReportesRRHH({ usuario = null }) {
                         </td>
                         <td className="py-2.5 px-3 text-center font-mono tabular-nums">
                           {atraso > 0 ? (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-100 dark:bg-amber-900/80 text-amber-800 dark:text-amber-300 border border-amber-200">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-[#FFFBEB] dark:bg-[#451A03] text-[#B45309] dark:text-[#FBBF24] border border-[#FDE68A] dark:border-[#92400E]">
                               {atraso} min
                             </span>
                           ) : (
-                            <span className="text-emerald-600 font-medium">0 min</span>
+                            <span className="text-emerald-700 dark:text-emerald-400 font-medium">0 min</span>
                           )}
                         </td>
                         <td className="py-2.5 px-3 text-center font-mono tabular-nums font-medium">
                           {Number(item.horas_extra || 0) > 0 ? (
-                            <span className="text-indigo-600 font-semibold">
+                            <span className="text-[#157A9E] dark:text-[#38BDF8] font-semibold">
                               +{Number(item.horas_extra).toFixed(1)} hrs
                             </span>
                           ) : (
-                            <span className="text-slate-400 dark:text-slate-500">0.0</span>
+                            <span className="text-slate-500 dark:text-slate-400">0.0</span>
                           )}
                         </td>
                         <td className="py-2.5 px-3 text-center font-mono tabular-nums">
@@ -558,13 +542,13 @@ export default function CentroReportesRRHH({ usuario = null }) {
                     <td colSpan={7} className="py-2.5 px-3 text-right font-mono tabular-nums">
                       Totales del Período ({reporteData.metricas?.total_registros || 0} registros):
                     </td>
-                    <td className="py-2.5 px-3 text-center font-mono tabular-nums font-bold text-amber-700">
+                    <td className="py-2.5 px-3 text-center font-mono tabular-nums font-bold text-amber-700 dark:text-amber-400">
                       {reporteData.metricas?.total_minutos_atraso || 0} min
                     </td>
-                    <td className="py-2.5 px-3 text-center font-mono tabular-nums font-bold text-indigo-700">
+                    <td className="py-2.5 px-3 text-center font-mono tabular-nums font-bold text-[#157A9E] dark:text-[#38BDF8]">
                       {Number(reporteData.metricas?.total_horas_extra || 0).toFixed(1)} hrs
                     </td>
-                    <td className="py-2.5 px-3 text-center font-mono tabular-nums font-bold text-emerald-700">
+                    <td className="py-2.5 px-3 text-center font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400">
                       {reporteData.metricas?.total_puntuales || 0} Puntuales
                     </td>
                   </tr>
@@ -573,6 +557,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
             )}
 
             {tabActiva === "nomina" && (
+              <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 font-semibold tracking-wider text-[11px] uppercase">
@@ -593,24 +578,24 @@ export default function CentroReportesRRHH({ usuario = null }) {
                 {/* Cuerpo pantalla con paginación */}
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 print:hidden">
                   {paginacion.itemsPaginados.map((item, idx) => (
-                    <tr key={item.id || idx} className="hover:bg-slate-50/70 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors">
+                    <tr key={item.id || idx} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors">
                       <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">{item.empleado_nombre}</td>
-                      <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400">{item.ci}</td>
+                      <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400 font-mono">{item.ci}</td>
                       <td className="py-2.5 px-3 font-medium text-slate-800 dark:text-slate-200">{item.cargo}</td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums">{formatCurrency(item.sueldo_basico || 0)}</td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-emerald-600">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
                         {formatCurrency(item.horas_extra_bs || 0)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-emerald-600">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
                         {formatCurrency(item.comisiones_bs || 0)}
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100 bg-slate-50/50 dark:bg-slate-800/50">
                         {formatCurrency(item.total_ganado || 0)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-rose-600">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-rose-700 dark:text-rose-400">
                         {formatCurrency(item.afp_bs || 0)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-rose-600">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-rose-700 dark:text-rose-400">
                         {formatCurrency(item.anticipos_bs || 0)}
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-rose-700 dark:text-rose-300 bg-rose-50/30 dark:bg-rose-950/70">
@@ -649,22 +634,23 @@ export default function CentroReportesRRHH({ usuario = null }) {
                     <td colSpan={3} className="py-2.5 px-3 text-right font-mono tabular-nums">
                       Totales Nómina ({reporteData.metricas?.cantidad_boletas || 0} boletas):
                     </td>
-                    <td colSpan={3} className="py-2.5 px-3 text-right font-mono tabular-nums text-emerald-700">
+                    <td colSpan={3} className="py-2.5 px-3 text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
                       Comisiones: {formatCurrency(reporteData.metricas?.total_comisiones_reparto_bs || 0)}
                     </td>
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                       {formatCurrency(reporteData.metricas?.total_bruto_acumulado_bs || 0)}
                     </td>
-                    <td colSpan={3} className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-rose-700">
+                    <td colSpan={3} className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-rose-700 dark:text-rose-400">
                       {formatCurrency(reporteData.metricas?.total_deducciones_bs || 0)}
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-emerald-800 text-sm">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-emerald-800 dark:text-emerald-300 text-sm">
                       {formatCurrency(reporteData.metricas?.total_liquido_pagable_bs || 0)}
                     </td>
                     <td></td>
                   </tr>
                 </tfoot>
               </table>
+              </div>
             )}
             <PaginacionTabla {...paginacion} />
           </div>

@@ -125,13 +125,14 @@ export default function InicioRRHH({ usuario = null }) {
         }
       >
         <Button
+          type="button"
           variant="outline"
           size="sm"
           onClick={() => cargarDatos(true)}
           disabled={refrescando || cargando}
-          className="text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 h-8 font-medium rounded"
+          className="text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 h-8 font-medium rounded"
         >
-          <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-500 dark:text-slate-400 ${refrescando ? "animate-spin" : ""}`} />
+          <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-600 dark:text-slate-400 ${refrescando ? "animate-spin text-[#1C96C5]" : ""}`} />
           {refrescando ? "Sincronizando..." : "Actualizar"}
         </Button>
       </PageHeader>
@@ -143,12 +144,12 @@ export default function InicioRRHH({ usuario = null }) {
           <CardContent className="p-3.5 space-y-1">
             <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
               <span className="text-[10px] font-semibold uppercase tracking-wider">Plantilla Activa</span>
-              <Users className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
+              <Users className="h-3.5 w-3.5 text-[#1C96C5] dark:text-[#38BDF8]" />
             </div>
             <div className="text-2xl font-bold tabular-nums font-mono text-slate-900 dark:text-slate-100">
               {cargando ? "---" : totalActivos}
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">Colaboradores dados de alta</p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-400">Colaboradores dados de alta</p>
           </CardContent>
         </Card>
 
@@ -157,12 +158,12 @@ export default function InicioRRHH({ usuario = null }) {
           <CardContent className="p-3.5 space-y-1">
             <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
               <span className="text-[10px] font-semibold uppercase tracking-wider">Presentes Hoy</span>
-              <UserCheck className="h-3.5 w-3.5 text-emerald-700" />
+              <UserCheck className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
             </div>
-            <div className="text-2xl font-bold tabular-nums font-mono text-emerald-700">
+            <div className="text-2xl font-bold tabular-nums font-mono text-emerald-700 dark:text-emerald-400">
               {cargando ? "---" : totalMarcaciones}
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">Marcaciones efectivas</p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-400">Marcaciones efectivas</p>
           </CardContent>
         </Card>
 
@@ -171,12 +172,12 @@ export default function InicioRRHH({ usuario = null }) {
           <CardContent className="p-3.5 space-y-1">
             <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
               <span className="text-[10px] font-semibold uppercase tracking-wider">Atrasos de Hoy</span>
-              <Clock className="h-3.5 w-3.5 text-amber-600" />
+              <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
             </div>
-            <div className="text-2xl font-bold tabular-nums font-mono text-amber-700">
+            <div className="text-2xl font-bold tabular-nums font-mono text-amber-700 dark:text-amber-400">
               {cargando ? "---" : atrasosHoy}
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">Superaron tolerancia</p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-400">Superaron tolerancia</p>
           </CardContent>
         </Card>
 
@@ -185,12 +186,12 @@ export default function InicioRRHH({ usuario = null }) {
           <CardContent className="p-3.5 space-y-1">
             <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
               <span className="text-[10px] font-semibold uppercase tracking-wider">Ausencias</span>
-              <UserX className="h-3.5 w-3.5 text-red-600" />
+              <UserX className="h-3.5 w-3.5 text-red-600 dark:text-rose-400" />
             </div>
-            <div className="text-2xl font-bold tabular-nums font-mono text-red-700">
+            <div className="text-2xl font-bold tabular-nums font-mono text-red-700 dark:text-rose-400">
               {cargando ? "---" : (resumen?.FaltasHoy || 0)}
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">Faltas registradas</p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-400">Faltas registradas</p>
           </CardContent>
         </Card>
 
@@ -204,7 +205,7 @@ export default function InicioRRHH({ usuario = null }) {
             <div className="text-2xl font-bold tabular-nums font-mono text-slate-900 dark:text-slate-100">
               {cargando ? "---" : (turnos.length || 4)}
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">Horarios en uso</p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-400">Horarios en uso</p>
           </CardContent>
         </Card>
 
@@ -218,7 +219,7 @@ export default function InicioRRHH({ usuario = null }) {
             <div className="text-xl font-bold tabular-nums font-mono text-slate-900 dark:text-slate-100">
               {cargando ? "---" : `Bs. ${parseFloat(resumen?.MasaSalarialMensual || 0).toLocaleString("es-BO", { maximumFractionDigits: 0 })}`}
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">Sueldo básico total</p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-400">Sueldo básico total</p>
           </CardContent>
         </Card>
       </div>
@@ -246,7 +247,7 @@ export default function InicioRRHH({ usuario = null }) {
                     </div>
                     <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-sm h-1.5 overflow-hidden">
                       <div
-                        className="bg-slate-800 h-1.5 rounded-sm transition-all"
+                        className="bg-[#1C96C5] h-1.5 rounded-sm transition-all"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -256,7 +257,7 @@ export default function InicioRRHH({ usuario = null }) {
 
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
                 <span className="text-slate-600 dark:text-slate-400">Tasa de Asistencia Hoy</span>
-                <span className="font-bold tabular-nums font-mono text-emerald-700">{tasaAsistencia}%</span>
+                <span className="font-bold tabular-nums font-mono text-emerald-700 dark:text-emerald-400">{tasaAsistencia}%</span>
               </div>
             </CardContent>
           </Card>
@@ -269,7 +270,7 @@ export default function InicioRRHH({ usuario = null }) {
                   Turnos Configurados
                 </CardTitle>
                 <a href="/rrhh/turnos">
-                  <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 rounded">
+                  <Button type="button" variant="ghost" size="sm" className="h-7 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded">
                     Cronograma
                   </Button>
                 </a>
@@ -308,7 +309,7 @@ export default function InicioRRHH({ usuario = null }) {
                   </p>
                 </div>
                 <a href="/rrhh/asistencia">
-                  <Button variant="outline" size="sm" className="h-8 text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 rounded">
+                  <Button type="button" variant="outline" size="sm" className="h-8 text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded">
                     Control completo
                   </Button>
                 </a>
@@ -317,12 +318,12 @@ export default function InicioRRHH({ usuario = null }) {
             <CardContent className="p-0">
               {asistenciaHoy.length === 0 ? (
                 <div className="p-8 text-center space-y-2">
-                  <div className="p-2.5 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 w-fit mx-auto text-slate-500 dark:text-slate-400">
+                  <div className="p-2.5 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 w-fit mx-auto text-slate-600 dark:text-slate-400">
                     <Clock className="h-5 w-5" />
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">No hay marcaciones para el día en curso aún.</div>
+                  <div className="text-xs text-slate-600 dark:text-slate-400">No hay marcaciones para el día en curso aún.</div>
                   <a href="/rrhh/asistencia">
-                    <Button variant="link" size="sm" className="text-xs text-sky-700">
+                    <Button type="button" variant="link" size="sm" className="text-xs text-[#157A9E] dark:text-[#38BDF8]">
                       Ver historial de asistencia del mes
                     </Button>
                   </a>
@@ -342,7 +343,7 @@ export default function InicioRRHH({ usuario = null }) {
                       {asistenciaHoy.slice(0, 7).map((asis, idx) => {
                         const esAtraso = asis.Estado === "ATRASO" || (asis.MinutosAtraso && asis.MinutosAtraso > 0);
                         return (
-                          <tr key={idx} className="hover:bg-slate-50/80 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors">
+                          <tr key={idx} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
                             <td className="py-2.5 px-3">
                               <div className="font-semibold text-slate-900 dark:text-slate-100">
                                 {asis.PrimerNombre ? `${asis.PrimerNombre} ${asis.ApellidoPaterno || ""}` : asis.NombreCompleto || "Empleado"}

@@ -128,11 +128,11 @@ export default function InicioSupervisor({ usuario }) {
       <AlertaSolicitudesCargaBanner sucursal={sucursal} onAprobado={() => cargarLogistica(true)} />
 
       {errorAlcance && (
-        <div className="p-6 text-center bg-red-50/50 dark:bg-red-950/20 rounded-xl border border-red-200 dark:border-red-800">
-          <AlertCircle className="mx-auto h-8 w-8 text-red-500 mb-2" />
+        <div className="p-6 text-center bg-red-50/50 dark:bg-red-950/30 rounded border border-red-200 dark:border-red-800">
+          <AlertCircle className="mx-auto h-8 w-8 text-red-600 dark:text-red-400 mb-2" />
           <p className="text-sm font-semibold text-red-800 dark:text-red-200">No se pudo cargar tu sede</p>
-          <p className="text-xs text-red-600 dark:text-red-400 mt-1 mb-3">Ocurrió un error al verificar tu alcance territorial de sucursales.</p>
-          <Button onClick={reintentar} size="sm" variant="outline" className="gap-2">
+          <p className="text-xs text-red-700 dark:text-red-300 mt-1 mb-3">Ocurrió un error al verificar tu alcance territorial de sucursales.</p>
+          <Button type="button" onClick={reintentar} size="sm" variant="outline" className="gap-2">
             <RefreshCw className="h-3.5 w-3.5" />
             Reintentar
           </Button>
@@ -154,17 +154,18 @@ export default function InicioSupervisor({ usuario }) {
         }
       >
         <Button
+          type="button"
           variant="outline"
           size="sm"
           onClick={() => cargarLogistica(true)}
           disabled={refrescando || cargando}
-          className="text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 h-8 font-medium rounded"
+          className="text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 h-8 font-medium rounded"
         >
           <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-600 dark:text-slate-400 ${refrescando ? "animate-spin" : ""}`} />
           {refrescando ? "Sincronizando..." : "Actualizar"}
         </Button>
         <a href="/logistica/asignaciones">
-          <Button size="sm" className="text-xs bg-slate-900 hover:bg-slate-800 text-white h-8 font-medium rounded shadow-none">
+          <Button type="button" size="sm" className="text-xs bg-[#1C96C5] hover:bg-[#157A9E] text-white h-8 font-medium rounded">
             <Truck className="h-3.5 w-3.5 mr-1.5" />
             Programar Despacho
           </Button>
@@ -189,14 +190,14 @@ export default function InicioSupervisor({ usuario }) {
             </div>
             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1">
               <span>Repartidores activos</span>
-              <span className="text-emerald-700 font-medium">
+              <span className="text-emerald-700 dark:text-emerald-400 font-medium">
                 {repartidores.length - repartidoresEnRuta} en base
               </span>
             </div>
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
             <span className="text-slate-600 dark:text-slate-400">Rutas y Repartidores</span>
-            <a href="/logistica/rutas?vista=vivo" className="font-medium text-[#1C96C5] hover:underline flex items-center">
+            <a href="/logistica/rutas?vista=vivo" className="font-medium text-[#157A9E] dark:text-[#38BDF8] hover:underline flex items-center">
               Rastreo GPS <ChevronRight className="h-3 w-3 ml-0.5" />
             </a>
           </div>
@@ -218,14 +219,14 @@ export default function InicioSupervisor({ usuario }) {
             </div>
             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1">
               <span>{despachosEntregados} entregados</span>
-              <span className="text-[#1C96C5] font-medium">
+              <span className="text-[#157A9E] dark:text-[#38BDF8] font-medium">
                 {totalDespachos - despachosEntregados} en tránsito
               </span>
             </div>
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
             <span className="text-slate-600 dark:text-slate-400">Jornada de entregas</span>
-            <a href="/logistica/asignaciones" className="font-medium text-[#1C96C5] hover:underline flex items-center">
+            <a href="/logistica/asignaciones" className="font-medium text-[#157A9E] dark:text-[#38BDF8] hover:underline flex items-center">
               Despachos <ChevronRight className="h-3 w-3 ml-0.5" />
             </a>
           </div>
@@ -254,7 +255,7 @@ export default function InicioSupervisor({ usuario }) {
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
             <span className="text-slate-600 dark:text-slate-400">Directorio de tiendas</span>
-            <a href="/logistica/clientes" className="font-medium text-[#1C96C5] hover:underline flex items-center">
+            <a href="/logistica/clientes" className="font-medium text-[#157A9E] dark:text-[#38BDF8] hover:underline flex items-center">
               Clientes <ChevronRight className="h-3 w-3 ml-0.5" />
             </a>
           </div>
@@ -276,14 +277,14 @@ export default function InicioSupervisor({ usuario }) {
             </div>
             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1">
               <span>Cobrado en campo hoy</span>
-              <span className="text-amber-700 font-medium">
+              <span className="text-amber-700 dark:text-amber-400 font-medium">
                 Pendiente liquidación
               </span>
             </div>
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
             <span className="text-slate-600 dark:text-slate-400">Rendición a caja</span>
-            <a href="/contabilidad/caja" className="font-medium text-[#1C96C5] hover:underline flex items-center">
+            <a href="/contabilidad/caja" className="font-medium text-[#157A9E] dark:text-[#38BDF8] hover:underline flex items-center">
               Caja <ChevronRight className="h-3 w-3 ml-0.5" />
             </a>
           </div>
@@ -306,7 +307,7 @@ export default function InicioSupervisor({ usuario }) {
                 </p>
               </div>
               <a href="/logistica/asignaciones">
-                <Button variant="outline" size="sm" className="h-8 text-xs border-slate-300 dark:border-slate-700 rounded font-medium">
+                <Button type="button" variant="outline" size="sm" className="h-8 text-xs border-slate-300 dark:border-slate-700 rounded font-medium">
                   Administrar
                 </Button>
               </a>
@@ -314,12 +315,12 @@ export default function InicioSupervisor({ usuario }) {
             <div>
               {asignaciones.length === 0 ? (
                 <div className="p-8 text-center space-y-2">
-                  <div className="p-2 rounded bg-slate-100 dark:bg-slate-800 w-fit mx-auto text-slate-500 dark:text-slate-400">
+                  <div className="p-2 rounded bg-slate-100 dark:bg-slate-800 w-fit mx-auto text-slate-600 dark:text-slate-400">
                     <Truck className="h-5 w-5" />
                   </div>
                   <div className="text-xs text-slate-600 dark:text-slate-400">No se registran despachos activos para el día de hoy.</div>
                   <a href="/logistica/asignaciones">
-                    <Button variant="link" size="sm" className="text-xs text-[#1C96C5]">
+                    <Button type="button" variant="link" size="sm" className="text-xs text-[#157A9E] dark:text-[#38BDF8]">
                       Crear nueva asignación de ruta
                     </Button>
                   </a>
@@ -338,7 +339,7 @@ export default function InicioSupervisor({ usuario }) {
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {asignaciones.map((asig, idx) => (
-                        <tr key={asig.IdAsignacionRuta || idx} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 transition-colors">
+                        <tr key={asig.IdAsignacionRuta || idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors duration-150">
                           <td className="py-2.5 px-3">
                             <div className="font-medium text-slate-900 dark:text-slate-100">
                               {asig.Repartidor || asig.NombreRepartidor || "Repartidor"}
@@ -385,14 +386,14 @@ export default function InicioSupervisor({ usuario }) {
                 Zonas de Distribución
               </h3>
               <a href="/logistica/rutas">
-                <Button variant="ghost" size="sm" className="h-7 text-xs text-slate-600 dark:text-slate-400 rounded">
+                <Button type="button" variant="ghost" size="sm" className="h-7 text-xs text-slate-600 dark:text-slate-400 rounded">
                   Configurar
                 </Button>
               </a>
             </div>
             <div>
               {zonas.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                <div className="p-6 text-center text-xs text-slate-600 dark:text-slate-400">
                   {cargando ? "Cargando sectores..." : "No hay zonas configuradas."}
                 </div>
               ) : (
@@ -403,9 +404,7 @@ export default function InicioSupervisor({ usuario }) {
                         <div className="font-medium text-slate-900 dark:text-slate-100">{z.NombreZona}</div>
                         <div className="text-[11px] text-slate-600 dark:text-slate-400">{z.Ciudad || "Sucre"} · {z.TotalRutas || 1} rutas</div>
                       </div>
-                      <span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 font-medium">
-                        Activa
-                      </span>
+                      <StatusBadge estado="ACTIVA" label="Activa" />
                     </div>
                   ))}
                 </div>

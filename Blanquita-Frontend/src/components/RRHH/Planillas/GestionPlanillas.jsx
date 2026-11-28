@@ -14,35 +14,36 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import StatusBadge from "@/components/common/StatusBadge";
+import {
+  PageHeader,
+  StatusBadge,
+  KpiCard,
+  KpiGrid,
+  SelectField,
+  ConfirmDialog,
+  PaginacionTabla,
+} from "@/components/common";
 import { 
   DollarSign, 
   Calendar, 
   FileSpreadsheet, 
   Plus, 
   RefreshCw, 
-  CheckCircle2, 
-  AlertCircle, 
   Edit3, 
   Printer, 
-  FileText, 
   Download, 
   ShieldCheck,
   TrendingDown,
   Users,
   Search,
-  Building2,
   Landmark,
-  Layers,
-  ChevronDown
+  Layers
 } from "lucide-react";
 import ModalEditarDetallePlanilla from "./ModalEditarDetallePlanilla";
 import BoletaPagoModal from "./BoletaPagoModal";
 import { usePaginacion } from "@/hooks/usePaginacion";
-import PaginacionTabla from "@/components/common/PaginacionTabla";
-import { cache } from "@/lib/cacheService";
 
-export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas = [] }) {
+export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas = [], embebido = false }) {
   const [periodos, setPeriodos] = useState([]);
   const [periodoSeleccionado, setPeriodoSeleccionado] = useState(null);
   const [planillaData, setPlanillaData] = useState(null);
@@ -68,6 +69,8 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
   const [idBoletaSeleccionada, setIdBoletaSeleccionada] = useState(null);
   const [modalBoletaAbierto, setModalBoletaAbierto] = useState(false);
   const [modalBoletasMasivasAbierto, setModalBoletasMasivasAbierto] = useState(false);
+  const [confirmarAprobarAbierto, setConfirmarAprobarAbierto] = useState(false);
+  const [aprobando, setAprobando] = useState(false);
 
   // Inicializar fechas al abrir modal nuevo periodo
   useEffect(() => {
@@ -176,22 +179,24 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
   };
 
   // Aprobar Planilla
-  const handleAprobar = async () => {
+  const handleAprobar = () => {
     if (!planillaData?.Planilla?.IdPlanilla) return;
-    if (!confirm("¿Está seguro de aprobar formalmente esta planilla? Se considerará nómina final del periodo.")) {
-      return;
-    }
+    setConfirmarAprobarAbierto(true);
+  };
 
+  const ejecutarAprobar = async () => {
+    if (!planillaData?.Planilla?.IdPlanilla) return;
     try {
-      setCargando(true);
+      setAprobando(true);
       await AprobarPlanilla(planillaData.Planilla.IdPlanilla, "Aprobada por Administrador General");
       toast.success("Planilla aprobada formalmente");
+      setConfirmarAprobarAbierto(false);
       await cargarPlanillaPeriodo(periodoSeleccionado.IdPeriodoNomina);
     } catch (err) {
       console.error(err);
       toast.error(err.message || "Error al aprobar la planilla");
     } finally {
-      setCargando(false);
+      setAprobando(false);
     }
   };
 
@@ -325,121 +330,140 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
     "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
   ];
 
+  const accionesCabecera = (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => setModalNuevoPeriodo(true)}
+        className="text-xs font-medium text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"
+      >
+        <Plus className="h-3.5 w-3.5 mr-1" />
+        Nuevo Periodo
+      </Button>
+
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={handleExportarCSV}
+        disabled={!planillaData?.Detalles?.length}
+        className="text-xs font-medium text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"
+      >
+        <Download className="h-3.5 w-3.5 mr-1" />
+        Exportar CSV
+      </Button>
+
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => setModalBoletasMasivasAbierto(true)}
+        disabled={!planillaData?.Detalles?.length}
+        className="text-xs font-semibold text-[#157A9E] dark:text-[#38BDF8] border-[#BAE6FD] dark:border-[#075985] hover:bg-[#F0F9FF] dark:hover:bg-[#082F49] flex items-center gap-1.5"
+        title="Generar e imprimir todas las boletas oficiales del mes"
+      >
+        <Printer className="h-3.5 w-3.5 text-[#1C96C5] dark:text-[#38BDF8]" />
+        Imprimir Boletas Masivas
+      </Button>
+
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => window.print()}
+        disabled={!planillaData?.Detalles?.length}
+        className="text-xs font-medium text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+      >
+        <Printer className="h-3.5 w-3.5 mr-1 text-[#1C96C5] dark:text-[#38BDF8]" />
+        Imprimir Planilla
+      </Button>
+
+      {/* Generador con selector de régimen salarial */}
+      <div className="flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded border border-slate-200 dark:border-slate-700">
+        <Button
+          type="button"
+          variant="brand"
+          size="sm"
+          onClick={() => handleGenerarPlanilla("INTERNA")}
+          disabled={generando || !periodoSeleccionado}
+          className="text-xs font-semibold px-3 flex items-center gap-1.5"
+        >
+          <RefreshCw className={`h-3 w-3 ${generando ? "animate-spin" : ""}`} />
+          {planillaData?.Planilla ? "Recalcular Completa" : "Generar Planilla"}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() => handleGenerarPlanilla("ASEGURADO")}
+          disabled={generando || !periodoSeleccionado}
+          className="text-[11px] h-7 px-2 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-900"
+          title="Calcular solo personal en planilla legal (12.71% AFP)"
+        >
+          Solo Asegurados
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() => handleGenerarPlanilla("EXTERNO")}
+          disabled={generando || !periodoSeleccionado}
+          className="text-[11px] h-7 px-2 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-900"
+          title="Calcular solo personal externo (0% AFP)"
+        >
+          Solo Externos
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="space-y-6">
       {/* SECCIÓN INTERACTIVA WEB (Oculta en impresión) */}
       <div className="space-y-6 print:hidden">
       {/* Cabecera y Acciones Globales */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 sm:p-5 rounded border border-slate-200 dark:border-slate-800">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded border border-slate-200 dark:border-slate-800">
-              <DollarSign className="h-5 w-5" />
+      {!embebido ? (
+        <PageHeader
+          titulo="Planillas"
+          subtitulo="Cálculo de haberes, aportes de ley y boletas de pago."
+          icono={DollarSign}
+          mostrarFiltro={false}
+        >
+          {accionesCabecera}
+        </PageHeader>
+      ) : (
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-2.5">
+            <span className="p-2 bg-[#F0F9FF] dark:bg-[#082F49] text-[#1C96C5] dark:text-[#38BDF8] rounded border border-[#BAE6FD] dark:border-[#075985]">
+              <DollarSign className="h-4 w-4" />
             </span>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              Planillas
-            </h1>
+            <div>
+              <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
+                Planillas Salariales
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                Cálculo de haberes, aportes de ley y boletas de pago.
+              </p>
+            </div>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Cálculo de haberes, aportes de ley y boletas de pago.
-          </p>
+          {accionesCabecera}
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setModalNuevoPeriodo(true)}
-            className="text-xs font-medium text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"
-          >
-            <Plus className="h-3.5 w-3.5 mr-1" />
-            Nuevo Periodo
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleExportarCSV}
-            disabled={!planillaData?.Detalles?.length}
-            className="text-xs font-medium text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700"
-          >
-            <Download className="h-3.5 w-3.5 mr-1" />
-            Exportar CSV
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setModalBoletasMasivasAbierto(true)}
-            disabled={!planillaData?.Detalles?.length}
-            className="text-xs font-semibold text-blue-700 dark:text-blue-300 border-blue-300 hover:bg-blue-50 dark:bg-blue-950/70 flex items-center gap-1.5 shadow-xs"
-            title="Generar e imprimir todas las boletas oficiales del mes"
-          >
-            <Printer className="h-3.5 w-3.5 text-blue-600" />
-            Imprimir Boletas Masivas
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => window.print()}
-            disabled={!planillaData?.Detalles?.length}
-            className="text-xs font-medium text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800"
-          >
-            <Printer className="h-3.5 w-3.5 mr-1 text-[#1C96C5]" />
-            Imprimir Planilla
-          </Button>
-
-          {/* Generador con selector de régimen salarial */}
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-md border border-slate-200 dark:border-slate-800">
-            <Button
-              size="sm"
-              onClick={() => handleGenerarPlanilla("INTERNA")}
-              disabled={generando || !periodoSeleccionado}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 flex items-center gap-1.5 shadow-xs"
-            >
-              <RefreshCw className={`h-3 w-3 ${generando ? "animate-spin" : ""}`} />
-              {planillaData?.Planilla ? "Recalcular Completa" : "Generar Planilla"}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => handleGenerarPlanilla("ASEGURADO")}
-              disabled={generando || !periodoSeleccionado}
-              className="text-[11px] h-7 px-2 text-slate-700 dark:text-slate-300 hover:bg-white dark:bg-slate-900"
-              title="Calcular solo personal en planilla legal (12.71% AFP)"
-            >
-              Solo Asegurados
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => handleGenerarPlanilla("EXTERNO")}
-              disabled={generando || !periodoSeleccionado}
-              className="text-[11px] h-7 px-2 text-slate-700 dark:text-slate-300 hover:bg-white dark:bg-slate-900"
-              title="Calcular solo personal externo (0% AFP)"
-            >
-              Solo Externos
-            </Button>
-          </div>
-        </div>
-      </div>
+      )}
 
       {/* Selector de Periodo y Estado de Planilla */}
       <div className="bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-center gap-3 w-full md:w-auto">
-          <Calendar className="h-5 w-5 text-slate-400 dark:text-slate-500 shrink-0" />
+          <Calendar className="h-5 w-5 text-[#1C96C5] dark:text-[#38BDF8] shrink-0" />
           <div className="w-full sm:w-72">
-            <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
-              Periodo de Pago:
-            </label>
-            <select
+            <SelectField
+              etiqueta="Periodo de Pago:"
               value={periodoSeleccionado?.IdPeriodoNomina || ""}
-              onChange={(e) => {
-                const encontrado = periodos.find(p => p.IdPeriodoNomina === Number(e.target.value));
+              onValueChange={(val) => {
+                const encontrado = periodos.find(p => p.IdPeriodoNomina === Number(val));
                 setPeriodoSeleccionado(encontrado || null);
               }}
-              className="w-full h-9 px-3 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
             >
               {periodos.length === 0 && <option value="">No hay periodos creados</option>}
               {periodos.map(p => (
@@ -447,7 +471,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                   {mesesNombres[p.Mes]} {p.Anio} ({p.FechaInicio} al {p.FechaFin})
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
         </div>
 
@@ -457,12 +481,13 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
 
             {planillaData.Planilla.Estado === "BORRADOR" && (
               <Button
+                type="button"
                 size="sm"
                 variant="outline"
                 onClick={handleAprobar}
-                className="h-8 text-xs font-semibold text-emerald-700 border-emerald-300 hover:bg-emerald-50 dark:bg-emerald-950/70 dark:text-emerald-400 dark:border-emerald-800 dark:hover:bg-emerald-950/40"
+                className="h-8 text-xs font-semibold text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
               >
-                <ShieldCheck className="h-3.5 w-3.5 mr-1 text-emerald-600" />
+                <ShieldCheck className="h-3.5 w-3.5 mr-1 text-emerald-600 dark:text-emerald-400" />
                 Aprobar Nómina
               </Button>
             )}
@@ -472,51 +497,36 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
 
       {/* Tarjetas KPI Financieras */}
       {planillaData?.Planilla && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Ganado Bruto</span>
-              <DollarSign className="h-4 w-4 text-emerald-500" />
-            </div>
-            <div className="mt-2 text-2xl font-bold text-slate-800 dark:text-slate-100">
-              Bs. {Number(planillaData.Planilla.TotalPlanilla || 0).toFixed(2)}
-            </div>
-            <span className="text-[11px] text-slate-400 dark:text-slate-500">Haberes + Bonos + Extras</span>
-          </div>
-
-          <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-rose-600 dark:text-rose-400">Aportes Gestora / AFP</span>
-              <TrendingDown className="h-4 w-4 text-rose-500" />
-            </div>
-            <div className="mt-2 text-2xl font-bold text-rose-600 dark:text-rose-400">
-              Bs. {Number(planillaData.Planilla.TotalDescuentos || 0).toFixed(2)}
-            </div>
-            <span className="text-[11px] text-slate-400 dark:text-slate-500">12.71% de ley + deducciones</span>
-          </div>
-
-          <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-blue-600 dark:text-blue-400">Líquido Pagable Neto</span>
-              <DollarSign className="h-4 w-4 text-blue-500" />
-            </div>
-            <div className="mt-2 text-2xl font-bold text-blue-600 dark:text-blue-400">
-              Bs. {Number(planillaData.Planilla.TotalLiquido || 0).toFixed(2)}
-            </div>
-            <span className="text-[11px] text-slate-400 dark:text-slate-500">Desembolso final a trabajadores</span>
-          </div>
-
-          <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Personal en Nómina</span>
-              <Users className="h-4 w-4 text-slate-500 dark:text-slate-400" />
-            </div>
-            <div className="mt-2 text-2xl font-bold text-slate-800 dark:text-slate-100">
-              {planillaData.Detalles?.length || 0}
-            </div>
-            <span className="text-[11px] text-slate-400 dark:text-slate-500">Empleados procesados</span>
-          </div>
-        </div>
+        <KpiGrid columnas={4}>
+          <KpiCard
+            titulo="Total Ganado Bruto"
+            valor={`Bs. ${Number(planillaData.Planilla.TotalPlanilla || 0).toFixed(2)}`}
+            icon={DollarSign}
+            variant="emerald"
+            subtexto="Haberes + Bonos + Extras"
+          />
+          <KpiCard
+            titulo="Aportes Gestora / AFP"
+            valor={`Bs. ${Number(planillaData.Planilla.TotalDescuentos || 0).toFixed(2)}`}
+            icon={TrendingDown}
+            variant="red"
+            subtexto="12.71% de ley + deducciones"
+          />
+          <KpiCard
+            titulo="Líquido Pagable Neto"
+            valor={`Bs. ${Number(planillaData.Planilla.TotalLiquido || 0).toFixed(2)}`}
+            icon={DollarSign}
+            variant="brand"
+            subtexto="Desembolso final a trabajadores"
+          />
+          <KpiCard
+            titulo="Personal en Nómina"
+            valor={planillaData.Detalles?.length || 0}
+            icon={Users}
+            variant="default"
+            subtexto="Empleados procesados"
+          />
+        </KpiGrid>
       )}
 
       {/* Pestañas de Vista y Régimen Salarial */}
@@ -526,10 +536,10 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
             <button
               type="button"
               onClick={() => setFiltroRegimen("TODOS")}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors flex items-center gap-1.5 cursor-pointer ${
                 filtroRegimen === "TODOS"
-                  ? "bg-slate-900 text-white shadow-xs"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 hover:bg-slate-200"
+                  ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
               }`}
             >
               <Layers className="h-3.5 w-3.5" />
@@ -539,10 +549,10 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
             <button
               type="button"
               onClick={() => setFiltroRegimen("ASEGURADO")}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors flex items-center gap-1.5 cursor-pointer ${
                 filtroRegimen === "ASEGURADO"
-                  ? "bg-blue-600 text-white shadow-xs"
-                  : "bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 hover:bg-blue-100"
+                  ? "bg-[#1C96C5] text-white"
+                  : "bg-[#F0F9FF] dark:bg-[#082F49] text-[#157A9E] dark:text-[#38BDF8] hover:bg-sky-100 dark:hover:bg-sky-900/60"
               }`}
             >
               <ShieldCheck className="h-3.5 w-3.5" />
@@ -552,10 +562,10 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
             <button
               type="button"
               onClick={() => setFiltroRegimen("EXTERNO")}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors flex items-center gap-1.5 cursor-pointer ${
                 filtroRegimen === "EXTERNO"
-                  ? "bg-amber-600 text-white shadow-xs"
-                  : "bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 hover:bg-amber-100"
+                  ? "bg-amber-600 text-white"
+                  : "bg-[#FFFBEB] dark:bg-[#451A03] text-[#B45309] dark:text-[#FBBF24] hover:bg-amber-100 dark:hover:bg-amber-900/60"
               }`}
             >
               <Users className="h-3.5 w-3.5" />
@@ -565,10 +575,10 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
             <button
               type="button"
               onClick={() => setFiltroRegimen("RESUMEN")}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors flex items-center gap-1.5 cursor-pointer ${
                 filtroRegimen === "RESUMEN"
-                  ? "bg-emerald-700 text-white shadow-xs"
-                  : "bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100"
+                  ? "bg-emerald-700 text-white"
+                  : "bg-[#F0FDF4] dark:bg-[#052E16] text-[#15803D] dark:text-[#4ADE80] hover:bg-emerald-100 dark:hover:bg-emerald-900/60"
               }`}
             >
               <Landmark className="h-3.5 w-3.5" />
@@ -578,6 +588,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
 
           {filtroRegimen === "RESUMEN" && (
             <Button
+              type="button"
               size="sm"
               variant="outline"
               onClick={handleExportarResumenBancosCSV}
@@ -615,21 +626,21 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
               </div>
 
               {/* Bloque de Conciliación General */}
-              <div className="bg-emerald-50 dark:bg-emerald-950/70 p-4 rounded border border-emerald-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div className="bg-[#F0FDF4] dark:bg-[#052E16]/60 p-4 rounded border border-[#86EFAC] dark:border-[#166534] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
-                  <h4 className="text-xs font-bold text-emerald-900 uppercase tracking-wide">
+                  <h4 className="text-xs font-bold text-[#15803D] dark:text-[#4ADE80] uppercase tracking-wide">
                     Conciliación Matemática de Desembolso de Haberes
                   </h4>
-                  <p className="text-[11px] text-emerald-700 mt-0.5">
+                  <p className="text-[11px] text-emerald-800 dark:text-emerald-300 mt-0.5 font-mono tabular-nums">
                     Total Asegurados: Bs. {Number(resumenBancos?.TotalAsegurados || 0).toFixed(2)} &nbsp;|&nbsp; 
                     Total Externos: Bs. {Number(resumenBancos?.TotalExternos || 0).toFixed(2)}
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className="text-[10px] text-emerald-800 font-semibold block uppercase">
+                  <span className="text-[10px] text-emerald-800 dark:text-emerald-300 font-semibold block uppercase">
                     Total General a Desembolsar:
                   </span>
-                  <span className="text-xl font-black font-mono text-emerald-950">
+                  <span className="text-xl font-black font-mono tabular-nums text-emerald-950 dark:text-emerald-100">
                     Bs. {Number(resumenBancos?.TotalGeneral || 0).toFixed(2)}
                   </span>
                 </div>
@@ -658,21 +669,23 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {resumenBancos?.Detalles?.map((it, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50/60 dark:bg-slate-800/70 dark:hover:bg-slate-800/70">
-                          <td className="py-2 px-3 text-slate-500 dark:text-slate-400 font-mono">{idx + 1}</td>
+                        <tr key={idx} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors">
+                          <td className="py-2 px-3 text-slate-600 dark:text-slate-400 font-mono">{idx + 1}</td>
                           <td className="py-2 px-3 font-semibold text-slate-900 dark:text-slate-100">{it.NombreEmpleado}</td>
                           <td className="py-2 px-3 text-slate-600 dark:text-slate-400 font-mono">{it.CI}</td>
                           <td className="py-2 px-3 text-slate-600 dark:text-slate-400">{it.Cargo}</td>
                           <td className="py-2 px-3 font-medium text-slate-800 dark:text-slate-200">{it.Banco}</td>
                           <td className="py-2 px-3 font-mono text-slate-700 dark:text-slate-300">{it.CuentaBancaria}</td>
                           <td className="py-2 px-3 text-center">
-                            <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                              it.EsAsegurado ? "bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200" : "bg-amber-50 text-amber-700 border border-amber-200"
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                              it.EsAsegurado
+                                ? "bg-[#F0F9FF] dark:bg-[#082F49] text-[#0369A1] dark:text-[#38BDF8] border-[#BAE6FD] dark:border-[#075985]"
+                                : "bg-[#FFFBEB] dark:bg-[#451A03] text-[#B45309] dark:text-[#FBBF24] border-[#FDE68A] dark:border-[#92400E]"
                             }`}>
                               {it.TipoPersonal}
                             </span>
                           </td>
-                          <td className="py-2 px-3 text-right font-bold font-mono text-slate-900 dark:text-slate-100">
+                          <td className="py-2 px-3 text-right font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                             Bs. {Number(it.LiquidoPagable || 0).toFixed(2)}
                           </td>
                         </tr>
@@ -701,9 +714,11 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
             Haz clic en el botón inferior para procesar de forma automática los sueldos básicos, turnos, atrasos registrados por el biométrico y deducciones de ley.
           </p>
           <Button
+            type="button"
+            variant="brand"
             onClick={() => handleGenerarPlanilla("INTERNA")}
             disabled={generando || !periodoSeleccionado}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-5 mt-2"
+            className="text-xs font-semibold px-5 mt-2"
           >
             <RefreshCw className={`h-4 w-4 mr-2 ${generando ? "animate-spin" : ""}`} />
             Generar Planilla de Haberes Ahora
@@ -714,7 +729,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
           {/* Barra superior de la tabla */}
           <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <FileSpreadsheet className="h-4 w-4 text-emerald-500" />
+              <FileSpreadsheet className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
               <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
                 Detalle Individual de Sueldos y Retenciones {filtroRegimen !== "TODOS" && `(${filtroRegimen === "ASEGURADO" ? "Personal Asegurado" : "Personal Externo"})`}
               </h2>
@@ -743,11 +758,11 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                   <th className="py-3 px-3 font-semibold text-right">Básico (Bs.)</th>
                   <th className="py-3 px-3 font-semibold text-right">Antigüedad</th>
                   <th className="py-3 px-3 font-semibold text-right">H. Extras</th>
-                  <th className="py-3 px-3 font-semibold text-right text-emerald-600 dark:text-emerald-400">Total Ganado</th>
-                  <th className="py-3 px-3 font-semibold text-right text-rose-600 dark:text-rose-400">Gestora (12.71%)</th>
-                  <th className="py-3 px-3 font-semibold text-right text-rose-600 dark:text-rose-400">Atrasos/Faltas</th>
-                  <th className="py-3 px-3 font-semibold text-right text-rose-600 dark:text-rose-400">Anticipos</th>
-                  <th className="py-3 px-3 font-semibold text-right font-bold text-blue-600 dark:text-blue-400">Líquido Pagable</th>
+                  <th className="py-3 px-3 font-semibold text-right text-emerald-700 dark:text-emerald-400">Total Ganado</th>
+                  <th className="py-3 px-3 font-semibold text-right text-rose-700 dark:text-rose-400">Gestora (12.71%)</th>
+                  <th className="py-3 px-3 font-semibold text-right text-rose-700 dark:text-rose-400">Atrasos/Faltas</th>
+                  <th className="py-3 px-3 font-semibold text-right text-rose-700 dark:text-rose-400">Anticipos</th>
+                  <th className="py-3 px-3 font-semibold text-right font-bold text-[#157A9E] dark:text-[#38BDF8]">Líquido Pagable</th>
                   <th className="py-3 px-3 font-semibold text-center">Acciones</th>
                 </tr>
               </thead>
@@ -755,30 +770,32 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                 {paginacion.itemsPaginados.map((d) => (
                   <tr 
                     key={d.IdDetallePlanilla}
-                    className="hover:bg-slate-50/70 dark:bg-slate-800/70 dark:hover:bg-slate-800/40 transition-colors"
+                    className="hover:bg-slate-50/70 dark:hover:bg-slate-800/60 transition-colors"
                   >
-                    <td className="py-2.5 px-3 font-medium text-slate-600 dark:text-slate-300">
+                    <td className="py-2.5 px-3 font-mono font-medium text-slate-600 dark:text-slate-300">
                       {d.CI || d.Ci}
                     </td>
 
-                    <td className="py-2.5 px-3 font-sans font-semibold text-slate-800 dark:text-slate-100">
+                    <td className="py-2.5 px-3 font-sans font-semibold text-slate-900 dark:text-slate-100">
                       {d.PrimerNombre} {d.ApellidoPaterno}
                     </td>
 
                     <td className="py-2.5 px-3 font-sans text-slate-600 dark:text-slate-300">
                       <span className="block">{d.Area}</span>
-                      <span className="text-[10px] text-slate-400 dark:text-slate-500">{d.Cargo}</span>
+                      <span className="text-[10px] text-slate-600 dark:text-slate-400">{d.Cargo}</span>
                     </td>
 
                     <td className="py-2.5 px-3 text-center">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                        d.EsAsegurado ? "bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200" : "bg-amber-50 text-amber-700 border border-amber-200"
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                        d.EsAsegurado
+                          ? "bg-[#F0F9FF] dark:bg-[#082F49] text-[#0369A1] dark:text-[#38BDF8] border-[#BAE6FD] dark:border-[#075985]"
+                          : "bg-[#FFFBEB] dark:bg-[#451A03] text-[#B45309] dark:text-[#FBBF24] border-[#FDE68A] dark:border-[#92400E]"
                       }`}>
                         {d.EsAsegurado ? "Asegurado" : "Externo"}
                       </span>
                     </td>
 
-                    <td className="py-2.5 px-3 text-center font-mono tabular-nums">
+                    <td className="py-2.5 px-3 text-center font-mono tabular-nums text-slate-800 dark:text-slate-200">
                       {d.DiasTrabajados ?? 30}
                     </td>
 
@@ -786,44 +803,45 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                       {Number(d.HaberBasico || 0).toFixed(2)}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200 font-mono tabular-nums text-slate-600 dark:text-slate-400">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-600 dark:text-slate-400">
                       {Number(d.BonoAntiguedad || 0).toFixed(2)}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200 font-mono tabular-nums text-slate-600 dark:text-slate-400">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-600 dark:text-slate-400">
                       {Number(d.HorasExtrasMonto || 0).toFixed(2)}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200 font-mono tabular-nums font-bold text-emerald-700">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400">
                       {Number(d.TotalGanado || 0).toFixed(2)}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200 font-mono tabular-nums text-red-700">
-                      {d.EsAsegurado ? Number(d.DescuentoAFP || 0).toFixed(2) : <span className="text-slate-400 dark:text-slate-500 text-[10px]">0.00 (Exento)</span>}
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-red-700 dark:text-rose-400">
+                      {d.EsAsegurado ? Number(d.DescuentoAFP || 0).toFixed(2) : <span className="text-slate-500 dark:text-slate-400 text-[10px]">0.00 (Exento)</span>}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200 font-mono tabular-nums text-red-700">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-red-700 dark:text-rose-400">
                       {(Number(d.DescuentoAtrasos || 0) + Number(d.DescuentoFaltas || 0)).toFixed(2)}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200 font-mono tabular-nums text-red-700">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-red-700 dark:text-rose-400">
                       {Number(d.Anticipos || 0).toFixed(2)}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200 font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                       Bs. {Number(d.LiquidoPagable || 0).toFixed(2)}
                     </td>
 
-                    <td className="py-2.5 px-3 text-center font-mono tabular-nums font-sans">
+                    <td className="py-2.5 px-3 text-center font-sans">
                       <div className="flex items-center justify-center gap-1">
                         <Button
+                          type="button"
                           variant="ghost"
                           size="sm"
                           onClick={() => {
                             setDetalleEditar(d);
                             setModalEditarAbierto(true);
                           }}
-                          className="h-7 px-2 text-[11px] text-slate-600 dark:text-slate-400 hover:text-blue-600"
+                          className="h-7 px-2 text-[11px] text-slate-600 dark:text-slate-300 hover:text-[#157A9E] dark:hover:text-[#38BDF8]"
                           title="Editar importes"
                         >
                           <Edit3 className="h-3 w-3 mr-1" />
@@ -831,13 +849,14 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                         </Button>
 
                         <Button
+                          type="button"
                           variant="ghost"
                           size="sm"
                           onClick={() => {
                             setIdBoletaSeleccionada(d.IdDetallePlanilla);
                             setModalBoletaAbierto(true);
                           }}
-                          className="h-7 px-2 text-[11px] text-blue-600 hover:text-blue-800"
+                          className="h-7 px-2 text-[11px] text-[#157A9E] dark:text-[#38BDF8] hover:text-[#1C96C5]"
                           title="Ver Boleta de Pago"
                         >
                           <Printer className="h-3 w-3 mr-1" />
@@ -887,6 +906,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
         </div>
 
         {/* Tabla Formal de Planilla */}
+        <div className="overflow-x-auto print:overflow-visible">
         <table className="w-full border-collapse border border-black text-[9px] mb-4">
           <thead>
             <tr className="bg-gray-100 dark:bg-slate-800 text-center font-bold">
@@ -964,6 +984,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
             </tr>
           </tfoot>
         </table>
+        </div>
 
         {/* Firmas Formales Legales */}
         <div className="pt-12 grid grid-cols-2 gap-12 text-center text-[10px]">
@@ -1004,20 +1025,12 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
                 />
               </div>
 
-              <div>
-                <Label className="text-xs font-semibold">Mes</Label>
-                <select
-                  value={nuevoPeriodoForm.Mes}
-                  onChange={(e) => setNuevoPeriodoForm(p => ({ ...p, Mes: Number(e.target.value) }))}
-                  className="mt-1 w-full h-9 px-3 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
-                >
-                  {mesesNombres.slice(1).map((m, idx) => (
-                    <option key={idx + 1} value={idx + 1}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SelectField
+                etiqueta="Mes"
+                value={nuevoPeriodoForm.Mes}
+                onValueChange={(val) => setNuevoPeriodoForm(p => ({ ...p, Mes: Number(val) }))}
+                opciones={mesesNombres.slice(1).map((m, idx) => ({ value: idx + 1, label: m }))}
+              />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -1053,7 +1066,8 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
               </Button>
               <Button
                 type="submit"
-                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+                variant="brand"
+                className="text-xs font-semibold"
               >
                 Crear Periodo
               </Button>
@@ -1062,6 +1076,18 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
         </DialogContent>
       </Dialog>
       )}
+
+      {/* Modal Confirmar Aprobación de Planilla */}
+      <ConfirmDialog
+        abierto={confirmarAprobarAbierto}
+        onCerrar={() => setConfirmarAprobarAbierto(false)}
+        onConfirmar={ejecutarAprobar}
+        titulo="Aprobar planilla salarial"
+        mensaje="¿Está seguro de aprobar formalmente esta planilla? Se considerará nómina final del periodo."
+        textoConfirmar="Sí, aprobar planilla"
+        variante="brand"
+        cargando={aprobando}
+      />
 
       {/* Modal Editar Línea Planilla */}
       {modalEditarAbierto && (

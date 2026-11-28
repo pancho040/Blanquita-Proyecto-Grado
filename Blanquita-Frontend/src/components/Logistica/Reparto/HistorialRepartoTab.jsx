@@ -538,13 +538,13 @@ export default function HistorialRepartoTab({
               onClick={() => setSeccionActiva("notas")}
               className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors flex items-center gap-1.5 ${
                 seccionActiva === "notas"
-                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 shadow-none"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
+                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 shadow-none"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
               }`}
             >
               <FileText className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
               <span>Notas de Venta en Ruta</span>
-              <span className="px-1.5 py-0.2 bg-slate-200 text-slate-700 dark:text-slate-300 text-[10px] font-mono rounded">
+              <span className="px-1.5 py-0.2 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-mono rounded">
                 {notasFiltradas.length}
               </span>
             </button>
@@ -554,8 +554,8 @@ export default function HistorialRepartoTab({
               onClick={() => setSeccionActiva("cierres")}
               className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors flex items-center gap-1.5 ${
                 seccionActiva === "cierres"
-                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 shadow-none"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
+                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 shadow-none"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
               }`}
             >
               <Clock className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
@@ -611,8 +611,8 @@ export default function HistorialRepartoTab({
                 disabled={operacionesPendientesCount > 0}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold transition-all border ${
                   operacionesPendientesCount === 0
-                    ? "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-sm cursor-pointer"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 cursor-not-allowed"
+                    ? "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-xs cursor-pointer"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 cursor-not-allowed"
                 }`}
                 title={
                   operacionesPendientesCount > 0
@@ -901,7 +901,7 @@ export default function HistorialRepartoTab({
                       metodo.toLowerCase().includes("qr") && (n.ComprobanteQRArchivoId || saldo > 0);
 
                     return (
-                      <tr key={n.IdNotaVenta || n.id || numero} className="hover:bg-slate-50/80 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors">
+                      <tr key={n.IdNotaVenta || n.id || numero} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
                         {/* 1. Número de Nota */}
                         <td className="px-3 py-2 font-mono font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                           {numero}
@@ -1057,7 +1057,7 @@ export default function HistorialRepartoTab({
                             <button
                               type="button"
                               onClick={() => handleVerDetalle(n)}
-                              className="p-1 text-slate-700 dark:text-slate-300 hover:text-slate-900 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded transition-colors cursor-pointer"
+                              className="p-1 text-slate-700 dark:text-slate-300 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded transition-colors cursor-pointer"
                               title="Ver detalle completo de la nota de venta"
                             >
                               <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -1068,7 +1068,7 @@ export default function HistorialRepartoTab({
                               <button
                                 type="button"
                                 onClick={() => handleVerComprobanteQR(n)}
-                                className="p-1 text-sky-700 dark:text-sky-300 hover:text-sky-900 hover:bg-sky-50 dark:bg-sky-950/70 dark:hover:bg-sky-950/50 border border-sky-200 rounded transition-colors cursor-pointer"
+                                className="p-1 text-sky-700 dark:text-sky-300 hover:text-sky-900 hover:bg-sky-50 dark:hover:bg-sky-950/50 border border-sky-200 rounded transition-colors cursor-pointer"
                                 title="Ver comprobante de transferencia / QR"
                               >
                                 <QrCode className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -1079,7 +1079,7 @@ export default function HistorialRepartoTab({
                             <button
                               type="button"
                               onClick={() => handleImprimirNota(n)}
-                              className="p-1 text-slate-700 dark:text-slate-300 hover:text-slate-900 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded transition-colors cursor-pointer"
+                              className="p-1 text-slate-700 dark:text-slate-300 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded transition-colors cursor-pointer"
                               title="Imprimir nota de venta"
                             >
                               <Printer className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -1136,7 +1136,7 @@ export default function HistorialRepartoTab({
                   {asignacionesTurno.map((asig) => {
                     const finalizada = asig.Estado === "Finalizada" || asig.IdEstadoAsignacion === 3;
                     return (
-                      <tr key={asig.IdAsignacionRuta} className="hover:bg-slate-50/80 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors">
+                      <tr key={asig.IdAsignacionRuta} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
                         <td className="px-3 py-2 font-mono font-bold text-slate-900 dark:text-slate-100">
                           {asig.NombreRuta || `Ruta #${asig.IdRuta}`}
                         </td>
@@ -1236,7 +1236,7 @@ export default function HistorialRepartoTab({
                   <Package className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                   <span>Productos Entregados en Ruta</span>
                 </h4>
-                <div className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+                <div className="border border-slate-200 dark:border-slate-800 rounded overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold uppercase tracking-wider">
                       <tr>
@@ -1255,7 +1255,7 @@ export default function HistorialRepartoTab({
                         </tr>
                       ) : (
                         (notaDetalle.Detalles || notaDetalle.detalles).map((it, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50/50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70">
+                          <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/70">
                             <td className="px-2.5 py-1.5">
                               <span className="font-medium text-slate-900 dark:text-slate-100">
                                 {it.NombreProducto || it.presentacion || "Papelera Blanquita"}
@@ -1512,8 +1512,8 @@ export default function HistorialRepartoTab({
       {/* ============================================================== */}
       {modalObservarAbierto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-4 space-y-3 shadow-lg">
-            <div className="flex items-center justify-between border-b pb-2">
+          <div className="bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800 max-w-md w-full p-4 space-y-3 shadow-md">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
               <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                 <AlertCircle className="h-4 w-4 text-amber-600" />
                 <span>Observar Operación de Ruta</span>
@@ -1521,7 +1521,7 @@ export default function HistorialRepartoTab({
               <button
                 type="button"
                 onClick={() => setModalObservarAbierto(false)}
-                className="text-slate-400 dark:text-slate-500 hover:text-slate-600 p-1"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1539,15 +1539,15 @@ export default function HistorialRepartoTab({
                 onChange={(e) => setTextoObservacion(e.target.value)}
                 placeholder="Ej: El recibo físico adjunto no coincide con el monto o falta aclaración de firma..."
                 rows={3}
-                className="w-full p-2 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-slate-800"
+                className="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#1C96C5]"
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t">
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setModalObservarAbierto(false)}
-                className="px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800"
+                className="px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 Cancelar
               </button>
@@ -1568,16 +1568,16 @@ export default function HistorialRepartoTab({
       {/* ============================================================== */}
       {modalRechazarAbierto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-md w-full p-4 space-y-3 shadow-lg">
-            <div className="flex items-center justify-between border-b pb-2">
-              <h3 className="text-sm font-bold text-rose-700 flex items-center gap-1.5">
+          <div className="bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800 max-w-md w-full p-4 space-y-3 shadow-md">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
+              <h3 className="text-sm font-bold text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
                 <X className="h-4 w-4 text-rose-600" />
                 <span>Rechazar Operación de Ruta</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setModalRechazarAbierto(false)}
-                className="text-slate-400 dark:text-slate-500 hover:text-slate-600 p-1"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1595,15 +1595,15 @@ export default function HistorialRepartoTab({
                 onChange={(e) => setTextoRechazo(e.target.value)}
                 placeholder="Ej: Entrega rechazada porque el cliente no recibió mercadería o pago falso no acreditado..."
                 rows={3}
-                className="w-full p-2 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-rose-500"
+                className="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-rose-500"
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t">
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setModalRechazarAbierto(false)}
-                className="px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800"
+                className="px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 Cancelar
               </button>
@@ -1624,8 +1624,8 @@ export default function HistorialRepartoTab({
       {/* ============================================================== */}
       {modalFinalizarRutaAbierto && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-lg max-w-lg w-full p-4 space-y-3 shadow-lg">
-            <div className="flex items-center justify-between border-b pb-2">
+          <div className="bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800 max-w-lg w-full p-4 space-y-3 shadow-md">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
               <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                 <ShieldCheck className="h-4 w-4 text-emerald-600" />
                 <span>Finalizar y Aprobar Ruta del Día</span>
@@ -1633,14 +1633,14 @@ export default function HistorialRepartoTab({
               <button
                 type="button"
                 onClick={() => setModalFinalizarRutaAbierto(false)}
-                className="text-slate-400 dark:text-slate-500 hover:text-slate-600 p-1"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="space-y-3 text-xs text-slate-600 dark:text-slate-400">
-              <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 rounded text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+              <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 rounded text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
                 <span><strong>0 operaciones en PENDIENTE.</strong> Todas las entregas y cobros de la jornada han sido auditados y revisados.</span>
               </div>
@@ -1678,7 +1678,7 @@ export default function HistorialRepartoTab({
               <button
                 type="button"
                 onClick={() => setModalFinalizarRutaAbierto(false)}
-                className="px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800"
+                className="px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 Cancelar
               </button>

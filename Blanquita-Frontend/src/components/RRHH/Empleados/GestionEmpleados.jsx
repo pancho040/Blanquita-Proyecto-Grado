@@ -25,8 +25,7 @@ import ModalEmpleado from "./ModalEmpleado";
 import { usePaginacion } from "@/hooks/usePaginacion";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
 import { cache } from "@/lib/cacheService";
-import PageHeader from "@/components/common/PageHeader";
-import BranchFilter from "@/components/common/BranchFilter";
+import { PageHeader, BranchFilter, SelectField } from "@/components/common";
 import { usePaginaSucursal } from "@/stores/branchStore";
 
 const CACHE_KEY_EMPLEADOS = "rrhh:empleados";
@@ -157,36 +156,35 @@ export default function GestionEmpleados({ usuario = null }) {
             placeholder="Buscar por nombre, CI, cargo o área..."
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            className="pl-8 h-8 text-xs bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded focus:border-slate-900"
+            className="pl-8 h-8 text-xs bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded focus:border-[#1C96C5]"
           />
         </div>
 
         {/* Filtro por Área */}
         <div className="md:col-span-4">
-          <select
+          <SelectField
             value={filtroArea}
-            onChange={(e) => setFiltroArea(e.target.value)}
-            className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs font-medium text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:ring-slate-900"
-          >
-            {AREAS_FILTRO.map((area) => (
-              <option key={area} value={area}>
-                {area === "TODAS" ? "Todas las Áreas de Planta" : `Área: ${area}`}
-              </option>
-            ))}
-          </select>
+            onValueChange={setFiltroArea}
+            selectClassName="h-8"
+            opciones={AREAS_FILTRO.map((area) => ({
+              value: area,
+              label: area === "TODAS" ? "Todas las Áreas de Planta" : `Área: ${area}`,
+            }))}
+          />
         </div>
 
         {/* Filtro por Estado */}
         <div className="md:col-span-3">
-          <select
+          <SelectField
             value={filtroEstado}
-            onChange={(e) => setFiltroEstado(e.target.value)}
-            className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs font-medium text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:ring-slate-900"
-          >
-            <option value="TODOS">Todos los Estados</option>
-            <option value="ACTIVOS">Solo Colaboradores Activos</option>
-            <option value="INACTIVOS">Solo Personal Inactivo</option>
-          </select>
+            onValueChange={setFiltroEstado}
+            selectClassName="h-8"
+            opciones={[
+              { value: "TODOS", label: "Todos los Estados" },
+              { value: "ACTIVOS", label: "Solo Colaboradores Activos" },
+              { value: "INACTIVOS", label: "Solo Personal Inactivo" },
+            ]}
+          />
         </div>
       </div>
 
@@ -222,7 +220,7 @@ export default function GestionEmpleados({ usuario = null }) {
                   {paginacion.itemsPaginados.map((emp, idx) => (
                     <tr 
                       key={emp.IdEmpleado || emp.IdUsuario || emp.Ci || `emp-${idx}`}
-                      className="hover:bg-slate-50/80 dark:bg-slate-800/70 dark:hover:bg-slate-800/70 transition-colors group"
+                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors group"
                     >
                       {/* Empleado */}
                       <td className="px-3 py-2.5">
@@ -269,10 +267,11 @@ export default function GestionEmpleados({ usuario = null }) {
                       {/* Acción */}
                       <td className="px-3 py-2.5 text-right">
                         <Button
+                          type="button"
                           size="sm"
                           variant="outline"
                           onClick={() => setEmpleadoEditar(emp)}
-                          className="h-7 px-2 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 gap-1 font-medium rounded cursor-pointer"
+                          className="h-7 px-2 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1 font-medium rounded cursor-pointer"
                           title="Editar condiciones laborales y sueldo"
                         >
                           <Edit2 className="h-3 w-3" />

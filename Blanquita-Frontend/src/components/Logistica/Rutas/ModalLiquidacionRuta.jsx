@@ -331,7 +331,7 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 mb-1.5">
                 Detalle de Pedidos Entregados y Cobrados en la Ruta
               </h4>
-              <div className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
+              <div className="border border-slate-200 dark:border-slate-800 rounded overflow-x-auto">
                 <table className="w-full text-xs text-left border-collapse">
                   <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold uppercase">
                     <tr>
@@ -352,7 +352,7 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
                       </tr>
                     ) : (
                       data.DetallePedidos?.map((p, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800">
+                        <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800">
                           <td className="py-2 px-3 font-mono font-medium text-slate-900 dark:text-slate-100">
                             {p.NumeroPedido || `PED-${p.IdPedido}`}
                           </td>

@@ -635,7 +635,7 @@ export default function GestorRutas({ usuario = null }) {
                 size="sm"
                 onClick={() => cargarDatos(false, true)}
                 disabled={loading}
-                className="h-8 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 gap-1.5 px-3 font-medium text-xs rounded"
+                className="h-8 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1.5 px-3 font-medium text-xs rounded"
                 title="Actualizar catálogo de rutas y zonas"
               >
                 <RotateCcw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#1C96C5]" : ""}`} />
@@ -717,7 +717,7 @@ export default function GestorRutas({ usuario = null }) {
               className={`px-3 py-1 rounded font-medium transition-colors ${
                 fechaFiltro === hoyStr
                   ? "bg-white dark:bg-slate-900 text-[#1C96C5] font-bold shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
               }`}
             >
               Hoy
@@ -728,7 +728,7 @@ export default function GestorRutas({ usuario = null }) {
               className={`px-3 py-1 rounded font-medium transition-colors ${
                 fechaFiltro === sumarDiasBolivia(1)
                   ? "bg-white dark:bg-slate-900 text-[#1C96C5] font-bold shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
               }`}
             >
               Mañana (+1d)
@@ -739,7 +739,7 @@ export default function GestorRutas({ usuario = null }) {
               className={`px-3 py-1 rounded font-medium transition-colors ${
                 fechaFiltro === sumarDiasBolivia(2)
                   ? "bg-white dark:bg-slate-900 text-[#1C96C5] font-bold shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
               }`}
             >
               Pasado (+2d)
@@ -750,7 +750,7 @@ export default function GestorRutas({ usuario = null }) {
               className={`px-3 py-1 rounded font-medium transition-colors ${
                 fechaFiltro === sumarDiasBolivia(7)
                   ? "bg-white dark:bg-slate-900 text-[#1C96C5] font-bold shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-100"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
               }`}
             >
               Próx. Semana (+7d)
@@ -956,7 +956,7 @@ export default function GestorRutas({ usuario = null }) {
                               setRutaParaAsignar(r);
                               setModalAsignarRuta(true);
                             }}
-                            className="h-6 px-1.5 text-[10px] text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-50 dark:bg-emerald-950/70 dark:hover:bg-emerald-950/50 rounded"
+                            className="h-6 px-1.5 text-[10px] text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded"
                             title="Asignar esta ruta a un chofer para la fecha seleccionada"
                           >
                             <Truck className="h-3 w-3 mr-0.5" />
@@ -969,7 +969,7 @@ export default function GestorRutas({ usuario = null }) {
                               setRutaSeleccionada(r);
                               setModalEditorParadas(true);
                             }}
-                            className="h-6 px-1.5 text-[10px] text-[#1C96C5] dark:text-sky-400 border-sky-300 dark:border-sky-800 hover:bg-sky-50 dark:bg-sky-950/70 dark:hover:bg-sky-950/50 rounded font-semibold"
+                            className="h-6 px-1.5 text-[10px] text-[#1C96C5] dark:text-sky-400 border-sky-300 dark:border-sky-800 hover:bg-sky-50 dark:hover:bg-sky-950/50 rounded font-semibold"
                             title="Editar paradas de la ruta"
                           >
                             <ListOrdered className="h-3 w-3 mr-0.5" />
@@ -1177,7 +1177,7 @@ export default function GestorRutas({ usuario = null }) {
                                       variant="ghost"
                                       disabled={idx === 0}
                                       onClick={() => moverParada(idx, -1)}
-                                      className="h-7 w-7 p-0 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 rounded"
+                                      className="h-7 w-7 p-0 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
                                       title="Subir parada"
                                     >
                                       <ArrowUp className="h-3.5 w-3.5 text-slate-700 dark:text-slate-300" />
@@ -1187,7 +1187,7 @@ export default function GestorRutas({ usuario = null }) {
                                       variant="ghost"
                                       disabled={idx === puntosRuta.length - 1}
                                       onClick={() => moverParada(idx, 1)}
-                                      className="h-7 w-7 p-0 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 rounded"
+                                      className="h-7 w-7 p-0 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
                                       title="Bajar parada"
                                     >
                                       <ArrowDown className="h-3.5 w-3.5 text-slate-700 dark:text-slate-300" />
@@ -1196,7 +1196,7 @@ export default function GestorRutas({ usuario = null }) {
                                       size="sm"
                                       variant="ghost"
                                       onClick={() => eliminarParada(idx)}
-                                      className="h-7 w-7 p-0 text-rose-600 hover:text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:bg-rose-950/70 rounded"
+                                      className="h-7 w-7 p-0 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/70 rounded"
                                       title="Quitar parada"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
@@ -1214,7 +1214,7 @@ export default function GestorRutas({ usuario = null }) {
                   {/* TAB 3: PEDIDOS PROGRAMADOS Y RUTAS FUTURAS */}
                   {subTabRuta === "pedidos_futuros" && (
                     <div className="space-y-4">
-                      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-2xs space-y-3">
+                      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
                           <div>
                             <div className="flex items-center gap-2">
@@ -1274,14 +1274,14 @@ export default function GestorRutas({ usuario = null }) {
                       {/* Lista de comercios con pedidos programados */}
                       <div className="space-y-2">
                         {puntosRuta.length === 0 ? (
-                          <div className="text-center py-10 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 text-xs text-slate-400 dark:text-slate-500">
+                          <div className="text-center py-10 border border-dashed border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900 text-xs text-slate-500 dark:text-slate-400">
                             No hay paradas configuradas en esta ruta.
                           </div>
                         ) : (
                           puntosRuta.map((p, idx) => (
                             <div
                               key={p.IdPuntoVenta}
-                              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs hover:border-slate-300 transition-all"
+                              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:border-slate-300 dark:hover:border-slate-700 transition-all"
                             >
                               <div className="flex items-start gap-3 min-w-0">
                                 <div className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/70 text-[#1C96C5] border border-sky-200 font-bold text-xs flex items-center justify-center shrink-0">
@@ -1392,7 +1392,7 @@ export default function GestorRutas({ usuario = null }) {
                                     setAsignacionParaReasignar(asigRuta);
                                     setModalReasignar(true);
                                   }}
-                                  className="h-8 text-xs text-amber-800 dark:text-amber-300 border-amber-300 hover:bg-amber-50 dark:bg-amber-950/70 gap-1.5"
+                                  className="h-8 text-xs text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/70 gap-1.5"
                                 >
                                   <Users className="h-3.5 w-3.5 text-amber-600" />
                                   <span>Reasignar Paradas Pendientes</span>

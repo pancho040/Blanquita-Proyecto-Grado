@@ -738,8 +738,8 @@ export default function RastreoChoferesGPS({ usuario = null }) {
               onClick={() => setMostrarPruebas((prev) => !prev)}
               className={`text-xs px-2.5 py-1 rounded border font-medium transition-colors ${
                 mostrarPruebas
-                  ? "bg-amber-100 dark:bg-amber-900/80 text-amber-900 dark:text-amber-300 border-amber-300"
-                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800/70"
+                  ? "bg-amber-100 dark:bg-amber-900/80 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-700"
+                  : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
               }`}
               title="Mostrar u ocultar choferes de prueba (TEST_*)"
             >
@@ -804,7 +804,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                     className={`p-3 bg-white dark:bg-slate-900 border rounded cursor-pointer transition-all ${
                       esSeleccionado
                         ? "border-[#1C96C5] ring-1 ring-[#1C96C5] bg-sky-50/20 dark:bg-sky-950/70"
-                        : "border-slate-200 hover:border-slate-300"
+                        : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -820,12 +820,12 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                       </div>
 
                       {frescura.enLinea ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-300">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                           <span>En línea ({frescura.texto})</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800" title={ch.FechaHoraPing ? `Reporte: ${new Date(ch.FechaHoraPing).toLocaleTimeString()}` : "Sin señal"}>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700" title={ch.FechaHoraPing ? `Reporte: ${new Date(ch.FechaHoraPing).toLocaleTimeString()}` : "Sin señal"}>
                           <Clock className="h-2.5 w-2.5 text-slate-400 dark:text-slate-500" />
                           <span>{frescura.texto}</span>
                         </span>
@@ -833,7 +833,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                     </div>
 
                     {/* SENSORES Y TELEMETRÍA */}
-                    <div className="grid grid-cols-3 gap-2 mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
                       <div className="flex items-center gap-1">
                         <Gauge className="h-3 w-3 text-slate-400 dark:text-slate-500" />
                         <span>{ch.Velocidad || 0} km/h</span>
@@ -901,7 +901,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                                 setIdAsignacionParaModal(ch.IdAsignacionRuta);
                                 setModalLiquidacionAbierto(true);
                               }}
-                              className="h-7 text-xs font-medium px-2 rounded text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:bg-emerald-950/70 border-emerald-200"
+                              className="h-7 text-xs font-medium px-2 rounded text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/70 border-emerald-200"
                               title="Liquidar ruta para caja"
                             >
                               <FileCheck className="h-3 w-3 mr-1" />
@@ -953,7 +953,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                     const m = mapInstanceRef.current;
                     if (m && m._mapPane) m.flyTo(SUCRE_CENTER, 14, { animate: true });
                   }}
-                  className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 rounded"
+                  className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] hover:bg-slate-50 dark:hover:bg-slate-800 rounded"
                 >
                   Sucre
                 </button>
@@ -963,7 +963,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                     const m = mapInstanceRef.current;
                     if (m && m._mapPane) m.flyTo(POTOSI_CENTER, 14, { animate: true });
                   }}
-                  className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 rounded"
+                  className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#1C96C5] hover:bg-slate-50 dark:hover:bg-slate-800 rounded"
                 >
                   Potosí
                 </button>
