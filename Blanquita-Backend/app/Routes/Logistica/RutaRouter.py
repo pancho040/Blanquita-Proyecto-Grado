@@ -1,7 +1,7 @@
 from datetime import date, datetime, timezone
 import logging
 from typing import Optional
-from fastapi import APIRouter, Depends, Query, HTTPException, status, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, Query, HTTPException, status, WebSocket, WebSocketDisconnect, Response
 from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -12,6 +12,7 @@ from app.Config.supabase import get_db, SessionLocal
 from app.Auth.Dependencies import require_role, get_current_user
 from app.Auth.AlcanceSucursal import AlcanceUsuario, DependenciaAlcanceSucursal
 from app.Constants.Roles import ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR, ROL_AGENTE_REPARTO, ROL_DISTRIBUIDOR
+from app.core.cache import memory_cache, aplicar_headers_cache
 from app.Services.Logistica.RutaService import RutaService
 from app.Services.Logistica.FlotaWebSocketManager import flota_ws_manager
 from app.utils.fechas import ahora_bolivia, fecha_actual_bolivia, normalizar_fecha_bolivia
@@ -30,9 +31,16 @@ PERMISOS_LOGISTICA = [ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR]
 PERMISOS_CONTABILIDAD = [ROL_CONTADOR, ROL_GERENTE_GENERAL]
 
 
+def _invalidar_cache_logistica() -> None:
+    memory_cache.invalidate_prefix("dashboard:logistica:")
+    memory_cache.invalidate_prefix("gerencia:")
+
+
 @RutaRouter.get("/inicio-resumen")
 def obtener_inicio_logistica_resumen(
+    response: Response,
     fecha: Optional[date] = Query(None),
+    force_refresh: bool = Query(False),
     db: Session = Depends(get_db),
     usuario: dict = Depends(require_role(PERMISOS_LOGISTICA)),
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
@@ -42,6 +50,13 @@ def obtener_inicio_logistica_resumen(
 
     fecha_ef = fecha or fecha_actual_bolivia()
     sid = alcance.sucursal_efectiva
+    cache_key = f"dashboard:logistica:{sid or 'todas'}:{fecha_ef}"
+    if not force_refresh:
+        cached = memory_cache.get(cache_key)
+        if cached is not None:
+            aplicar_headers_cache(response, True, 30)
+            return cached
+
     servicio = RutaService(db)
 
     asignaciones = servicio.ListarAsignaciones(fecha=fecha_ef, id_sucursal=sid) or []
@@ -54,13 +69,16 @@ def obtener_inicio_logistica_resumen(
     except Exception:
         clientes_count = 0
 
-    return {
+    resultado = {
         "asignaciones": asignaciones,
         "repartidores": repartidores,
         "zonas": zonas,
         "rutas": rutas,
         "clientes_count": clientes_count,
     }
+    memory_cache.set(cache_key, resultado, ttl=30)
+    aplicar_headers_cache(response, False, 30)
+    return resultado
 
 # -------------------------------------------------------------
 # ZONAS
@@ -85,7 +103,9 @@ def crear_zona(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No autorizado para crear zonas en Potosí")
     if alcance.sucursal_efectiva == 2 and "sucre" in dto.Ciudad.lower():
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No autorizado para crear zonas en Sucre")
-    return RutaService(db).CrearZona(dto)
+    res = RutaService(db).CrearZona(dto)
+    _invalidar_cache_logistica()
+    return res
 
 # -------------------------------------------------------------
 # RUTAS
@@ -122,7 +142,9 @@ def crear_ruta(
 ):
     sid = alcance.validar_escritura(dto.IdSucursal)
     dto.IdSucursal = sid
-    return RutaService(db).CrearRuta(dto)
+    res = RutaService(db).CrearRuta(dto)
+    _invalidar_cache_logistica()
+    return res
 
 @RutaRouter.put("/rutas/{id_ruta}", response_model=RutaResponse)
 def actualizar_ruta(
@@ -139,7 +161,9 @@ def actualizar_ruta(
     alcance.validar_recurso(sid, nombre_recurso="ruta", responder_404=True)
     if dto.IdSucursal is not None:
         dto.IdSucursal = alcance.validar_escritura(dto.IdSucursal)
-    return RutaService(db).ActualizarRuta(id_ruta, dto)
+    res = RutaService(db).ActualizarRuta(id_ruta, dto)
+    _invalidar_cache_logistica()
+    return res
 
 @RutaRouter.put("/rutas/{id_ruta}/puntos-venta", response_model=RutaResponse)
 def guardar_puntos_venta_ruta(
@@ -154,7 +178,9 @@ def guardar_puntos_venta_ruta(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ruta de distribución no encontrada")
     sid = r.get("IdSucursal") if isinstance(r, dict) else getattr(r, "IdSucursal", None)
     alcance.validar_recurso(sid, nombre_recurso="ruta", responder_404=True)
-    return RutaService(db).GuardarPuntosVentaRuta(id_ruta, dto)
+    res = RutaService(db).GuardarPuntosVentaRuta(id_ruta, dto)
+    _invalidar_cache_logistica()
+    return res
 
 # -------------------------------------------------------------
 # ASIGNACIONES DIARIAS A REPARTIDORES
@@ -251,6 +277,7 @@ async def crear_asignacion(
         except Exception as e_ws:
             logger.debug(f"[WS ruta_asignada] Error emitiendo ws: {e_ws}")
 
+    _invalidar_cache_logistica()
     return res
 
 @RutaRouter.put("/asignaciones/{id_asignacion}", response_model=dict)
@@ -266,7 +293,9 @@ def actualizar_asignacion(
     if not row:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Asignación de ruta no encontrada")
     alcance.validar_recurso(row[0], nombre_recurso="asignación de ruta", responder_404=True)
-    return RutaService(db).ActualizarAsignacion(id_asignacion, dto)
+    res = RutaService(db).ActualizarAsignacion(id_asignacion, dto)
+    _invalidar_cache_logistica()
+    return res
 
 @RutaRouter.get("/repartidores", response_model=list[dict])
 def listar_repartidores(
@@ -302,6 +331,7 @@ def crear_repartidor(
             asyncio.run(flota_ws_manager.emitir_a_web(evento_creado, sucursal_id=dto.IdSucursal))
     except Exception as e_ws:
         logger.debug(f"Aviso WS CHOFER_CREADO: {e_ws}")
+    _invalidar_cache_logistica()
     return res
 
 @RutaRouter.put("/repartidores/{id_usuario}/estado", response_model=dict)
@@ -335,6 +365,7 @@ def cambiar_estado_repartidor(
             asyncio.run(flota_ws_manager.emitir_a_web(evento_act, sucursal_id=u_row[0]))
     except Exception as e_ws:
         logger.debug(f"Aviso WS CHOFER_ACTUALIZADO: {e_ws}")
+    _invalidar_cache_logistica()
     return res
 
 # -------------------------------------------------------------
@@ -707,7 +738,9 @@ def registrar_entrega_parada(
     if "observacion" in datos_normalizados and "Observacion" not in datos_normalizados:
         datos_normalizados["Observacion"] = datos_normalizados["observacion"]
 
-    return RutaService(db).RegistrarEntregaParada(datos_normalizados)
+    res = RutaService(db).RegistrarEntregaParada(datos_normalizados)
+    _invalidar_cache_logistica()
+    return res
 
 @RutaRouter.post("/telemetria/cobro", response_model=dict)
 def registrar_cobro_parada(
@@ -718,7 +751,9 @@ def registrar_cobro_parada(
     """
     Registra cobro en efectivo o digital con captura obligatoria de GPS .
     """
-    return RutaService(db).RegistrarCobroParada(datos)
+    res = RutaService(db).RegistrarCobroParada(datos)
+    _invalidar_cache_logistica()
+    return res
 
 # -------------------------------------------------------------
 # Liquidación y cierre de ruta
@@ -775,6 +810,7 @@ def cerrar_y_liquidar_ruta(
             pass
     except Exception as e_ws:
         print(f"[WS] Error notificando liquidación: {e_ws}")
+    _invalidar_cache_logistica()
     return res
 
 # -------------------------------------------------------------
@@ -847,7 +883,9 @@ def generar_rutas_diarias(
     """
     Invoca la función fn_generar_rutas_diarias para calcular las rutas y asignaciones automáticas del día.
     """
-    return RutaService(db).GenerarRutasDiarias(fecha)
+    res = RutaService(db).GenerarRutasDiarias(fecha)
+    _invalidar_cache_logistica()
+    return res
 
 # -------------------------------------------------------------
 # HELPER FUNCTIONS - LOGÍSTICA, SUCURSALES Y STOCK
@@ -994,7 +1032,9 @@ def crear_solicitud_carga(
     if not dto.IdChofer and not dto.id_chofer:
         dto.IdChofer = usuario.get("IdUsuario")
         dto.id_chofer = usuario.get("IdUsuario")
-    return RutaService(db).CrearSolicitudCarga(dto)
+    res = RutaService(db).CrearSolicitudCarga(dto)
+    _invalidar_cache_logistica()
+    return res
 
 @RutaRouter.get("/solicitudes-carga", response_model=list[dict])
 def listar_solicitudes_carga(
@@ -1155,7 +1195,9 @@ def revisar_solicitud_carga(
     """
     Supervisor o Administrador aprueba o rechaza la carga del camión.
     """
-    return RutaService(db).RevisarSolicitudCarga(id_solicitud, dto, usuario["IdUsuario"])
+    res = RutaService(db).RevisarSolicitudCarga(id_solicitud, dto, usuario["IdUsuario"])
+    _invalidar_cache_logistica()
+    return res
 
 # -------------------------------------------------------------
 # AUDITORÍA / REVISIÓN WEB
@@ -1171,7 +1213,9 @@ def revisar_entrega_web(
     """
     Auditoría Web para aprobar, observar o rechazar una entrega física.
     """
-    return RutaService(db).RevisarEntregaWeb(id_pedido, dto, usuario["IdUsuario"])
+    res = RutaService(db).RevisarEntregaWeb(id_pedido, dto, usuario["IdUsuario"])
+    _invalidar_cache_logistica()
+    return res
 
 @RutaRouter.put("/pagos/{id_pago_pedido}/revisar-web", response_model=dict)
 def revisar_pago_web(
@@ -1184,7 +1228,9 @@ def revisar_pago_web(
     """
     Auditoría Web para aprobar, observar o rechazar un pago o cobro de ruta.
     """
-    return RutaService(db).RevisarPagoWeb(id_pago_pedido, dto, usuario["IdUsuario"])
+    res = RutaService(db).RevisarPagoWeb(id_pago_pedido, dto, usuario["IdUsuario"])
+    _invalidar_cache_logistica()
+    return res
 
 
 # -------------------------------------------------------------
@@ -1440,6 +1486,7 @@ async def resolver_carga_camion_web(
             })
 
             db.commit()
+            _invalidar_cache_logistica()
         except Exception as e_bd:
             db.rollback()
             logger.error(f"[resolver_carga_camion_web] Error en transacción BD: {e_bd}")
@@ -1549,6 +1596,7 @@ async def resolver_carga_camion_web(
             })
 
             db.commit()
+            _invalidar_cache_logistica()
         except Exception as e_bd:
             db.rollback()
             logger.error(f"[resolver_carga_camion_web OBSERVADA] Error BD: {e_bd}")
@@ -1660,6 +1708,7 @@ async def resolver_carga_camion_web(
             })
 
             db.commit()
+            _invalidar_cache_logistica()
         except Exception as e_bd:
             db.rollback()
             logger.error(f"[resolver_carga_camion_web RECHAZADA] Error BD: {e_bd}")
@@ -1926,6 +1975,7 @@ async def reasignar_ruta_asignacion(
         })
 
         db.commit()
+        _invalidar_cache_logistica()
     except Exception as e_bd:
         db.rollback()
         logger.error(f"[reasignar_ruta_asignacion] Error BD: {e_bd}")
@@ -2109,6 +2159,7 @@ async def revisar_operacion_ruta_1a1(
         """), {"est": estado_norm, "conciliada": conciliada_val, "obs": obs_norm, "adm": admin_id, "op_id": op_id})
 
     db.commit()
+    _invalidar_cache_logistica()
 
     # Emitir WebSocket operacion_revisada al chofer
     if chofer_id:
@@ -2270,6 +2321,7 @@ def finalizar_ruta_admin(
     })
 
     db.commit()
+    _invalidar_cache_logistica()
 
     mensaje = (
         f"Jornada del chofer cerrada exitosamente. La ruta quedó en estado {nuevo_estado} ({paradas_completadas}/{total_paradas} paradas atendidas) y disponible para nueva asignación."
@@ -2336,6 +2388,7 @@ def reasignar_paradas_pendientes(
         })
 
     db.commit()
+    _invalidar_cache_logistica()
 
     return {
         "codigo": "EXITO",
@@ -3090,6 +3143,7 @@ def aprobar_todas_operaciones_asignacion(
     entregas_aprobadas = res_entregas.rowcount
 
     db.commit()
+    _invalidar_cache_logistica()
 
     total_aprobados = cobros_aprobados + entregas_aprobadas
 
@@ -3182,6 +3236,7 @@ def aprobar_pedido_completo_asignacion(
     """), {"adm": admin_id, "id_ped": id_pedido})
 
     db.commit()
+    _invalidar_cache_logistica()
 
     return {
         "codigo": "EXITO",

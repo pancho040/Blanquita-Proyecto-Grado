@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, Query, Path, HTTPException, status, UploadFile, File, Form
+from fastapi import APIRouter, Depends, Query, Path, HTTPException, status, UploadFile, File, Form, Response
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from datetime import date
@@ -8,6 +8,7 @@ from app.Config.supabase import get_db
 from app.Auth.Dependencies import get_current_user, require_role
 from app.Auth.AlcanceSucursal import AlcanceUsuario, DependenciaAlcanceSucursal, obtener_caja_para_alcance
 from app.Constants.Roles import ROL_CONTADOR, ROL_GERENTE_GENERAL
+from app.core.cache import memory_cache, aplicar_headers_cache
 from app.Services.Contabilidad.TesoreriaService import TesoreriaService
 from app.Services.Common.CloudinaryService import CloudinaryService
 from app.Models.Contabilidad.TesoreriaModel import (
@@ -21,6 +22,11 @@ from app.Models.Contabilidad.TesoreriaModel import (
 TesoreriaRouter = APIRouter(prefix="/tesoreria", tags=["Contabilidad - Tesorería y Caja"])
 
 PERMISOS_TESORERIA = [ROL_CONTADOR, ROL_GERENTE_GENERAL]
+
+
+def _invalidar_cache_tesoreria() -> None:
+    memory_cache.invalidate_prefix("dashboard:tesoreria:")
+    memory_cache.invalidate_prefix("gerencia:")
 
 
 # ==========================================
@@ -81,7 +87,9 @@ def crear_cuenta_bancaria(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Acceso denegado: La administración de cuentas bancarias es de alcance corporativo y requiere permisos multisede."
         )
-    return TesoreriaService(db).CrearCuentaBancaria(dto)
+    res = TesoreriaService(db).CrearCuentaBancaria(dto)
+    _invalidar_cache_tesoreria()
+    return res
 
 @TesoreriaRouter.put("/bancos/{id_cuenta}")
 def actualizar_cuenta_bancaria(
@@ -115,7 +123,9 @@ def actualizar_cuenta_bancaria(
     params.setdefault("TipoCuenta", None)
     params.setdefault("SaldoActual", None)
     params.setdefault("Activa", None)
-    return repo.caller.LlamarUnRegistro(sql, params)
+    res = repo.caller.LlamarUnRegistro(sql, params)
+    _invalidar_cache_tesoreria()
+    return res
 
 
 # ==========================================
@@ -221,7 +231,9 @@ def abrir_caja(
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Caja no encontrada")
         alcance.validar_recurso(caja_row[0], nombre_recurso="caja", responder_404=True)
 
-    return TesoreriaService(db).AbrirCaja(dto, usuario["IdUsuario"])
+    res = TesoreriaService(db).AbrirCaja(dto, usuario["IdUsuario"])
+    _invalidar_cache_tesoreria()
+    return res
 
 @TesoreriaRouter.post("/cajas/cierre")
 @TesoreriaRouter.post("/caja/cerrar")
@@ -237,7 +249,9 @@ def cerrar_caja_con_arqueo(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Apertura de caja no encontrada")
     alcance.validar_recurso(row[0], nombre_recurso="caja", responder_404=True)
 
-    return TesoreriaService(db).CerrarCaja(dto, usuario["IdUsuario"])
+    res = TesoreriaService(db).CerrarCaja(dto, usuario["IdUsuario"])
+    _invalidar_cache_tesoreria()
+    return res
 
 
 # ==========================================
@@ -358,6 +372,7 @@ def registrar_movimiento_caja(
     res["Tipo"] = res.get("TipoMovimiento", "Ingreso")
     res["Beneficiario"] = res.get("Solicitante")
     res["Glosa"] = res.get("Descripcion")
+    _invalidar_cache_tesoreria()
     return res
 
 @TesoreriaRouter.post("/movimientos/{id_movimiento}/anular")
@@ -375,7 +390,9 @@ def anular_movimiento_caja(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movimiento no encontrado")
     alcance.validar_recurso(row_mov[0], nombre_recurso="movimiento de caja", responder_404=True)
     motivo = datos.get("motivo", "Anulación autorizada por administración")
-    return TesoreriaService(db).AnularMovimientoCaja(id_movimiento, usuario["IdUsuario"], motivo)
+    res = TesoreriaService(db).AnularMovimientoCaja(id_movimiento, usuario["IdUsuario"], motivo)
+    _invalidar_cache_tesoreria()
+    return res
 
 @TesoreriaRouter.delete("/movimientos/{id_movimiento}")
 def eliminar_movimiento_caja(
@@ -390,7 +407,9 @@ def eliminar_movimiento_caja(
     if not row_mov:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movimiento no encontrado")
     alcance.validar_recurso(row_mov[0], nombre_recurso="movimiento de caja", responder_404=True)
-    return TesoreriaService(db).AnularMovimientoCaja(id_movimiento, usuario["IdUsuario"], "Eliminación convertida en anulación lógica por ajuste contable")
+    res = TesoreriaService(db).AnularMovimientoCaja(id_movimiento, usuario["IdUsuario"], "Eliminación convertida en anulación lógica por ajuste contable")
+    _invalidar_cache_tesoreria()
+    return res
 
 
 # ==========================================
@@ -509,6 +528,7 @@ def crear_solicitud_caja_chica(
     res["Solicitante"] = res.get("NombreSolicitante")
     res["Departamento"] = res.get("CargoSolicitante")
     res["Justificacion"] = res.get("DestinoJustificacion")
+    _invalidar_cache_tesoreria()
     return res
 
 @TesoreriaRouter.post("/solicitudes-caja-chica/{id_solicitud}/aprobar")
@@ -525,7 +545,9 @@ def aprobar_solicitud(
     alcance.validar_recurso(row[0], nombre_recurso="solicitud de caja chica", responder_404=True)
 
     dto = SolicitudCajaChicaActualizarEstado(Estado="Aprobada", GenerarMovimientoCaja=True)
-    return TesoreriaService(db).ActualizarEstadoSolicitud(id_solicitud, dto, usuario["IdUsuario"])
+    res = TesoreriaService(db).ActualizarEstadoSolicitud(id_solicitud, dto, usuario["IdUsuario"])
+    _invalidar_cache_tesoreria()
+    return res
 
 @TesoreriaRouter.post("/solicitudes-caja-chica/{id_solicitud}/rechazar")
 def rechazar_solicitud(
@@ -545,7 +567,9 @@ def rechazar_solicitud(
         Estado="Rechazada",
         MotivoRechazo=datos.get("motivo_rechazo", "Rechazada por administración")
     )
-    return TesoreriaService(db).ActualizarEstadoSolicitud(id_solicitud, dto, usuario["IdUsuario"])
+    res = TesoreriaService(db).ActualizarEstadoSolicitud(id_solicitud, dto, usuario["IdUsuario"])
+    _invalidar_cache_tesoreria()
+    return res
 
 @TesoreriaRouter.post("/solicitudes-caja-chica/{id_solicitud}/descargar")
 def descargar_solicitud(
@@ -566,7 +590,9 @@ def descargar_solicitud(
         MontoGastado=datos.get("monto_gastado"),
         DetalleDescargo=datos.get("detalle_descargo")
     )
-    return TesoreriaService(db).ActualizarEstadoSolicitud(id_solicitud, dto, usuario["IdUsuario"])
+    res = TesoreriaService(db).ActualizarEstadoSolicitud(id_solicitud, dto, usuario["IdUsuario"])
+    _invalidar_cache_tesoreria()
+    return res
 
 # --- ENDPOINTS FASE 3: CICLO OPERATIVO Y APROBACIÓN GERENCIAL ---
 @TesoreriaRouter.post("/caja-chica/{id_solicitud}/entregar-fondos")
@@ -584,7 +610,9 @@ def entregar_fondos_caja_chica(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Solicitud de caja chica no encontrada")
     alcance.validar_recurso(row[0], nombre_recurso="solicitud de caja chica", responder_404=True)
 
-    return TesoreriaService(db).EntregarFondosCajaChica(id_solicitud, dto)
+    res = TesoreriaService(db).EntregarFondosCajaChica(id_solicitud, dto)
+    _invalidar_cache_tesoreria()
+    return res
 
 @TesoreriaRouter.post("/caja-chica/subir-comprobante")
 def subir_comprobante_caja_chica(
@@ -617,7 +645,9 @@ def rendir_gasto_caja_chica(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Solicitud de caja chica no encontrada")
     alcance.validar_recurso(row[0], nombre_recurso="solicitud de caja chica", responder_404=True)
 
-    return TesoreriaService(db).RendirGastoCajaChica(id_solicitud, dto)
+    res = TesoreriaService(db).RendirGastoCajaChica(id_solicitud, dto)
+    _invalidar_cache_tesoreria()
+    return res
 
 @TesoreriaRouter.post("/caja-chica/{id_solicitud}/resolver-gerencia")
 def resolver_aprobacion_gerencial(
@@ -634,7 +664,9 @@ def resolver_aprobacion_gerencial(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Solicitud de caja chica no encontrada")
     alcance.validar_recurso(row[0], nombre_recurso="solicitud de caja chica", responder_404=True)
 
-    return TesoreriaService(db).ResolverAprobacionGerencia(id_solicitud, dto, usuario["IdUsuario"])
+    res = TesoreriaService(db).ResolverAprobacionGerencia(id_solicitud, dto, usuario["IdUsuario"])
+    _invalidar_cache_tesoreria()
+    return res
 
 @TesoreriaRouter.get("/caja-chica/{id_solicitud}/imprimir")
 def imprimir_vale_caja_chica(
@@ -710,8 +742,10 @@ def obtener_resumen_gerencial_caja(
 
 @TesoreriaRouter.get("/inicio-resumen")
 def obtener_inicio_contable_resumen(
+    response: Response,
     id_caja: int = Query(1, ge=1),
     limit_movs: int = Query(7, ge=1, le=50),
+    force_refresh: bool = Query(False),
     db: Session = Depends(get_db),
     usuario: dict = Depends(require_role(PERMISOS_TESORERIA)),
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
@@ -719,6 +753,13 @@ def obtener_inicio_contable_resumen(
     """Consolida KPIs, caja actual, bancos, movimientos recientes, cartera CxC y resumen CxP en 1 petición."""
     from app.Services.Contabilidad.CuentasCobrarService import CuentasCobrarService
     from app.Services.Contabilidad.CuentasPagarService import CuentasPagarService
+
+    cache_key = f"dashboard:tesoreria:{alcance.sucursal_efectiva or 'todas'}:{id_caja}:{limit_movs}"
+    if not force_refresh:
+        cached = memory_cache.get(cache_key)
+        if cached is not None:
+            aplicar_headers_cache(response, True, 45)
+            return cached
 
     tesoreria = TesoreriaService(db)
     repo = tesoreria.repo
@@ -741,7 +782,10 @@ def obtener_inicio_contable_resumen(
     }
 
     try:
-        id_caja_efectiva = obtener_caja_para_alcance(alcance, id_caja)
+        if alcance.sucursal_efectiva is not None:
+            id_caja_efectiva = obtener_caja_para_alcance(db, alcance)["IdCaja"]
+        else:
+            id_caja_efectiva = id_caja
         caja_actual = tesoreria.ObtenerEstadoCajaActual(id_caja_efectiva)
     except Exception:
         caja_actual = None
@@ -797,7 +841,7 @@ def obtener_inicio_contable_resumen(
         except Exception:
             cxp = None
 
-    return {
+    resultado = {
         "kpis": kpis,
         "caja_actual": caja_actual,
         "bancos": bancos,
@@ -805,3 +849,6 @@ def obtener_inicio_contable_resumen(
         "cartera": cartera,
         "cxp": cxp,
     }
+    memory_cache.set(cache_key, resultado, ttl=45)
+    aplicar_headers_cache(response, False, 45)
+    return resultado

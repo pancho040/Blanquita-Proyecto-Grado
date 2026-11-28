@@ -10,6 +10,7 @@ from app.Models.Gerencia.GerenciaModel import (
     BuscadorGlobalResponse,
     DocumentoEncontrado,
     KPIsEjecutivosResponse,
+    DashboardEjecutivoResponse,
     RegistrarFirmaSelloRequest,
     FirmaSelloResponse,
     ConciliarBancoRequest,
@@ -27,6 +28,7 @@ class GerenciaService:
     def __init__(self, session: Session):
         self.session = session
         self.repo = GerenciaRepository(session)
+        self.last_cache_hit = False
 
     # =========================================================================
     # 1. BUSCADOR GLOBAL POR CÓDIGO NUMÉRICO O PREFIJO
@@ -61,8 +63,9 @@ class GerenciaService:
     # =========================================================================
     # 2. KPIS EJECUTIVOS GLOBALES (DON OSVALDO)
     # =========================================================================
-    def ObtenerKPIsEjecutivos(self, id_sucursal: int | None = None) -> KPIsEjecutivosResponse:
-        data = self.repo.ObtenerKPIsEjecutivos(id_sucursal)
+    def ObtenerKPIsEjecutivos(self, id_sucursal: int | None = None, force_refresh: bool = False) -> KPIsEjecutivosResponse:
+        data = self.repo.ObtenerKPIsEjecutivos(id_sucursal, force_refresh=force_refresh)
+        self.last_cache_hit = self.repo.last_cache_hit
         bancos_model = [SaldoBancoItem(**b) for b in data["bancos"]]
         alertas_model = [AlertaGerencialItem(**a) for a in data["alertas"]]
 
@@ -78,6 +81,20 @@ class GerenciaService:
             bancos=bancos_model,
             alertas=alertas_model
         )
+
+    def ObtenerDashboardEjecutivo(
+        self,
+        id_sucursal: int | None = None,
+        dias: int = 7,
+        force_refresh: bool = False
+    ) -> DashboardEjecutivoResponse:
+        data = self.repo.ObtenerDashboardEjecutivo(
+            id_sucursal=id_sucursal,
+            dias=dias,
+            force_refresh=force_refresh
+        )
+        self.last_cache_hit = self.repo.last_cache_hit
+        return DashboardEjecutivoResponse(**data)
 
     # =========================================================================
     # 3. REGISTRAR FIRMA Y SELLO DIGITAL DE GERENCIA

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File, Response
 from sqlalchemy.orm import Session
 from datetime import date
 from typing import Optional
@@ -6,6 +6,7 @@ from typing import Optional
 from app.Config.supabase import get_db
 from app.Auth.Dependencies import require_admin_db
 from app.Auth.AlcanceSucursal import AlcanceUsuario, DependenciaAlcanceSucursal
+from app.core.cache import memory_cache, aplicar_headers_cache
 from app.Services.RRHH.RRHHService import RRHHService
 from app.Models.RRHH.RRHHModel import (
     EmpleadoActualizar,
@@ -33,6 +34,12 @@ RRHHRouter = APIRouter(
     dependencies=[Depends(require_admin_db)]
 )
 
+
+def _invalidar_cache_rrhh() -> None:
+    memory_cache.invalidate_prefix("dashboard:rrhh:")
+    memory_cache.invalidate_prefix("gerencia:")
+
+
 # =============================================================================
 # DASHBOARD RESUMEN
 # =============================================================================
@@ -47,23 +54,34 @@ def ObtenerResumen(
 
 @RRHHRouter.get("/inicio-resumen")
 def ObtenerInicioRRHHResumen(
+    response: Response,
     fecha: Optional[date] = Query(None),
+    force_refresh: bool = Query(False),
     db: Session = Depends(get_db),
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
 ):
     """Consolida KPIs RRHH, empleados activos, asistencia del día y turnos en 1 petición."""
     from app.utils.fechas import fecha_actual_bolivia
 
-    service = RRHHService(db)
     sid = alcance.sucursal_efectiva
     hoy = fecha or fecha_actual_bolivia()
+    cache_key = f"dashboard:rrhh:{sid or 'todas'}:{hoy}"
+    if not force_refresh:
+        cached = memory_cache.get(cache_key)
+        if cached is not None:
+            aplicar_headers_cache(response, True, 60)
+            return cached
 
-    return {
+    service = RRHHService(db)
+    resultado = {
         "resumen": service.ObtenerResumenKPIs(sid),
         "empleados": service.ListarEmpleados("", "TODAS", True, None, sid),
         "asistencia_hoy": service.ListarAsistencias(fecha_inicio=hoy, fecha_fin=hoy, id_sucursal=sid),
         "turnos": service.ListarTurnos(),
     }
+    memory_cache.set(cache_key, resultado, ttl=60)
+    aplicar_headers_cache(response, False, 60)
+    return resultado
 
 # =============================================================================
 # EMPLEADOS & DATOS LABORALES
@@ -112,7 +130,9 @@ def ActualizarEmpleado(
     alcance.validar_recurso(emp.get("IdSucursal"), nombre_recurso="empleado", responder_404=True)
     if datos.IdSucursal is not None:
         alcance.validar_escritura(datos.IdSucursal, nombre_recurso="sucursal_empleado")
-    return service.ActualizarEmpleado(id_usuario, datos.dict(exclude_unset=True))
+    res = service.ActualizarEmpleado(id_usuario, datos.dict(exclude_unset=True))
+    _invalidar_cache_rrhh()
+    return res
 
 # =============================================================================
 # TURNOS & HORARIOS
@@ -125,17 +145,22 @@ def ListarTurnos(area: str = "", db: Session = Depends(get_db)):
 @RRHHRouter.post("/turnos", status_code=status.HTTP_201_CREATED)
 def CrearTurno(datos: TurnoCrear, db: Session = Depends(get_db)):
     service = RRHHService(db)
-    return service.CrearTurno(datos.dict())
+    res = service.CrearTurno(datos.dict())
+    _invalidar_cache_rrhh()
+    return res
 
 @RRHHRouter.put("/turnos/{id_turno}")
 def ActualizarTurno(id_turno: int, datos: TurnoActualizar, db: Session = Depends(get_db)):
     service = RRHHService(db)
-    return service.ActualizarTurno(id_turno, datos.dict(exclude_unset=True))
+    res = service.ActualizarTurno(id_turno, datos.dict(exclude_unset=True))
+    _invalidar_cache_rrhh()
+    return res
 
 @RRHHRouter.delete("/turnos/{id_turno}")
 def EliminarTurno(id_turno: int, db: Session = Depends(get_db)):
     service = RRHHService(db)
     service.EliminarTurno(id_turno)
+    _invalidar_cache_rrhh()
     return {"mensaje": "Turno eliminado correctamente"}
 
 # =============================================================================
@@ -161,13 +186,15 @@ def AsignarTurno(
     service = RRHHService(db)
     emp = service.ObtenerEmpleado(datos.IdUsuario)
     alcance.validar_recurso(emp.get("IdSucursal"), nombre_recurso="empleado", responder_404=True)
-    return service.AsignarTurno(
+    res = service.AsignarTurno(
         id_usuario=datos.IdUsuario,
         id_turno=datos.IdTurno,
         fecha=datos.Fecha,
         area=datos.Area or "",
         observacion=datos.Observacion or ""
     )
+    _invalidar_cache_rrhh()
+    return res
 
 @RRHHRouter.post("/cronograma/asignar-batch")
 def AsignarTurnosBatch(
@@ -179,7 +206,9 @@ def AsignarTurnosBatch(
     for item in datos.Asignaciones:
         emp = service.ObtenerEmpleado(item.IdUsuario)
         alcance.validar_recurso(emp.get("IdSucursal"), nombre_recurso="empleado", responder_404=True)
-    return service.AsignarTurnosBatch([item.dict() for item in datos.Asignaciones])
+    res = service.AsignarTurnosBatch([item.dict() for item in datos.Asignaciones])
+    _invalidar_cache_rrhh()
+    return res
 
 @RRHHRouter.delete("/cronograma/desasignar")
 def DesasignarTurno(
@@ -192,6 +221,7 @@ def DesasignarTurno(
     emp = service.ObtenerEmpleado(id_usuario)
     alcance.validar_recurso(emp.get("IdSucursal"), nombre_recurso="empleado", responder_404=True)
     service.DesasignarTurno(id_usuario, fecha)
+    _invalidar_cache_rrhh()
     return {"mensaje": "Turno desasignado correctamente"}
 
 # =============================================================================
@@ -216,23 +246,29 @@ def ActualizarAsistencia(
     db: Session = Depends(get_db)
 ):
     service = RRHHService(db)
-    return service.ActualizarAsistencia(id_asistencia, datos.dict(exclude_unset=True))
+    res = service.ActualizarAsistencia(id_asistencia, datos.dict(exclude_unset=True))
+    _invalidar_cache_rrhh()
+    return res
 
 @RRHHRouter.post("/asistencia/marca-manual")
 def RegistrarMarcaManual(datos: MarcaBiometricaCrear, db: Session = Depends(get_db)):
     service = RRHHService(db)
-    return service.RegistrarMarcaManual(
+    res = service.RegistrarMarcaManual(
         id_usuario=datos.IdUsuario,
         fecha_hora=datos.FechaHoraMarca,
         tipo_marca=datos.TipoMarca,
         origen=datos.OrigenDatos or "Manual",
         id_disp=datos.IdDispositivo or "WEB-ADMIN"
     )
+    _invalidar_cache_rrhh()
+    return res
 
 @RRHHRouter.post("/biometrico/importar")
 def ImportarBiometrico(datos: ImportacionBiometricoRequest, db: Session = Depends(get_db)):
     service = RRHHService(db)
-    return service.ImportarMarcacionesBiometrico([item.dict() for item in datos.Marcas])
+    res = service.ImportarMarcacionesBiometrico([item.dict() for item in datos.Marcas])
+    _invalidar_cache_rrhh()
+    return res
 
 @RRHHRouter.get("/biometrico/marcas")
 def ListarMarcasBiometricas(
@@ -307,12 +343,14 @@ def GenerarPlanilla(
         )
     datos.IdSucursal = alcance.validar_escritura(datos.IdSucursal, nombre_recurso="sucursal_planilla")
     service = RRHHService(db)
-    return service.GenerarPlanilla(
+    res = service.GenerarPlanilla(
         datos.IdPeriodoNomina,
         usuario_actual["IdUsuario"],
         datos.TipoPlanilla,
         datos.IdSucursal
     )
+    _invalidar_cache_rrhh()
+    return res
 
 @RRHHRouter.put("/planillas/detalle/{id_detalle}")
 def EditarDetallePlanilla(
@@ -321,7 +359,9 @@ def EditarDetallePlanilla(
     db: Session = Depends(get_db)
 ):
     service = RRHHService(db)
-    return service.EditarDetallePlanilla(id_detalle, datos.dict(exclude_unset=True))
+    res = service.EditarDetallePlanilla(id_detalle, datos.dict(exclude_unset=True))
+    _invalidar_cache_rrhh()
+    return res
 
 @RRHHRouter.post("/planillas/{id_planilla}/aprobar")
 def AprobarPlanilla(
@@ -331,7 +371,9 @@ def AprobarPlanilla(
     db: Session = Depends(get_db)
 ):
     service = RRHHService(db)
-    return service.AprobarPlanilla(id_planilla, usuario_actual["IdUsuario"], datos.Observacion or "")
+    res = service.AprobarPlanilla(id_planilla, usuario_actual["IdUsuario"], datos.Observacion or "")
+    _invalidar_cache_rrhh()
+    return res
 
 @RRHHRouter.get("/planillas/boleta/{id_detalle}")
 def ObtenerBoletaPago(
@@ -382,7 +424,9 @@ def ActualizarHorasExtrasLote(
     db: Session = Depends(get_db)
 ):
     service = RRHHService(db)
-    return service.ActualizarHorasExtrasBatch(id_planilla, [item.dict() for item in datos.Items])
+    res = service.ActualizarHorasExtrasBatch(id_planilla, [item.dict() for item in datos.Items])
+    _invalidar_cache_rrhh()
+    return res
 
 @RRHHRouter.post("/planillas/{id_planilla}/descuentos-lote")
 def ActualizarDescuentosLote(
@@ -391,7 +435,9 @@ def ActualizarDescuentosLote(
     db: Session = Depends(get_db)
 ):
     service = RRHHService(db)
-    return service.ActualizarDescuentosBatch(id_planilla, [item.dict() for item in datos.Items])
+    res = service.ActualizarDescuentosBatch(id_planilla, [item.dict() for item in datos.Items])
+    _invalidar_cache_rrhh()
+    return res
 
 
 
@@ -407,7 +453,9 @@ def CalcularFiniquito(
     service = RRHHService(db)
     emp = service.ObtenerEmpleado(datos.IdUsuario)
     alcance.validar_recurso(emp.get("IdSucursal"), nombre_recurso="empleado", responder_404=True)
-    return service.CalcularYRegistrarFiniquito(datos)
+    res = service.CalcularYRegistrarFiniquito(datos)
+    _invalidar_cache_rrhh()
+    return res
 
 @RRHHRouter.get("/finiquitos")
 def ListarFiniquitos(
@@ -444,7 +492,9 @@ def RegistrarNoVenta(
 ):
     datos.IdSucursal = alcance.validar_escritura(datos.IdSucursal, nombre_recurso="sucursal_no_venta")
     service = RRHHService(db)
-    return service.RegistrarNoVenta(datos)
+    res = service.RegistrarNoVenta(datos)
+    _invalidar_cache_rrhh()
+    return res
 
 @RRHHRouter.get("/no-venta")
 def ListarNoVenta(
@@ -482,5 +532,6 @@ async def ImportarExcelOsvaldo(
     id_suc = alcance.validar_escritura(id_sucursal, nombre_recurso="importar_asistencia")
     service = RRHHService(db)
     contenido = await file.read()
-    return service.ImportarAsistenciaExcelOsvaldo(contenido, mes, anio, id_suc)
-    return service.ImportarAsistenciaExcelOsvaldo(contenido, mes, anio, id_sucursal)
+    res = service.ImportarAsistenciaExcelOsvaldo(contenido, mes, anio, id_suc)
+    _invalidar_cache_rrhh()
+    return res
