@@ -151,11 +151,12 @@ const MAPA_PRECARGA = {
 };
 
 let _timerPrecarga = null;
-function precargarDatosRuta(ruta) {
+function precargarDatosRuta(ruta, rutaActual = "") {
   if (typeof window === "undefined" || !ruta) return;
+  const normalizada = normalizarRuta(ruta);
+  if (rutaActual && normalizada === normalizarRuta(rutaActual)) return;
   if (_timerPrecarga) clearTimeout(_timerPrecarga);
   _timerPrecarga = setTimeout(() => {
-    const normalizada = normalizarRuta(ruta);
     const entrada = MAPA_PRECARGA[normalizada];
     const items = typeof entrada === "function" ? entrada() : entrada;
     if (Array.isArray(items)) {
@@ -167,7 +168,7 @@ function precargarDatosRuta(ruta) {
         }
       });
     }
-  }, 40);
+  }, 280);
 }
 
 const EntradaSimple = React.memo(function EntradaSimple({ item, basePath, prefijo, colapsado, rutaActual, pendientesFirma = 0 }) {
@@ -180,7 +181,7 @@ const EntradaSimple = React.memo(function EntradaSimple({ item, basePath, prefij
       <a
         href={rutaFinal}
         data-astro-prefetch="hover"
-        onMouseEnter={() => precargarDatosRuta(rutaFinal)}
+        onMouseEnter={() => precargarDatosRuta(rutaFinal, rutaActual)}
         title={item.titulo}
         onClick={guardarScrollSidebar}
         className={cn(
@@ -612,7 +613,7 @@ export default function SideBar({
 
   useEffect(() => {
     let cancelado = false;
-    fetchConCache("/api/documentos-firmables?solo_pendientes_mi_firma=true", {}, 30000)
+    fetchConCache("/api/documentos-firmables?solo_pendientes_mi_firma=true", {}, 120000)
       .then((r) => (r.ok ? r.json() : []))
       .then((d) => {
         if (cancelado) return;

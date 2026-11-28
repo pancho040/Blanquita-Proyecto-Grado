@@ -47,8 +47,10 @@ export class LogisticaSSEClient {
 
         const params = new URLSearchParams(window.location.search);
         const sucUrl = params.get("sucursal") || params.get("sucursal_id");
-        if (sucUrl && sucUrl !== "todas") {
-          this.sucursalId = String(sucUrl);
+        const sucGuardada = sessionStorage.getItem("blanquita_sucursal_activa");
+        const sucInicial = sucUrl || sucGuardada;
+        if (sucInicial && sucInicial !== "todas") {
+          this.sucursalId = String(sucInicial);
         }
       } catch {}
 

@@ -104,6 +104,35 @@ function notificar() {
 }
 
 const SESSION_STORAGE_KEY = "blanquita_sucursal_activa";
+const ALCANCE_CACHE_KEY = "blanquita_alcance_cache_v1";
+const ALCANCE_CACHE_TTL_MS = 5 * 60 * 1000;
+
+function leerAlcanceCacheSession() {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(ALCANCE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.data || !parsed.timestamp) return null;
+    if (Date.now() - parsed.timestamp > ALCANCE_CACHE_TTL_MS) {
+      window.sessionStorage.removeItem(ALCANCE_CACHE_KEY);
+      return null;
+    }
+    return parsed.data;
+  } catch {
+    return null;
+  }
+}
+
+function guardarAlcanceCacheSession(data) {
+  if (typeof window === "undefined" || !data) return;
+  try {
+    window.sessionStorage.setItem(
+      ALCANCE_CACHE_KEY,
+      JSON.stringify({ data, timestamp: Date.now() })
+    );
+  } catch {}
+}
 
 export function obtenerSucursalSessionStorage() {
   if (typeof window === "undefined") return null;
@@ -412,6 +441,14 @@ export function refrescarAlcanceDesdeApi({ forzar = false } = {}) {
     return Promise.resolve(storeGlobal.estado);
   }
 
+  if (!forzar && !storeGlobal.estado.errorAlcance) {
+    const cacheAlcance = leerAlcanceCacheSession();
+    if (cacheAlcance) {
+      inicializarAlcanceUsuario(cacheAlcance);
+      return Promise.resolve(cacheAlcance);
+    }
+  }
+
   storeGlobal.promesaAlcance = (async () => {
     const delays = globalThis.__BRANCH_STORE_RETRY_DELAYS || [400, 1000, 2000];
     let ultimoError = null;
@@ -447,6 +484,7 @@ export function refrescarAlcanceDesdeApi({ forzar = false } = {}) {
               guardarSucursalSessionStorage(String(sedeDefecto));
             }
           }
+          guardarAlcanceCacheSession(data);
           inicializarAlcanceUsuario(data);
           return data;
         } else if (res.status >= 500) {
@@ -493,6 +531,7 @@ export function limpiarSesionSucursal() {
   if (typeof window !== "undefined") {
     try {
       window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      window.sessionStorage.removeItem(ALCANCE_CACHE_KEY);
       window.sessionStorage.removeItem("blanquita_usuario_id");
     } catch {}
   }

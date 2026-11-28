@@ -854,7 +854,7 @@ class GerenciaRepository:
             sucursales = self.session.execute(text("""
                 SELECT id, nombre
                 FROM public.sucursales
-                WHERE COALESCE(activo, true) = true
+                WHERE COALESCE(activa, true) = true
                 ORDER BY id ASC;
             """)).fetchall()
 
@@ -938,6 +938,464 @@ class GerenciaRepository:
 
         return comparativo
 
+    def _ejecutar_dashboard_consolidado_pg(
+        self,
+        id_sucursal: int | None,
+        hoy: date,
+        dias: int
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Ruta rápida PostgreSQL: consolida las métricas escalares y listas del
+        dashboard ejecutivo en solo 2 round-trips CTE (en lugar de 19 consultas
+        secuenciales) para minimizar latencia contra Supabase remoto.
+        Retorna None si el entorno (ej. mock en tests o tabla opcional ausente)
+        requiere caer al modo modular bloque por bloque.
+        """
+        ayer = hoy - timedelta(days=1)
+        inicio_mes = hoy.replace(day=1)
+        fin_mes_ant = inicio_mes - timedelta(days=1)
+        inicio_mes_ant = fin_mes_ant.replace(day=1)
+        fecha_desde = hoy - timedelta(days=dias - 1)
+        fecha_limite_cxp = hoy - timedelta(days=30)
+
+        suc_nv = 'AND "IdSucursal" = :id_s' if id_sucursal is not None else ""
+        suc_caja = 'AND c."IdSucursal" = :id_s' if id_sucursal is not None else ""
+        suc_cxc = 'AND "IdSucursal" = :id_s' if id_sucursal is not None else ""
+        suc_mov = 'AND m."IdSucursal" = :id_s AND COALESCE(m."es_corporativo", false) = false' if id_sucursal is not None else ""
+        suc_ruta = 'AND r."IdSucursal" = :id_s' if id_sucursal is not None else ""
+
+        params: Dict[str, Any] = {
+            "hoy": hoy,
+            "ayer": ayer,
+            "inicio_mes": inicio_mes,
+            "inicio_mes_ant": inicio_mes_ant,
+            "fin_mes_ant": fin_mes_ant,
+            "fecha_desde": fecha_desde,
+            "fecha_limite_cxp": fecha_limite_cxp,
+        }
+        if id_sucursal is not None:
+            params["id_s"] = id_sucursal
+
+        rrhh_cte = (
+            """
+                rrhh_cte AS (
+                    SELECT
+                        (SELECT COUNT(*) FROM public."DatosLaboralesEmpleado" d JOIN public."Usuario" u ON d."IdUsuario" = u."IdUsuario" WHERE d."Activo" = true AND COALESCE(d."IdSucursal", u."IdSucursal") = :id_s) AS empleados_activos,
+                        (SELECT COUNT(*) FROM public."AsistenciaDiaria" a JOIN public."DatosLaboralesEmpleado" d ON a."IdUsuario" = d."IdUsuario" JOIN public."Usuario" u ON d."IdUsuario" = u."IdUsuario" WHERE a."Fecha" = :hoy AND a."HoraEntrada" IS NOT NULL AND COALESCE(d."IdSucursal", u."IdSucursal") = :id_s) AS asistencias_hoy,
+                        (SELECT COALESCE(SUM(d."SueldoBasico"), 0) FROM public."DatosLaboralesEmpleado" d JOIN public."Usuario" u ON d."IdUsuario" = u."IdUsuario" WHERE d."Activo" = true AND COALESCE(d."IdSucursal", u."IdSucursal") = :id_s) AS masa_salarial_mensual
+                )
+            """
+            if id_sucursal is not None
+            else """
+                rrhh_cte AS (
+                    SELECT
+                        (SELECT COUNT(*) FROM public."DatosLaboralesEmpleado" WHERE "Activo" = true) AS empleados_activos,
+                        (SELECT COUNT(*) FROM public."AsistenciaDiaria" WHERE "Fecha" = :hoy AND "HoraEntrada" IS NOT NULL) AS asistencias_hoy,
+                        (SELECT COALESCE(SUM("SueldoBasico"), 0) FROM public."DatosLaboralesEmpleado" WHERE "Activo" = true) AS masa_salarial_mensual
+                )
+            """
+        )
+
+        sql_escalares = text(f"""
+            WITH
+            ventas_cte AS (
+                SELECT
+                    COALESCE(SUM(CASE WHEN COALESCE("FechaVenta", "FechaRegistro")::date = :hoy THEN COALESCE("ImporteNeto", "TotalVentaBruto", 0) ELSE 0 END), 0) AS hoy_monto,
+                    COUNT(CASE WHEN COALESCE("FechaVenta", "FechaRegistro")::date = :hoy THEN 1 END) AS hoy_cant,
+                    COALESCE(SUM(CASE WHEN COALESCE("FechaVenta", "FechaRegistro")::date = :ayer THEN COALESCE("ImporteNeto", "TotalVentaBruto", 0) ELSE 0 END), 0) AS ayer_monto,
+                    COALESCE(SUM(CASE WHEN COALESCE("FechaVenta", "FechaRegistro")::date >= :inicio_mes AND COALESCE("FechaVenta", "FechaRegistro")::date <= :hoy THEN COALESCE("ImporteNeto", "TotalVentaBruto", 0) ELSE 0 END), 0) AS mes_actual_monto,
+                    COUNT(CASE WHEN COALESCE("FechaVenta", "FechaRegistro")::date >= :inicio_mes AND COALESCE("FechaVenta", "FechaRegistro")::date <= :hoy THEN 1 END) AS mes_actual_cant,
+                    COALESCE(SUM(CASE WHEN COALESCE("FechaVenta", "FechaRegistro")::date >= :inicio_mes_ant AND COALESCE("FechaVenta", "FechaRegistro")::date <= :fin_mes_ant THEN COALESCE("ImporteNeto", "TotalVentaBruto", 0) ELSE 0 END), 0) AS mes_ant_monto
+                FROM public."NotaVenta"
+                WHERE COALESCE("EstadoCobranza", '') != 'ANULADA'
+                  AND COALESCE("FechaVenta", "FechaRegistro")::date >= :inicio_mes_ant
+                  AND COALESCE("FechaVenta", "FechaRegistro")::date <= :hoy
+                  {suc_nv}
+            ),
+            caja_cte AS (
+                SELECT
+                    COUNT(*) > 0 AS caja_abierta,
+                    COALESCE(SUM(
+                        COALESCE(ac."SaldoInicial", 0)
+                        + COALESCE((
+                            SELECT SUM(m."Monto")
+                            FROM public."MovimientoCaja" m
+                            JOIN public."CategoriaMovimientoCaja" cat ON m."IdCategoriaMovimientoCaja" = cat."IdCategoriaMovimientoCaja"
+                            WHERE m."IdAperturaCierreCaja" = ac."IdAperturaCierreCaja"
+                              AND cat."TipoMovimiento" = 'Ingreso'
+                              AND NOT COALESCE(m."Anulado", false)
+                        ), 0)
+                        - COALESCE((
+                            SELECT SUM(m."Monto")
+                            FROM public."MovimientoCaja" m
+                            JOIN public."CategoriaMovimientoCaja" cat ON m."IdCategoriaMovimientoCaja" = cat."IdCategoriaMovimientoCaja"
+                            WHERE m."IdAperturaCierreCaja" = ac."IdAperturaCierreCaja"
+                              AND cat."TipoMovimiento" = 'Egreso'
+                              AND NOT COALESCE(m."Anulado", false)
+                        ), 0)
+                    ), 0) AS saldo_caja_fisica
+                FROM public."AperturaCierreCaja" ac
+                JOIN public."Caja" c ON ac."IdCaja" = c."IdCaja"
+                WHERE ac."FechaCierre" IS NULL
+                  {suc_caja}
+            ),
+            cxc_cte AS (
+                SELECT
+                    COALESCE(SUM("SaldoPendiente"), 0) AS total_saldo,
+                    COALESCE(SUM(CASE WHEN "FechaVencimiento" < :hoy THEN "SaldoPendiente" ELSE 0 END), 0) AS en_mora,
+                    COUNT(DISTINCT "IdCliente") AS clientes_deuda
+                FROM public."CuentaCobrar"
+                WHERE "SaldoPendiente" > 0
+                  {suc_cxc}
+            ),
+            cxp_cte AS (
+                SELECT
+                    COALESCE(SUM("SaldoPendiente"), 0) AS saldo_total,
+                    COALESCE(SUM(CASE WHEN "FechaRecepcion" < :fecha_limite_cxp THEN "SaldoPendiente" ELSE 0 END), 0) AS vencida
+                FROM public."CuentaPagarProveedor"
+                WHERE "SaldoPendiente" > 0
+            ),
+            vales_cte AS (
+                SELECT
+                    COUNT(*) AS cantidad,
+                    COALESCE(SUM(COALESCE(sc."MontoGastoReal", sc."MontoSolicitado")), 0) AS monto
+                FROM public."SolicitudCajaChica" sc
+                LEFT JOIN public."Caja" c ON sc."IdCaja" = c."IdCaja"
+                WHERE sc."AprobacionGerencia" = 'PENDIENTE'
+                  AND sc."Estado" IN ('RENDIDO', 'Rendido', 'Rendida')
+                  {suc_caja}
+            ),
+            flujo_cte AS (
+                SELECT
+                    COALESCE(SUM(CASE WHEN cat."TipoMovimiento" = 'Ingreso' THEN m."Monto" ELSE 0 END), 0) AS ingresos,
+                    COALESCE(SUM(CASE WHEN cat."TipoMovimiento" = 'Egreso' THEN m."Monto" ELSE 0 END), 0) AS egresos
+                FROM public."MovimientoCaja" m
+                JOIN public."CategoriaMovimientoCaja" cat ON m."IdCategoriaMovimientoCaja" = cat."IdCategoriaMovimientoCaja"
+                WHERE NOT COALESCE(m."Anulado", false)
+                  AND m."FechaMovimiento"::date >= :fecha_desde
+                  AND m."FechaMovimiento"::date <= :hoy
+                  {suc_mov}
+            ),
+            logistica_cte AS (
+                SELECT
+                    COUNT(*) AS asignaciones_hoy,
+                    COUNT(CASE WHEN UPPER(COALESCE(ar."estado_operativo", ar."Estado", '')) IN ('EN_RUTA', 'EN_CURSO', 'CARGADO', 'ACTIVA', 'DESPACHADA') THEN 1 END) AS rutas_en_curso,
+                    COUNT(CASE WHEN UPPER(COALESCE(ar."estado_operativo", ar."Estado", '')) IN ('COMPLETADA', 'FINALIZADA', 'LIQUIDADA', 'CERRADA') THEN 1 END) AS rutas_finalizadas,
+                    COALESCE(SUM(GREATEST(
+                        COALESCE((SELECT COUNT(*) FROM public."RutaPuntoVenta" rpv WHERE rpv."IdRutaDistribucion" = ar."IdRutaDistribucion"), 0),
+                        COALESCE((SELECT COUNT(DISTINCT p."IdPuntoVenta") FROM public."Pedido" p WHERE p."IdAsignacionRuta" = ar."IdAsignacionRuta"), 0)
+                    )), 0) AS paradas_programadas,
+                    COALESCE(SUM(COALESCE((
+                        SELECT COUNT(DISTINCT p."IdPuntoVenta")
+                        FROM public."Pedido" p
+                        WHERE p."IdAsignacionRuta" = ar."IdAsignacionRuta"
+                          AND p."IdEstadoPedido" = 3
+                    ), 0)), 0) AS paradas_completadas,
+                    COALESCE(SUM(COALESCE((
+                        SELECT SUM(pp."Monto")
+                        FROM public."PagoPedido" pp
+                        JOIN public."Pedido" p ON pp."IdPedido" = p."IdPedido"
+                        WHERE p."IdAsignacionRuta" = ar."IdAsignacionRuta"
+                    ), 0)), 0) AS cobrado_hoy_ruta
+                FROM public."AsignacionRuta" ar
+                JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
+                WHERE ar."FechaAsignacion" = :hoy
+                  {suc_ruta}
+            ),
+            sc_cte AS (
+                SELECT COUNT(*) AS cant
+                FROM public."solicitud_carga_camion" s
+                LEFT JOIN public."AsignacionRuta" ar ON s."id_asignacion_ruta" = ar."IdAsignacionRuta"
+                LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
+                WHERE UPPER(COALESCE(s."estado", '')) = 'PENDIENTE'
+                  {suc_ruta}
+            ),
+            pd_cte AS (
+                SELECT COUNT(*) AS cant
+                FROM public.pedidos_distribuidores
+                WHERE UPPER(COALESCE(estado, '')) = 'PENDIENTE'
+            ),
+            {rrhh_cte}
+            SELECT
+                v.hoy_monto, v.hoy_cant, v.ayer_monto, v.mes_actual_monto, v.mes_actual_cant, v.mes_ant_monto,
+                cj.caja_abierta, cj.saldo_caja_fisica,
+                cxc.total_saldo AS cxc_total, cxc.en_mora AS cxc_mora, cxc.clientes_deuda AS cxc_clientes,
+                cxp.saldo_total AS cxp_total, cxp.vencida AS cxp_vencida,
+                vl.cantidad AS vales_cant, vl.monto AS vales_monto,
+                fl.ingresos AS flujo_ing, fl.egresos AS flujo_egr,
+                lg.asignaciones_hoy, lg.rutas_en_curso, lg.rutas_finalizadas,
+                lg.paradas_programadas, lg.paradas_completadas, lg.cobrado_hoy_ruta,
+                sc.cant AS solicitudes_carga,
+                pd.cant AS pedidos_distribuidores,
+                rh.empleados_activos, rh.asistencias_hoy, rh.masa_salarial_mensual
+            FROM ventas_cte v, caja_cte cj, cxc_cte cxc, cxp_cte cxp, vales_cte vl,
+                 flujo_cte fl, logistica_cte lg, sc_cte sc, pd_cte pd, rrhh_cte rh;
+        """)
+
+        sql_listas = text(f"""
+            SELECT json_build_object(
+                'bancos', COALESCE((
+                    SELECT json_agg(row_to_json(t)) FROM (
+                        SELECT
+                            "IdCuentaBancaria" AS id_cuenta,
+                            "NombreBanco" AS nombre_banco,
+                            "Sigla" AS sigla,
+                            "NumeroCuenta" AS numero_cuenta,
+                            COALESCE("Proposito", 'OPERACIONES_GENERALES') AS proposito,
+                            COALESCE("Moneda", 'BOB') AS moneda,
+                            COALESCE("SaldoActual", 0) AS saldo_actual,
+                            COALESCE("SaldoConciliado", "SaldoActual", 0) AS saldo_conciliado,
+                            (COALESCE("SaldoActual", 0) - COALESCE("SaldoConciliado", "SaldoActual", 0)) AS diferencia,
+                            "FechaUltimaConciliacion"::text AS fecha_ultima_conciliacion
+                        FROM public."CuentaBancariaEmpresa"
+                        WHERE "Activa" = true
+                        ORDER BY "IdCuentaBancaria" ASC
+                    ) t
+                ), '[]'::json),
+                'serie_diaria', COALESCE((
+                    SELECT json_agg(row_to_json(t)) FROM (
+                        SELECT
+                            COALESCE("FechaVenta", "FechaRegistro")::date::text AS fecha,
+                            COALESCE(SUM(COALESCE("ImporteNeto", "TotalVentaBruto", 0)), 0) AS monto,
+                            COUNT(*) AS cantidad
+                        FROM public."NotaVenta"
+                        WHERE COALESCE("EstadoCobranza", '') != 'ANULADA'
+                          AND COALESCE("FechaVenta", "FechaRegistro")::date >= :fecha_desde
+                          AND COALESCE("FechaVenta", "FechaRegistro")::date <= :hoy
+                          {suc_nv}
+                        GROUP BY 1
+                        ORDER BY 1 ASC
+                    ) t
+                ), '[]'::json),
+                'comparativo_sucursales', COALESCE((
+                    SELECT json_agg(row_to_json(t)) FROM (
+                        SELECT
+                            s.id AS id_sucursal,
+                            s.nombre AS nombre,
+                            COALESCE((
+                                SELECT SUM(COALESCE(nv."ImporteNeto", nv."TotalVentaBruto", 0))
+                                FROM public."NotaVenta" nv
+                                WHERE nv."IdSucursal" = s.id
+                                  AND COALESCE(nv."EstadoCobranza", '') != 'ANULADA'
+                                  AND COALESCE(nv."FechaVenta", nv."FechaRegistro")::date >= :inicio_mes
+                                  AND COALESCE(nv."FechaVenta", nv."FechaRegistro")::date <= :hoy
+                            ), 0) AS ventas_mes,
+                            COALESCE((
+                                SELECT SUM(cc."SaldoPendiente")
+                                FROM public."CuentaCobrar" cc
+                                WHERE cc."IdSucursal" = s.id AND cc."SaldoPendiente" > 0
+                            ), 0) AS cartera_cxc,
+                            COALESCE((
+                                SELECT COUNT(*)
+                                FROM public."AsignacionRuta" ar
+                                JOIN public."RutaDistribucion" rd ON ar."IdRutaDistribucion" = rd."IdRutaDistribucion"
+                                WHERE rd."IdSucursal" = s.id AND ar."FechaAsignacion" = :hoy
+                            ), 0) AS rutas_hoy,
+                            COALESCE((
+                                SELECT SUM(
+                                    COALESCE(ac."SaldoInicial", 0)
+                                    + COALESCE((
+                                        SELECT SUM(m."Monto")
+                                        FROM public."MovimientoCaja" m
+                                        JOIN public."CategoriaMovimientoCaja" cat ON m."IdCategoriaMovimientoCaja" = cat."IdCategoriaMovimientoCaja"
+                                        WHERE m."IdAperturaCierreCaja" = ac."IdAperturaCierreCaja"
+                                          AND cat."TipoMovimiento" = 'Ingreso'
+                                          AND NOT COALESCE(m."Anulado", false)
+                                    ), 0)
+                                    - COALESCE((
+                                        SELECT SUM(m."Monto")
+                                        FROM public."MovimientoCaja" m
+                                        JOIN public."CategoriaMovimientoCaja" cat ON m."IdCategoriaMovimientoCaja" = cat."IdCategoriaMovimientoCaja"
+                                        WHERE m."IdAperturaCierreCaja" = ac."IdAperturaCierreCaja"
+                                          AND cat."TipoMovimiento" = 'Egreso'
+                                          AND NOT COALESCE(m."Anulado", false)
+                                    ), 0)
+                                )
+                                FROM public."AperturaCierreCaja" ac
+                                JOIN public."Caja" c ON ac."IdCaja" = c."IdCaja"
+                                WHERE c."IdSucursal" = s.id AND ac."FechaCierre" IS NULL
+                            ), 0) AS caja_actual
+                        FROM public.sucursales s
+                        WHERE COALESCE(s.activa, true) = true
+                        ORDER BY s.id ASC
+                    ) t
+                ), '[]'::json),
+                'firmas_recientes', COALESCE((
+                    SELECT json_agg(row_to_json(t)) FROM (
+                        SELECT
+                            f."IdFirma" AS id_firma,
+                            f."TipoDocumento" AS tipo_documento,
+                            f."IdRegistroDocumento" AS id_registro_documento,
+                            f."CodigoReferencia" AS codigo_referencia,
+                            f."UrlFotoFirmaSello" AS url_foto_firma_sello,
+                            f."Observaciones" AS observaciones,
+                            f."FechaFirma"::text AS fecha_firma,
+                            TRIM(CONCAT(COALESCE(u."PrimerNombre", ''), ' ', COALESCE(u."ApellidoPaterno", ''))) AS nombre_usuario,
+                            f."IdUsuario" AS id_usuario
+                        FROM public."FirmaDigitalDocumento" f
+                        JOIN public."Usuario" u ON f."IdUsuario" = u."IdUsuario"
+                        ORDER BY f."FechaFirma" DESC
+                        LIMIT 10
+                    ) t
+                ), '[]'::json)
+            ) AS payload;
+        """)
+
+        try:
+            row = self.session.execute(sql_escalares, params).fetchone()
+            row_listas = self.session.execute(sql_listas, params).fetchone()
+            if not row or not row_listas:
+                return None
+            payload = getattr(row_listas, "payload", None)
+            if not isinstance(payload, dict):
+                return None
+
+            hoy_monto = Decimal(str(row.hoy_monto or 0))
+            hoy_cant = int(row.hoy_cant or 0)
+            ayer_monto = Decimal(str(row.ayer_monto or 0))
+            mes_actual_monto = Decimal(str(row.mes_actual_monto or 0))
+            mes_actual_cant = int(row.mes_actual_cant or 0)
+            mes_ant_monto = Decimal(str(row.mes_ant_monto or 0))
+            ticket_prom = (
+                (mes_actual_monto / mes_actual_cant).quantize(Decimal("0.01"))
+                if mes_actual_cant > 0
+                else Decimal("0.00")
+            )
+
+            mapa_serie = {}
+            for s_item in payload.get("serie_diaria") or []:
+                mapa_serie[str(s_item["fecha"])] = {
+                    "monto": Decimal(str(s_item.get("monto") or 0)),
+                    "cantidad": int(s_item.get("cantidad") or 0),
+                }
+            serie_diaria = []
+            for offset in range(dias):
+                d_str = (fecha_desde + timedelta(days=offset)).isoformat()
+                it = mapa_serie.get(d_str)
+                serie_diaria.append({
+                    "fecha": d_str,
+                    "monto": it["monto"] if it else Decimal("0.00"),
+                    "cantidad": it["cantidad"] if it else 0,
+                })
+
+            bancos_list: List[Dict[str, Any]] = []
+            total_bancos_bob = Decimal("0.00")
+            total_bancos_usd = Decimal("0.00")
+            for b in payload.get("bancos") or []:
+                s_actual = Decimal(str(b.get("saldo_actual") or 0))
+                s_conc = Decimal(str(b.get("saldo_conciliado") or 0))
+                moneda = (b.get("moneda") or "BOB").upper()
+                if moneda == "USD":
+                    total_bancos_usd += s_actual
+                else:
+                    total_bancos_bob += s_actual
+                bancos_list.append({
+                    "id_cuenta": int(b["id_cuenta"]),
+                    "nombre_banco": b["nombre_banco"],
+                    "sigla": b["sigla"],
+                    "numero_cuenta": b["numero_cuenta"],
+                    "proposito": b["proposito"],
+                    "moneda": moneda,
+                    "saldo_actual": s_actual,
+                    "saldo_conciliado": s_conc,
+                    "diferencia": s_actual - s_conc,
+                    "fecha_ultima_conciliacion": b.get("fecha_ultima_conciliacion"),
+                })
+
+            saldo_caja_fisica = Decimal(str(row.saldo_caja_fisica or 0))
+            cxc_total = Decimal(str(row.cxc_total or 0))
+            cxc_mora = Decimal(str(row.cxc_mora or 0))
+            cxc_morosidad_pct = round(float((cxc_mora / cxc_total) * 100), 2) if cxc_total > 0 else 0.0
+            flujo_ing = Decimal(str(row.flujo_ing or 0))
+            flujo_egr = Decimal(str(row.flujo_egr or 0))
+            paradas_prog = int(row.paradas_programadas or 0)
+            paradas_comp = int(row.paradas_completadas or 0)
+            efectividad_pct = round((paradas_comp / paradas_prog) * 100, 2) if paradas_prog > 0 else 0.0
+
+            comparativo_sucursales = [
+                {
+                    "id_sucursal": int(s["id_sucursal"]),
+                    "nombre": s["nombre"],
+                    "ventas_mes": Decimal(str(s.get("ventas_mes") or 0)),
+                    "cartera_cxc": Decimal(str(s.get("cartera_cxc") or 0)),
+                    "rutas_hoy": int(s.get("rutas_hoy") or 0),
+                    "caja_actual": Decimal(str(s.get("caja_actual") or 0)),
+                }
+                for s in (payload.get("comparativo_sucursales") or [])
+            ]
+
+            firmas_recientes = []
+            for f in payload.get("firmas_recientes") or []:
+                nombre_u = (f.get("nombre_usuario") or "").strip()
+                firmas_recientes.append({
+                    "id_firma": int(f["id_firma"]),
+                    "tipo_documento": f["tipo_documento"],
+                    "id_registro_documento": int(f["id_registro_documento"]),
+                    "codigo_referencia": f.get("codigo_referencia"),
+                    "url_foto_firma_sello": f.get("url_foto_firma_sello"),
+                    "observaciones": f.get("observaciones"),
+                    "fecha_firma": str(f["fecha_firma"]),
+                    "firmado_por": nombre_u if nombre_u else f"Gerencia General (Usuario #{f.get('id_usuario')})",
+                })
+
+            return {
+                "ventas": {
+                    "hoy_monto": hoy_monto,
+                    "hoy_cantidad": hoy_cant,
+                    "ayer_monto": ayer_monto,
+                    "variacion_dia_pct": self._calc_variacion_pct(hoy_monto, ayer_monto),
+                    "mes_actual_monto": mes_actual_monto,
+                    "mes_actual_cantidad": mes_actual_cant,
+                    "mes_anterior_monto": mes_ant_monto,
+                    "variacion_mes_pct": self._calc_variacion_pct(mes_actual_monto, mes_ant_monto),
+                    "ticket_promedio": ticket_prom,
+                    "serie_diaria": serie_diaria,
+                },
+                "finanzas": {
+                    "liquidez_total_bob": total_bancos_bob + saldo_caja_fisica,
+                    "total_bancos_bob": total_bancos_bob,
+                    "total_bancos_usd": total_bancos_usd,
+                    "saldo_caja_fisica": saldo_caja_fisica,
+                    "caja_abierta": bool(row.caja_abierta),
+                    "cxc_saldo_total": cxc_total,
+                    "cxc_en_mora": cxc_mora,
+                    "cxc_morosidad_pct": cxc_morosidad_pct,
+                    "cxc_clientes_deuda": int(row.cxc_clientes or 0),
+                    "cxp_saldo_total": Decimal(str(row.cxp_total or 0)),
+                    "cxp_vencida": Decimal(str(row.cxp_vencida or 0)),
+                    "caja_chica_pendientes_cantidad": int(row.vales_cant or 0),
+                    "caja_chica_pendientes_monto": Decimal(str(row.vales_monto or 0)),
+                    "flujo_periodo": {
+                        "ingresos": flujo_ing,
+                        "egresos": flujo_egr,
+                        "neto": flujo_ing - flujo_egr,
+                    },
+                },
+                "bancos": bancos_list,
+                "logistica": {
+                    "asignaciones_hoy": int(row.asignaciones_hoy or 0),
+                    "rutas_en_curso": int(row.rutas_en_curso or 0),
+                    "rutas_finalizadas": int(row.rutas_finalizadas or 0),
+                    "paradas_programadas": paradas_prog,
+                    "paradas_completadas": paradas_comp,
+                    "efectividad_pct": efectividad_pct,
+                    "cobrado_hoy_ruta": Decimal(str(row.cobrado_hoy_ruta or 0)),
+                    "solicitudes_carga_pendientes": int(row.solicitudes_carga or 0),
+                },
+                "rrhh": {
+                    "empleados_activos": int(row.empleados_activos or 0),
+                    "asistencias_hoy": int(row.asistencias_hoy or 0),
+                    "masa_salarial_mensual": Decimal(str(row.masa_salarial_mensual or 0)),
+                },
+                "comparativo_sucursales": comparativo_sucursales,
+                "pedidos_distribuidores": int(row.pedidos_distribuidores or 0),
+                "firmas_recientes": firmas_recientes,
+            }
+        except Exception as exc:
+            logger.warning(f"Dashboard ejecutivo - fallback a modo modular: {exc}")
+            self._safe_rollback()
+            return None
+
     def ObtenerDashboardEjecutivo(
         self,
         id_sucursal: int | None = None,
@@ -962,26 +1420,56 @@ class GerenciaRepository:
         hoy_str = hoy.isoformat()
         ahora_iso = ahora_bolivia().isoformat()
 
-        ventas = self._bloque_ventas_ejecutivo(id_sucursal, hoy, dias)
-        fin_data = self._bloque_finanzas_ejecutivo(id_sucursal, hoy, dias)
-        finanzas = fin_data["finanzas"]
-        bancos_list = fin_data["bancos"]
-        logistica = self._bloque_logistica_ejecutivo(id_sucursal, hoy)
-        rrhh = self._bloque_rrhh_ejecutivo(id_sucursal, hoy)
-        comparativo_sucursales = self._bloque_comparativo_sucursales(hoy)
+        consolidado = self._ejecutar_dashboard_consolidado_pg(id_sucursal, hoy, dias)
+        if consolidado is not None:
+            ventas = consolidado["ventas"]
+            finanzas = consolidado["finanzas"]
+            bancos_list = consolidado["bancos"]
+            logistica = consolidado["logistica"]
+            rrhh = consolidado["rrhh"]
+            comparativo_sucursales = consolidado["comparativo_sucursales"]
+            pedidos_distribuidores = consolidado["pedidos_distribuidores"]
+            firmas_recientes = consolidado["firmas_recientes"]
+        else:
+            ventas = self._bloque_ventas_ejecutivo(id_sucursal, hoy, dias)
+            fin_data = self._bloque_finanzas_ejecutivo(id_sucursal, hoy, dias)
+            finanzas = fin_data["finanzas"]
+            bancos_list = fin_data["bancos"]
+            logistica = self._bloque_logistica_ejecutivo(id_sucursal, hoy)
+            rrhh = self._bloque_rrhh_ejecutivo(id_sucursal, hoy)
+            comparativo_sucursales = self._bloque_comparativo_sucursales(hoy)
 
-        pedidos_distribuidores = 0
-        try:
-            row_pd = self.session.execute(text("""
-                SELECT COUNT(*) AS cant
-                FROM public.pedidos_distribuidores
-                WHERE UPPER(COALESCE(estado, '')) = 'PENDIENTE';
-            """)).fetchone()
-            if row_pd:
-                pedidos_distribuidores = int(row_pd.cant or 0)
-        except Exception as exc:
-            logger.warning(f"Dashboard ejecutivo - fallback en pedidos distribuidores: {exc}")
-            self._safe_rollback()
+            pedidos_distribuidores = 0
+            try:
+                row_pd = self.session.execute(text("""
+                    SELECT COUNT(*) AS cant
+                    FROM public.pedidos_distribuidores
+                    WHERE UPPER(COALESCE(estado, '')) = 'PENDIENTE';
+                """)).fetchone()
+                if row_pd:
+                    pedidos_distribuidores = int(row_pd.cant or 0)
+            except Exception as exc:
+                logger.warning(f"Dashboard ejecutivo - fallback en pedidos distribuidores: {exc}")
+                self._safe_rollback()
+
+            firmas_recientes = []
+            try:
+                for f in self.ListarFirmasHistorial(limit=10):
+                    nombre_u = (f.get("NombreUsuario") or "").strip()
+                    firmado_por = nombre_u if nombre_u else f"Gerencia General (Usuario #{f.get('IdUsuario')})"
+                    firmas_recientes.append({
+                        "id_firma": f["IdFirma"],
+                        "tipo_documento": f["TipoDocumento"],
+                        "id_registro_documento": f["IdRegistroDocumento"],
+                        "codigo_referencia": f.get("CodigoReferencia"),
+                        "url_foto_firma_sello": f.get("UrlFotoFirmaSello"),
+                        "observaciones": f.get("Observaciones"),
+                        "fecha_firma": str(f["FechaFirma"]),
+                        "firmado_por": firmado_por,
+                    })
+            except Exception as exc:
+                logger.warning(f"Dashboard ejecutivo - fallback en firmas recientes: {exc}")
+                self._safe_rollback()
 
         vales_cant = int(finanzas["caja_chica_pendientes_cantidad"])
         vales_monto = finanzas["caja_chica_pendientes_monto"]
@@ -1028,25 +1516,6 @@ class GerenciaRepository:
                 "fecha": hoy_str,
                 "severidad": "INFO",
             })
-
-        firmas_recientes: List[Dict[str, Any]] = []
-        try:
-            for f in self.ListarFirmasHistorial(limit=10):
-                nombre_u = (f.get("NombreUsuario") or "").strip()
-                firmado_por = nombre_u if nombre_u else f"Gerencia General (Usuario #{f.get('IdUsuario')})"
-                firmas_recientes.append({
-                    "id_firma": f["IdFirma"],
-                    "tipo_documento": f["TipoDocumento"],
-                    "id_registro_documento": f["IdRegistroDocumento"],
-                    "codigo_referencia": f.get("CodigoReferencia"),
-                    "url_foto_firma_sello": f.get("UrlFotoFirmaSello"),
-                    "observaciones": f.get("Observaciones"),
-                    "fecha_firma": str(f["FechaFirma"]),
-                    "firmado_por": firmado_por,
-                })
-        except Exception as exc:
-            logger.warning(f"Dashboard ejecutivo - fallback en firmas recientes: {exc}")
-            self._safe_rollback()
 
         resultado = {
             "fecha_consulta": hoy_str,

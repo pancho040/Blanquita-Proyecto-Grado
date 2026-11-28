@@ -555,3 +555,13 @@ def test_inicio_resumen_tesoreria_logistica_rrhh_cache_e_invalidacion():
         assert m_rrhh.status_code == 201
         h3 = client.get("/rrhh/inicio-resumen?fecha=2026-11-28")
         assert h3.headers["X-Cache-Lookup"] == "MISS"
+
+
+def test_gerencia_repository_usa_columna_activa_en_sucursales_y_ruta_consolidada():
+    from pathlib import Path
+    src = Path("app/Repository/Gerencia/GerenciaRepository.py").read_text(encoding="utf-8")
+    assert "COALESCE(activo, true)" not in src
+    assert "COALESCE(activa, true)" in src
+    assert "COALESCE(s.activa, true)" in src
+    assert "def _ejecutar_dashboard_consolidado_pg" in src
+
