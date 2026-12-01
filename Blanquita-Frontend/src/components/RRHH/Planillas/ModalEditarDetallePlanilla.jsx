@@ -59,35 +59,45 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
     if (type === "checkbox") {
       setFormData(prev => {
         const nextEsAseg = checked;
-        const subtotalGanado = Number(prev.HaberBasico || 0) + Number(prev.BonoAntiguedad || 0) + Number(prev.HorasExtrasMonto || 0) + Number(prev.OtrosBonos || 0);
+        const haberProp = Number(((Number(prev.HaberBasico || 0) / 30) * Number(prev.DiasTrabajados || 30)).toFixed(2));
         return {
           ...prev,
           EsAsegurado: nextEsAseg,
-          DescuentoAFP: nextEsAseg ? Number((subtotalGanado * 0.1271).toFixed(2)) : 0
+          DescuentoAFP: nextEsAseg ? Number((haberProp * 0.1271).toFixed(2)) : 0
         };
       });
     } else {
-      setFormData(prev => ({
-        ...prev,
-        [name]: name === "Observaciones" ? value : Number(value)
-      }));
+      const nextVal = name === "Observaciones" ? value : Number(value);
+      setFormData(prev => {
+        const next = { ...prev, [name]: nextVal };
+        if (name === "HaberBasico" || name === "DiasTrabajados") {
+          const haberProp = Number(((Number(next.HaberBasico || 0) / 30) * Number(next.DiasTrabajados || 30)).toFixed(2));
+          next.DescuentoAFP = next.EsAsegurado ? Number((haberProp * 0.1271).toFixed(2)) : 0;
+        }
+        return next;
+      });
     }
   };
 
-  // Cálculo en tiempo real de subtotales
-  const totalGanado = Number(formData.HaberBasico || 0) + 
-                      Number(formData.BonoAntiguedad || 0) + 
-                      Number(formData.HorasExtrasMonto || 0) + 
-                      Number(formData.OtrosBonos || 0);
+  // Cálculo en tiempo real de subtotales (fórmula oficial Excel: Haber Proporcional = (Haber/30) * Días)
+  const haberProporcional = Number(((Number(formData.HaberBasico || 0) / 30) * Number(formData.DiasTrabajados || 30)).toFixed(2));
+  const totalGanado = Number((
+    haberProporcional +
+    Number(formData.BonoAntiguedad || 0) +
+    Number(formData.HorasExtrasMonto || 0) +
+    Number(formData.OtrosBonos || 0)
+  ).toFixed(2));
 
-  const totalDescuentos = Number(formData.DescuentoAFP || 0) + 
-                          Number(formData.DescuentoAtrasos || 0) + 
-                          Number(formData.DescuentoFaltas || 0) + 
-                          Number(formData.Anticipos || 0) + 
-                          Number(formData.FaltantesVentas || 0) + 
-                          Number(formData.OtrosDescuentos || 0);
+  const totalDescuentos = Number((
+    Number(formData.DescuentoAFP || 0) +
+    Number(formData.DescuentoAtrasos || 0) +
+    Number(formData.DescuentoFaltas || 0) +
+    Number(formData.Anticipos || 0) +
+    Number(formData.FaltantesVentas || 0) +
+    Number(formData.OtrosDescuentos || 0)
+  ).toFixed(2));
 
-  const liquidoPagable = totalGanado - totalDescuentos;
+  const liquidoPagable = Number((totalGanado - totalDescuentos).toFixed(2));
 
   const handleSubmit = async (e) => {
     e.preventDefault();

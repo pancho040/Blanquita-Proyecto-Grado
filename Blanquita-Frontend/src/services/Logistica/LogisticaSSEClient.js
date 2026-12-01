@@ -116,9 +116,9 @@ export class LogisticaSSEClient {
     }
   }
 
-  conectar() {
+  conectar(forzar = false) {
     if (typeof window === "undefined") return;
-    if (this.conectado || this.estadoTexto === ESTADO_RECONECTANDO) return;
+    if (!forzar && (this.conectado || this.estadoTexto === ESTADO_RECONECTANDO)) return;
 
     if (this.reintentoTimeout) {
       clearTimeout(this.reintentoTimeout);
@@ -160,7 +160,7 @@ export class LogisticaSSEClient {
       headers,
       credentials: "include", // Cookie HttpOnly
       signal,
-      openWhenHidden: true,
+      openWhenHidden: false,
       onopen: async (response) => {
         if (response.ok && response.status === 200) {
           this.reintentosFallidos = 0;
@@ -169,7 +169,7 @@ export class LogisticaSSEClient {
           this.notificarEstado(ESTADO_SIN_CONEXION);
           throw new Error(`SSE denegado: HTTP ${response.status}`);
         } else {
-          this.programarReintento();
+          throw new Error(`SSE error HTTP ${response.status}`);
         }
       },
       onmessage: (msg) => {
@@ -197,29 +197,39 @@ export class LogisticaSSEClient {
         this.emitir(tipoEvento, datos);
       },
       onerror: (err) => {
-        if (signal.aborted) return;
-        this.programarReintento();
+        // Lanzar siempre el error para desactivar el reintento interno de fetchEventSource
+        // y evitar múltiples conexiones SSE simultáneas que saturen el pool HTTP/1.1 del navegador.
+        throw err;
       },
       onclose: () => {
         if (!signal.aborted) {
           this.programarReintento();
         }
       },
-    }).catch(() => {
-      if (!signal.aborted) {
-        this.programarReintento();
-      }
+    }).catch((err) => {
+      if (signal.aborted) return;
+      if (String(err?.message || "").includes("SSE denegado")) return;
+      this.programarReintento();
     });
   }
 
   programarReintento() {
+    if (this.abortController) {
+      this.abortController.abort();
+      this.abortController = null;
+    }
     this.notificarEstado(ESTADO_RECONECTANDO);
     this.reintentosFallidos += 1;
-    const backoffMs = Math.min(500 * Math.pow(1.5, this.reintentosFallidos), 10000);
+    const backoffMs = Math.min(1500 * Math.pow(1.6, this.reintentosFallidos), 30000);
 
     if (this.reintentoTimeout) clearTimeout(this.reintentoTimeout);
     this.reintentoTimeout = setTimeout(() => {
-      this.conectar();
+      this.reintentoTimeout = null;
+      if (typeof document !== "undefined" && document.hidden) {
+        this.notificarEstado(ESTADO_SIN_CONEXION);
+        return;
+      }
+      this.conectar(true);
     }, backoffMs);
   }
 

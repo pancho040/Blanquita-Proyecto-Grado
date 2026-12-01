@@ -80,6 +80,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
   // Filtros Comunes
   const [busqueda, setBusqueda] = useState("");
   const [filtroArea, setFiltroArea] = useState("TODOS");
+  const [filtroTipoPersonal, setFiltroTipoPersonal] = useState("TODOS"); // "TODOS" | "INTERNO" | "EXTERNO"
 
   // Filtros Asistencia
   const [fechaInicio, setFechaInicio] = useState("");
@@ -98,6 +99,12 @@ export default function CentroReportesRRHH({ usuario = null }) {
       const baseParams = {
         busqueda: busqueda || undefined,
         area: filtroArea !== "TODOS" ? filtroArea : undefined,
+        es_asegurado:
+          filtroTipoPersonal === "INTERNO"
+            ? true
+            : filtroTipoPersonal === "EXTERNO"
+            ? false
+            : undefined,
         id_sucursal: sucursal === "todas" ? undefined : Number(sucursal),
       };
 
@@ -121,7 +128,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
     } finally {
       setLoading(false);
     }
-  }, [tabActiva, fechaInicio, fechaFin, mes, gestion, busqueda, filtroArea, sucursal, listoParaConsultar]);
+  }, [tabActiva, fechaInicio, fechaFin, mes, gestion, busqueda, filtroArea, filtroTipoPersonal, sucursal, listoParaConsultar]);
 
   useEffect(() => {
     cargarReporte();
@@ -132,6 +139,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
     setFechaFin("");
     setBusqueda("");
     setFiltroArea("TODOS");
+    setFiltroTipoPersonal("TODOS");
     setMes(hoy.getMonth() + 1);
     setGestion(hoy.getFullYear());
   };
@@ -147,6 +155,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
         fecha: "Fecha",
         empleado_nombre: "Empleado",
         ci: "C.I.",
+        tipo_personal: "Tipo Personal",
         cargo: "Cargo",
         area: "Área",
         turno: "Turno Asignado",
@@ -162,14 +171,18 @@ export default function CentroReportesRRHH({ usuario = null }) {
         periodo: "Período (Mes/Año)",
         empleado_nombre: "Empleado",
         ci: "C.I.",
+        tipo_personal: "Tipo Personal",
+        area: "Área",
         cargo: "Cargo",
+        dias_trabajados: "Días Trab.",
         sueldo_basico: "Haber Básico (Bs.)",
         horas_extra_bs: "Horas Extra (Bs.)",
-        comisiones_bs: "Comisiones Chofer (Bs.)",
-        bonos_bs: "Otros Bonos (Bs.)",
+        comisiones_bs: "Comisiones (Bs.)",
+        bonos_bs: "Bonos (Bs.)",
         total_ganado: "Total Ganado Bruto (Bs.)",
         afp_bs: "Aporte AFP Ley (Bs.)",
-        anticipos_bs: "Anticipos y Deducciones (Bs.)",
+        anticipos_bs: "Anticipos (Bs.)",
+        otras_deducciones_bs: "Otros Descuentos (Bs.)",
         total_descuento: "Total Descuentos (Bs.)",
         liquido_pagable: "Líquido Pagable Neto (Bs.)",
         aprobada: "Planilla Aprobada",
@@ -362,7 +375,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
           <Filter className="w-4 h-4 text-[#1C96C5] dark:text-[#38BDF8]" />
           Filtros de Búsqueda y Parámetros
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {tabActiva === "asistencia" ? (
             <>
               <div>
@@ -405,6 +418,18 @@ export default function CentroReportesRRHH({ usuario = null }) {
             </>
           )}
 
+          {/* Filtro por Tipo de Personal */}
+          <SelectField
+            etiqueta="Tipo de Personal"
+            value={filtroTipoPersonal}
+            onValueChange={setFiltroTipoPersonal}
+            opciones={[
+              { value: "TODOS", label: "Interno y Externo" },
+              { value: "INTERNO", label: "Personal Interno (Aseg.)" },
+              { value: "EXTERNO", label: "Personal Externo" },
+            ]}
+          />
+
           {/* Filtro por Área */}
           <SelectField
             etiqueta="Área de Trabajo"
@@ -412,10 +437,14 @@ export default function CentroReportesRRHH({ usuario = null }) {
             onValueChange={setFiltroArea}
             opciones={[
               { value: "TODOS", label: "Todas las Áreas" },
-              { value: "Administracion", label: "Administración" },
-              { value: "Logistica", label: "Logística / Choferes" },
-              { value: "Ventas", label: "Ventas / Comercial" },
-              { value: "Planta", label: "Operaciones de Planta" },
+              { value: "Producción Planta", label: "Producción Planta" },
+              { value: "Rebobinado", label: "Rebobinado" },
+              { value: "Operaciones", label: "Operaciones" },
+              { value: "Logística", label: "Logística" },
+              { value: "Ventas", label: "Ventas" },
+              { value: "Comercial", label: "Comercial" },
+              { value: "Contabilidad", label: "Contabilidad" },
+              { value: "Administración", label: "Administración" },
             ]}
           />
 
@@ -562,11 +591,12 @@ export default function CentroReportesRRHH({ usuario = null }) {
                 <thead>
                   <tr className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 font-semibold tracking-wider text-[11px] uppercase">
                     <th className="py-2.5 px-3">Empleado</th>
+                    <th className="py-2.5 px-3">Tipo</th>
                     <th className="py-2.5 px-3">C.I.</th>
                     <th className="py-2.5 px-3">Cargo</th>
                     <th className="py-2.5 px-3 text-right font-mono tabular-nums">Haber Básico</th>
                     <th className="py-2.5 px-3 text-right font-mono tabular-nums">Horas Extra</th>
-                    <th className="py-2.5 px-3 text-right font-mono tabular-nums">Comisiones</th>
+                    <th className="py-2.5 px-3 text-right font-mono tabular-nums">Bonos / Com.</th>
                     <th className="py-2.5 px-3 text-right font-mono tabular-nums">Total Ganado</th>
                     <th className="py-2.5 px-3 text-right font-mono tabular-nums">AFP Ley</th>
                     <th className="py-2.5 px-3 text-right font-mono tabular-nums">Anticipos</th>
@@ -580,6 +610,17 @@ export default function CentroReportesRRHH({ usuario = null }) {
                   {paginacion.itemsPaginados.map((item, idx) => (
                     <tr key={item.id || idx} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors">
                       <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">{item.empleado_nombre}</td>
+                      <td className="py-2.5 px-3">
+                        {item.es_asegurado !== false ? (
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#F0F9FF] dark:bg-[#082F49] text-[#0369A1] dark:text-[#38BDF8] border border-[#BAE6FD] dark:border-[#075985]">
+                            Interno
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#FFFBEB] dark:bg-[#451A03] text-[#B45309] dark:text-[#FBBF24] border border-[#FDE68A] dark:border-[#92400E]">
+                            Externo
+                          </span>
+                        )}
+                      </td>
                       <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400 font-mono">{item.ci}</td>
                       <td className="py-2.5 px-3 font-medium text-slate-800 dark:text-slate-200">{item.cargo}</td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums">{formatCurrency(item.sueldo_basico || 0)}</td>
@@ -587,7 +628,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
                         {formatCurrency(item.horas_extra_bs || 0)}
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
-                        {formatCurrency(item.comisiones_bs || 0)}
+                        {formatCurrency(Number(item.bonos_bs || 0) + Number(item.comisiones_bs || 0))}
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100 bg-slate-50/50 dark:bg-slate-800/50">
                         {formatCurrency(item.total_ganado || 0)}
@@ -605,7 +646,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
                         {formatCurrency(item.liquido_pagable || 0)}
                       </td>
                       <td className="py-2.5 px-3 text-center font-mono tabular-nums">
-                        <StatusBadge estado={item.estado_asistencia === "PUNTUAL" ? "APROBADO" : item.estado_asistencia === "ATRASADO" ? "OBSERVADO" : item.estado_asistencia === "FALTA" ? "RECHAZADO" : "PENDIENTE"} label={item.estado_asistencia} />
+                        <StatusBadge estado={item.aprobada ? "APROBADO" : "PENDIENTE"} label={item.aprobada ? "Aprobada" : "Borrador"} />
                       </td>
                     </tr>
                   ))}
@@ -615,11 +656,12 @@ export default function CentroReportesRRHH({ usuario = null }) {
                   {(reporteData.data || []).map((item, idx) => (
                     <tr key={`print-${item.id || idx}`}>
                       <td className="font-semibold">{item.empleado_nombre}</td>
+                      <td>{item.es_asegurado !== false ? "Interno" : "Externo"}</td>
                       <td>{item.ci}</td>
                       <td>{item.cargo}</td>
                       <td className="text-right">{formatCurrency(item.sueldo_basico || 0)}</td>
                       <td className="text-right">{formatCurrency(item.horas_extra_bs || 0)}</td>
-                      <td className="text-right">{formatCurrency(item.comisiones_bs || 0)}</td>
+                      <td className="text-right">{formatCurrency(Number(item.bonos_bs || 0) + Number(item.comisiones_bs || 0))}</td>
                       <td className="text-right font-bold">{formatCurrency(item.total_ganado || 0)}</td>
                       <td className="text-right">{formatCurrency(item.afp_bs || 0)}</td>
                       <td className="text-right">{formatCurrency(item.anticipos_bs || 0)}</td>
@@ -631,11 +673,11 @@ export default function CentroReportesRRHH({ usuario = null }) {
                 </tbody>
                 <tfoot>
                   <tr className="bg-slate-100/80 dark:bg-slate-800 font-semibold text-slate-800 dark:text-slate-200 border-t-2 border-slate-300 dark:border-slate-700">
-                    <td colSpan={3} className="py-2.5 px-3 text-right font-mono tabular-nums">
+                    <td colSpan={4} className="py-2.5 px-3 text-right font-mono tabular-nums">
                       Totales Nómina ({reporteData.metricas?.cantidad_boletas || 0} boletas):
                     </td>
                     <td colSpan={3} className="py-2.5 px-3 text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
-                      Comisiones: {formatCurrency(reporteData.metricas?.total_comisiones_reparto_bs || 0)}
+                      Bonos/Com.: {formatCurrency(Number(reporteData.metricas?.total_bonos_bs || 0) + Number(reporteData.metricas?.total_comisiones_reparto_bs || 0))}
                     </td>
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                       {formatCurrency(reporteData.metricas?.total_bruto_acumulado_bs || 0)}

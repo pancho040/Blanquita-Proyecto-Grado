@@ -19,17 +19,21 @@ import {
 } from "lucide-react";
 
 const AREAS_PLANTA = [
+  "Producción Planta",
   "Rebobinado",
   "Servilletas",
   "Rodela",
   "Empaque",
+  "Operaciones",
   "Logística",
+  "Ventas",
+  "Comercial",
   "Contabilidad",
   "Administración",
   "General"
 ];
 
-const PRESETS_SUELDO = [2500, 2600, 2650, 2800, 3000, 3800, 4200, 4500];
+const PRESETS_SUELDO = [2500, 2800, 3300, 3450, 3800, 4000, 4600, 6325];
 
 export default function ModalEmpleado({
   empleado,
@@ -49,6 +53,7 @@ export default function ModalEmpleado({
     Cargo: "Operador de Planta",
     Area: "Rebobinado",
     IdSucursal: sucursalActiva && sucursalActiva !== "todas" ? Number(sucursalActiva) : "",
+    EsAsegurado: true,
     SueldoBasico: 2500,
     FechaIngreso: new Date().toISOString().split("T")[0],
     CuentaBancaria: "",
@@ -69,6 +74,7 @@ export default function ModalEmpleado({
         IdSucursal: empleado.IdSucursal
           ? Number(empleado.IdSucursal)
           : (sucursalActiva && sucursalActiva !== "todas" ? Number(sucursalActiva) : ""),
+        EsAsegurado: empleado.EsAsegurado !== undefined ? Boolean(empleado.EsAsegurado) : true,
         SueldoBasico: Number(empleado.SueldoBasico) || 2500,
         FechaIngreso: empleado.FechaIngreso || new Date().toISOString().split("T")[0],
         CuentaBancaria: empleado.CuentaBancaria || "",
@@ -109,6 +115,7 @@ export default function ModalEmpleado({
       setLoading(true);
       await ActualizarEmpleado(empleado.IdUsuario, {
         ...formData,
+        EsAsegurado: Boolean(formData.EsAsegurado),
         SueldoBasico: Number(formData.SueldoBasico)
       });
       toast.success(`Datos de ${formData.PrimerNombre} ${formData.ApellidoPaterno} actualizados`);
@@ -227,7 +234,11 @@ export default function ModalEmpleado({
                 value={formData.Area}
                 onChange={handleChange}
                 selectClassName="h-8"
-                opciones={AREAS_PLANTA}
+                opciones={
+                  formData.Area && !AREAS_PLANTA.includes(formData.Area)
+                    ? [formData.Area, ...AREAS_PLANTA]
+                    : AREAS_PLANTA
+                }
               />
 
               <div>
@@ -257,6 +268,19 @@ export default function ModalEmpleado({
                       { id: 2, nombre: "Potosí" },
                     ]
                 ).map((s) => ({ value: s.id, label: s.nombre }))}
+              />
+
+              <SelectField
+                etiqueta="Tipo de Personal (Régimen Planilla) *"
+                value={formData.EsAsegurado ? "INTERNO" : "EXTERNO"}
+                onValueChange={(val) =>
+                  setFormData((prev) => ({ ...prev, EsAsegurado: val === "INTERNO" }))
+                }
+                selectClassName="h-8"
+                opciones={[
+                  { value: "INTERNO", label: "Personal Interno (Asegurado · AFP 12.71%)" },
+                  { value: "EXTERNO", label: "Personal Externo (Sin AFP · 0%)" },
+                ]}
               />
             </div>
 

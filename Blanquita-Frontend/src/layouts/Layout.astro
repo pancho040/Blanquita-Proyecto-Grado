@@ -125,6 +125,50 @@ try {
 		</script>
 	</head>
 	<body class="bg-slate-50 dark:bg-slate-950 font-sans text-slate-900 dark:text-slate-100 antialiased min-h-screen selection:bg-[#1C96C5]/20 selection:text-[#157A9E] dark:selection:text-[#38BDF8] transition-colors">
+		<!-- Barra superior global de progreso de navegación (estilo GitHub/Linear) -->
+		<div
+			id="bq-nav-progress"
+			aria-hidden="true"
+			transition:persist="blanquita-nav-progress"
+			class="fixed top-0 left-0 right-0 z-[9999] h-[2.5px] pointer-events-none opacity-0 transition-opacity duration-150 print:hidden"
+		>
+			<div id="bq-nav-progress-bar" class="h-full w-0 bg-[#1C96C5] dark:bg-[#38BDF8] transition-[width] duration-200 ease-out"></div>
+		</div>
+		<script is:inline>
+			(function() {
+				if (window.__bqNavProgressBound) return;
+				window.__bqNavProgressBound = true;
+				var timer = null;
+				function getEls() {
+					return {
+						wrap: document.getElementById('bq-nav-progress'),
+						bar: document.getElementById('bq-nav-progress-bar')
+					};
+				}
+				document.addEventListener('astro:before-preparation', function() {
+					var els = getEls();
+					if (!els.wrap || !els.bar) return;
+					if (timer) clearTimeout(timer);
+					els.wrap.style.opacity = '1';
+					els.bar.style.width = '28%';
+					timer = setTimeout(function() {
+						if (els.bar) els.bar.style.width = '78%';
+					}, 120);
+				});
+				function finish() {
+					var els = getEls();
+					if (!els.wrap || !els.bar) return;
+					if (timer) clearTimeout(timer);
+					els.bar.style.width = '100%';
+					setTimeout(function() {
+						els.wrap.style.opacity = '0';
+						setTimeout(function() { els.bar.style.width = '0%'; }, 160);
+					}, 90);
+				}
+				document.addEventListener('astro:after-swap', finish);
+				document.addEventListener('astro:page-load', finish);
+			})();
+		</script>
 		{mostrarMenu ? (
 			<div class="flex min-h-screen w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
 				<!-- Barra Lateral Escritorio: Contenedor espaciador físico continuo y persistente -->
@@ -148,7 +192,7 @@ try {
 				<!-- Columna Derecha Principal: TopBar Ejecutiva + Contenido -->
 				<div class="flex-1 flex flex-col min-w-0 w-full min-h-screen">
 					<!-- TopBar / NavBar Ejecutiva integrada permanente -->
-					<header
+					<div
 						id="shell-navbar-wrapper"
 						transition:persist="blanquita-navbar"
 						class="sticky top-0 z-30 w-full shrink-0 print:hidden"
@@ -160,7 +204,7 @@ try {
 							esAdmin={usuario.IsAdmin}
 							rutaInicial={rutaActual}
 						/>
-					</header>
+					</div>
 
 					<!-- Área de Contenido de la Página con espaciado profesional -->
 					<main class="flex-1 w-full px-4 sm:px-6 md:px-8 lg:px-10 py-6 md:py-8 max-w-[1600px] mx-auto overflow-x-hidden print:p-0 print:m-0 print:max-w-none print:w-full print:overflow-visible">

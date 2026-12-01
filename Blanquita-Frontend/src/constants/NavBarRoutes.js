@@ -54,7 +54,7 @@ export const RutasAdmin = [
     icono: ShieldCheck,
     ruta: "administracion",
     subrutas: [
-      { titulo: "Roles", icono: Users, ruta: "roles" },
+      { titulo: "Usuarios y Roles", icono: Users, ruta: "roles" },
       { titulo: "Permisos Firma", icono: KeyRound, ruta: "/administracion/permisos-firma" },
       { titulo: "Auditoría", icono: ShieldCheck, ruta: "auditoria" },
       { titulo: "Reportes", icono: ClipboardList, ruta: "auditoria/reportes" },

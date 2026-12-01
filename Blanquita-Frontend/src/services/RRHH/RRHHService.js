@@ -229,6 +229,17 @@ export async function ActualizarConfiguracionLaboral(idConfig, datos) {
   return await response.json();
 }
 
+export async function ActualizarConfiguracionLaboralLote(parametros) {
+  const response = await fetch("/api/rrhh/configuracion/lote", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ parametros }),
+  });
+  if (!response.ok) await manejarErrorBackend(response);
+  invalidarCache("/api/rrhh");
+  return await response.json();
+}
+
 // 7. PERIODOS & PLANILLAS DE SUELDOS
 export async function ObtenerPeriodosNomina() {
   const response = await fetchConCache("/api/rrhh/periodos", {}, 30000);

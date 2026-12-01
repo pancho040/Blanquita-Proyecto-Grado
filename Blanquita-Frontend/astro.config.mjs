@@ -13,7 +13,7 @@ export default defineConfig({
 
   prefetch: {
     prefetchAll: true,
-    defaultStrategy: 'hover',
+    defaultStrategy: 'tap',
   },
 
   devToolbar: {
@@ -65,6 +65,12 @@ export default defineConfig({
         'date-fns',
         'date-fns/locale',
         'lucide-react',
+        '@lucide/lab',
+        '@microsoft/fetch-event-source',
+        'qrcode',
+        'qr-scanner',
+        'react-day-picker',
+        'zod',
         'sonner',
         'clsx',
         'tailwind-merge',

@@ -30,15 +30,19 @@ import { usePaginaSucursal } from "@/stores/branchStore";
 
 const CACHE_KEY_EMPLEADOS = "rrhh:empleados";
 
-const AREAS_FILTRO = [
-  "TODAS",
+const AREAS_BASE = [
+  "Producción Planta",
   "Rebobinado",
   "Servilletas",
   "Rodela",
   "Empaque",
+  "Operaciones",
   "Logística",
+  "Ventas",
+  "Comercial",
   "Contabilidad",
-  "Administración"
+  "Administración",
+  "General",
 ];
 
 export default function GestionEmpleados({ usuario = null }) {
@@ -59,6 +63,7 @@ export default function GestionEmpleados({ usuario = null }) {
   // Filtros
   const [busqueda, setBusqueda] = useState("");
   const [filtroArea, setFiltroArea] = useState("TODAS");
+  const [filtroTipoPersonal, setFiltroTipoPersonal] = useState("TODOS");
   const [filtroEstado, setFiltroEstado] = useState("TODOS");
 
   // Modal edición empleado (Lazy DOM)
@@ -95,10 +100,22 @@ export default function GestionEmpleados({ usuario = null }) {
     }
   }, [cargarDatos, listoParaConsultar]);
 
+  // Áreas dinámicas combinando las estándar con las reales en BD
+  const areasFiltro = useMemo(() => {
+    const unicas = new Set(AREAS_BASE);
+    empleados.forEach((e) => {
+      if (e.Area && e.Area.trim()) unicas.add(e.Area.trim());
+    });
+    return ["TODAS", ...Array.from(unicas)];
+  }, [empleados]);
+
   // Filtrado 100% en memoria para respuesta instantánea (0 ms)
   const empleadosFiltrados = useMemo(() => {
     return empleados.filter((e) => {
-      if (filtroArea !== "TODAS" && e.Area !== filtroArea) return false;
+      if (filtroArea !== "TODAS" && (e.Area || "General") !== filtroArea) return false;
+      const esAseg = e.EsAsegurado !== false;
+      if (filtroTipoPersonal === "INTERNO" && !esAseg) return false;
+      if (filtroTipoPersonal === "EXTERNO" && esAseg) return false;
       if (filtroEstado === "ACTIVOS" && !e.Activo) return false;
       if (filtroEstado === "INACTIVOS" && e.Activo) return false;
 
@@ -112,16 +129,17 @@ export default function GestionEmpleados({ usuario = null }) {
       }
       return true;
     });
-  }, [empleados, filtroArea, filtroEstado, busqueda]);
+  }, [empleados, filtroArea, filtroTipoPersonal, filtroEstado, busqueda]);
 
   // Paginación de lista de empleados
   const paginacion = usePaginacion(empleadosFiltrados, 10);
 
-  // Métricas rápidas
-  const totalActivos = useMemo(() => empleados.filter(e => e.Activo).length, [empleados]);
+  // Métricas rápidas (reactivas al filtro de tipo/área)
+  const totalInternos = useMemo(() => empleadosFiltrados.filter(e => e.Activo && e.EsAsegurado !== false).length, [empleadosFiltrados]);
+  const totalExternos = useMemo(() => empleadosFiltrados.filter(e => e.Activo && e.EsAsegurado === false).length, [empleadosFiltrados]);
   const masaSalarial = useMemo(() => {
-    return empleados.filter(e => e.Activo).reduce((sum, e) => sum + Number(e.SueldoBasico || 0), 0);
-  }, [empleados]);
+    return empleadosFiltrados.filter(e => e.Activo).reduce((sum, e) => sum + Number(e.SueldoBasico || 0), 0);
+  }, [empleadosFiltrados]);
 
   return (
     <div className="space-y-6">
@@ -139,18 +157,26 @@ export default function GestionEmpleados({ usuario = null }) {
           />
         }
       >
-        <div className="px-3 py-1 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-right">
-          <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-semibold uppercase">Masa Salarial</span>
-          <strong className="text-sm font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums">
-            Bs. {masaSalarial.toLocaleString("es-BO", { minimumFractionDigits: 2 })}
-          </strong>
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="px-3 py-1 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-right">
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-semibold uppercase">Plantilla Activa</span>
+            <strong className="text-xs font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums">
+              {totalInternos} internos · {totalExternos} externos
+            </strong>
+          </div>
+          <div className="px-3 py-1 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-right">
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-semibold uppercase">Masa Salarial</span>
+            <strong className="text-sm font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums">
+              Bs. {masaSalarial.toLocaleString("es-BO", { minimumFractionDigits: 2 })}
+            </strong>
+          </div>
         </div>
       </PageHeader>
 
       {/* 2. BARRA DE FILTROS Y BÚSQUEDA */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3 p-3.5 bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800">
         {/* Buscador */}
-        <div className="md:col-span-5 relative">
+        <div className="md:col-span-4 relative">
           <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
           <Input
             placeholder="Buscar por nombre, CI, cargo o área..."
@@ -160,29 +186,43 @@ export default function GestionEmpleados({ usuario = null }) {
           />
         </div>
 
+        {/* Filtro por Tipo de Personal (Interno / Externo) */}
+        <div className="md:col-span-3">
+          <SelectField
+            value={filtroTipoPersonal}
+            onValueChange={setFiltroTipoPersonal}
+            selectClassName="h-8"
+            opciones={[
+              { value: "TODOS", label: "Tipo: Interno y Externo" },
+              { value: "INTERNO", label: "Personal Interno (Asegurado)" },
+              { value: "EXTERNO", label: "Personal Externo" },
+            ]}
+          />
+        </div>
+
         {/* Filtro por Área */}
-        <div className="md:col-span-4">
+        <div className="md:col-span-3">
           <SelectField
             value={filtroArea}
             onValueChange={setFiltroArea}
             selectClassName="h-8"
-            opciones={AREAS_FILTRO.map((area) => ({
+            opciones={areasFiltro.map((area) => ({
               value: area,
-              label: area === "TODAS" ? "Todas las Áreas de Planta" : `Área: ${area}`,
+              label: area === "TODAS" ? "Todas las Áreas" : `Área: ${area}`,
             }))}
           />
         </div>
 
         {/* Filtro por Estado */}
-        <div className="md:col-span-3">
+        <div className="md:col-span-2">
           <SelectField
             value={filtroEstado}
             onValueChange={setFiltroEstado}
             selectClassName="h-8"
             opciones={[
-              { value: "TODOS", label: "Todos los Estados" },
-              { value: "ACTIVOS", label: "Solo Colaboradores Activos" },
-              { value: "INACTIVOS", label: "Solo Personal Inactivo" },
+              { value: "TODOS", label: "Todos" },
+              { value: "ACTIVOS", label: "Activos" },
+              { value: "INACTIVOS", label: "Inactivos" },
             ]}
           />
         </div>
@@ -208,6 +248,7 @@ export default function GestionEmpleados({ usuario = null }) {
                 <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold uppercase tracking-wider text-[11px]">
                   <tr>
                     <th className="px-3 py-2.5">Colaborador</th>
+                    <th className="px-3 py-2.5">Tipo Personal</th>
                     <th className="px-3 py-2.5">Área Asignada</th>
                     <th className="px-3 py-2.5">Cargo Operativo</th>
                     <th className="px-3 py-2.5 text-right">Sueldo Base</th>
@@ -230,6 +271,19 @@ export default function GestionEmpleados({ usuario = null }) {
                             CI: {emp.Ci} {emp.Celular ? `• Cel: ${emp.Celular}` : ""}
                           </span>
                         </div>
+                      </td>
+
+                      {/* Tipo Personal (Interno/Asegurado vs Externo) */}
+                      <td className="px-3 py-2.5">
+                        {emp.EsAsegurado !== false ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#F0F9FF] dark:bg-[#082F49] text-[#0369A1] dark:text-[#38BDF8] border border-[#BAE6FD] dark:border-[#075985]">
+                            Interno (Aseg.)
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#FFFBEB] dark:bg-[#451A03] text-[#B45309] dark:text-[#FBBF24] border border-[#FDE68A] dark:border-[#92400E]">
+                            Externo
+                          </span>
+                        )}
                       </td>
 
                       {/* Área */}

@@ -4,6 +4,6 @@ const usuario = Astro.locals.usuario;
 import GestionRoles from "@/components/Admin/Roles/GestionRoles";
 ---
 
-<Layout title="Gestión de Roles y Permisos | Papelera Blanquita">
+<Layout title="Usuarios y Roles | Papelera Blanquita">
   <GestionRoles client:only="react" usuario={usuario} />
 </Layout>

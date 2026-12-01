@@ -30,6 +30,8 @@ import TabPills from "@/components/common/TabPills";
 import BarraFiltros, { FilterSelect } from "@/components/common/BarraFiltros";
 import StatusBadge from "@/components/common/StatusBadge";
 import SelectField from "@/components/common/SelectField";
+import PaginacionTabla from "@/components/common/PaginacionTabla";
+import { usePaginacion } from "@/hooks/usePaginacion";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 
@@ -42,6 +44,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
   const [tabActiva, setTabActiva] = useState("usuarios"); // "usuarios" | "matriz"
   const [busqueda, setBusqueda] = useState("");
   const [filtroRol, setFiltroRol] = useState("todos");
+  const [filtroTipoPersonal, setFiltroTipoPersonal] = useState("todos");
   const [filtroEstado, setFiltroEstado] = useState("todos");
   const [filtroSucursal, setFiltroSucursal] = useState("todos");
   const [modalCrearAbierto, setModalCrearAbierto] = useState(false);
@@ -54,6 +57,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
     celular: "",
     idRol: 5,
     idSucursal: 1,
+    esAsegurado: true,
     clave: "Blanquita123!"
   });
 
@@ -126,6 +130,11 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                         ? prevUser.sucursalesPermitidas.map(Number)
                         : (u.IdSucursal ? [Number(u.IdSucursal)] : [1, 2]));
 
+                const esAsegurado =
+                  u.es_asegurado !== undefined
+                    ? Boolean(u.es_asegurado)
+                    : (prevUser?.esAsegurado !== undefined ? Boolean(prevUser.esAsegurado) : true);
+
                 mapa.set(uid, {
                   id: uid,
                   nombre: u.NombreCompleto || `${u.PrimerNombre} ${u.ApellidoPaterno}`,
@@ -137,6 +146,10 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                   idSucursal: puedeVerTodas ? null : (u.IdSucursal ?? sucursalesPermitidas[0] ?? null),
                   puedeVerTodas,
                   sucursalesPermitidas,
+                  esAsegurado,
+                  tipoPersonal: esAsegurado ? "INTERNO" : "EXTERNO",
+                  area: u.area || prevUser?.area || "General",
+                  cargo: u.cargo || prevUser?.cargo || "",
                   activo: Boolean(u.Activo),
                   personalizado: esPersonalizado,
                   permisosPersonalizados: permsPers,
@@ -179,6 +192,12 @@ export default function GestionRoles({ usuario: usuarioActual }) {
       const coincideRol =
         filtroRol === "todos" || u.idRol === Number(filtroRol);
 
+      const esAseg = u.esAsegurado !== false;
+      const coincideTipoPersonal =
+        filtroTipoPersonal === "todos" ||
+        (filtroTipoPersonal === "interno" && esAseg) ||
+        (filtroTipoPersonal === "externo" && !esAseg);
+
       const coincideEstado =
         filtroEstado === "todos" ||
         (filtroEstado === "activos" && u.activo) ||
@@ -190,9 +209,27 @@ export default function GestionRoles({ usuario: usuarioActual }) {
         (filtroSucursal === "2" && u.idSucursal === 2) ||
         (filtroSucursal === "multisede" && (u.idSucursal === null || u.idSucursal === "todas"));
 
-      return coincideBusqueda && coincideRol && coincideEstado && coincideSucursal;
+      return coincideBusqueda && coincideRol && coincideTipoPersonal && coincideEstado && coincideSucursal;
     });
-  }, [usuarios, busqueda, filtroRol, filtroEstado, filtroSucursal]);
+  }, [usuarios, busqueda, filtroRol, filtroTipoPersonal, filtroEstado, filtroSucursal]);
+
+  const {
+    paginaActual,
+    totalPaginas,
+    pageSize,
+    totalItems,
+    itemsPaginados: usuariosPaginados,
+    indiceInicio,
+    indiceFin,
+    puedeRetroceder,
+    puedeAvanzar,
+    cambiarPagina,
+    cambiarPageSize,
+  } = usePaginacion(usuariosFiltrados, 10);
+
+  useEffect(() => {
+    cambiarPagina(1);
+  }, [busqueda, filtroRol, filtroTipoPersonal, filtroEstado, filtroSucursal, cambiarPagina]);
 
   const handleCrearUsuario = async (e) => {
     e.preventDefault();
@@ -215,13 +252,15 @@ export default function GestionRoles({ usuario: usuarioActual }) {
         celular: nuevoUsuario.celular.trim() || "70000000",
         idRol: Number(nuevoUsuario.idRol),
         idSucursal: sid,
+        esAsegurado: Boolean(nuevoUsuario.esAsegurado),
+        tipoPersonal: nuevoUsuario.esAsegurado ? "INTERNO" : "EXTERNO",
         activo: true,
         personalizado: false,
         permisosPersonalizados: null,
       };
 
       try {
-        await fetch("/api/Usuario/crear", {
+        const resCrear = await fetch("/api/Usuario/crear", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -235,6 +274,21 @@ export default function GestionRoles({ usuario: usuarioActual }) {
             IsAdmin: Number(nuevoUsuario.idRol) === 3,
           }),
         });
+        if (resCrear.ok) {
+          const creadoData = await resCrear.json().catch(() => null);
+          const idCreado = creadoData?.IdUsuario || creadoData?.id;
+          if (idCreado) {
+            usuarioCreado.id = Number(idCreado);
+            await fetch(`/api/rrhh/empleados/${idCreado}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                EsAsegurado: Boolean(nuevoUsuario.esAsegurado),
+                IdSucursal: sid,
+              }),
+            }).catch(() => {});
+          }
+        }
       } catch {
         /* Fallback local */
       }
@@ -251,6 +305,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
         celular: "",
         idRol: 5,
         idSucursal: 1,
+        esAsegurado: true,
         clave: "Blanquita123!",
       });
     } catch (err) {
@@ -379,6 +434,15 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                   ]}
                 />
                 <FilterSelect
+                  value={filtroTipoPersonal}
+                  onChange={setFiltroTipoPersonal}
+                  options={[
+                    { value: "todos", label: "Tipo: Interno y Externo" },
+                    { value: "interno", label: "Personal Interno (Asegurado)" },
+                    { value: "externo", label: "Personal Externo" },
+                  ]}
+                />
+                <FilterSelect
                   value={filtroSucursal}
                   onChange={setFiltroSucursal}
                   options={[
@@ -408,9 +472,10 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                 <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold uppercase tracking-wider sticky top-0">
                   <tr>
                     <th className="py-2.5 px-3">Usuario / Colaborador</th>
+                    <th className="py-2.5 px-3">Tipo Personal</th>
                     <th className="py-2.5 px-3">Rol Asignado</th>
                     <th className="py-2.5 px-3">Sucursal Asignada</th>
-                    <th className="py-2.5 px-3">Régimen</th>
+                    <th className="py-2.5 px-3">Permisos</th>
                     <th className="py-2.5 px-3">Estado</th>
                     <th className="py-2.5 px-3 text-right">Acciones</th>
                   </tr>
@@ -418,13 +483,14 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {usuariosFiltrados.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-slate-600 dark:text-slate-400">
+                      <td colSpan={7} className="py-8 text-center text-slate-600 dark:text-slate-400">
                         No se encontraron usuarios con los filtros seleccionados.
                       </td>
                     </tr>
                   ) : (
-                    usuariosFiltrados.map((u) => {
+                    usuariosPaginados.map((u) => {
                       const rolInfo = roles.find((r) => r.id === u.idRol);
+                      const esInterno = u.esAsegurado !== false;
 
                       return (
                         <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
@@ -437,6 +503,18 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                                 @{u.usuario} • {u.correo}
                               </div>
                             </div>
+                          </td>
+
+                          <td className="py-2.5 px-3">
+                            {esInterno ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-[#F0F9FF] dark:bg-[#082F49] text-[#0369A1] dark:text-[#38BDF8] border border-[#BAE6FD] dark:border-[#075985]">
+                                Interno (Asegurado)
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-[#FFFBEB] dark:bg-[#451A03] text-[#B45309] dark:text-[#FBBF24] border border-[#FDE68A] dark:border-[#92400E]">
+                                Externo
+                              </span>
+                            )}
                           </td>
 
                           <td className="py-2.5 px-3">
@@ -525,6 +603,18 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                 </tbody>
               </table>
             </div>
+            <PaginacionTabla
+              paginaActual={paginaActual}
+              totalPaginas={totalPaginas}
+              totalItems={totalItems}
+              pageSize={pageSize}
+              indiceInicio={indiceInicio}
+              indiceFin={indiceFin}
+              puedeRetroceder={puedeRetroceder}
+              puedeAvanzar={puedeAvanzar}
+              cambiarPagina={cambiarPagina}
+              cambiarPageSize={cambiarPageSize}
+            />
           </div>
         </div>
       )}
@@ -759,6 +849,22 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                 }
                 selectClassName="h-8"
                 opciones={roles.map((r) => ({ value: r.id, label: r.nombre }))}
+              />
+
+              <SelectField
+                etiqueta="Tipo de Personal *"
+                value={nuevoUsuario.esAsegurado ? "interno" : "externo"}
+                onValueChange={(val) =>
+                  setNuevoUsuario({
+                    ...nuevoUsuario,
+                    esAsegurado: val === "interno",
+                  })
+                }
+                selectClassName="h-8"
+                opciones={[
+                  { value: "interno", label: "Personal Interno (Asegurado · AFP 12.71%)" },
+                  { value: "externo", label: "Personal Externo (Sin retención AFP)" },
+                ]}
               />
 
               <SelectField

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Users,
   Calendar,
@@ -24,6 +24,7 @@ import StatusBadge from "@/components/common/StatusBadge";
 import { toast } from "sonner";
 import PageHeader from "@/components/common/PageHeader";
 import BranchFilter from "@/components/common/BranchFilter";
+import SelectField from "@/components/common/SelectField";
 import { usePaginaSucursal } from "@/stores/branchStore";
 
 import {
@@ -49,6 +50,8 @@ export default function InicioRRHH({ usuario = null }) {
   const [asistenciaHoy, setAsistenciaHoy] = useState([]);
   const [turnos, setTurnos] = useState([]);
   const [fechaActual, setFechaActual] = useState("");
+  const [filtroTipoPersonal, setFiltroTipoPersonal] = useState("TODOS"); // "TODOS" | "INTERNO" | "EXTERNO"
+  const [filtroArea, setFiltroArea] = useState("TODAS");
 
   useEffect(() => {
     const f = new Intl.DateTimeFormat("es-BO", {
@@ -93,18 +96,68 @@ export default function InicioRRHH({ usuario = null }) {
     }
   }, [sucursal, listoParaConsultar]);
 
-  // Cálculos estadísticos por área
-  const totalActivos = resumen?.TotalEmpleadosActivos || empleados.length || 0;
-  
-  const desgloseArea = empleados.reduce((acc, emp) => {
-    const area = emp.Area || "General";
-    acc[area] = (acc[area] || 0) + 1;
-    return acc;
-  }, {});
+  // Filtrado por Tipo de Personal (Interno/Asegurado vs Externo) y por Área
+  const empleadosPorTipo = useMemo(() => {
+    return empleados.filter((emp) => {
+      const esInterno = emp.EsAsegurado !== false;
+      if (filtroTipoPersonal === "INTERNO") return esInterno;
+      if (filtroTipoPersonal === "EXTERNO") return !esInterno;
+      return true;
+    });
+  }, [empleados, filtroTipoPersonal]);
 
-  const totalMarcaciones = resumen?.AsistenciasHoy || asistenciaHoy.length || 0;
+  const empleadosFiltrados = useMemo(() => {
+    if (filtroArea === "TODAS") return empleadosPorTipo;
+    return empleadosPorTipo.filter((emp) => (emp.Area || "General") === filtroArea);
+  }, [empleadosPorTipo, filtroArea]);
+
+  const desgloseArea = useMemo(() => {
+    const mapa = {};
+    empleadosPorTipo.forEach((emp) => {
+      const area = emp.Area || "General";
+      if (!mapa[area]) {
+        mapa[area] = { total: 0, internos: 0, externos: 0 };
+      }
+      mapa[area].total += 1;
+      if (emp.EsAsegurado !== false) {
+        mapa[area].internos += 1;
+      } else {
+        mapa[area].externos += 1;
+      }
+    });
+    return Object.entries(mapa).sort((a, b) => b[1].total - a[1].total);
+  }, [empleadosPorTipo]);
+
+  const hayFiltroActivo = filtroTipoPersonal !== "TODOS" || filtroArea !== "TODAS";
+  const idsFiltrados = useMemo(
+    () => new Set(empleadosFiltrados.map((e) => Number(e.IdUsuario || e.IdEmpleado))),
+    [empleadosFiltrados]
+  );
+
+  const asistenciaFiltrada = useMemo(() => {
+    if (!hayFiltroActivo) return asistenciaHoy;
+    return asistenciaHoy.filter((a) => idsFiltrados.has(Number(a.IdUsuario)));
+  }, [asistenciaHoy, hayFiltroActivo, idsFiltrados]);
+
+  const totalActivos = hayFiltroActivo
+    ? empleadosFiltrados.length
+    : (empleados.length || resumen?.TotalEmpleadosActivos || 0);
+  const totalInternos = empleadosFiltrados.filter((e) => e.EsAsegurado !== false).length;
+  const totalExternos = empleadosFiltrados.filter((e) => e.EsAsegurado === false).length;
+  const masaSalarialFiltrada = hayFiltroActivo
+    ? empleadosFiltrados.reduce((acc, e) => acc + Number(e.SueldoBasico || 0), 0)
+    : (empleados.length > 0
+        ? empleados.reduce((acc, e) => acc + Number(e.SueldoBasico || 0), 0)
+        : Number(resumen?.MasaSalarialMensual || 0));
+
+  const totalMarcaciones = hayFiltroActivo
+    ? asistenciaFiltrada.filter((a) => a.HoraEntrada).length
+    : (resumen?.AsistenciasHoy || asistenciaHoy.length || 0);
+  const faltasHoy = hayFiltroActivo
+    ? asistenciaFiltrada.filter((a) => a.EsFalta).length
+    : (resumen?.FaltasHoy || 0);
   const tasaAsistencia = totalActivos > 0 ? Math.round((totalMarcaciones / totalActivos) * 100) : 0;
-  const atrasosHoy = asistenciaHoy.filter((a) => a.Estado === "ATRASO" || (a.MinutosAtraso && a.MinutosAtraso > 0)).length;
+  const atrasosHoy = asistenciaFiltrada.filter((a) => a.Estado === "ATRASO" || (a.MinutosAtraso && a.MinutosAtraso > 0)).length;
 
   return (
     <div className="space-y-6">
@@ -122,17 +175,34 @@ export default function InicioRRHH({ usuario = null }) {
           />
         }
       >
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => cargarDatos(true)}
-          disabled={refrescando || cargando}
-          className="text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 h-8 font-medium rounded"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-600 dark:text-slate-400 ${refrescando ? "animate-spin text-[#1C96C5]" : ""}`} />
-          {refrescando ? "Sincronizando..." : "Actualizar"}
-        </Button>
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="w-52">
+            <SelectField
+              value={filtroTipoPersonal}
+              onValueChange={(val) => {
+                setFiltroTipoPersonal(val);
+                setFiltroArea("TODAS");
+              }}
+              selectClassName="h-8 text-xs"
+              opciones={[
+                { value: "TODOS", label: "Personal: Interno y Externo" },
+                { value: "INTERNO", label: "Solo Personal Interno (Aseg.)" },
+                { value: "EXTERNO", label: "Solo Personal Externo" },
+              ]}
+            />
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => cargarDatos(true)}
+            disabled={refrescando || cargando}
+            className="text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 h-8 font-medium rounded"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 mr-1.5 text-slate-600 dark:text-slate-400 ${refrescando ? "animate-spin text-[#1C96C5]" : ""}`} />
+            {refrescando ? "Sincronizando..." : "Actualizar"}
+          </Button>
+        </div>
       </PageHeader>
 
       {/* 2. KPIS CLAVE DE RRHH */}
@@ -147,7 +217,9 @@ export default function InicioRRHH({ usuario = null }) {
             <div className="text-2xl font-bold tabular-nums font-mono text-slate-900 dark:text-slate-100">
               {cargando ? "---" : totalActivos}
             </div>
-            <p className="text-[11px] text-slate-600 dark:text-slate-400">Colaboradores dados de alta</p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-400 font-mono tabular-nums">
+              {cargando ? "Cargando..." : `${totalInternos} int. · ${totalExternos} ext.`}
+            </p>
           </CardContent>
         </Card>
 
@@ -187,7 +259,7 @@ export default function InicioRRHH({ usuario = null }) {
               <UserX className="h-3.5 w-3.5 text-red-600 dark:text-rose-400" />
             </div>
             <div className="text-2xl font-bold tabular-nums font-mono text-red-700 dark:text-rose-400">
-              {cargando ? "---" : (resumen?.FaltasHoy || 0)}
+              {cargando ? "---" : faltasHoy}
             </div>
             <p className="text-[11px] text-slate-600 dark:text-slate-400">Faltas registradas</p>
           </CardContent>
@@ -215,7 +287,7 @@ export default function InicioRRHH({ usuario = null }) {
               <FileCheck2 className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
             </div>
             <div className="text-xl font-bold tabular-nums font-mono text-slate-900 dark:text-slate-100">
-              {cargando ? "---" : `Bs. ${parseFloat(resumen?.MasaSalarialMensual || 0).toLocaleString("es-BO", { maximumFractionDigits: 0 })}`}
+              {cargando ? "---" : `Bs. ${parseFloat(masaSalarialFiltrada || 0).toLocaleString("es-BO", { maximumFractionDigits: 0 })}`}
             </div>
             <p className="text-[11px] text-slate-600 dark:text-slate-400">Sueldo básico total</p>
           </CardContent>
@@ -229,29 +301,65 @@ export default function InicioRRHH({ usuario = null }) {
           {/* Distribución por Áreas */}
           <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded">
             <CardHeader className="p-4 border-b border-slate-100 dark:border-slate-800 pb-3">
-              <CardTitle className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center justify-between">
+              <CardTitle className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center justify-between gap-2">
                 <span>Personal por Área</span>
-                <span className="text-xs tabular-nums font-mono font-normal text-slate-500 dark:text-slate-400">{totalActivos} colaboradores</span>
+                <div className="flex items-center gap-2">
+                  {filtroArea !== "TODAS" && (
+                    <button
+                      type="button"
+                      onClick={() => setFiltroArea("TODAS")}
+                      className="text-[11px] font-medium text-[#157A9E] dark:text-[#38BDF8] hover:underline cursor-pointer"
+                    >
+                      Ver todas
+                    </button>
+                  )}
+                  <span className="text-xs tabular-nums font-mono font-normal text-slate-500 dark:text-slate-400">
+                    {empleadosPorTipo.length} colab.
+                  </span>
+                </div>
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 space-y-3">
-              {Object.entries(desgloseArea).map(([area, cantidad]) => {
-                const pct = totalActivos > 0 ? Math.round((cantidad / totalActivos) * 100) : 0;
-                return (
-                  <div key={area} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-slate-700 dark:text-slate-300">{area}</span>
-                      <span className="tabular-nums font-mono text-slate-600 dark:text-slate-400">{cantidad} ({pct}%)</span>
-                    </div>
-                    <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-sm h-1.5 overflow-hidden">
-                      <div
-                        className="bg-[#1C96C5] h-1.5 rounded-sm transition-all"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
+            <CardContent className="p-4 space-y-2.5">
+              {desgloseArea.length === 0 ? (
+                <p className="text-xs text-slate-500 dark:text-slate-400 text-center py-4">
+                  Sin personal registrado para el filtro actual.
+                </p>
+              ) : (
+                desgloseArea.map(([area, info]) => {
+                  const baseTotal = empleadosPorTipo.length;
+                  const pct = baseTotal > 0 ? Math.round((info.total / baseTotal) * 100) : 0;
+                  const seleccionada = filtroArea === area;
+                  return (
+                    <button
+                      key={area}
+                      type="button"
+                      onClick={() => setFiltroArea(seleccionada ? "TODAS" : area)}
+                      className={`w-full text-left p-2 rounded border transition-colors cursor-pointer space-y-1 ${
+                        seleccionada
+                          ? "bg-[#F0F9FF] dark:bg-[#082F49]/60 border-[#1C96C5] dark:border-[#38BDF8]"
+                          : "bg-transparent border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-xs gap-2">
+                        <span className="font-medium text-slate-800 dark:text-slate-200 truncate">{area}</span>
+                        <span className="tabular-nums font-mono text-slate-700 dark:text-slate-300 shrink-0">
+                          {info.total} ({pct}%)
+                        </span>
+                      </div>
+                      <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-sm h-1.5 overflow-hidden">
+                        <div
+                          className="bg-[#1C96C5] h-1.5 rounded-sm transition-all"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                        <span>{info.internos} int. · {info.externos} ext.</span>
+                        {seleccionada && <span className="text-[#157A9E] dark:text-[#38BDF8] font-semibold">Filtrado</span>}
+                      </div>
+                    </button>
+                  );
+                })
+              )}
 
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
                 <span className="text-slate-600 dark:text-slate-400">Tasa de Asistencia Hoy</span>
@@ -314,7 +422,7 @@ export default function InicioRRHH({ usuario = null }) {
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              {asistenciaHoy.length === 0 ? (
+              {asistenciaFiltrada.length === 0 ? (
                 <div className="p-8 text-center space-y-2">
                   <div className="p-2.5 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 w-fit mx-auto text-slate-600 dark:text-slate-400">
                     <Clock className="h-5 w-5" />
@@ -338,7 +446,7 @@ export default function InicioRRHH({ usuario = null }) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {asistenciaHoy.slice(0, 7).map((asis, idx) => {
+                      {asistenciaFiltrada.slice(0, 7).map((asis, idx) => {
                         const esAtraso = asis.Estado === "ATRASO" || (asis.MinutosAtraso && asis.MinutosAtraso > 0);
                         return (
                           <tr key={idx} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">

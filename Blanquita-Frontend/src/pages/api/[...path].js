@@ -61,7 +61,8 @@ export const ALL = async (context) => {
 
   const init = {
     method: request.method,
-    headers
+    headers,
+    signal: request.signal,
   };
 
   if (!["GET", "HEAD"].includes(request.method)) {
@@ -72,6 +73,9 @@ export const ALL = async (context) => {
   try {
     backendResponse = await fetch(targetUrl, init);
   } catch (err) {
+    if (err?.name === "AbortError" || request.signal?.aborted) {
+      return new Response(null, { status: 499 });
+    }
     return new Response(
       JSON.stringify({
         detail: "El servidor backend no está disponible en este momento.",

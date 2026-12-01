@@ -1,52 +1,66 @@
-import { useState, useEffect } from "react";
-import { 
-  ObtenerConfiguracionLaboral, 
-  ActualizarConfiguracionLaboral 
+import { useState, useEffect, useMemo } from "react";
+import {
+  ObtenerConfiguracionLaboral,
+  ActualizarConfiguracionLaboralLote,
 } from "@/services/RRHH/RRHHService";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import PageHeader from "@/components/common/PageHeader";
 import { toast } from "sonner";
-import { 
-  Settings2, 
-  Clock, 
-  Building2, 
-  Loader2, 
+import {
+  Settings2,
+  Clock,
+  Building2,
+  Loader2,
   Save,
-  Scale
+  Scale,
+  Calculator,
+  RotateCcw,
 } from "lucide-react";
 
+const DEFAULTS_EXCEL = {
+  ToleranciaAtrasoMinutos: 10,
+  DiasMesComercial: 30,
+  HorasJornadaDiaria: 8,
+  RecargoHoraExtraPorcentaje: 0,
+  PorcentajeAporteAFPVejez: 10.0,
+  PorcentajeRiesgoComun: 1.71,
+  PorcentajeComisionAFP: 0.5,
+  PorcentajeAporteSolidario: 0.5,
+  AfpAplicaSobreHorasExtras: 0,
+  SalarioMinimoNacional: 2500,
+  DiasVacacionesPrimerAnio: 15,
+};
+
 export default function ConfiguracionLaboral() {
-  const [configId, setConfigId] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
-  const [formData, setFormData] = useState({
-    ToleranciaAtrasoMinutos: 10,
-    FactorRecargoHorasExtras: 2.0,
-    PorcentajeGestoraAFP: 12.71,
-    HorasMesLaboral: 240,
-    SueldoMinimoNacional: 2500,
-    NombreEmpresa: "SHEMA ASOCIADOS S.R.L.",
-    NIT: "1028475024",
-    DireccionPlanta: "Parque Industrial de Sucre"
-  });
+  const [formData, setFormData] = useState(DEFAULTS_EXCEL);
 
   const cargarConfiguracion = async () => {
     try {
       setCargando(true);
       const data = await ObtenerConfiguracionLaboral();
-      if (data) {
-        setConfigId(data.IdConfiguracionLaboral || 1);
+      if (Array.isArray(data) && data.length > 0) {
+        const mapa = {};
+        data.forEach((row) => {
+          if (row?.Parametro) {
+            mapa[row.Parametro] = Number(row.Valor);
+          }
+        });
         setFormData({
-          ToleranciaAtrasoMinutos: Number(data.ToleranciaAtrasoMinutos) ?? 10,
-          FactorRecargoHorasExtras: Number(data.FactorRecargoHorasExtras) ?? 2.0,
-          PorcentajeGestoraAFP: Number(data.PorcentajeGestoraAFP) ?? 12.71,
-          HorasMesLaboral: Number(data.HorasMesLaboral) ?? 240,
-          SueldoMinimoNacional: Number(data.SueldoMinimoNacional) ?? 2500,
-          NombreEmpresa: data.NombreEmpresa || "EMPRESA DE PAPEL BLANQUITA (SHEMA ASOCIADOS S.R.L.)",
-          NIT: data.NIT || "1028475024",
-          DireccionPlanta: data.DireccionPlanta || "Planta Industrial El Alto, Calle 4 N° 200"
+          ToleranciaAtrasoMinutos: mapa.ToleranciaAtrasoMinutos ?? DEFAULTS_EXCEL.ToleranciaAtrasoMinutos,
+          DiasMesComercial: mapa.DiasMesComercial ?? DEFAULTS_EXCEL.DiasMesComercial,
+          HorasJornadaDiaria: mapa.HorasJornadaDiaria ?? DEFAULTS_EXCEL.HorasJornadaDiaria,
+          RecargoHoraExtraPorcentaje: mapa.RecargoHoraExtraPorcentaje ?? DEFAULTS_EXCEL.RecargoHoraExtraPorcentaje,
+          PorcentajeAporteAFPVejez: mapa.PorcentajeAporteAFPVejez ?? DEFAULTS_EXCEL.PorcentajeAporteAFPVejez,
+          PorcentajeRiesgoComun: mapa.PorcentajeRiesgoComun ?? DEFAULTS_EXCEL.PorcentajeRiesgoComun,
+          PorcentajeComisionAFP: mapa.PorcentajeComisionAFP ?? DEFAULTS_EXCEL.PorcentajeComisionAFP,
+          PorcentajeAporteSolidario: mapa.PorcentajeAporteSolidario ?? DEFAULTS_EXCEL.PorcentajeAporteSolidario,
+          AfpAplicaSobreHorasExtras: mapa.AfpAplicaSobreHorasExtras ?? DEFAULTS_EXCEL.AfpAplicaSobreHorasExtras,
+          SalarioMinimoNacional: mapa.SalarioMinimoNacional ?? DEFAULTS_EXCEL.SalarioMinimoNacional,
+          DiasVacacionesPrimerAnio: mapa.DiasVacacionesPrimerAnio ?? DEFAULTS_EXCEL.DiasVacacionesPrimerAnio,
         });
       }
     } catch (err) {
@@ -62,28 +76,64 @@ export default function ConfiguracionLaboral() {
   }, []);
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
+    const { name, value, type, checked } = e.target;
+    setFormData((prev) => ({
       ...prev,
-      [name]: ["NombreEmpresa", "NIT", "DireccionPlanta"].includes(name) ? value : Number(value)
+      [name]: type === "checkbox" ? (checked ? 1 : 0) : Number(value),
     }));
+  };
+
+  const totalAfpPct = useMemo(() => {
+    return Number(
+      (
+        Number(formData.PorcentajeAporteAFPVejez || 0) +
+        Number(formData.PorcentajeRiesgoComun || 0) +
+        Number(formData.PorcentajeComisionAFP || 0) +
+        Number(formData.PorcentajeAporteSolidario || 0)
+      ).toFixed(2)
+    );
+  }, [
+    formData.PorcentajeAporteAFPVejez,
+    formData.PorcentajeRiesgoComun,
+    formData.PorcentajeComisionAFP,
+    formData.PorcentajeAporteSolidario,
+  ]);
+
+  const horasMes = useMemo(
+    () => Math.max(1, Number(formData.DiasMesComercial || 30) * Number(formData.HorasJornadaDiaria || 8)),
+    [formData.DiasMesComercial, formData.HorasJornadaDiaria]
+  );
+
+  const factorHoraExtra = useMemo(
+    () => Number((1 + Number(formData.RecargoHoraExtraPorcentaje || 0) / 100).toFixed(2)),
+    [formData.RecargoHoraExtraPorcentaje]
+  );
+
+  const handleRestaurarExcel = () => {
+    setFormData(DEFAULTS_EXCEL);
+    toast.info("Valores de Planilla Oficial SHEMA restaurados (guarde para confirmar).");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
       setGuardando(true);
-      await ActualizarConfiguracionLaboral(configId || 1, {
-        ToleranciaAtrasoMinutos: Number(formData.ToleranciaAtrasoMinutos),
-        FactorRecargoHorasExtras: Number(formData.FactorRecargoHorasExtras),
-        PorcentajeGestoraAFP: Number(formData.PorcentajeGestoraAFP),
-        HorasMesLaboral: Number(formData.HorasMesLaboral),
-        SueldoMinimoNacional: Number(formData.SueldoMinimoNacional),
-        NombreEmpresa: formData.NombreEmpresa,
-        NIT: formData.NIT,
-        DireccionPlanta: formData.DireccionPlanta
-      });
-      toast.success("Parámetros laborales y normativos actualizados");
+      const parametros = [
+        { Parametro: "ToleranciaAtrasoMinutos", Valor: Number(formData.ToleranciaAtrasoMinutos) },
+        { Parametro: "DiasMesComercial", Valor: Number(formData.DiasMesComercial) },
+        { Parametro: "HorasJornadaDiaria", Valor: Number(formData.HorasJornadaDiaria) },
+        { Parametro: "RecargoHoraExtraPorcentaje", Valor: Number(formData.RecargoHoraExtraPorcentaje) },
+        { Parametro: "PorcentajeAporteAFPVejez", Valor: Number(formData.PorcentajeAporteAFPVejez) },
+        { Parametro: "PorcentajeRiesgoComun", Valor: Number(formData.PorcentajeRiesgoComun) },
+        { Parametro: "PorcentajeComisionAFP", Valor: Number(formData.PorcentajeComisionAFP) },
+        { Parametro: "PorcentajeAporteSolidario", Valor: Number(formData.PorcentajeAporteSolidario) },
+        { Parametro: "PorcentajeAporteAFPGestora", Valor: totalAfpPct },
+        { Parametro: "AfpAplicaSobreHorasExtras", Valor: Number(formData.AfpAplicaSobreHorasExtras) },
+        { Parametro: "SalarioMinimoNacional", Valor: Number(formData.SalarioMinimoNacional) },
+        { Parametro: "DiasVacacionesPrimerAnio", Valor: Number(formData.DiasVacacionesPrimerAnio) },
+      ];
+      await ActualizarConfiguracionLaboralLote(parametros);
+      toast.success("Configuración laboral y fórmulas de planilla guardadas correctamente");
     } catch (err) {
       console.error(err);
       toast.error(err.message || "Error al guardar la configuración");
@@ -102,28 +152,98 @@ export default function ConfiguracionLaboral() {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 max-w-5xl">
       <PageHeader
-        titulo="Configuración Laboral"
-        subtitulo="Tolerancia biométrica, horas extras, aportes de ley y datos institucionales."
-        icono={Settings2}
-        mostrarFiltro={false}
-      />
+        title="Configuración Laboral y Fórmulas de Planilla"
+        subtitle="Parámetros oficiales de cálculo salarial para Personal Interno (Asegurado) y Personal Externo."
+      >
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleRestaurarExcel}
+          className="h-8 text-xs rounded border-slate-300 dark:border-slate-700 gap-1.5"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          Valores Planilla Oficial
+        </Button>
+      </PageHeader>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Parámetros de Biométrico y Turnos */}
-        <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded border border-slate-200 dark:border-slate-800 space-y-3">
-          <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-            <Clock className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
-            <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-              Tolerancia y Jornadas Laborales
-            </h2>
+        {/* 1. Jornada y Bases de Cálculo */}
+        <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
+              <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                Jornada, Días Base y Horas Extras
+              </h2>
+            </div>
+            <span className="text-xs font-mono tabular-nums text-slate-600 dark:text-slate-400">
+              Base mensual: <strong className="text-slate-900 dark:text-slate-100">{horasMes} hrs</strong> · Factor HE:{" "}
+              <strong className="text-[#157A9E] dark:text-[#38BDF8]">{factorHoraExtra}x</strong>
+            </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Tolerancia de Atraso al Ingreso (Minutos)
+                Días Mes Comercial
+              </Label>
+              <Input
+                type="number"
+                min="1"
+                max="31"
+                name="DiasMesComercial"
+                value={formData.DiasMesComercial}
+                onChange={handleChange}
+                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
+              />
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Valor Día = Haber / {formData.DiasMesComercial || 30}
+              </span>
+            </div>
+
+            <div>
+              <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Horas por Jornada Diaria
+              </Label>
+              <Input
+                type="number"
+                min="1"
+                max="24"
+                name="HorasJornadaDiaria"
+                value={formData.HorasJornadaDiaria}
+                onChange={handleChange}
+                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
+              />
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Valor Hora = Haber / {horasMes}
+              </span>
+            </div>
+
+            <div>
+              <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Recargo Hora Extra (%)
+              </Label>
+              <Input
+                type="number"
+                step="1"
+                min="0"
+                max="200"
+                name="RecargoHoraExtraPorcentaje"
+                value={formData.RecargoHoraExtraPorcentaje}
+                onChange={handleChange}
+                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
+              />
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                0% = hora simple 1.0x (Excel) · 100% = 2.0x LGT
+              </span>
+            </div>
+
+            <div>
+              <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Tolerancia Atraso (min)
               </Label>
               <Input
                 type="number"
@@ -133,140 +253,211 @@ export default function ConfiguracionLaboral() {
                 onChange={handleChange}
                 className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
               />
-              <span className="text-[11px] text-slate-600 dark:text-slate-400">
-                Marcaciones dentro de este margen no computan como atraso.
-              </span>
-            </div>
-
-            <div>
-              <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Horas Estándar del Mes Laboral
-              </Label>
-              <Input
-                type="number"
-                min="1"
-                name="HorasMesLaboral"
-                value={formData.HorasMesLaboral}
-                onChange={handleChange}
-                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
-              />
-              <span className="text-[11px] text-slate-600 dark:text-slate-400">
-                Estándar legal boliviano: 240 horas mensuales (8 hrs/día).
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Margen sin descuento en biométrico.
               </span>
             </div>
           </div>
         </div>
 
-        {/* Parámetros de Ley y Nómina */}
-        <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded border border-slate-200 dark:border-slate-800 space-y-3">
-          <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-            <Scale className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-            <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-              Legislación Laboral Boliviana y Aportes
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Factor Recargo Horas Extras
-              </Label>
-              <Input
-                type="number"
-                step="0.1"
-                min="1.0"
-                name="FactorRecargoHorasExtras"
-                value={formData.FactorRecargoHorasExtras}
-                onChange={handleChange}
-                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
-              />
-              <span className="text-[11px] text-slate-600 dark:text-slate-400">
-                2.0 equivale al 100% de recargo según la LGT.
+        {/* 2. Descuentos de Ley (Personal Interno / Asegurado vs Externo) */}
+        <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center gap-2">
+              <Scale className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                Aportes de Ley Gestora / AFP (Solo Personal Interno Asegurado)
+              </h2>
+            </div>
+            <div className="flex items-center gap-2 text-xs font-mono tabular-nums">
+              <span className="px-2 py-0.5 rounded bg-[#F0F9FF] dark:bg-[#082F49] text-[#0369A1] dark:text-[#38BDF8] border border-[#BAE6FD] dark:border-[#075985] font-semibold">
+                Interno: {totalAfpPct}%
+              </span>
+              <span className="px-2 py-0.5 rounded bg-[#FFFBEB] dark:bg-[#451A03] text-[#B45309] dark:text-[#FBBF24] border border-[#FDE68A] dark:border-[#92400E] font-semibold">
+                Externo: 0.00%
               </span>
             </div>
+          </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Aporte Gestora Pública / AFP (%)
+                Aporte Vejez (%)
               </Label>
               <Input
                 type="number"
                 step="0.01"
                 min="0"
-                name="PorcentajeGestoraAFP"
-                value={formData.PorcentajeGestoraAFP}
+                name="PorcentajeAporteAFPVejez"
+                value={formData.PorcentajeAporteAFPVejez}
                 onChange={handleChange}
                 className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
               />
-              <span className="text-[11px] text-slate-600 dark:text-slate-400">
-                Porcentaje obligatorio de ley (12.71%).
-              </span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">Estándar: 10.00%</span>
             </div>
 
             <div>
               <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Sueldo Mínimo Nacional (Bs.)
+                Riesgo Común (%)
+              </Label>
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                name="PorcentajeRiesgoComun"
+                value={formData.PorcentajeRiesgoComun}
+                onChange={handleChange}
+                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
+              />
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">Estándar: 1.71%</span>
+            </div>
+
+            <div>
+              <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Comisión AFP (%)
+              </Label>
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                name="PorcentajeComisionAFP"
+                value={formData.PorcentajeComisionAFP}
+                onChange={handleChange}
+                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
+              />
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">Estándar: 0.50%</span>
+            </div>
+
+            <div>
+              <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Aporte Solidario (%)
+              </Label>
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                name="PorcentajeAporteSolidario"
+                value={formData.PorcentajeAporteSolidario}
+                onChange={handleChange}
+                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
+              />
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">Estándar: 0.50%</span>
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+            <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer md:col-span-1">
+              <input
+                type="checkbox"
+                name="AfpAplicaSobreHorasExtras"
+                checked={Number(formData.AfpAplicaSobreHorasExtras) > 0}
+                onChange={handleChange}
+                className="h-4 w-4 rounded border-slate-300 dark:border-slate-700"
+              />
+              <span>Aplicar AFP también sobre Horas Extras</span>
+            </label>
+
+            <div>
+              <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Salario Mínimo Nacional (Bs.)
               </Label>
               <Input
                 type="number"
                 step="10"
                 min="0"
-                name="SueldoMinimoNacional"
-                value={formData.SueldoMinimoNacional}
+                name="SalarioMinimoNacional"
+                value={formData.SalarioMinimoNacional}
                 onChange={handleChange}
                 className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
               />
-              <span className="text-[11px] text-slate-600 dark:text-slate-400">
-                Base de cálculo para bonos de antigüedad.
-              </span>
+            </div>
+
+            <div>
+              <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Días Vacación 1er Año (LGT)
+              </Label>
+              <Input
+                type="number"
+                min="0"
+                name="DiasVacacionesPrimerAnio"
+                value={formData.DiasVacacionesPrimerAnio}
+                onChange={handleChange}
+                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
+              />
             </div>
           </div>
         </div>
 
-        {/* Membrete Oficial para Boletas de Pago */}
-        <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded border border-slate-200 dark:border-slate-800 space-y-3">
-          <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-            <Building2 className="h-4 w-4 text-slate-500 dark:text-slate-400" />
+        {/* 3. Resumen de Fórmulas Activas del Motor de Planillas */}
+        <div className="bg-slate-50 dark:bg-slate-900/70 p-4 sm:p-5 rounded border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2.5">
+            <Calculator className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
             <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-              Datos Institucionales para Papeletas de Pago
+              Fórmulas Activas de Liquidación Mensual
             </h2>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Razón Social de la Empresa
-              </Label>
-              <Input
-                name="NombreEmpresa"
-                value={formData.NombreEmpresa}
-                onChange={handleChange}
-                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700"
-              />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div className="p-3 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+              <p className="font-semibold text-slate-800 dark:text-slate-100">Personal Interno (Asegurado)</p>
+              <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                • Haber Ganado = (Haber Básico / {formData.DiasMesComercial}) × Días Trabajados
+              </p>
+              <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                • Descuentos Ley = {Number(formData.AfpAplicaSobreHorasExtras) > 0 ? "Total Ganado" : "Haber Ganado"} × {totalAfpPct}%
+              </p>
+              <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                • Horas Extras = Horas × (Haber / {horasMes}) × {factorHoraExtra}
+              </p>
+              <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                • Líquido = Haber + H. Extras + Bonos − Ley − Faltas − Adelantos − Multas
+              </p>
             </div>
-
-            <div>
-              <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                NIT Empresarial
-              </Label>
-              <Input
-                name="NIT"
-                value={formData.NIT}
-                onChange={handleChange}
-                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono tabular-nums text-right"
-              />
+            <div className="p-3 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+              <p className="font-semibold text-slate-800 dark:text-slate-100">Personal Externo</p>
+              <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                • Haber Ganado = (Haber Básico / {formData.DiasMesComercial}) × Días Pagados
+              </p>
+              <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                • Descuentos Ley (AFP/Gestora) = 0.00 Bs. (Exento)
+              </p>
+              <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                • Faltas / Atrasos = Días × (Haber / {formData.DiasMesComercial}) + Horas × (Haber / {horasMes})
+              </p>
+              <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                • Líquido = Haber + H. Extras + Bonos/Comis. − Descuentos − Adelantos − Multas
+              </p>
             </div>
+          </div>
+        </div>
 
-            <div className="md:col-span-2">
-              <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Dirección de Planta Industrial
-              </Label>
-              <Input
-                name="DireccionPlanta"
-                value={formData.DireccionPlanta}
-                onChange={handleChange}
-                className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700"
-              />
+        {/* 4. Membrete Oficial para Papeletas de Pago (Excel SHEMA) */}
+        <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
+            <Building2 className="h-4 w-4 text-slate-500 dark:text-slate-400" />
+            <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+              Membrete Patronal Oficial (Boletas de Pago)
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-700 dark:text-slate-300">
+            <div>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Razón Social</span>
+              <strong className="text-slate-900 dark:text-slate-100">SHEMA ASOCIADOS S.R.L.</strong>
+            </div>
+            <div>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">NIT / Nº Empleador</span>
+              <strong className="font-mono text-slate-900 dark:text-slate-100">335142029 · 060-210-348</strong>
+            </div>
+            <div>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Gerente General</span>
+              <strong className="text-slate-900 dark:text-slate-100">OSVALDO TÉLLEZ UGARTE</strong>
+            </div>
+            <div className="sm:col-span-2">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Dirección Planta</span>
+              <span>Zona Lajastambo, Barrio Villa Tunari S/N · Sucre</span>
+            </div>
+            <div>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Teléfono</span>
+              <span className="font-mono">64-55355</span>
             </div>
           </div>
         </div>
@@ -276,7 +467,7 @@ export default function ConfiguracionLaboral() {
             type="submit"
             variant="brand"
             disabled={guardando}
-            className="text-xs font-medium px-4 h-8 rounded flex items-center gap-1.5"
+            className="text-xs font-medium px-4 h-8 rounded flex items-center gap-1.5 cursor-pointer"
           >
             {guardando ? (
               <>

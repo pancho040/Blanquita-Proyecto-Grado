@@ -156,19 +156,17 @@ function precargarDatosRuta(ruta, rutaActual = "") {
   const normalizada = normalizarRuta(ruta);
   if (rutaActual && normalizada === normalizarRuta(rutaActual)) return;
   if (_timerPrecarga) clearTimeout(_timerPrecarga);
-  _timerPrecarga = setTimeout(() => {
-    const entrada = MAPA_PRECARGA[normalizada];
-    const items = typeof entrada === "function" ? entrada() : entrada;
-    if (Array.isArray(items)) {
-      items.forEach((item) => {
-        const ep = typeof item === "string" ? item : item?.url;
-        const ttl = typeof item === "string" ? 45000 : item?.ttl || 45000;
-        if (ep) {
-          prefetchConCache(ep, ttl).catch(() => {});
-        }
-      });
-    }
-  }, 280);
+  const entrada = MAPA_PRECARGA[normalizada];
+  const items = typeof entrada === "function" ? entrada() : entrada;
+  if (Array.isArray(items)) {
+    items.forEach((item) => {
+      const ep = typeof item === "string" ? item : item?.url;
+      const ttl = typeof item === "string" ? 45000 : item?.ttl || 45000;
+      if (ep) {
+        prefetchConCache(ep, ttl).catch(() => {});
+      }
+    });
+  }
 }
 
 const EntradaSimple = React.memo(function EntradaSimple({ item, basePath, prefijo, colapsado, rutaActual, pendientesFirma = 0 }) {
@@ -180,15 +178,15 @@ const EntradaSimple = React.memo(function EntradaSimple({ item, basePath, prefij
     <li>
       <a
         href={rutaFinal}
-        data-astro-prefetch="hover"
-        onMouseEnter={() => precargarDatosRuta(rutaFinal, rutaActual)}
+        data-astro-prefetch="tap"
+        onMouseDown={() => precargarDatosRuta(rutaFinal, rutaActual)}
         title={item.titulo}
         onClick={guardarScrollSidebar}
         className={cn(
           "flex items-center rounded font-medium select-none transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5]",
           activo
             ? "bg-[#1C96C5] text-white font-semibold"
-            : "bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white",
+            : "bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white",
           colapsado
             ? "h-10 w-10 mx-auto justify-center p-0"
             : "h-9 px-3 gap-3 text-sm w-full justify-start"
@@ -284,10 +282,10 @@ const GrupoColapsable = React.memo(function GrupoColapsable({
         className={cn(
           "flex items-center rounded font-medium select-none w-full transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5]",
           estaActivoElGrupo
-            ? "bg-[#1C96C5]/12 dark:bg-[#1C96C5]/20 text-[#157A9E] dark:text-[#38BDF8] font-semibold border-l-2 border-[#1C96C5]"
+            ? "bg-[#1C96C5]/15 dark:bg-[#1C96C5]/20 text-[#0F6B8C] dark:text-[#38BDF8] font-semibold border border-[#1C96C5]/30 dark:border-[#1C96C5]/35"
             : desplegado && !colapsado
-            ? "bg-slate-100 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100"
-            : "bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white",
+            ? "bg-slate-200/70 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100"
+            : "bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white",
           colapsado
             ? "h-10 w-10 mx-auto justify-center p-0"
             : "h-9 px-3 gap-3 text-sm justify-start"
@@ -318,7 +316,7 @@ const GrupoColapsable = React.memo(function GrupoColapsable({
       </button>
 
       {!colapsado && desplegado && (
-        <ul className="mt-1 ml-4 pl-2.5 border-l border-slate-200 dark:border-slate-700 flex flex-col gap-0.5 py-0.5">
+        <ul className="mt-1 ml-4 pl-2.5 border-l border-slate-300 dark:border-slate-700 flex flex-col gap-0.5 py-0.5">
           {item.subrutas.map((sub, sIdx) => {
             if (!sub) return null;
             const subUrl = normalizarRuta(resolverRuta(basePath, prefijo, item.ruta, sub.ruta));
@@ -329,15 +327,15 @@ const GrupoColapsable = React.memo(function GrupoColapsable({
               <li key={`sub-${sub.titulo || ""}-${sub.ruta || sIdx}`}>
                 <a
                   href={subUrl}
-                  data-astro-prefetch="hover"
-                  onMouseEnter={() => precargarDatosRuta(subUrl)}
+                  data-astro-prefetch="tap"
+                  onMouseDown={() => precargarDatosRuta(subUrl, rutaActual)}
                   title={sub.titulo}
                   onClick={guardarScrollSidebar}
                   className={cn(
                     "flex items-center gap-2.5 rounded px-2.5 py-1.5 text-xs font-medium select-none transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5]",
                     esSubActivo
                       ? "bg-[#1C96C5] text-white font-semibold"
-                      : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
+                      : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
                   )}
                 >
                   <span className={cn("shrink-0", esSubActivo ? "text-white" : "text-slate-400 dark:text-slate-500")}>
@@ -629,14 +627,14 @@ export default function SideBar({
   return (
     <aside
       aria-label="Menú lateral"
-      className="fixed inset-y-0 left-0 z-40 flex flex-col border-t-2 border-t-[#1C96C5] border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 select-none overflow-hidden transition-colors duration-150"
+      className="fixed inset-y-0 left-0 z-40 flex flex-col border-t-2 border-t-[#1C96C5] border-r border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-[#131E32] text-slate-800 dark:text-slate-100 shadow-xs select-none overflow-hidden transition-colors duration-150"
       style={{
         width: anchoSidebar,
         transition: animarAncho ? "width 0.15s cubic-bezier(0.4, 0, 0.2, 1)" : "none",
       }}
     >
       {/* Encabezado: Logo con acento institucional #1C96C5 + Botón contraer/expandir */}
-      <div className="h-16 flex items-center border-b border-slate-200 dark:border-slate-800 shrink-0 overflow-hidden px-3">
+      <div className="h-16 flex items-center border-b border-slate-300/80 dark:border-slate-700/80 shrink-0 overflow-hidden px-3">
         {abierto ? (
           <div className="flex items-center justify-between w-full gap-2">
             <a
@@ -654,7 +652,7 @@ export default function SideBar({
               onClick={alternar}
               aria-label="Contraer menú lateral"
               title="Contraer menú lateral"
-              className="flex h-9 w-9 items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-[#1C96C5] dark:hover:text-[#38BDF8] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5] shrink-0 cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded border border-slate-300/90 dark:border-slate-700 bg-white dark:bg-slate-900/90 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-[#1C96C5] dark:hover:text-[#38BDF8] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5] shrink-0 cursor-pointer"
             >
               <PanelLeftClose size={18} />
             </button>
@@ -666,7 +664,7 @@ export default function SideBar({
               onClick={alternar}
               aria-label="Expandir menú lateral"
               title="Expandir menú lateral"
-              className="flex h-10 w-10 items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-[#1C96C5]/10 text-[#1C96C5] dark:text-[#38BDF8] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5] cursor-pointer"
+              className="flex h-10 w-10 items-center justify-center rounded border border-slate-300/90 dark:border-slate-700 bg-white dark:bg-slate-900/90 hover:bg-[#1C96C5]/10 text-[#1C96C5] dark:text-[#38BDF8] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5] cursor-pointer"
             >
               <PanelLeftOpen size={19} />
             </button>
@@ -714,7 +712,7 @@ export default function SideBar({
       </nav>
 
       {/* Pie con enlace al Perfil del usuario (solo nombre, sin rol) + Cerrar Sesión */}
-      <div className="border-t border-slate-200 dark:border-slate-800 p-2.5 shrink-0 flex flex-col gap-1 bg-slate-50/70 dark:bg-slate-900">
+      <div className="border-t border-slate-300/80 dark:border-slate-700/80 p-2.5 shrink-0 flex flex-col gap-1 bg-slate-200/45 dark:bg-[#0F1829]">
         <a
           href="/perfil"
           title="Mi perfil"
@@ -723,7 +721,7 @@ export default function SideBar({
             "flex items-center rounded font-medium transition-colors duration-150 select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5]",
             normalizarRuta(rutaActual) === "/perfil"
               ? "bg-[#1C96C5] text-white font-semibold"
-              : "bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white",
+              : "bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white",
             !abierto
               ? "h-10 w-10 mx-auto justify-center p-0"
               : "h-9 px-3 gap-3 text-sm w-full justify-start"

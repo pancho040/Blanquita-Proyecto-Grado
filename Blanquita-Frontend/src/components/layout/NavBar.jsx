@@ -4,6 +4,7 @@ import {
   ChevronRight,
   LogOut,
   Clock,
+  CircleUserRound,
   Icon,
 } from "lucide-react";
 import { cerrarSesion } from "@/lib/logout-client";
@@ -56,7 +57,7 @@ function RelojBolivia() {
   return (
     <div
       data-testid="reloj-bolivia"
-      className="hidden sm:flex items-center gap-1.5 px-2.5 h-8 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-mono tabular-nums"
+      className="hidden sm:flex items-center gap-1.5 px-2.5 h-8 rounded border border-slate-300/90 dark:border-slate-700 bg-white dark:bg-slate-900/90 text-slate-700 dark:text-slate-200 text-xs font-mono tabular-nums"
       title="Hora oficial Bolivia (America/La_Paz)"
     >
       <Clock size={13} className="shrink-0 text-[#1C96C5] dark:text-[#38BDF8]" />
@@ -80,16 +81,39 @@ function IconoItem({ item, size = 18 }) {
 }
 
 function resolverRuta(basePath, prefijo, rutaItem, rutaSub = null) {
-  let base = rutaItem;
-  const prefijosConocidos = ["admin", "supervisor", "contador", "encargado", "operador", "gerencia"];
-  const tienePrefijo = prefijosConocidos.some((p) => rutaItem.startsWith(p));
+  if (rutaSub && rutaSub.startsWith("/")) {
+    return rutaSub.replace(/\/+/g, "/").replace(/\/$/, "") || "/";
+  }
+  if (rutaItem && rutaItem.startsWith("/") && rutaSub === null) {
+    return rutaItem.replace(/\/+/g, "/").replace(/\/$/, "") || "/";
+  }
 
+  const limpioItem = (rutaItem || "").replace(/^\/+/, "");
+  const prefijosConocidos = [
+    "admin",
+    "administracion",
+    "supervisor",
+    "logistica",
+    "contador",
+    "contabilidad",
+    "rrhh",
+    "encargado",
+    "operador",
+    "gerencia",
+    "documentos",
+    "firma",
+    "seguridad",
+  ];
+  const tienePrefijo = prefijosConocidos.some((p) => limpioItem.startsWith(p));
+
+  let base = limpioItem;
   if (!tienePrefijo) {
-    base = rutaItem === "" ? `${prefijo}/inicio` : `${basePath}/${rutaItem}`;
+    base = limpioItem === "" ? `${prefijo}/inicio` : `${basePath}/${limpioItem}`;
   }
 
   if (rutaSub !== null) {
-    return `/${base}/${rutaSub}`.replace(/\/+/g, "/").replace(/\/$/, "");
+    const limpioSub = (rutaSub || "").replace(/^\/+/, "");
+    return `/${base}/${limpioSub}`.replace(/\/+/g, "/").replace(/\/$/, "");
   }
   return `/${base}`.replace(/\/+/g, "/").replace(/\/$/, "");
 }
@@ -215,7 +239,7 @@ export default function NavBar({
 
   return (
     <header
-      className="w-full h-16 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-t-2 border-t-[#1C96C5] border-b border-slate-200 dark:border-slate-800 transition-colors duration-150 select-none shrink-0"
+      className="w-full h-16 bg-slate-100 dark:bg-[#131E32] text-slate-900 dark:text-slate-100 border-t-2 border-t-[#1C96C5] border-b border-slate-300 dark:border-slate-700 shadow-xs transition-colors duration-150 select-none shrink-0"
     >
       <div className="h-full px-4 sm:px-6 md:px-8 flex items-center justify-between gap-4">
 
@@ -226,16 +250,16 @@ export default function NavBar({
           <Sheet open={menuMovilAbierto} onOpenChange={setMenuMovilAbierto}>
             <SheetTrigger
               aria-label="Abrir menú de navegación"
-              className="md:hidden flex h-10 w-10 items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 hover:text-[#1C96C5] dark:hover:text-[#38BDF8] transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5]"
+              className="md:hidden flex h-10 w-10 items-center justify-center rounded border border-slate-300/90 dark:border-slate-700 bg-white dark:bg-slate-900/90 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-[#1C96C5] dark:hover:text-[#38BDF8] transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5]"
             >
               <Menu size={20} />
             </SheetTrigger>
 
             <SheetContent
               side="left"
-              className="w-72 p-0 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-r border-slate-200 dark:border-slate-800 border-t-2 border-t-[#1C96C5] shadow-md z-[100]"
+              className="w-72 p-0 bg-slate-100 dark:bg-[#131E32] text-slate-900 dark:text-slate-100 border-r border-slate-300 dark:border-slate-700 border-t-2 border-t-[#1C96C5] shadow-md z-[100]"
             >
-              <SheetHeader className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-row items-center justify-between">
+              <SheetHeader className="p-4 border-b border-slate-300/80 dark:border-slate-700/80 flex flex-row items-center justify-between">
                 <SheetTitle className="sr-only">Menú de Navegación</SheetTitle>
                 <div className="flex items-center gap-2">
                   <img
@@ -263,7 +287,7 @@ export default function NavBar({
                             "flex items-center gap-3 rounded px-3 py-2.5 text-sm font-medium transition-colors duration-150",
                             activo
                               ? "bg-[#1C96C5] text-white font-semibold"
-                              : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
+                              : "text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
                           )}
                         >
                           <IconoItem item={item} size={18} />
@@ -284,8 +308,8 @@ export default function NavBar({
                           className={cn(
                             "rounded px-3 py-2.5 text-sm font-medium hover:no-underline transition-colors duration-150",
                             rutaSubActiva
-                              ? "bg-[#1C96C5]/12 dark:bg-[#1C96C5]/20 text-[#157A9E] dark:text-[#38BDF8] font-semibold"
-                              : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                              ? "bg-[#1C96C5]/15 dark:bg-[#1C96C5]/20 text-[#0F6B8C] dark:text-[#38BDF8] font-semibold"
+                              : "text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-800"
                           )}
                         >
                           <span className="flex items-center gap-3 truncate">
@@ -294,7 +318,7 @@ export default function NavBar({
                           </span>
                         </AccordionTrigger>
                         <AccordionContent className="pb-1 pt-1">
-                          <ul className="ml-4 flex flex-col gap-1 border-l border-slate-200 dark:border-slate-700 pl-3">
+                          <ul className="ml-4 flex flex-col gap-1 border-l border-slate-300 dark:border-slate-700 pl-3">
                             {item.subrutas.map((sub) => {
                               const subUrl = resolverRuta(basePath, prefijo, item.ruta, sub.ruta);
                               const esSubActivo = normalizarRuta(rutaActual) === normalizarRuta(subUrl);
@@ -307,7 +331,7 @@ export default function NavBar({
                                       "flex items-center gap-2.5 rounded px-2.5 py-2 text-xs font-medium transition-colors duration-150",
                                       esSubActivo
                                         ? "bg-[#1C96C5] text-white font-semibold"
-                                        : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
+                                        : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
                                     )}
                                   >
                                     <IconoItem item={sub} size={15} />
@@ -323,11 +347,24 @@ export default function NavBar({
                   })}
                 </Accordion>
 
-                <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
+                <div className="pt-3 border-t border-slate-300/80 dark:border-slate-700/80 flex flex-col gap-1.5">
+                  <a
+                    href="/perfil"
+                    onClick={() => setMenuMovilAbierto(false)}
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded px-3 py-2 text-sm font-medium transition-colors duration-150",
+                      normalizarRuta(rutaActual) === "/perfil"
+                        ? "bg-[#1C96C5] text-white font-semibold"
+                        : "text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-800"
+                    )}
+                  >
+                    <CircleUserRound size={18} className="shrink-0" />
+                    <span className="truncate">Mi perfil</span>
+                  </a>
                   <button
                     type="button"
                     onClick={cerrarSesion}
-                    className="flex w-full items-center gap-3 rounded px-3 py-2.5 text-sm font-medium text-white bg-red-700 hover:bg-red-800 transition-colors duration-150 cursor-pointer"
+                    className="flex w-full items-center gap-3 rounded px-3 py-2 text-sm font-medium text-white bg-red-700 hover:bg-red-800 transition-colors duration-150 cursor-pointer"
                   >
                     <LogOut size={18} />
                     Cerrar sesión
@@ -365,7 +402,7 @@ export default function NavBar({
           </nav>
         </div>
 
-        {/* LADO DERECHO: Reloj Bolivia + Notificaciones + Tema + Cerrar Sesión */}
+        {/* LADO DERECHO: Reloj Bolivia + Notificaciones + Tema */}
         <div className="flex items-center gap-2 shrink-0">
           <RelojBolivia />
 
@@ -382,17 +419,6 @@ export default function NavBar({
 
           {/* Selector de Tema Claro / Oscuro */}
           <ThemeToggle />
-
-          {/* Botón directo para cerrar sesión */}
-          <button
-            type="button"
-            onClick={cerrarSesion}
-            title="Cerrar sesión"
-            aria-label="Cerrar sesión"
-            className="flex h-10 w-10 items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/60 text-slate-700 dark:text-slate-200 hover:text-red-700 dark:hover:text-red-400 hover:border-red-300 dark:hover:border-red-800 transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5]"
-          >
-            <LogOut size={16} />
-          </button>
 
         </div>
       </div>
