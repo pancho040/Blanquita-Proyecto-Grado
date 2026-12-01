@@ -171,7 +171,8 @@ export default function MapaRuta({
             justify-content: center;
             font-weight: 700;
             font-size: 13px;
-            font-family: monospace;
+            font-family: inherit;
+            font-variant-numeric: tabular-nums;
             border: 2px solid #ffffff;
             box-shadow: 0 2px 4px rgba(0,0,0,0.3);
             transform: translate(-50%, -50%);

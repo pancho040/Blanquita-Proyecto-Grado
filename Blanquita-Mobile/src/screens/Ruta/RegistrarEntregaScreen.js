@@ -2563,14 +2563,12 @@ const createStyles = (colors) => {
       fontWeight: '700',
       color: colors.text,
       fontVariant: ['tabular-nums'],
-      fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
     },
     resumenFinancieroMontoTotal: {
       fontSize: 15,
       fontWeight: '900',
       color: colors.text,
       fontVariant: ['tabular-nums'],
-      fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
     },
     firmaDesc: {
       fontSize: 12,

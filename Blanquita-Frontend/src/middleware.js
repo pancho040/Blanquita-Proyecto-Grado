@@ -71,7 +71,7 @@ function crearRespuesta403(motivo, ruta, idRol, acceptHeader = "") {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>403 - Acceso Denegado | Papelera Blanquita</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background-color: #f8fafc; color: #1e293b; }
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background-color: #f8fafc; color: #1e293b; }
     .card { background: white; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 2rem; max-width: 28rem; width: 100%; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
     h1 { color: #dc2626; font-size: 1.5rem; margin-top: 0; }
     p { margin: 0.5rem 0; font-size: 0.875rem; color: #475569; }
