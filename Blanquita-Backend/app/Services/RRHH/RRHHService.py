@@ -314,6 +314,24 @@ class RRHHService:
     def ActualizarConfiguracion(self, id_config: int, valor: Decimal, descripcion: str | None = None) -> dict:
         return self.repository.ActualizarParametroLaboral(id_config, valor, descripcion)
 
+    def ActualizarConfiguracionLote(self, parametros: list[dict]) -> list[dict]:
+        mapa = {str(p.get("Parametro")): p for p in parametros if p.get("Parametro")}
+        # Si se envían los 4 componentes de AFP, recalcular automáticamente PorcentajeAporteAFPGestora
+        claves_afp = [
+            "PorcentajeAporteAFPVejez",
+            "PorcentajeRiesgoComun",
+            "PorcentajeComisionAFP",
+            "PorcentajeAporteSolidario",
+        ]
+        if all(k in mapa for k in claves_afp):
+            suma_afp = sum((Decimal(str(mapa[k].get("Valor", 0))) for k in claves_afp), Decimal("0")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            mapa["PorcentajeAporteAFPGestora"] = {
+                "Parametro": "PorcentajeAporteAFPGestora",
+                "Valor": suma_afp,
+                "Descripcion": f"Total aporte laboral Gestora Pública ({suma_afp}%; Externos 0%)",
+            }
+        return self.repository.UpsertParametrosLaboralesBatch(list(mapa.values()))
+
     # =========================================================================
     # 6. PLANILLAS DE SUELDOS & BOLETAS DE PAGO
     # =========================================================================
@@ -343,10 +361,18 @@ class RRHHService:
         f_fin = periodo["FechaFin"]
         tipo = tipo_planilla.upper()
 
-        # Parámetros laborales vigentes
-        recargo_he = self.repository.ObtenerValorConfiguracion("RecargoHoraExtraPorcentaje", Decimal("100")) # 100% recargo
-        factor_he = Decimal("1.0") + (recargo_he / Decimal("100")) # ej. 2.0
-        porcentaje_afp = self.repository.ObtenerValorConfiguracion("PorcentajeAporteAFPGestora", Decimal("12.71")) # 12.71%
+        # Parámetros laborales vigentes (Planilla Excel SHEMA ASOCIADOS S.R.L.)
+        dias_mes = self.repository.ObtenerValorConfiguracion("DiasMesComercial", Decimal("30"))
+        if dias_mes <= 0:
+            dias_mes = Decimal("30")
+        horas_dia = self.repository.ObtenerValorConfiguracion("HorasJornadaDiaria", Decimal("8"))
+        if horas_dia <= 0:
+            horas_dia = Decimal("8")
+        horas_mes = dias_mes * horas_dia  # 240 por defecto
+        recargo_he = self.repository.ObtenerValorConfiguracion("RecargoHoraExtraPorcentaje", Decimal("0"))
+        factor_he = Decimal("1.0") + (recargo_he / Decimal("100"))
+        porcentaje_afp = self.repository.ObtenerValorConfiguracion("PorcentajeAporteAFPGestora", Decimal("12.71"))
+        afp_sobre_he = self.repository.ObtenerValorConfiguracion("AfpAplicaSobreHorasExtras", Decimal("0")) > Decimal("0")
 
         # 1. Obtener o crear cabecera Planilla
         planilla = self.repository.ObtenerPlanillaPorPeriodo(id_periodo, tipo, id_sucursal)
@@ -452,17 +478,18 @@ class RRHHService:
                 total_min_atraso = sum([int(a.get("MinutosAtraso") or 0) for a in asistencias_emp])
                 dias_falta = sum([1 for a in asistencias_emp if a.get("EsFalta") and not a.get("FaltaJustificada")])
 
-                # Fórmulas de cálculo de Blanquita (PLANILLA OCTUBRE 2026):
-                # Valor Hora = Sueldo / 240
-                valor_hora_normal = (sueldo_basico / Decimal("240")).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+                # Fórmulas exactas de cálculo (PLANILLA OCTUBRE 2026 - SHEMA ASOCIADOS S.R.L.):
+                # Valor Día = Haber Básico / DiasMesComercial (30)
+                # Valor Hora = (Haber Básico / 30) / 8 = Haber Básico / 240
+                valor_hora_normal = (sueldo_basico / horas_mes).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
                 valor_hora_extra = valor_hora_normal * factor_he
 
                 monto_horas_extra = (total_hrs_extra * valor_hora_extra).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
                 horas_atraso = (Decimal(str(total_min_atraso)) / Decimal("60")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
                 descuento_atrasos = (horas_atraso * valor_hora_normal).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
-                # Descuento de faltas: (Sueldo / 30) * Días de falta
-                valor_dia = (sueldo_basico / Decimal("30")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                # Descuento de faltas: (Haber Básico / 30) * Días de falta
+                valor_dia = (sueldo_basico / dias_mes).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
                 descuento_faltas = (Decimal(str(dias_falta)) * valor_dia).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
                 # Deducciones pendientes de No Venta imputadas
@@ -496,9 +523,13 @@ class RRHHService:
 
                 total_ganado = (sueldo_basico + monto_horas_extra + monto_comisiones + total_bonos).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
                 
-                # REGLA FUNDAMENTAL: Personal externo NO tiene retención de AFP (0%)
+                # REGLA FUNDAMENTAL (PLANILLA OCTUBRE 2026):
+                # - Personal Interno/Asegurado: AFP 12.71% (10% Vejez + 1.71% Riesgo Común + 0.5% Comisión + 0.5% Solidario)
+                #   sobre Haber Básico (o Total Ganado si AfpAplicaSobreHorasExtras = 1)
+                # - Personal Externo: NO tiene retención de AFP (0%)
                 if es_asegurado:
-                    aporte_afp = (total_ganado * (porcentaje_afp / Decimal("100"))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                    base_afp = total_ganado if afp_sobre_he else sueldo_basico
+                    aporte_afp = (base_afp * (porcentaje_afp / Decimal("100"))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
                 else:
                     aporte_afp = Decimal("0.00")
 
@@ -526,7 +557,7 @@ class RRHHService:
                     "TotalGanado": total_ganado,
                     "TotalDescuento": total_descuento,
                     "LiquidoPagable": liquido_pagable,
-                    "DiasTrabajados": 30,
+                    "DiasTrabajados": max(0, 30 - dias_falta),
                     "HorasExtrasTotal": total_hrs_extra,
                     "DiasFalta": dias_falta,
                     "HorasAtraso": horas_atraso,
@@ -557,8 +588,17 @@ class RRHHService:
         if det.get("Aprobada"):
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No se puede modificar una planilla aprobada")
 
+        dias_mes = self.repository.ObtenerValorConfiguracion("DiasMesComercial", Decimal("30"))
+        if dias_mes <= 0:
+            dias_mes = Decimal("30")
+        horas_dia = self.repository.ObtenerValorConfiguracion("HorasJornadaDiaria", Decimal("8"))
+        if horas_dia <= 0:
+            horas_dia = Decimal("8")
+        horas_mes = dias_mes * horas_dia
+        afp_sobre_he = self.repository.ObtenerValorConfiguracion("AfpAplicaSobreHorasExtras", Decimal("0")) > Decimal("0")
+
         sueldo_basico = Decimal(str(datos.get("SueldoBasico", datos.get("HaberBasico", det["SueldoBasico"]))))
-        valor_hora = (sueldo_basico / Decimal("240")).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+        valor_hora = (sueldo_basico / horas_mes).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
         monto_he = Decimal(str(datos.get("MontoHorasExtra", datos.get("HorasExtrasMonto", det["MontoHorasExtra"]))))
         monto_com = Decimal(str(datos.get("MontoComisiones", det["MontoComisiones"])))
         
@@ -571,8 +611,14 @@ class RRHHService:
         desc_faltas = Decimal(str(datos.get("DescuentoFaltas", det["DescuentoFaltas"])))
         
         es_aseg = bool(datos.get("EsAsegurado", det.get("EsAsegurado", True)))
-        
-        total_ganado = (sueldo_basico + monto_he + monto_com + bonos).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        dias_trab = Decimal(str(datos.get("DiasTrabajados", det.get("DiasTrabajados", dias_mes)) or dias_mes))
+        haber_computable = (
+            (sueldo_basico / dias_mes * dias_trab).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            if "DiasTrabajados" in datos and dias_trab != dias_mes
+            else sueldo_basico
+        )
+
+        total_ganado = (haber_computable + monto_he + monto_com + bonos).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         if "TotalGanado" in datos and datos["TotalGanado"] is not None:
             total_ganado = Decimal(str(datos["TotalGanado"])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
@@ -580,7 +626,9 @@ class RRHHService:
         if afp_val is not None:
             afp = Decimal(str(afp_val))
         elif es_aseg:
-            afp = (total_ganado * Decimal("0.1271")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            porcentaje_afp = self.repository.ObtenerValorConfiguracion("PorcentajeAporteAFPGestora", Decimal("12.71"))
+            base_afp = total_ganado if afp_sobre_he else haber_computable
+            afp = (base_afp * (porcentaje_afp / Decimal("100"))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         else:
             afp = Decimal("0.00")
 
@@ -588,8 +636,10 @@ class RRHHService:
         faltantes = Decimal(str(datos.get("FaltantesVentas", det.get("FaltantesVentas", 0.00))))
         otras_ded = Decimal(str(datos.get("OtrasDeducciones", datos.get("OtrosDescuentos", det.get("OtrasDeducciones", 0.00)))))
         desc_no_venta = Decimal(str(datos.get("DescuentoNoVenta", det.get("DescuentoNoVenta", 0.00))))
+        rciva = Decimal(str(datos.get("RCIVA", det.get("RCIVA", 0.00))))
+        aporte_solidario = Decimal(str(datos.get("AporteNacionalSolidario", det.get("AporteNacionalSolidario", 0.00))))
 
-        total_descuento = (desc_atrasos + desc_faltas + afp + anticipos + faltantes + otras_ded + desc_no_venta).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        total_descuento = (desc_atrasos + desc_faltas + afp + anticipos + faltantes + otras_ded + desc_no_venta + rciva + aporte_solidario).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         if "TotalDescuento" in datos and datos["TotalDescuento"] is not None:
             total_descuento = Decimal(str(datos["TotalDescuento"])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         elif "TotalDescuentos" in datos and datos["TotalDescuentos"] is not None:
@@ -669,11 +719,26 @@ class RRHHService:
         if Decimal(str(det.get("TotalBonos") or 0)) > 0:
             haberes.append({"Concepto": "Bono de Antigüedad / Otros Bonos", "Monto": det["TotalBonos"]})
 
-        # Descuentos
+        # Descuentos (desglose real según PLANILLA OCTUBRE 2026: 10% + 1.71% + 0.5% + 0.5% = 12.71%)
         descuentos = []
         if es_aseg:
-            afp_monto = det.get("AporteAFP") or Decimal("0.00")
-            descuentos.append({"Concepto": "Aporte Laboral Gestora / AFP (12.71%)", "Monto": afp_monto})
+            afp_monto = Decimal(str(det.get("AporteAFP") or 0))
+            pct_vejez = self.repository.ObtenerValorConfiguracion("PorcentajeAporteAFPVejez", Decimal("10.00"))
+            pct_riesgo = self.repository.ObtenerValorConfiguracion("PorcentajeRiesgoComun", Decimal("1.71"))
+            pct_com = self.repository.ObtenerValorConfiguracion("PorcentajeComisionAFP", Decimal("0.50"))
+            pct_sol = self.repository.ObtenerValorConfiguracion("PorcentajeAporteSolidario", Decimal("0.50"))
+            pct_total = pct_vejez + pct_riesgo + pct_com + pct_sol
+            if pct_total > 0 and afp_monto > 0:
+                m_vejez = (afp_monto * (pct_vejez / pct_total)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                m_riesgo = (afp_monto * (pct_riesgo / pct_total)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                m_com = (afp_monto * (pct_com / pct_total)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                m_sol = (afp_monto - m_vejez - m_riesgo - m_com).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                descuentos.append({"Concepto": f"Aporte Vejez ({pct_vejez}%)", "Monto": m_vejez})
+                descuentos.append({"Concepto": f"Riesgo Común ({pct_riesgo}%)", "Monto": m_riesgo})
+                descuentos.append({"Concepto": f"Comisión AFP ({pct_com}%)", "Monto": m_com})
+                descuentos.append({"Concepto": f"Aporte Solidario ({pct_sol}%)", "Monto": m_sol})
+            else:
+                descuentos.append({"Concepto": f"Aporte Laboral Gestora / AFP ({pct_total}%)", "Monto": afp_monto})
         else:
             descuentos.append({"Concepto": "Aporte Gestora / AFP (0% - Personal Externo)", "Monto": Decimal("0.00")})
 
@@ -777,6 +842,14 @@ class RRHHService:
         }
 
     def ActualizarHorasExtrasBatch(self, id_planilla: int, items: list[dict]) -> dict:
+        dias_mes = self.repository.ObtenerValorConfiguracion("DiasMesComercial", Decimal("30"))
+        horas_dia = self.repository.ObtenerValorConfiguracion("HorasJornadaDiaria", Decimal("8"))
+        horas_mes = (dias_mes if dias_mes > 0 else Decimal("30")) * (horas_dia if horas_dia > 0 else Decimal("8"))
+        recargo_he = self.repository.ObtenerValorConfiguracion("RecargoHoraExtraPorcentaje", Decimal("0"))
+        factor_he = Decimal("1.0") + (recargo_he / Decimal("100"))
+        porcentaje_afp = self.repository.ObtenerValorConfiguracion("PorcentajeAporteAFPGestora", Decimal("12.71"))
+        afp_sobre_he = self.repository.ObtenerValorConfiguracion("AfpAplicaSobreHorasExtras", Decimal("0")) > Decimal("0")
+
         for it in items:
             uid = it.get("IdUsuario")
             hrs_extra = Decimal(str(it.get("HorasExtrasTotal") or 0))
@@ -789,15 +862,16 @@ class RRHHService:
                 id_det = row["IdDetallePlanilla"]
                 sueldo = Decimal(str(row["SueldoBasico"]))
                 es_aseg = bool(row.get("EsAsegurado", True))
-                v_hora = (sueldo / Decimal("240")).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
-                monto_he = (hrs_extra * v_hora).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                v_hora = (sueldo / horas_mes).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+                monto_he = (hrs_extra * v_hora * factor_he).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
                 monto_atraso = (hrs_atraso * v_hora).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
                 com = Decimal(str(row.get("MontoComisiones") or 0))
                 bono = Decimal(str(row.get("TotalBonos") or 0))
                 tot_gan = (sueldo + monto_he + com + bono).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
-                afp = (tot_gan * Decimal("0.1271")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if es_aseg else Decimal("0.00")
+                base_afp = tot_gan if afp_sobre_he else sueldo
+                afp = (base_afp * (porcentaje_afp / Decimal("100"))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if es_aseg else Decimal("0.00")
                 d_faltas = Decimal(str(row.get("DescuentoFaltas") or 0))
                 anticipos = Decimal(str(row.get("Anticipos") or 0))
                 faltantes = Decimal(str(row.get("FaltantesVentas") or 0))

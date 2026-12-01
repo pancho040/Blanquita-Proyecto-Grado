@@ -288,6 +288,17 @@ def ListarConfiguracion(db: Session = Depends(get_db)):
     service = RRHHService(db)
     return service.ListarConfiguracion()
 
+@RRHHRouter.put("/configuracion/lote")
+def ActualizarConfiguracionLote(
+    payload: dict,
+    db: Session = Depends(get_db)
+):
+    service = RRHHService(db)
+    parametros = payload.get("parametros") if isinstance(payload, dict) else []
+    res = service.ActualizarConfiguracionLote(parametros or [])
+    _invalidar_cache_rrhh()
+    return res
+
 @RRHHRouter.put("/configuracion/{id_config}")
 def ActualizarConfiguracion(
     id_config: int,
@@ -295,7 +306,9 @@ def ActualizarConfiguracion(
     db: Session = Depends(get_db)
 ):
     service = RRHHService(db)
-    return service.ActualizarConfiguracion(id_config, datos.Valor, datos.Descripcion)
+    res = service.ActualizarConfiguracion(id_config, datos.Valor, datos.Descripcion)
+    _invalidar_cache_rrhh()
+    return res
 
 # =============================================================================
 # PERIODOS DE NÓMINA & PLANILLAS DE SUELDOS

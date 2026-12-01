@@ -263,6 +263,20 @@ def ListarUsuarios(
 
     mapa_permisos_mod = obtener_mapa_permisos_usuarios(db)
 
+    # Enriquecer tipo de personal (Interno/Asegurado vs Externo), área y cargo desde DatosLaboralesEmpleado
+    datos_laborales_filas = db.execute(text("""
+        SELECT "IdUsuario", "EsAsegurado", "Area", "Cargo", "Activo"
+        FROM "DatosLaboralesEmpleado"
+    """)).fetchall()
+    mapa_laboral = {}
+    for uid_row, es_aseg_row, area_row, cargo_row, act_row in datos_laborales_filas:
+        mapa_laboral[int(uid_row)] = {
+            "es_asegurado": True if es_aseg_row is None else bool(es_aseg_row),
+            "area": area_row,
+            "cargo": cargo_row,
+            "activo_laboral": True if act_row is None else bool(act_row),
+        }
+
     for u in usuarios_lista:
         uid = int(u.get("IdUsuario") or u.get("id") or 0)
         info_suc = mapa_permisos_suc.get(uid)
@@ -278,6 +292,14 @@ def ListarUsuarios(
         info_mod = mapa_permisos_mod.get(uid)
         u["personalizado"] = bool(info_mod["personalizado"]) if info_mod else False
         u["permisos_personalizados"] = info_mod["permisos"] if (info_mod and info_mod["personalizado"]) else None
+        info_lab = mapa_laboral.get(uid)
+        es_aseg = info_lab["es_asegurado"] if info_lab else True
+        u["es_asegurado"] = es_aseg
+        u["tipo_personal"] = "INTERNO" if es_aseg else "EXTERNO"
+        u["area"] = (info_lab["area"] if info_lab else None) or "General"
+        u["cargo"] = (info_lab["cargo"] if info_lab else None) or ""
+        if info_lab is not None:
+            u["Activo"] = info_lab["activo_laboral"]
 
     return usuarios_lista
 

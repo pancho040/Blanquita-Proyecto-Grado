@@ -250,15 +250,56 @@ def consultar_eventos_outbox(cursor_id: int, sucursal_id: Optional[int], usuario
                 "payload": r[6]
             })
         return eventos
+    except Exception as exc:
+        try:
+            db.invalidate()
+        except Exception:
+            pass
+        logger.warning(f"[SSE] Error transitorio consultando outbox (se reintentará en el siguiente ciclo): {exc}")
+        return []
     finally:
         db.close()
 
 
 def obtener_ultimo_id_outbox() -> int:
+    for intento in range(2):
+        db = SessionLocal()
+        try:
+            val = db.execute(text("SELECT COALESCE(MAX(id), 0) FROM public.evento_logistica")).scalar()
+            return int(val or 0)
+        except Exception as exc:
+            try:
+                db.invalidate()
+            except Exception:
+                pass
+            if intento == 1:
+                logger.warning(f"[SSE] No se pudo leer último cursor outbox, iniciando en 0: {exc}")
+                return 0
+        finally:
+            db.close()
+    return 0
+
+
+def _resolver_alcance_sse_corto(id_usuario: int, sucursal_header: Optional[str], sucursal_query: Optional[int]) -> Optional[int]:
+    """Resuelve sucursal efectiva usando una sesión corta que se cierra ANTES de abrir el StreamingResponse."""
+    from app.Auth.AlcanceSucursal import resolver_alcance_usuario
     db = SessionLocal()
     try:
-        val = db.execute(text("SELECT COALESCE(MAX(id), 0) FROM public.evento_logistica")).scalar()
-        return int(val or 0)
+        alcance = resolver_alcance_usuario(id_usuario=id_usuario, db=db)
+        if not alcance.puede_ver_todas:
+            return alcance.sucursal_asignada_defecto or (alcance.sucursales_permitidas[0] if alcance.sucursales_permitidas else None)
+        if sucursal_query is not None:
+            return sucursal_query
+        if sucursal_header and sucursal_header.strip().isdigit():
+            return int(sucursal_header.strip())
+        return None
+    except Exception as exc:
+        try:
+            db.invalidate()
+        except Exception:
+            pass
+        logger.warning(f"[SSE] Error resolviendo alcance sucursal, usando fallback: {exc}")
+        return sucursal_query
     finally:
         db.close()
 
@@ -269,17 +310,23 @@ async def stream_eventos_logistica(
     last_event_id: Optional[str] = Header(None, alias="Last-Event-ID"),
     last_id_query: Optional[int] = Query(None, alias="last_event_id"),
     sucursal_id: Optional[int] = Query(None),
-    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
 ):
     """Canal Server-Sent Events (SSE) para logística y flota.
-    Admite reconexión con cabecera Last-Event-ID, filtrado por sucursal y rol,
-    y latidos heartbeat cada 15 segundos.
+    NO usa Depends(get_db) para no retener conexiones PostgreSQL del pool durante la vida del stream.
     """
     auth_header = request.headers.get("Authorization")
     usuario = resolver_usuario_sse(request, auth_header=auth_header)
 
     es_chofer = (usuario["IdRol"] == ROL_CHOFER)
-    sucursal_efectiva = alcance.sucursal_efectiva if (alcance and alcance.sucursal_efectiva) else (sucursal_id if sucursal_id is not None else usuario.get("IdSucursal"))
+    sucursal_header = request.headers.get("x-sucursal-id")
+    sucursal_efectiva = await run_in_threadpool(
+        _resolver_alcance_sse_corto,
+        int(usuario["IdUsuario"]),
+        sucursal_header,
+        sucursal_id,
+    )
+    if sucursal_efectiva is None and es_chofer:
+        sucursal_efectiva = usuario.get("IdSucursal")
 
     # Determinar cursor inicial
     cursor_id = 0

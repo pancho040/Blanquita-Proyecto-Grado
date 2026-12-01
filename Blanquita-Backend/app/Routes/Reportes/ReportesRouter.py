@@ -570,6 +570,7 @@ def reporte_asistencia_puntualidad(
     fecha_fin: Optional[date] = None,
     id_usuario: Optional[int] = None,
     area: Optional[str] = None,
+    es_asegurado: Optional[bool] = None,
     solo_atrasos: bool = False,
     solo_faltas: bool = False,
     busqueda: Optional[str] = None,
@@ -593,9 +594,12 @@ def reporte_asistencia_puntualidad(
     if id_usuario:
         where.append('a."IdUsuario" = :id_u')
         params["id_u"] = id_usuario
-    if area and area != "TODAS":
-        where.append('t."Area" ILIKE :area')
+    if area and area not in ("TODAS", "TODOS"):
+        where.append('COALESCE(d."Area", t."Area", \'General\') ILIKE :area')
         params["area"] = f"%{area}%"
+    if es_asegurado is not None:
+        where.append('COALESCE(d."EsAsegurado", true) = :es_aseg')
+        params["es_aseg"] = es_asegurado
     if solo_atrasos:
         where.append('a."MinutosAtraso" > 0')
     if solo_faltas:
@@ -612,8 +616,10 @@ def reporte_asistencia_puntualidad(
             a."Fecha" as "fecha",
             CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno") as "empleado_nombre",
             COALESCE(u."Ci", '-') as "ci",
-            COALESCE(r."NombreRol", 'Personal') as "cargo",
-            COALESCE(t."Area", 'General') as "area",
+            COALESCE(d."Cargo", r."NombreRol", 'Personal') as "cargo",
+            COALESCE(d."Area", t."Area", 'General') as "area",
+            COALESCE(d."EsAsegurado", true) as "es_asegurado",
+            CASE WHEN COALESCE(d."EsAsegurado", true) THEN 'INTERNO' ELSE 'EXTERNO' END as "tipo_personal",
             COALESCE(t."NombreTurno", 'Estándar') as "turno",
             t."HoraInicio" as "hora_oficial_entrada",
             a."HoraEntrada" as "hora_real_entrada",
@@ -662,6 +668,8 @@ def reporte_nomina_historica(
     anio: Optional[int] = None,
     mes: Optional[int] = None,
     id_usuario: Optional[int] = None,
+    area: Optional[str] = None,
+    es_asegurado: Optional[bool] = None,
     busqueda: Optional[str] = None,
     db: Session = Depends(get_db),
     usuario: dict = Depends(require_role(ROLES_PERMITIDOS)),
@@ -671,7 +679,7 @@ def reporte_nomina_historica(
     params = {}
 
     if alcance.sucursal_efectiva:
-        where.append('pl."IdSucursal" = :id_sucursal')
+        where.append('COALESCE(pl."IdSucursal", d."IdSucursal", u."IdSucursal") = :id_sucursal')
         params["id_sucursal"] = alcance.sucursal_efectiva
 
     if id_periodo:
@@ -686,6 +694,12 @@ def reporte_nomina_historica(
     if id_usuario:
         where.append('dp."IdUsuario" = :id_u')
         params["id_u"] = id_usuario
+    if area and area not in ("TODAS", "TODOS"):
+        where.append('COALESCE(d."Area", \'General\') ILIKE :area')
+        params["area"] = f"%{area}%"
+    if es_asegurado is not None:
+        where.append('COALESCE(dp."EsAsegurado", d."EsAsegurado", true) = :es_aseg')
+        params["es_aseg"] = es_asegurado
     if busqueda and busqueda.strip():
         where.append('(u."PrimerNombre" ILIKE :q OR u."ApellidoPaterno" ILIKE :q OR u."Ci" ILIKE :q)')
         params["q"] = f"%{busqueda.strip()}%"
@@ -699,15 +713,20 @@ def reporte_nomina_historica(
             CONCAT(pn."Mes", '/', pn."Anio") as "periodo",
             CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno") as "empleado_nombre",
             COALESCE(u."Ci", '-') as "ci",
-            COALESCE(r."NombreRol", 'Personal') as "cargo",
+            COALESCE(d."Cargo", r."NombreRol", 'Personal') as "cargo",
+            COALESCE(d."Area", 'General') as "area",
+            COALESCE(dp."EsAsegurado", d."EsAsegurado", true) as "es_asegurado",
+            CASE WHEN COALESCE(dp."EsAsegurado", d."EsAsegurado", true) THEN 'INTERNO' ELSE 'EXTERNO' END as "tipo_personal",
+            COALESCE(dp."DiasTrabajados", 30) as "dias_trabajados",
             dp."SueldoBasico" as "sueldo_basico",
             dp."MontoHorasExtra" as "horas_extra_bs",
             dp."MontoComisiones" as "comisiones_bs",
             dp."TotalBonos" as "bonos_bs",
             dp."TotalGanado" as "total_ganado",
             dp."AporteAFP" as "afp_bs",
-            (dp."DescuentoAtrasos" + dp."DescuentoFaltas") as "descuento_asistencia_bs",
-            dp."OtrasDeducciones" as "anticipos_bs",
+            (COALESCE(dp."DescuentoAtrasos", 0) + COALESCE(dp."DescuentoFaltas", 0)) as "descuento_asistencia_bs",
+            COALESCE(dp."Anticipos", 0) as "anticipos_bs",
+            (COALESCE(dp."OtrasDeducciones", 0) + COALESCE(dp."DescuentoNoVenta", 0) + COALESCE(dp."FaltantesVentas", 0)) as "otras_deducciones_bs",
             dp."TotalDescuento" as "total_descuento",
             dp."LiquidoPagable" as "liquido_pagable",
             pl."Aprobada" as "aprobada",
@@ -716,6 +735,7 @@ def reporte_nomina_historica(
         JOIN "Planilla" pl ON dp."IdPlanilla" = pl."IdPlanilla"
         JOIN "PeriodoNomina" pn ON pl."IdPeriodoNomina" = pn."IdPeriodoNomina"
         JOIN "Usuario" u ON dp."IdUsuario" = u."IdUsuario"
+        LEFT JOIN "DatosLaboralesEmpleado" d ON u."IdUsuario" = d."IdUsuario"
         LEFT JOIN "Rol" r ON u."IdRol" = r."IdRol"
         WHERE {where_sql}
         ORDER BY pn."Anio" DESC, pn."Mes" DESC, dp."LiquidoPagable" DESC;
@@ -725,6 +745,7 @@ def reporte_nomina_historica(
 
     total_bruto = sum(float(i["total_ganado"] or 0) for i in items)
     total_comisiones = sum(float(i["comisiones_bs"] or 0) for i in items)
+    total_bonos = sum(float(i["bonos_bs"] or 0) for i in items)
     total_afp = sum(float(i["afp_bs"] or 0) for i in items)
     total_anticipos = sum(float(i["anticipos_bs"] or 0) for i in items)
     total_deducciones = sum(float(i["total_descuento"] or 0) for i in items)
@@ -734,6 +755,7 @@ def reporte_nomina_historica(
         "metricas": {
             "total_bruto_acumulado_bs": total_bruto,
             "total_comisiones_reparto_bs": total_comisiones,
+            "total_bonos_bs": total_bonos,
             "total_afp_ley_bs": total_afp,
             "total_anticipos_deducidos_bs": total_anticipos,
             "total_deducciones_bs": total_deducciones,

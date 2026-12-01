@@ -23,8 +23,9 @@ engine = create_engine(
     pool_size=15,
     max_overflow=25,
     pool_timeout=30,
-    pool_recycle=300,
-    pool_pre_ping=True
+    pool_recycle=120,
+    pool_pre_ping=True,
+    pool_reset_on_return="rollback"
 )
 
 SessionLocal = sessionmaker(

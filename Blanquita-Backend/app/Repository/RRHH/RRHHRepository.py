@@ -535,6 +535,36 @@ class RRHHRepository:
             return val
         return default
 
+    def UpsertParametrosLaboralesBatch(self, parametros: list[dict]) -> list[dict]:
+        memory_cache.invalidate_prefix("rrhh:config")
+        for item in parametros:
+            param = str(item.get("Parametro") or "").strip()
+            if not param:
+                continue
+            valor = Decimal(str(item.get("Valor", 0)))
+            desc = item.get("Descripcion")
+            existente = self.caller.LlamarUnRegistro(
+                'SELECT "IdConfiguracionLaboral" FROM "ConfiguracionLaboral" WHERE "Parametro" = :param;',
+                {"param": param}
+            )
+            if existente:
+                if desc is not None:
+                    self.caller.LlamarFuncion(
+                        'UPDATE "ConfiguracionLaboral" SET "Valor" = :valor, "Descripcion" = :desc, "FechaActualizacion" = now() WHERE "Parametro" = :param;',
+                        {"valor": valor, "desc": desc, "param": param}
+                    )
+                else:
+                    self.caller.LlamarFuncion(
+                        'UPDATE "ConfiguracionLaboral" SET "Valor" = :valor, "FechaActualizacion" = now() WHERE "Parametro" = :param;',
+                        {"valor": valor, "param": param}
+                    )
+            else:
+                self.caller.LlamarFuncion(
+                    'INSERT INTO "ConfiguracionLaboral" ("Parametro", "Valor", "Descripcion", "FechaActualizacion") VALUES (:param, :valor, :desc, now());',
+                    {"param": param, "valor": valor, "desc": desc or param}
+                )
+        return self.ListarConfiguracionLaboral()
+
     # =========================================================================
     # 6. PLANILLAS DE SUELDOS & PERIODOS DE NÓMINA
     # =========================================================================
@@ -916,22 +946,26 @@ class RRHHRepository:
         if id_sucursal is not None:
             sql = """
                 SELECT 
-                    (SELECT COUNT(*) FROM "DatosLaboralesEmpleado" d JOIN "Usuario" u ON d."IdUsuario" = u."IdUsuario" WHERE d."Activo" = true AND COALESCE(d."IdSucursal", u."IdSucursal") = :id_s) as "TotalEmpleadosActivos",
+                    (SELECT COUNT(*) FROM "Usuario" u LEFT JOIN "DatosLaboralesEmpleado" d ON d."IdUsuario" = u."IdUsuario" WHERE COALESCE(d."Activo", true) = true AND COALESCE(d."IdSucursal", u."IdSucursal") = :id_s) as "TotalEmpleadosActivos",
+                    (SELECT COUNT(*) FROM "Usuario" u LEFT JOIN "DatosLaboralesEmpleado" d ON d."IdUsuario" = u."IdUsuario" WHERE COALESCE(d."Activo", true) = true AND COALESCE(d."EsAsegurado", true) = true AND COALESCE(d."IdSucursal", u."IdSucursal") = :id_s) as "TotalInternosActivos",
+                    (SELECT COUNT(*) FROM "Usuario" u LEFT JOIN "DatosLaboralesEmpleado" d ON d."IdUsuario" = u."IdUsuario" WHERE COALESCE(d."Activo", true) = true AND COALESCE(d."EsAsegurado", true) = false AND COALESCE(d."IdSucursal", u."IdSucursal") = :id_s) as "TotalExternosActivos",
                     (SELECT COUNT(*) FROM "Turno") as "TotalTurnosConfigurados",
-                    (SELECT COUNT(*) FROM "AsistenciaDiaria" a JOIN "DatosLaboralesEmpleado" d ON a."IdUsuario" = d."IdUsuario" JOIN "Usuario" u ON d."IdUsuario" = u."IdUsuario" WHERE a."Fecha" = CURRENT_DATE AND a."HoraEntrada" IS NOT NULL AND COALESCE(d."IdSucursal", u."IdSucursal") = :id_s) as "AsistenciasHoy",
-                    (SELECT COUNT(*) FROM "AsistenciaDiaria" a JOIN "DatosLaboralesEmpleado" d ON a."IdUsuario" = d."IdUsuario" JOIN "Usuario" u ON d."IdUsuario" = u."IdUsuario" WHERE a."Fecha" = CURRENT_DATE AND a."EsFalta" = true AND COALESCE(d."IdSucursal", u."IdSucursal") = :id_s) as "FaltasHoy",
-                    (SELECT COALESCE(SUM(d."SueldoBasico"), 0) FROM "DatosLaboralesEmpleado" d JOIN "Usuario" u ON d."IdUsuario" = u."IdUsuario" WHERE d."Activo" = true AND COALESCE(d."IdSucursal", u."IdSucursal") = :id_s) as "MasaSalarialMensual",
+                    (SELECT COUNT(*) FROM "AsistenciaDiaria" a JOIN "Usuario" u ON a."IdUsuario" = u."IdUsuario" LEFT JOIN "DatosLaboralesEmpleado" d ON d."IdUsuario" = u."IdUsuario" WHERE a."Fecha" = CURRENT_DATE AND a."HoraEntrada" IS NOT NULL AND COALESCE(d."IdSucursal", u."IdSucursal") = :id_s) as "AsistenciasHoy",
+                    (SELECT COUNT(*) FROM "AsistenciaDiaria" a JOIN "Usuario" u ON a."IdUsuario" = u."IdUsuario" LEFT JOIN "DatosLaboralesEmpleado" d ON d."IdUsuario" = u."IdUsuario" WHERE a."Fecha" = CURRENT_DATE AND a."EsFalta" = true AND COALESCE(d."IdSucursal", u."IdSucursal") = :id_s) as "FaltasHoy",
+                    (SELECT COALESCE(SUM(COALESCE(d."SueldoBasico", 2500.00)), 0) FROM "Usuario" u LEFT JOIN "DatosLaboralesEmpleado" d ON d."IdUsuario" = u."IdUsuario" WHERE COALESCE(d."Activo", true) = true AND COALESCE(d."IdSucursal", u."IdSucursal") = :id_s) as "MasaSalarialMensual",
                     (SELECT COUNT(*) FROM "Planilla" WHERE "Aprobada" = true AND "IdSucursal" = :id_s) as "PlanillasAprobadas";
             """
             return self.caller.LlamarUnRegistro(sql, {"id_s": id_sucursal}) or {}
         else:
             sql = """
                 SELECT 
-                    (SELECT COUNT(*) FROM "DatosLaboralesEmpleado" WHERE "Activo" = true) as "TotalEmpleadosActivos",
+                    (SELECT COUNT(*) FROM "Usuario" u LEFT JOIN "DatosLaboralesEmpleado" d ON d."IdUsuario" = u."IdUsuario" WHERE COALESCE(d."Activo", true) = true) as "TotalEmpleadosActivos",
+                    (SELECT COUNT(*) FROM "Usuario" u LEFT JOIN "DatosLaboralesEmpleado" d ON d."IdUsuario" = u."IdUsuario" WHERE COALESCE(d."Activo", true) = true AND COALESCE(d."EsAsegurado", true) = true) as "TotalInternosActivos",
+                    (SELECT COUNT(*) FROM "Usuario" u LEFT JOIN "DatosLaboralesEmpleado" d ON d."IdUsuario" = u."IdUsuario" WHERE COALESCE(d."Activo", true) = true AND COALESCE(d."EsAsegurado", true) = false) as "TotalExternosActivos",
                     (SELECT COUNT(*) FROM "Turno") as "TotalTurnosConfigurados",
                     (SELECT COUNT(*) FROM "AsistenciaDiaria" WHERE "Fecha" = CURRENT_DATE AND "HoraEntrada" IS NOT NULL) as "AsistenciasHoy",
                     (SELECT COUNT(*) FROM "AsistenciaDiaria" WHERE "Fecha" = CURRENT_DATE AND "EsFalta" = true) as "FaltasHoy",
-                    (SELECT COALESCE(SUM("SueldoBasico"), 0) FROM "DatosLaboralesEmpleado" WHERE "Activo" = true) as "MasaSalarialMensual",
+                    (SELECT COALESCE(SUM(COALESCE(d."SueldoBasico", 2500.00)), 0) FROM "Usuario" u LEFT JOIN "DatosLaboralesEmpleado" d ON d."IdUsuario" = u."IdUsuario" WHERE COALESCE(d."Activo", true) = true) as "MasaSalarialMensual",
                     (SELECT COUNT(*) FROM "Planilla" WHERE "Aprobada" = true) as "PlanillasAprobadas";
             """
             return self.caller.LlamarUnRegistro(sql, {}) or {}

@@ -1,11 +1,13 @@
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import OperationalError
 
 from app.Auth.Jwt import verificar_token
 from app.Auth.PermisosUsuario import obtener_permisos_usuario, tiene_permiso_ruta_backend
 from app.Config.supabase import get_db
 from app.Repository.Usuario.UsuarioRepository import UsuarioRepository
+from app.core.cache import memory_cache
 
 seguridad = HTTPBearer()
 
@@ -58,16 +60,32 @@ def get_current_user(
                 detail="Token no contiene identificador de autenticación"
             )
     else:
-        # Si venian en metadata, verificar en tiempo real el estado activo en base de datos.
-        # Garantiza que un usuario desactivado remotamente recibe 403 de inmediato
-        # aunque su JWT siga tecnicamente vigente.
-        from sqlalchemy import text
-        estado_actual = db.execute(
-            text('SELECT "IdEstadoUsuario" FROM public."Usuario" WHERE "IdUsuario" = :uid LIMIT 1;'),
-            {"uid": int(id_usuario)}
-        ).scalar()
-        if estado_actual is not None:
-            id_estado = estado_actual
+        # Verificar estado activo con caché corto (20s) + reintento único si Supabase cerró la conexión SSL
+        cache_key = f"auth:estado:{int(id_usuario)}"
+        estado_cached = memory_cache.get(cache_key)
+        if estado_cached is not None:
+            id_estado = estado_cached
+        else:
+            from sqlalchemy import text
+            estado_actual = None
+            for intento in range(2):
+                try:
+                    estado_actual = db.execute(
+                        text('SELECT "IdEstadoUsuario" FROM public."Usuario" WHERE "IdUsuario" = :uid LIMIT 1;'),
+                        {"uid": int(id_usuario)}
+                    ).scalar()
+                    break
+                except OperationalError:
+                    try:
+                        db.rollback()
+                        db.invalidate()
+                    except Exception:
+                        pass
+                    if intento == 1:
+                        raise
+            if estado_actual is not None:
+                id_estado = estado_actual
+                memory_cache.set(cache_key, estado_actual, ttl=20)
 
     if id_estado != ESTADO_USUARIO_ACTIVO:
         raise HTTPException(

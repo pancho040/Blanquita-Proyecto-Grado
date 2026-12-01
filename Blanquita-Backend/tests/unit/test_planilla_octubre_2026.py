@@ -93,3 +93,37 @@ class TestPlanillaOctubre2026Excel:
         assert total_general == Decimal("30900.00")
         diferencia = total_general - (total_asegurados + total_externos)
         assert diferencia == Decimal("0.00")
+
+    def test_desglose_afp_cuatro_componentes_excel(self):
+        """
+        En 'P. ASEGURADO' (ej. Eulogia Sayhua, Haber 3300, 30 días):
+        10% Vejez (330.00) + 1.71% Riesgo Común (56.43) + 0.5% Comisión (16.50) + 0.5% Solidario (16.50) = 419.43.
+        Horas extras 33.5h * (3300/240) = 460.63 (sin AFP). Descuento 1 día = 110.00.
+        Líquido pagable = 3300 - 419.43 + 460.63 - 110.00 = 3231.20.
+        """
+        haber = Decimal("3300.00")
+        vejez = (haber * Decimal("0.10")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        riesgo = (haber * Decimal("0.0171")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        comision = (haber * Decimal("0.005")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        solidario = (haber * Decimal("0.005")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        total_afp = vejez + riesgo + comision + solidario
+        assert total_afp == Decimal("419.43")
+
+        valor_hora = (haber / Decimal("240")).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+        horas_extras = (Decimal("33.5") * valor_hora).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        descuento_falta = (haber / Decimal("30")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        liquido = haber + horas_extras - total_afp - descuento_falta
+        assert liquido == Decimal("3231.20")
+
+    def test_proporcional_dias_externo_excel(self):
+        """
+        En 'P. EXTERNO' (ej. Carlos René Méndez, Haber 6325, 29 días pagados, 21h extras, AFP 0):
+        Haber Ganado = (6325 / 30) * 29 = 6114.17; HE = 21 * (6325 / 240) = 553.44; Líquido = 6667.61.
+        """
+        haber = Decimal("6325.00")
+        haber_ganado = ((haber / Decimal("30")) * Decimal("29")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        valor_hora = (haber / Decimal("240")).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+        monto_he = (Decimal("21") * valor_hora).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        assert haber_ganado == Decimal("6114.17")
+        assert monto_he == Decimal("553.44")
+        assert haber_ganado + monto_he == Decimal("6667.61")
