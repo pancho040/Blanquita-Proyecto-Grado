@@ -90,14 +90,14 @@ export default function DataTable({
   return (
     <div
       className={cn(
-        "w-full rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden",
+        "w-full rounded-[var(--radius-card)] border border-[var(--border-default)] bg-[var(--surface-card)] overflow-hidden",
         className
       )}
     >
       <div className="w-full overflow-x-auto">
-        <table className={cn("w-full border-collapse text-xs", tableClassName)}>
+        <table className={cn("w-full border-collapse text-[length:var(--fs-table-cell)]", tableClassName)}>
           {caption && <caption className="sr-only">{caption}</caption>}
-          <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800">
+          <thead className="bg-[var(--surface-subtle)] border-b border-[var(--border-default)]">
             <tr>
               {cols.map((col, idx) => {
                 const headerLabel = col.header ?? col.titulo ?? col.label ?? "";
@@ -107,7 +107,7 @@ export default function DataTable({
                     key={col.key || `col-${idx}`}
                     scope="col"
                     className={cn(
-                      "px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 whitespace-nowrap",
+                      "px-[var(--table-cell-x)] py-[var(--table-cell-y)] text-[length:var(--fs-table-head)] font-semibold uppercase tracking-wider text-[var(--text-secondary)] whitespace-nowrap",
                       alignClass,
                       col.headerClassName
                     )}
@@ -118,7 +118,7 @@ export default function DataTable({
               })}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          <tbody className="divide-y divide-[var(--border-subtle)]">
             {rows.map((row, rowIdx) => {
               const rowKey = getRowKey
                 ? getRowKey(row, rowIdx)
@@ -129,8 +129,8 @@ export default function DataTable({
                   key={rowKey}
                   onClick={onRowClick ? () => onRowClick(row, rowIdx) : undefined}
                   className={cn(
-                    "transition-colors duration-150 hover:bg-slate-50 dark:hover:bg-slate-800/60",
-                    zebra && "even:bg-slate-50/40 dark:even:bg-slate-800/25",
+                    "transition-colors duration-150 hover:bg-[var(--surface-hover)]",
+                    zebra && "even:bg-[var(--surface-subtle)]",
                     onRowClick && "cursor-pointer"
                   )}
                 >
@@ -144,7 +144,7 @@ export default function DataTable({
                       <td
                         key={col.key || `cell-${rowIdx}-${colIdx}`}
                         className={cn(
-                          "px-3 py-2 text-xs text-slate-800 dark:text-slate-200 align-middle",
+                          "px-[var(--table-cell-x)] py-[var(--table-cell-y)] text-[length:var(--fs-table-cell)] text-[var(--text-primary)] align-middle",
                           alignClass,
                           col.className
                         )}
@@ -158,7 +158,7 @@ export default function DataTable({
             })}
           </tbody>
           {footer && (
-            <tfoot className="bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 font-semibold text-slate-900 dark:text-slate-100">
+            <tfoot className="bg-[var(--surface-subtle)] border-t border-[var(--border-default)] font-semibold text-[var(--text-primary)]">
               {footer}
             </tfoot>
           )}

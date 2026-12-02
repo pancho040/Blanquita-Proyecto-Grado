@@ -4,6 +4,7 @@ import * as React from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 
 import { cn } from "@/lib/utils";
+import { MODAL_SIZES } from "@/styles/designTokens";
 import { Button } from "@/components/ui/button";
 import { XIcon } from "lucide-react";
 
@@ -43,7 +44,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-[100] bg-slate-950/60 duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-[100] bg-[var(--surface-overlay)] duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
         className
       )}
       {...props}
@@ -54,16 +55,19 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
+  size = "md",
   showCloseButton = true,
   ...props
 }) {
+  const sizeClass = MODAL_SIZES[size] || MODAL_SIZES.md;
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-[101] grid max-h-[92dvh] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 text-sm text-slate-900 dark:text-slate-100 shadow-md outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5] duration-150 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 sm:max-w-lg",
+          "fixed top-1/2 left-1/2 z-[101] grid max-h-[92dvh] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-[var(--radius-modal)] border border-[var(--border-strong)] bg-[var(--surface-card)] p-[var(--modal-pad)] text-[length:var(--fs-body)] text-[var(--text-primary)] shadow-md outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] duration-150 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          sizeClass,
           className
         )}
         {...props}
@@ -75,7 +79,7 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-3 right-3 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 focus-visible:ring-2"
+                className="absolute top-3 right-3 text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:ring-2"
                 size="icon-sm"
               />
             }
@@ -96,7 +100,7 @@ function DialogHeader({
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-1.5", className)}
+      className={cn("flex flex-col gap-1 pr-7", className)}
       {...props}
     />
   );
@@ -112,7 +116,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-5 -mb-5 flex flex-col-reverse gap-2 rounded-b-md border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 px-5 py-3.5 sm:flex-row sm:justify-end",
+        "-mx-[var(--modal-pad)] -mb-[var(--modal-pad)] flex flex-col-reverse gap-2 rounded-b-[var(--radius-modal)] border-t border-[var(--border-default)] bg-[var(--surface-subtle)] px-[var(--modal-pad)] py-3 sm:flex-row sm:justify-end",
         className
       )}
       {...props}
@@ -134,7 +138,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("font-heading text-base leading-none font-bold text-slate-900 dark:text-slate-100", className)}
+      className={cn("font-heading text-[length:var(--fs-modal-title)] leading-snug font-bold text-[var(--text-primary)]", className)}
       {...props}
     />
   );
@@ -148,7 +152,7 @@ function DialogDescription({
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn(
-        "text-xs text-slate-600 dark:text-slate-400 *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
+        "text-[length:var(--fs-helper)] text-[var(--text-secondary)] *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
         className
       )}
       {...props}

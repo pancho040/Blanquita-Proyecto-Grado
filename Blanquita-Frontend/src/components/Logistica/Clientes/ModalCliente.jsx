@@ -180,22 +180,22 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
 
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>
-      <DialogContent className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded-md border border-slate-200 dark:border-slate-800">
-        <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3">
-          <DialogTitle className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <Store className="h-5 w-5 text-[#1C96C5] dark:text-[#38BDF8]" />
+      <DialogContent size="md">
+        <DialogHeader className="border-b border-[var(--border-default)] pb-0">
+          <DialogTitle className="flex items-center gap-2">
+            <Store className="h-5 w-5 text-[var(--brand)]" />
             <span>{clienteEditar ? "Editar Datos del Cliente" : "Registro de Nuevo Cliente"}</span>
           </DialogTitle>
 
           {/* Selector de Pestañas (Tabs) */}
-          <div className="flex overflow-x-auto border-b border-slate-200 dark:border-slate-800 gap-1 pt-3">
+          <div className="flex overflow-x-auto gap-1 pt-2.5">
             <button
               type="button"
               onClick={() => setTabActiva("comercial")}
-              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors duration-150 flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              className={`px-3 py-2 text-[length:var(--fs-control)] font-semibold border-b-2 transition-colors duration-150 flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                 tabActiva === "comercial"
-                  ? "border-[#1C96C5] text-[#157A9E] dark:text-[#38BDF8]"
-                  : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+                  ? "border-[var(--brand)] text-[var(--brand-text)]"
+                  : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
               <Building2 className="h-3.5 w-3.5" />
@@ -205,10 +205,10 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
             <button
               type="button"
               onClick={() => setTabActiva("ubicacion")}
-              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors duration-150 flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              className={`px-3 py-2 text-[length:var(--fs-control)] font-semibold border-b-2 transition-colors duration-150 flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                 tabActiva === "ubicacion"
-                  ? "border-[#1C96C5] text-[#157A9E] dark:text-[#38BDF8]"
-                  : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+                  ? "border-[var(--brand)] text-[var(--brand-text)]"
+                  : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
               <MapPin className="h-3.5 w-3.5" />
@@ -218,10 +218,10 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
             <button
               type="button"
               onClick={() => setTabActiva("credito")}
-              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors duration-150 flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              className={`px-3 py-2 text-[length:var(--fs-control)] font-semibold border-b-2 transition-colors duration-150 flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                 tabActiva === "credito"
-                  ? "border-[#1C96C5] text-[#157A9E] dark:text-[#38BDF8]"
-                  : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+                  ? "border-[var(--brand)] text-[var(--brand-text)]"
+                  : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
               <CreditCard className="h-3.5 w-3.5" />
@@ -230,12 +230,12 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
           </div>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="min-h-[380px]">
           {/* TAB 1: DATOS COMERCIALES */}
           {tabActiva === "comercial" && (
             <div className="space-y-3">
-              <div className="p-4 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="p-4 rounded-[var(--radius-card)] bg-[var(--surface-subtle)] border border-[var(--border-default)] space-y-3">
                 {/* Selector de Sucursal */}
                 <div>
                   <SelectField
@@ -247,7 +247,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                     value={formData.IdSucursal || ""}
                     onValueChange={(val) => setFormData((prev) => ({ ...prev, IdSucursal: val ? Number(val) : "" }))}
                     disabled={Boolean(clienteEditar) || (sucursalActiva && sucursalActiva !== "todas")}
-                    selectClassName="h-8 font-medium"
+                    selectClassName="h-[var(--control-height)] font-medium"
                     opciones={
                       sucursalesPermitidas && sucursalesPermitidas.length > 0
                         ? sucursalesPermitidas.map((s) => ({ value: s.id, label: s.nombre }))
@@ -258,7 +258,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                     }
                   />
                   {!formData.IdSucursal && (!sucursalActiva || sucursalActiva === "todas") && (
-                    <p className="text-[11px] text-amber-700 dark:text-amber-400 mt-1">
+                    <p className="text-[length:var(--fs-helper)] text-[var(--status-warning-text)] mt-1">
                       Requerido: seleccione la sucursal a la que pertenece territorialmente este cliente.
                     </p>
                   )}
@@ -266,7 +266,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <Label htmlFor="RazonSocial" className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <Label htmlFor="RazonSocial" className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)]">
                       Razón Social (Facturación) *
                     </Label>
                     <Input
@@ -276,12 +276,12 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                       onChange={handleChange}
                       placeholder="Ej. Distribuidora San Francisco S.R.L."
                       required
-                      className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded text-xs h-8"
+                      className="mt-1 bg-[var(--surface-card)] border-[var(--border-input)] rounded-[var(--radius-control)] text-[length:var(--fs-control)] h-[var(--control-height)]"
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="NombreComercial" className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <Label htmlFor="NombreComercial" className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)]">
                       Nombre Comercial / Rótulo de la Tienda
                     </Label>
                     <Input
@@ -290,14 +290,14 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                       value={formData.NombreComercial}
                       onChange={handleChange}
                       placeholder="Ej. Tienda Doña María o Minimarket Central"
-                      className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded text-xs h-8"
+                      className="mt-1 bg-[var(--surface-card)] border-[var(--border-input)] rounded-[var(--radius-control)] text-[length:var(--fs-control)] h-[var(--control-height)]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
-                    <Label htmlFor="NitCi" className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <Label htmlFor="NitCi" className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)]">
                       NIT o Carnet de Identidad (CI) *
                     </Label>
                     <Input
@@ -307,12 +307,12 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                       onChange={handleChange}
                       placeholder="Ej. 10245678023"
                       required
-                      className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded text-xs h-8 font-mono"
+                      className="mt-1 bg-[var(--surface-card)] border-[var(--border-input)] rounded-[var(--radius-control)] text-[length:var(--fs-control)] h-[var(--control-height)] font-mono"
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="Telefono" className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <Label htmlFor="Telefono" className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)]">
                       Teléfono / Celular WhatsApp
                     </Label>
                     <Input
@@ -321,12 +321,12 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                       value={formData.Telefono}
                       onChange={handleChange}
                       placeholder="Ej. 71234567"
-                      className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded text-xs h-8"
+                      className="mt-1 bg-[var(--surface-card)] border-[var(--border-input)] rounded-[var(--radius-control)] text-[length:var(--fs-control)] h-[var(--control-height)]"
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="CorreoElectronico" className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <Label htmlFor="CorreoElectronico" className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)]">
                       Correo Electrónico
                     </Label>
                     <Input
@@ -336,7 +336,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                       value={formData.CorreoElectronico}
                       onChange={handleChange}
                       placeholder="cliente@ejemplo.com"
-                      className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded text-xs h-8"
+                      className="mt-1 bg-[var(--surface-card)] border-[var(--border-input)] rounded-[var(--radius-control)] text-[length:var(--fs-control)] h-[var(--control-height)]"
                     />
                   </div>
                 </div>
@@ -346,7 +346,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                   etiqueta="Tipo de Negocio / Canal Comercial"
                   value={formData.TipoNegocio}
                   onChange={handleChange}
-                  selectClassName="h-8 font-medium"
+                  selectClassName="h-[var(--control-height)] font-medium"
                   opciones={TIPOS_COMERCIO.map((t) => ({ value: t, label: t }))}
                 />
               </div>
@@ -356,7 +356,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
           {/* TAB 2: GEORREFERENCIACIÓN & MAPA */}
           {tabActiva === "ubicacion" && (
             <div className="space-y-3">
-              <div className="p-4 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="p-4 rounded-[var(--radius-card)] bg-[var(--surface-subtle)] border border-[var(--border-default)] space-y-3">
                 <MapaSelectorUbicacion
                   lat={formData.Latitud}
                   lng={formData.Longitud}
@@ -367,7 +367,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
                   <div>
-                    <Label htmlFor="Direccion" className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <Label htmlFor="Direccion" className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)]">
                       Dirección Física Completa en Sucre *
                     </Label>
                     <Input
@@ -377,12 +377,12 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                       onChange={handleChange}
                       placeholder="Ej. Av. Ostria Gutiérrez #820"
                       required
-                      className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded text-xs h-8"
+                      className="mt-1 bg-[var(--surface-card)] border-[var(--border-input)] rounded-[var(--radius-control)] text-[length:var(--fs-control)] h-[var(--control-height)]"
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="ReferenciaUbicacion" className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <Label htmlFor="ReferenciaUbicacion" className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)]">
                       Referencia de Llegada para el Repartidor
                     </Label>
                     <Input
@@ -391,14 +391,14 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                       value={formData.ReferenciaUbicacion}
                       onChange={handleChange}
                       placeholder="Ej. Portón azul al lado de la farmacia..."
-                      className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded text-xs h-8"
+                      className="mt-1 bg-[var(--surface-card)] border-[var(--border-input)] rounded-[var(--radius-control)] text-[length:var(--fs-control)] h-[var(--control-height)]"
                     />
                   </div>
                 </div>
 
                 {!clienteEditar && (
                   <div className="pt-1">
-                    <Label htmlFor="NombrePuntoVentaPrincipal" className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <Label htmlFor="NombrePuntoVentaPrincipal" className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)]">
                       Nombre de la Tienda o Punto de Entrega Principal
                     </Label>
                     <Input
@@ -406,7 +406,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                       name="NombrePuntoVentaPrincipal"
                       value={formData.NombrePuntoVentaPrincipal}
                       onChange={handleChange}
-                      className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded text-xs h-8 max-w-md"
+                      className="mt-1 bg-[var(--surface-card)] border-[var(--border-input)] rounded-[var(--radius-control)] text-[length:var(--fs-control)] h-[var(--control-height)] max-w-md"
                     />
                   </div>
                 )}
@@ -417,10 +417,10 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
           {/* TAB 3: CONDICIONES DE CRÉDITO */}
           {tabActiva === "credito" && (
             <div className="space-y-3">
-              <div className="p-4 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="p-4 rounded-[var(--radius-card)] bg-[var(--surface-subtle)] border border-[var(--border-default)] space-y-3">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="LimiteCreditoBs" className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <Label htmlFor="LimiteCreditoBs" className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)]">
                       Límite de Crédito Autorizado (Bs.)
                     </Label>
                     <Input
@@ -431,7 +431,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                       min="0"
                       value={formData.LimiteCreditoBs}
                       onChange={handleChange}
-                      className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded text-xs h-8 font-mono font-bold text-slate-900 dark:text-slate-100"
+                      className="mt-1 bg-[var(--surface-card)] border-[var(--border-input)] rounded-[var(--radius-control)] text-[length:var(--fs-control)] h-[var(--control-height)] font-mono font-bold text-[var(--text-primary)]"
                     />
                     <div className="flex flex-wrap gap-1.5 mt-2">
                       {PRESETS_CREDITO_BS.map((val) => (
@@ -439,7 +439,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                           key={val}
                           type="button"
                           onClick={() => setFormData((prev) => ({ ...prev, LimiteCreditoBs: val }))}
-                          className="text-[11px] px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium"
+                          className="text-[length:var(--fs-helper)] px-2 py-0.5 rounded-[var(--radius-control)] border border-[var(--border-default)] bg-[var(--surface-card)] hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] font-medium"
                         >
                           {val === 0 ? "Contado (0 Bs)" : `Bs. ${val.toLocaleString()}`}
                         </button>
@@ -448,7 +448,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                   </div>
 
                   <div>
-                    <Label htmlFor="DiasCredito" className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <Label htmlFor="DiasCredito" className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)]">
                       Días de Crédito Máximos Permitidos
                     </Label>
                     <Input
@@ -458,7 +458,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                       min="0"
                       value={formData.DiasCredito}
                       onChange={handleChange}
-                      className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded text-xs h-8 font-mono font-bold text-slate-900 dark:text-slate-100"
+                      className="mt-1 bg-[var(--surface-card)] border-[var(--border-input)] rounded-[var(--radius-control)] text-[length:var(--fs-control)] h-[var(--control-height)] font-mono font-bold text-[var(--text-primary)]"
                     />
                     <div className="flex flex-wrap gap-1.5 mt-2">
                       {PRESETS_DIAS.map((p) => (
@@ -466,7 +466,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                           key={p.dias}
                           type="button"
                           onClick={() => setFormData((prev) => ({ ...prev, DiasCredito: p.dias }))}
-                          className="text-[11px] px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium"
+                          className="text-[length:var(--fs-helper)] px-2 py-0.5 rounded-[var(--radius-control)] border border-[var(--border-default)] bg-[var(--surface-card)] hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] font-medium"
                         >
                           {p.label}
                         </button>
@@ -476,7 +476,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                 </div>
 
                 <div>
-                  <Label htmlFor="Observacion" className="text-xs font-semibold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
+                  <Label htmlFor="Observacion" className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)] uppercase tracking-wide">
                     Observaciones Comerciales y Horarios de Descarga
                   </Label>
                   <Textarea
@@ -486,7 +486,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                     onChange={handleChange}
                     rows={2}
                     placeholder="Ej. Recibe mercadería únicamente por las mañanas de 08:00 a 11:30..."
-                    className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded text-xs"
+                    className="mt-1 bg-[var(--surface-card)] border-[var(--border-input)] rounded-[var(--radius-control)] text-[length:var(--fs-control)]"
                   />
                 </div>
               </div>
@@ -494,7 +494,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
           )}
           </div>
 
-          <DialogFooter className="gap-2 pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <DialogFooter className="sm:justify-between">
             <div className="flex gap-1.5">
               {tabActiva !== "comercial" && (
                 <Button 
@@ -502,7 +502,6 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                   variant="outline" 
                   size="sm" 
                   onClick={() => setTabActiva(tabActiva === "credito" ? "ubicacion" : "comercial")}
-                  className="rounded text-xs h-8"
                 >
                   Anterior
                 </Button>
@@ -513,7 +512,6 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                   variant="outline" 
                   size="sm" 
                   onClick={() => setTabActiva(tabActiva === "comercial" ? "ubicacion" : "credito")}
-                  className="rounded text-xs h-8"
                 >
                   Siguiente
                 </Button>
@@ -521,12 +519,12 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
             </div>
 
             <div className="flex gap-2">
-              <Button type="button" variant="outline" onClick={onCerrar} disabled={loading} className="rounded text-xs h-8">
+              <Button type="button" variant="outline" onClick={onCerrar} disabled={loading}>
                 Cancelar
               </Button>
               <Button 
                 type="submit" 
-                className="bg-[#1C96C5] hover:bg-[#157A9E] text-white px-5 font-semibold rounded text-xs h-8"
+                className="bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-foreground)] px-5 font-semibold"
                 disabled={loading}
               >
                 {loading && <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />}

@@ -746,28 +746,28 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
       {/* MODAL NUEVA SOLICITUD (KEVIN) */}
       {/* ========================================================================= */}
       <Dialog open={modalNuevaOpen} onOpenChange={setModalNuevaOpen}>
-        <DialogContent className="w-full sm:max-w-md p-5 bg-white dark:bg-slate-900 rounded-md border border-slate-300 dark:border-slate-700">
-          <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
-            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <PlusCircle className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
+        <DialogContent size="sm">
+          <DialogHeader className="border-b border-[var(--border-default)] pb-3">
+            <DialogTitle className="flex items-center gap-2">
+              <PlusCircle className="h-4 w-4 text-[var(--brand)]" />
               Solicitud de Vale de Caja Chica
             </DialogTitle>
           </DialogHeader>
 
-          <form onSubmit={handleCrearSolicitud} className="space-y-3 text-xs pt-2">
+          <form onSubmit={handleCrearSolicitud} className="space-y-4">
             <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Solicitante:</label>
+              <label className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)] block mb-1">Solicitante:</label>
               <Input
                 value={formNueva.solicitante}
                 onChange={(e) => setFormNueva({ ...formNueva, solicitante: e.target.value })}
                 required
-                className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
+                className="text-[length:var(--fs-control)] h-[var(--control-height)] rounded-[var(--radius-control)] border-[var(--border-input)]"
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Monto Solicitado (Bs):</label>
+                <label className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)] block mb-1">Monto Solicitado (Bs):</label>
                 <Input
                   type="number"
                   step="0.01"
@@ -775,7 +775,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                   value={formNueva.monto_solicitado}
                   onChange={(e) => setFormNueva({ ...formNueva, monto_solicitado: e.target.value })}
                   required
-                  className="text-xs h-8 font-mono tabular-nums text-right font-bold rounded border-slate-300 dark:border-slate-700"
+                  className="text-[length:var(--fs-control)] h-[var(--control-height)] font-mono tabular-nums text-right font-bold rounded-[var(--radius-control)] border-[var(--border-input)]"
                 />
               </div>
               <div>
@@ -784,16 +784,16 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                     etiqueta="Sucursal:"
                     value={formNueva.IdSucursal}
                     onValueChange={(val) => setFormNueva({ ...formNueva, IdSucursal: Number(val) })}
-                    selectClassName="h-8 text-xs"
+                    selectClassName="h-[var(--control-height)] text-[length:var(--fs-control)]"
                     opciones={(sucursales || [])
                       .filter((s) => s.id !== "todas")
                       .map((s) => ({ value: s.id, label: s.nombre }))}
                   />
                 ) : (
                   <>
-                    <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Sucursal:</label>
-                    <div className="flex items-center gap-1.5 h-8 px-2.5 rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 text-xs font-semibold">
-                      <Building size={13} className="text-[#1C96C5] dark:text-[#38BDF8]" />
+                    <label className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)] block mb-1">Sucursal:</label>
+                    <div className="flex items-center gap-1.5 h-[var(--control-height)] px-2.5 rounded-[var(--radius-control)] border border-[var(--border-default)] bg-[var(--surface-subtle)] text-[var(--text-primary)] text-[length:var(--fs-control)] font-semibold">
+                      <Building size={13} className="text-[var(--brand)]" />
                       <span>{nombreSucursalActual}</span>
                     </div>
                   </>
@@ -802,26 +802,25 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
             </div>
 
             <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Justificación del Gasto:</label>
+              <label className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)] block mb-1">Justificación del Gasto:</label>
               <Input
                 placeholder="Ej. Compra menor de repuestos para rebobinadora..."
                 value={formNueva.justificacion}
                 onChange={(e) => setFormNueva({ ...formNueva, justificacion: e.target.value })}
                 required
-                className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
+                className="text-[length:var(--fs-control)] h-[var(--control-height)] rounded-[var(--radius-control)] border-[var(--border-input)]"
               />
             </div>
 
-            <DialogFooter className="gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setModalNuevaOpen(false)}
-                className="h-8 px-3 rounded text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
               >
                 Cancelar
               </Button>
-              <Button type="submit" className="h-8 px-3 rounded bg-[#1C96C5] hover:bg-[#157A9E] text-white font-medium text-xs border-0">
+              <Button type="submit" className="bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-foreground)] font-medium border-0">
                 Crear Solicitud
               </Button>
             </DialogFooter>
@@ -833,45 +832,44 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
       {/* MODAL ENTREGAR FONDOS */}
       {/* ========================================================================= */}
       <Dialog open={modalEntregaOpen} onOpenChange={setModalEntregaOpen}>
-        <DialogContent className="w-full sm:max-w-md p-5 bg-white dark:bg-slate-900 rounded-md border border-slate-300 dark:border-slate-700">
-          <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
-            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Coins className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
+        <DialogContent size="sm">
+          <DialogHeader className="border-b border-[var(--border-default)] pb-3">
+            <DialogTitle className="flex items-center gap-2">
+              <Coins className="h-4 w-4 text-[var(--brand)]" />
               Entrega de Fondos en Efectivo
             </DialogTitle>
           </DialogHeader>
 
-          <form onSubmit={handleEntregarFondos} className="space-y-3 text-xs pt-2">
+          <form onSubmit={handleEntregarFondos} className="space-y-4">
             <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Monto Entregado (Bs):</label>
+              <label className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)] block mb-1">Monto Entregado (Bs):</label>
               <Input
                 type="number"
                 step="0.01"
                 value={formEntrega.monto_entregado}
                 onChange={(e) => setFormEntrega({ ...formEntrega, monto_entregado: e.target.value })}
                 required
-                className="text-xs h-8 font-mono tabular-nums text-right font-bold rounded border-slate-300 dark:border-slate-700"
+                className="text-[length:var(--fs-control)] h-[var(--control-height)] font-mono tabular-nums text-right font-bold rounded-[var(--radius-control)] border-[var(--border-input)]"
               />
             </div>
             <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Entregado Por:</label>
+              <label className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)] block mb-1">Entregado Por:</label>
               <Input
                 value={formEntrega.entregado_por}
                 onChange={(e) => setFormEntrega({ ...formEntrega, entregado_por: e.target.value })}
                 required
-                className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
+                className="text-[length:var(--fs-control)] h-[var(--control-height)] rounded-[var(--radius-control)] border-[var(--border-input)]"
               />
             </div>
-            <DialogFooter className="gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setModalEntregaOpen(false)}
-                className="h-8 px-3 rounded text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
               >
                 Cancelar
               </Button>
-              <Button type="submit" className="h-8 px-3 rounded bg-[#1C96C5] hover:bg-[#157A9E] text-white font-medium text-xs border-0">
+              <Button type="submit" className="bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-foreground)] font-medium border-0">
                 Confirmar Entrega
               </Button>
             </DialogFooter>
@@ -883,23 +881,23 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
       {/* MODAL RENDICIÓN DE CUENTAS */}
       {/* ========================================================================= */}
       <Dialog open={modalRendirOpen} onOpenChange={setModalRendirOpen}>
-        <DialogContent className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto p-5 bg-white dark:bg-slate-900 rounded-md border border-slate-300 dark:border-slate-700">
-          <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
-            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Receipt className="h-4 w-4 text-[#15803D] dark:text-[#4ADE80]" />
+        <DialogContent size="md">
+          <DialogHeader className="border-b border-[var(--border-default)] pb-3">
+            <DialogTitle className="flex items-center gap-2">
+              <Receipt className="h-4 w-4 text-[var(--status-success-text)]" />
               Rendición de Cuentas &amp; Facturas
             </DialogTitle>
           </DialogHeader>
 
-          <form onSubmit={handleRendirGasto} className="space-y-3 text-xs pt-2">
-            <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-2.5 rounded flex justify-between items-center">
+          <form onSubmit={handleRendirGasto} className="space-y-4">
+            <div className="bg-[var(--surface-subtle)] border border-[var(--border-default)] p-2.5 rounded-[var(--radius-card)] flex justify-between items-center">
               <div>
-                <span className="text-slate-600 dark:text-slate-400 block font-semibold text-[10px] uppercase">VALE:</span>
-                <span className="font-mono font-bold text-slate-900 dark:text-slate-100">{solicitudSeleccionada?.CodigoSolicitud}</span>
+                <span className="text-[var(--text-secondary)] block font-semibold text-[length:var(--fs-helper)] uppercase">VALE:</span>
+                <span className="font-mono font-bold text-[var(--text-primary)]">{solicitudSeleccionada?.CodigoSolicitud}</span>
               </div>
               <div className="text-right">
-                <span className="text-slate-600 dark:text-slate-400 block font-semibold text-[10px] uppercase">FONDOS ENTREGADOS:</span>
-                <span className="font-mono tabular-nums font-bold text-[#0369A1] dark:text-[#38BDF8] text-xs">
+                <span className="text-[var(--text-secondary)] block font-semibold text-[length:var(--fs-helper)] uppercase">FONDOS ENTREGADOS:</span>
+                <span className="font-mono tabular-nums font-bold text-[var(--status-info-text)] text-[length:var(--fs-label)]">
                   Bs. {Number(solicitudSeleccionada?.MontoEntregado || 0).toFixed(2)}
                 </span>
               </div>
@@ -908,7 +906,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
             {/* Desglose de Facturas y Recibos */}
             <div className="space-y-2">
               <div className="flex justify-between items-center">
-                <span className="font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider text-[11px]">
+                <span className="font-bold text-[var(--text-primary)] uppercase tracking-wider text-[length:var(--fs-helper)]">
                   Desglose de Gastos Realizados:
                 </span>
                 <Button
@@ -916,7 +914,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                   size="sm"
                   variant="outline"
                   onClick={agregarItemRendicion}
-                  className="h-6 px-2 text-[10px] font-medium border-slate-300 dark:border-slate-700 rounded gap-1"
+                  className="h-7 px-2 text-[length:var(--fs-helper)] font-medium border-[var(--border-input)] rounded-[var(--radius-control)] gap-1"
                 >
                   <PlusCircle className="h-3 w-3" />
                   + Agregar Fila
@@ -924,7 +922,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
               </div>
 
               {/* Encabezados de columnas */}
-              <div className="grid grid-cols-12 gap-1.5 px-2 text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+              <div className="grid grid-cols-12 gap-1.5 px-2 text-[length:var(--fs-helper)] font-bold text-[var(--text-secondary)] uppercase tracking-wider">
                 <span className="col-span-4">Concepto *</span>
                 <span className="col-span-2">N° Factura / Rec.</span>
                 <span className="col-span-3">Proveedor</span>
@@ -933,7 +931,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
               </div>
 
               {itemsRendicion.map((it, idx) => (
-                <div key={idx} className="grid grid-cols-12 gap-1.5 items-center bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-1.5 rounded">
+                <div key={idx} className="grid grid-cols-12 gap-1.5 items-center bg-[var(--surface-subtle)] border border-[var(--border-default)] p-1.5 rounded-[var(--radius-control)]">
                   <div className="col-span-4">
                     <Input
                       placeholder="Concepto del gasto"
@@ -943,7 +941,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                         nuevo[idx].Concepto = e.target.value;
                         setItemsRendicion(nuevo);
                       }}
-                      className="text-xs h-7 rounded border-slate-300 dark:border-slate-700"
+                      className="text-[length:var(--fs-control)] h-7 rounded-[var(--radius-control)] border-[var(--border-input)]"
                     />
                   </div>
                   <div className="col-span-2">
@@ -955,7 +953,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                         nuevo[idx].NroFactura = e.target.value;
                         setItemsRendicion(nuevo);
                       }}
-                      className="text-xs h-7 rounded border-slate-300 dark:border-slate-700 font-mono"
+                      className="text-[length:var(--fs-control)] h-7 rounded-[var(--radius-control)] border-[var(--border-input)] font-mono"
                     />
                   </div>
                   <div className="col-span-3">
@@ -967,7 +965,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                         nuevo[idx].Proveedor = e.target.value;
                         setItemsRendicion(nuevo);
                       }}
-                      className="text-xs h-7 rounded border-slate-300 dark:border-slate-700"
+                      className="text-[length:var(--fs-control)] h-7 rounded-[var(--radius-control)] border-[var(--border-input)]"
                     />
                   </div>
                   <div className="col-span-2">
@@ -981,7 +979,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                         nuevo[idx].Monto = e.target.value;
                         setItemsRendicion(nuevo);
                       }}
-                      className="text-xs h-7 font-mono tabular-nums text-right font-bold rounded border-slate-300 dark:border-slate-700"
+                      className="text-[length:var(--fs-control)] h-7 font-mono tabular-nums text-right font-bold rounded-[var(--radius-control)] border-[var(--border-input)]"
                     />
                   </div>
                   <div className="col-span-1 flex justify-center">
@@ -991,7 +989,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                       size="sm"
                       onClick={() => eliminarItemRendicion(idx)}
                       title="Eliminar esta fila de gasto"
-                      className="h-7 w-7 p-0 text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-rose-950/70 rounded"
+                      className="h-7 w-7 p-0 text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] rounded-[var(--radius-control)]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
@@ -1001,7 +999,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
             </div>
 
             {/* Subida Comprobante Digital */}
-            <div className="space-y-1.5 pt-1 border-t border-slate-200 dark:border-slate-800">
+            <div className="space-y-1.5 pt-2 border-t border-[var(--border-default)]">
               {!comprobanteSubido ? (
                 <div className="space-y-1">
                   <FileUploadField
@@ -1038,24 +1036,24 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                     }}
                   />
                   {subiendoComprobante && (
-                    <div className="flex items-center gap-2 text-xs text-[#0369A1] dark:text-[#38BDF8] font-medium py-1">
+                    <div className="flex items-center gap-2 text-[length:var(--fs-helper)] text-[var(--status-info-text)] font-medium py-1">
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       <span>Subiendo comprobante...</span>
                     </div>
                   )}
                 </div>
               ) : (
-                <div className="p-2.5 bg-[#F0FDF4] dark:bg-[#052E16] border border-[#86EFAC] dark:border-[#166534] rounded flex justify-between items-center gap-2">
+                <div className="p-2.5 bg-[var(--status-success-bg)] border border-[var(--status-success-border)] rounded-[var(--radius-card)] flex justify-between items-center gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-[#4ADE80] shrink-0" />
+                    <CheckCircle2 className="h-4 w-4 text-[var(--status-success-text)] shrink-0" />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-semibold text-xs text-slate-800 dark:text-slate-100 truncate max-w-[240px]">
+                        <span className="font-semibold text-[length:var(--fs-label)] text-[var(--text-primary)] truncate max-w-[240px]">
                           {comprobanteSubido.NombreOriginal}
                         </span>
                         <StatusBadge estado="VERIFICADO" variant="success" label="Digitalizado" showDot={false} />
                       </div>
-                      <span className="text-[11px] text-slate-600 dark:text-slate-300 font-mono block">
+                      <span className="text-[length:var(--fs-helper)] text-[var(--text-secondary)] font-mono block">
                         {(comprobanteSubido.TamanoBytes / 1024).toFixed(1)} KB • Respaldo verificado
                       </span>
                     </div>
@@ -1065,7 +1063,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                       href={comprobanteSubido.UrlArchivo}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-[var(--radius-control)] text-[length:var(--fs-control)] font-semibold bg-[var(--surface-card)] border border-[var(--border-input)] text-[var(--text-primary)] hover:bg-[var(--surface-hover)]"
                       title="Ver comprobante en pestaña nueva"
                     >
                       <Eye className="h-3.5 w-3.5" />
@@ -1079,7 +1077,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                         setComprobanteSubido(null);
                         setArchivoComprobante(null);
                       }}
-                      className="h-7 px-2 text-xs text-[#B91C1C] dark:text-[#F87171] hover:bg-red-50 dark:hover:bg-rose-950/70 rounded"
+                      className="h-7 px-2 text-[length:var(--fs-control)] text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] rounded-[var(--radius-control)]"
                       title="Cambiar comprobante"
                     >
                       Cambiar
@@ -1090,32 +1088,31 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
             </div>
 
             {/* Cómputo Automático de Reintegro */}
-            <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded space-y-1 text-xs">
+            <div className="p-2.5 bg-[var(--surface-subtle)] border border-[var(--border-default)] rounded-[var(--radius-card)] space-y-1 text-[length:var(--fs-label)]">
               <div className="flex justify-between">
-                <span className="text-slate-600 dark:text-slate-400">Total Gastado Real:</span>
-                <span className="font-bold font-mono tabular-nums text-[#0369A1] dark:text-[#38BDF8]">Bs. {calcularTotalGastoReal().toFixed(2)}</span>
+                <span className="text-[var(--text-secondary)]">Total Gastado Real:</span>
+                <span className="font-bold font-mono tabular-nums text-[var(--status-info-text)]">Bs. {calcularTotalGastoReal().toFixed(2)}</span>
               </div>
-              <div className="flex justify-between border-t border-slate-200 dark:border-slate-800 pt-1 font-bold">
-                <span className="text-slate-800 dark:text-slate-200">Reintegro en Efectivo a Caja:</span>
-                <span className={`font-mono tabular-nums ${calcularReintegro() >= 0 ? "text-[#15803D] dark:text-[#4ADE80]" : "text-[#B91C1C] dark:text-[#F87171]"}`}>
+              <div className="flex justify-between border-t border-[var(--border-default)] pt-1 font-bold">
+                <span className="text-[var(--text-primary)]">Reintegro en Efectivo a Caja:</span>
+                <span className={`font-mono tabular-nums ${calcularReintegro() >= 0 ? "text-[var(--status-success-text)]" : "text-[var(--status-danger-text)]"}`}>
                   Bs. {calcularReintegro().toFixed(2)}
                 </span>
               </div>
             </div>
 
-            <DialogFooter className="gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setModalRendirOpen(false)}
-                className="h-8 px-3 rounded text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
               >
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 disabled={subiendoComprobante}
-                className="h-8 px-3 rounded bg-[#15803D] hover:bg-green-800 text-white font-medium text-xs border-0 gap-1.5"
+                className="bg-[var(--status-success-solid)] hover:bg-[var(--status-success-solid-hover)] text-white font-medium border-0 gap-1.5"
               >
                 {subiendoComprobante ? (
                   <>
@@ -1135,57 +1132,57 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
       {/* MODAL RESOLUCIÓN GERENCIAL */}
       {/* ========================================================================= */}
       <Dialog open={modalGerenciaOpen} onOpenChange={setModalGerenciaOpen}>
-        <DialogContent className="w-full sm:max-w-md p-5 bg-white dark:bg-slate-900 rounded-md border border-slate-300 dark:border-slate-700">
-          <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
-            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
+        <DialogContent size="sm">
+          <DialogHeader className="border-b border-[var(--border-default)] pb-3">
+            <DialogTitle className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-[var(--brand)]" />
               Aprobación de Gerencia
             </DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-3 text-xs pt-2">
-            <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded">
-              <p className="font-bold text-slate-900 dark:text-slate-100">
+          <div className="space-y-4">
+            <div className="p-2.5 bg-[var(--surface-subtle)] border border-[var(--border-default)] rounded-[var(--radius-card)]">
+              <p className="font-bold text-[length:var(--fs-label)] text-[var(--text-primary)]">
                 Al confirmar la aprobación gerencial:
               </p>
-              <ul className="list-disc pl-4 text-slate-600 dark:text-slate-400 space-y-0.5 mt-1 text-[11px]">
+              <ul className="list-disc pl-4 text-[var(--text-secondary)] space-y-0.5 mt-1 text-[length:var(--fs-helper)]">
                 <li>Se registra automáticamente el egreso contable en el Libro de Caja por el monto real de Bs. {Number(solicitudSeleccionada?.MontoGastoReal || 0).toFixed(2)}.</li>
                 <li>Se autoriza y desbloquea la emisión física e impresión formal del vale.</li>
               </ul>
             </div>
 
             <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+              <label className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)] block mb-1">
                 Observaciones de Gerencia (Opcional):
               </label>
               <Input
                 placeholder="Aprobado y verificado conforme por Gerencia General"
                 value={observacionGerencia}
                 onChange={(e) => setObservacionGerencia(e.target.value)}
-                className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
+                className="text-[length:var(--fs-control)] h-[var(--control-height)] rounded-[var(--radius-control)] border-[var(--border-input)]"
               />
             </div>
-
-            <div className="flex gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-              <Button
-                type="button"
-                onClick={() => handleResolverGerencia(true)}
-                disabled={resolviendoGerencia}
-                className="flex-1 bg-[#15803D] hover:bg-green-800 text-white font-medium text-xs h-8 rounded border-0"
-              >
-                {resolviendoGerencia ? "Registrando Asiento..." : "Firmar y Aprobar Egreso"}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => handleResolverGerencia(false)}
-                disabled={resolviendoGerencia}
-                className="text-xs font-medium text-[#B91C1C] dark:text-[#F87171] border-[#FCA5A5] dark:border-[#991B1B] hover:bg-[#FEF2F2] dark:hover:bg-[#450A0A] h-8 px-3 rounded"
-              >
-                Rechazar
-              </Button>
-            </div>
           </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleResolverGerencia(false)}
+              disabled={resolviendoGerencia}
+              className="text-[var(--status-danger-text)] border-[var(--status-danger-border)] hover:bg-[var(--status-danger-bg)]"
+            >
+              Rechazar
+            </Button>
+            <Button
+              type="button"
+              onClick={() => handleResolverGerencia(true)}
+              disabled={resolviendoGerencia}
+              className="bg-[var(--status-success-solid)] hover:bg-[var(--status-success-solid-hover)] text-white font-medium border-0"
+            >
+              {resolviendoGerencia ? "Registrando Asiento..." : "Firmar y Aprobar Egreso"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -1193,40 +1190,40 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
       {/* MODAL IMPRESIÓN FORMAL VALE DE CAJA CHICA */}
       {/* ========================================================================= */}
       <Dialog open={modalImprimirOpen} onOpenChange={setModalImprimirOpen}>
-        <DialogContent className="w-full sm:max-w-2xl p-5 bg-white dark:bg-slate-900 rounded-md border border-slate-300 dark:border-slate-700 print:border-none print:p-0">
-          <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-2 flex justify-between items-center print:hidden">
-            <DialogTitle className="text-xs font-bold text-slate-900 dark:text-slate-100">
+        <DialogContent size="md" className="print:border-none print:p-0">
+          <DialogHeader className="border-b border-[var(--border-default)] pb-3 print:hidden">
+            <DialogTitle>
               Vale Oficial de Caja Chica - Comprobante de Egreso
             </DialogTitle>
           </DialogHeader>
 
           {datosImpresion && (
-            <div className="p-4 border border-slate-300 dark:border-slate-700 rounded text-xs space-y-3 print:border-none print:p-2">
-              <div className="text-center border-b border-slate-900 dark:border-slate-200 print:border-slate-900 pb-2">
-                <h3 className="font-bold text-sm uppercase text-slate-900 dark:text-slate-100">PAPELERA BLANQUITA</h3>
-                <p className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">VALE DE EGRESO CAJA CHICA N° {datosImpresion.CodigoSolicitud}</p>
+            <div className="p-4 border border-[var(--border-strong)] rounded-[var(--radius-card)] text-[length:var(--fs-body)] space-y-3 print:border-none print:p-2">
+              <div className="text-center border-b border-[var(--text-primary)] print:border-slate-900 pb-2">
+                <h3 className="font-bold text-sm uppercase text-[var(--text-primary)]">PAPELERA BLANQUITA</h3>
+                <p className="text-[length:var(--fs-helper)] text-[var(--text-secondary)] font-mono">VALE DE EGRESO CAJA CHICA N° {datosImpresion.CodigoSolicitud}</p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-2 text-[11px]">
-                <div><span className="text-slate-600 dark:text-slate-400">Solicitante:</span> <span className="font-bold text-slate-900 dark:text-slate-100">{datosImpresion.NombreSolicitante}</span></div>
-                <div><span className="text-slate-600 dark:text-slate-400">Departamento:</span> <span className="font-medium text-slate-800 dark:text-slate-200">{datosImpresion.DepartamentoSolicitante}</span></div>
-                <div><span className="text-slate-600 dark:text-slate-400">Monto Entregado:</span> <span className="font-mono tabular-nums text-slate-900 dark:text-slate-100">Bs. {Number(datosImpresion.MontoEntregado || 0).toFixed(2)}</span></div>
-                <div><span className="text-slate-600 dark:text-slate-400">Gasto Real Asentado:</span> <span className="font-bold font-mono tabular-nums text-[#0369A1] dark:text-[#38BDF8]">Bs. {Number(datosImpresion.MontoGastoReal || 0).toFixed(2)}</span></div>
-                <div><span className="text-slate-600 dark:text-slate-400">Reintegro a Caja:</span> <span className="font-bold font-mono tabular-nums text-[#15803D] dark:text-[#4ADE80]">Bs. {Number(datosImpresion.MontoReintegro || 0).toFixed(2)}</span></div>
-                <div><span className="text-slate-600 dark:text-slate-400">Aprobado por:</span> <span className="font-bold text-slate-900 dark:text-slate-100">GERENCIA GENERAL</span></div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-2 text-[length:var(--fs-helper)]">
+                <div><span className="text-[var(--text-secondary)]">Solicitante:</span> <span className="font-bold text-[var(--text-primary)]">{datosImpresion.NombreSolicitante}</span></div>
+                <div><span className="text-[var(--text-secondary)]">Departamento:</span> <span className="font-medium text-[var(--text-primary)]">{datosImpresion.DepartamentoSolicitante}</span></div>
+                <div><span className="text-[var(--text-secondary)]">Monto Entregado:</span> <span className="font-mono tabular-nums text-[var(--text-primary)]">Bs. {Number(datosImpresion.MontoEntregado || 0).toFixed(2)}</span></div>
+                <div><span className="text-[var(--text-secondary)]">Gasto Real Asentado:</span> <span className="font-bold font-mono tabular-nums text-[var(--status-info-text)]">Bs. {Number(datosImpresion.MontoGastoReal || 0).toFixed(2)}</span></div>
+                <div><span className="text-[var(--text-secondary)]">Reintegro a Caja:</span> <span className="font-bold font-mono tabular-nums text-[var(--status-success-text)]">Bs. {Number(datosImpresion.MontoReintegro || 0).toFixed(2)}</span></div>
+                <div><span className="text-[var(--text-secondary)]">Aprobado por:</span> <span className="font-bold text-[var(--text-primary)]">GERENCIA GENERAL</span></div>
               </div>
 
-              <div className="pt-6 grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-4 sm:gap-2 text-center text-[10px]">
-                <div className="border-t border-slate-400 dark:border-slate-600 pt-1 text-slate-700 dark:text-slate-300">Firma Solicitante</div>
-                <div className="border-t border-slate-400 dark:border-slate-600 pt-1 text-slate-700 dark:text-slate-300">Firma Tesorería</div>
-                <div className="border-t border-slate-400 dark:border-slate-600 pt-1 font-bold text-slate-900 dark:text-slate-100">Firma Gerencia</div>
+              <div className="pt-6 grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-4 sm:gap-2 text-center text-[length:var(--fs-helper)]">
+                <div className="border-t border-[var(--border-strong)] pt-1 text-[var(--text-secondary)]">Firma Solicitante</div>
+                <div className="border-t border-[var(--border-strong)] pt-1 text-[var(--text-secondary)]">Firma Tesorería</div>
+                <div className="border-t border-[var(--border-strong)] pt-1 font-bold text-[var(--text-primary)]">Firma Gerencia</div>
               </div>
             </div>
           )}
 
-          <DialogFooter className="pt-2 print:hidden">
-            <Button type="button" onClick={() => window.print()} className="bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs h-8 px-3 rounded font-medium border-0">
-              <Printer className="h-3.5 w-3.5 mr-1" /> Imprimir Documento
+          <DialogFooter className="print:hidden">
+            <Button type="button" onClick={() => window.print()} className="bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-foreground)] font-medium border-0 gap-1.5">
+              <Printer className="h-3.5 w-3.5" /> Imprimir Documento
             </Button>
           </DialogFooter>
         </DialogContent>

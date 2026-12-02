@@ -1,0 +1,181 @@
+/* ==========================================================================
+   SISTEMA GLOBAL DE TOKENS DE DISEÑO — PAPELERA BLANQUITA ERP
+   Fuente única de verdad para:
+     1. Colores por tema (Claro en :root, Oscuro en .dark)
+     2. Escala tipográfica global (títulos, tablas, modales, controles, KPIs)
+     3. Densidad, alturas de controles, radios y espaciados
+
+   Para cambiar un color de tema, tamaño de letra o densidad en TODA la app,
+   modifica únicamente la variable correspondiente en este archivo.
+   ========================================================================== */
+
+:root {
+  /* ---- 1. ESCALA TIPOGRÁFICA GLOBAL ---- */
+  --fs-page-title: 1.0625rem;     /* 17px - h1 de cada vista (PageHeader) */
+  --fs-modal-title: 1rem;         /* 16px - título de cada modal (DialogTitle) */
+  --fs-section-title: 0.875rem;   /* 14px - subtítulos de sección / CardTitle */
+  --fs-kpi-value: 1.5rem;         /* 24px - cifra principal en KpiCard */
+  --fs-body: 0.8125rem;           /* 13px - texto general */
+  --fs-control: 0.75rem;          /* 12px - inputs, selects, botones */
+  --fs-table-cell: 0.75rem;       /* 12px - celdas <td> */
+  --fs-table-head: 0.6875rem;     /* 11px - encabezados <th> */
+  --fs-label: 0.75rem;            /* 12px - etiquetas de formulario */
+  --fs-helper: 0.6875rem;         /* 11px - ayudas, pies de campo, subtextos */
+  --fs-badge: 0.6875rem;          /* 11px - StatusBadge y pills */
+
+  /* ---- 2. DENSIDAD, ALTURAS Y RADIOS ---- */
+  --control-height: 2rem;         /* 32px (h-8) altura única de barra y forms */
+  --control-height-sm: 1.75rem;   /* 28px (h-7) acciones compactas en tabla */
+  --control-height-lg: 2.25rem;   /* 36px (h-9) botones destacados */
+  --radius-control: 0.25rem;      /* 4px */
+  --radius-card: 0.25rem;         /* 4px */
+  --radius-modal: 0.375rem;       /* 6px */
+  --page-gap: 1rem;               /* 16px separación vertical entre bloques */
+  --card-pad: 0.875rem;           /* 14px padding interno de encabezados/cards */
+  --modal-pad: 1.25rem;           /* 20px padding interno de modales */
+  --table-cell-x: 0.75rem;        /* 12px */
+  --table-cell-y: 0.5rem;         /* 8px */
+
+  /* ---- 3. TEMA CLARO (DEFAULT) ---- */
+  --surface-page: #F8FAFC;
+  --surface-card: #FFFFFF;
+  --surface-subtle: #F8FAFC;
+  --surface-muted: #F1F5F9;
+  --surface-hover: #F1F5F9;
+  --surface-overlay: rgba(2, 6, 23, 0.58);
+
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+
+  --border-default: #E2E8F0;
+  --border-subtle: #F1F5F9;
+  --border-strong: #CBD5E1;
+  --border-input: #CBD5E1;
+
+  /* Marca institucional */
+  --brand: #1C96C5;
+  --brand-hover: #157A9E;
+  --brand-text: #157A9E;
+  --brand-foreground: #FFFFFF;
+  --brand-soft: #F0F9FF;
+  --brand-border: #BAE6FD;
+
+  /* Semánticos de estado (contraste WCAG AA) */
+  --status-success-bg: #ECFDF5;
+  --status-success-text: #047857;
+  --status-success-border: #A7F3D0;
+  --status-success-solid: #047857;
+  --status-success-solid-hover: #065F46;
+
+  --status-warning-bg: #FFFBEB;
+  --status-warning-text: #B45309;
+  --status-warning-border: #FDE68A;
+
+  --status-danger-bg: #FEF2F2;
+  --status-danger-text: #B91C1C;
+  --status-danger-border: #FCA5A5;
+  --status-danger-solid: #B91C1C;
+  --status-danger-solid-hover: #991B1B;
+
+  --status-info-bg: #F0F9FF;
+  --status-info-text: #0369A1;
+  --status-info-border: #BAE6FD;
+}
+
+.dark {
+  /* ---- 3b. TEMA OSCURO ---- */
+  --surface-page: #020617;
+  --surface-card: #0F172A;
+  --surface-subtle: #1E293B;
+  --surface-muted: #1E293B;
+  --surface-hover: rgba(30, 41, 59, 0.65);
+  --surface-overlay: rgba(2, 6, 23, 0.72);
+
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+
+  --border-default: #1E293B;
+  --border-subtle: rgba(30, 41, 59, 0.7);
+  --border-strong: #334155;
+  --border-input: #334155;
+
+  /* Marca institucional en modo oscuro */
+  --brand: #1C96C5;
+  --brand-hover: #157A9E;
+  --brand-text: #38BDF8;
+  --brand-foreground: #FFFFFF;
+  --brand-soft: #082F49;
+  --brand-border: #075985;
+
+  /* Semánticos de estado en modo oscuro */
+  --status-success-bg: rgba(6, 78, 59, 0.45);
+  --status-success-text: #34D399;
+  --status-success-border: rgba(6, 95, 70, 0.75);
+  --status-success-solid: #047857;
+  --status-success-solid-hover: #065F46;
+
+  --status-warning-bg: rgba(120, 53, 15, 0.4);
+  --status-warning-text: #FBBF24;
+  --status-warning-border: rgba(146, 64, 14, 0.7);
+
+  --status-danger-bg: rgba(127, 29, 29, 0.45);
+  --status-danger-text: #F87171;
+  --status-danger-border: rgba(153, 27, 27, 0.75);
+  --status-danger-solid: #B91C1C;
+  --status-danger-solid-hover: #991B1B;
+
+  --status-info-bg: rgba(12, 74, 110, 0.45);
+  --status-info-text: #38BDF8;
+  --status-info-border: rgba(7, 89, 133, 0.75);
+}
+
+/* ==========================================================================
+   CLASES SEMÁNTICAS REUTILIZABLES (consumen los tokens anteriores)
+   ========================================================================== */
+@layer components {
+  .erp-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--page-gap);
+  }
+
+  .erp-surface {
+    background-color: var(--surface-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-card);
+  }
+
+  .erp-thead {
+    background-color: var(--surface-subtle);
+    border-bottom: 1px solid var(--border-default);
+    font-size: var(--fs-table-head);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+  }
+
+  .erp-th {
+    padding: var(--table-cell-y) var(--table-cell-x);
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .erp-td {
+    padding: var(--table-cell-y) var(--table-cell-x);
+    font-size: var(--fs-table-cell);
+    color: var(--text-primary);
+  }
+
+  .erp-control {
+    height: var(--control-height);
+    font-size: var(--fs-control);
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border-input);
+    background-color: var(--surface-card);
+    color: var(--text-primary);
+  }
+}

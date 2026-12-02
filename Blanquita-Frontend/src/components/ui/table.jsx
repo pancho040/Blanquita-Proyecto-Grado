@@ -11,7 +11,7 @@ function Table({
     <div data-slot="table-container" className="relative w-full overflow-x-auto">
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-xs", className)}
+        className={cn("w-full caption-bottom text-[length:var(--fs-table-cell)]", className)}
         {...props} />
     </div>
   );
@@ -24,7 +24,7 @@ function TableHeader({
   return (
     <thead
       data-slot="table-header"
-      className={cn("bg-slate-50 dark:bg-slate-800/70 [&_tr]:border-b border-slate-200 dark:border-slate-800", className)}
+      className={cn("bg-[var(--surface-subtle)] [&_tr]:border-b border-[var(--border-default)]", className)}
       {...props} />
   );
 }
@@ -36,7 +36,7 @@ function TableBody({
   return (
     <tbody
       data-slot="table-body"
-      className={cn("divide-y divide-slate-100 dark:divide-slate-800/70 [&_tr:last-child]:border-0", className)}
+      className={cn("divide-y divide-[var(--border-subtle)] [&_tr:last-child]:border-0", className)}
       {...props} />
   );
 }
@@ -48,7 +48,7 @@ function TableFooter({
   return (
     <tfoot
       data-slot="table-footer"
-      className={cn("border-t bg-slate-50/70 dark:bg-slate-800/50 font-medium [&>tr]:last:border-b-0", className)}
+      className={cn("border-t border-[var(--border-default)] bg-[var(--surface-subtle)] font-medium [&>tr]:last:border-b-0", className)}
       {...props} />
   );
 }
@@ -61,7 +61,7 @@ function TableRow({
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b border-slate-100 dark:border-slate-800/70 transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40 has-aria-expanded:bg-slate-50/70 data-[state=selected]:bg-slate-100/70",
+        "border-b border-[var(--border-subtle)] transition-colors hover:bg-[var(--surface-hover)] has-aria-expanded:bg-[var(--surface-hover)] data-[state=selected]:bg-[var(--surface-muted)]",
         className
       )}
       {...props} />
@@ -76,7 +76,7 @@ function TableHead({
     <th
       data-slot="table-head"
       className={cn(
-        "px-3 py-2 text-left align-middle text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap text-slate-600 dark:text-slate-300 [&:has([role=checkbox])]:pr-0",
+        "px-[var(--table-cell-x)] py-[var(--table-cell-y)] text-left align-middle text-[length:var(--fs-table-head)] font-semibold uppercase tracking-wider whitespace-nowrap text-[var(--text-secondary)] [&:has([role=checkbox])]:pr-0",
         className
       )}
       {...props} />
@@ -91,7 +91,7 @@ function TableCell({
     <td
       data-slot="table-cell"
       className={cn(
-        "px-3 py-2 align-middle text-xs text-slate-700 dark:text-slate-200 whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+        "px-[var(--table-cell-x)] py-[var(--table-cell-y)] align-middle text-[length:var(--fs-table-cell)] text-[var(--text-primary)] whitespace-nowrap [&:has([role=checkbox])]:pr-0",
         className
       )}
       {...props} />

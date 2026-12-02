@@ -135,40 +135,40 @@ export default function StatusBadge({
   const styles =
     {
       success: {
-        bg: "bg-[#F0FDF4] dark:bg-emerald-950/60",
-        border: "border-[#86EFAC] dark:border-emerald-800",
-        text: "text-[#15803D] dark:text-emerald-300",
-        dot: "bg-[#15803D] dark:bg-emerald-400",
+        bg: "bg-[var(--status-success-bg)]",
+        border: "border-[var(--status-success-border)]",
+        text: "text-[var(--status-success-text)]",
+        dot: "bg-[var(--status-success-text)]",
       },
       warning: {
-        bg: "bg-[#FFFBEB] dark:bg-amber-950/60",
-        border: "border-[#FDE68A] dark:border-amber-800",
-        text: "text-[#B45309] dark:text-amber-300",
-        dot: "bg-[#B45309] dark:bg-amber-400",
+        bg: "bg-[var(--status-warning-bg)]",
+        border: "border-[var(--status-warning-border)]",
+        text: "text-[var(--status-warning-text)]",
+        dot: "bg-[var(--status-warning-text)]",
       },
       danger: {
-        bg: "bg-[#FEF2F2] dark:bg-rose-950/60",
-        border: "border-[#FCA5A5] dark:border-rose-800",
-        text: "text-[#B91C1C] dark:text-rose-300",
-        dot: "bg-[#B91C1C] dark:bg-rose-400",
+        bg: "bg-[var(--status-danger-bg)]",
+        border: "border-[var(--status-danger-border)]",
+        text: "text-[var(--status-danger-text)]",
+        dot: "bg-[var(--status-danger-text)]",
       },
       info: {
-        bg: "bg-[#F0F9FF] dark:bg-sky-950/60",
-        border: "border-[#BAE6FD] dark:border-sky-800",
-        text: "text-[#0369A1] dark:text-sky-300",
-        dot: "bg-[#0369A1] dark:bg-sky-400",
+        bg: "bg-[var(--status-info-bg)]",
+        border: "border-[var(--status-info-border)]",
+        text: "text-[var(--status-info-text)]",
+        dot: "bg-[var(--status-info-text)]",
       },
       neutral: {
-        bg: "bg-slate-100 dark:bg-slate-800",
-        border: "border-slate-200 dark:border-slate-700",
-        text: "text-slate-700 dark:text-slate-300",
-        dot: "bg-slate-500 dark:bg-slate-400",
+        bg: "bg-[var(--surface-muted)]",
+        border: "border-[var(--border-default)]",
+        text: "text-[var(--text-secondary)]",
+        dot: "bg-[var(--text-muted)]",
       },
     }[finalVariant] || {
-      bg: "bg-slate-100 dark:bg-slate-800",
-      border: "border-slate-200 dark:border-slate-700",
-      text: "text-slate-700 dark:text-slate-300",
-      dot: "bg-slate-500 dark:bg-slate-400",
+      bg: "bg-[var(--surface-muted)]",
+      border: "border-[var(--border-default)]",
+      text: "text-[var(--text-secondary)]",
+      dot: "bg-[var(--text-muted)]",
     };
 
   const displayText = label || estado;
@@ -177,7 +177,7 @@ export default function StatusBadge({
     <span
       data-variant={finalVariant}
       className={cn(
-        "inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium border whitespace-nowrap",
+        "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--radius-control)] text-[length:var(--fs-badge)] font-medium border whitespace-nowrap",
         styles.bg,
         styles.border,
         styles.text,

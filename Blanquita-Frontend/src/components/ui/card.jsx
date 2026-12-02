@@ -12,7 +12,7 @@ function Card({
       data-slot="card"
       data-size={size}
       className={cn(
-        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-(--card-spacing) text-sm text-slate-900 dark:text-slate-100 shadow-none [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t *:[img:last-child]:rounded-b",
+        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-default)] bg-[var(--surface-card)] py-(--card-spacing) text-[length:var(--fs-body)] text-[var(--text-primary)] shadow-none [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t *:[img:last-child]:rounded-b",
         className
       )}
       {...props}
@@ -44,7 +44,7 @@ function CardTitle({
     <div
       data-slot="card-title"
       className={cn(
-        "font-heading text-base leading-snug font-semibold text-slate-900 dark:text-slate-100 group-data-[size=sm]/card:text-sm",
+        "font-heading text-[length:var(--fs-section-title)] leading-snug font-semibold text-[var(--text-primary)]",
         className
       )}
       {...props}
@@ -59,7 +59,7 @@ function CardDescription({
   return (
     <div
       data-slot="card-description"
-      className={cn("text-xs text-slate-600 dark:text-slate-400", className)}
+      className={cn("text-[length:var(--fs-helper)] text-[var(--text-secondary)]", className)}
       {...props}
     />
   );

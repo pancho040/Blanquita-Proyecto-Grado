@@ -15,14 +15,14 @@ const CONFIG_VARIANTE = {
   danger: {
     icon: ShieldAlert,
     iconBox:
-      "bg-[#FEF2F2] dark:bg-[#450A0A] border-[#FCA5A5] dark:border-[#991B1B] text-[#B91C1C] dark:text-[#F87171]",
+      "bg-[var(--status-danger-bg)] border-[var(--status-danger-border)] text-[var(--status-danger-text)]",
     buttonVariant: "danger",
     buttonClass: "",
   },
   warning: {
     icon: AlertTriangle,
     iconBox:
-      "bg-[#FFFBEB] dark:bg-[#451A03] border-[#FDE68A] dark:border-[#92400E] text-[#B45309] dark:text-[#FBBF24]",
+      "bg-[var(--status-warning-bg)] border-[var(--status-warning-border)] text-[var(--status-warning-text)]",
     buttonVariant: "default",
     buttonClass:
       "bg-amber-600 hover:bg-amber-700 text-white dark:bg-amber-600 dark:hover:bg-amber-700 dark:text-white",
@@ -30,7 +30,7 @@ const CONFIG_VARIANTE = {
   brand: {
     icon: Info,
     iconBox:
-      "bg-[#F0F9FF] dark:bg-[#082F49] border-[#BAE6FD] dark:border-[#075985] text-[#157A9E] dark:text-[#38BDF8]",
+      "bg-[var(--brand-soft)] border-[var(--brand-border)] text-[var(--brand-text)]",
     buttonVariant: "brand",
     buttonClass: "",
   },
@@ -63,12 +63,12 @@ export default function ConfirmDialog({
         }
       }}
     >
-      <DialogContent className="sm:max-w-md" showCloseButton={!cargando}>
+      <DialogContent size="sm" showCloseButton={!cargando}>
         <DialogHeader>
           <div className="flex items-start gap-3">
             <div
               className={cn(
-                "flex h-9 w-9 shrink-0 items-center justify-center rounded border",
+                "flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] border",
                 cfg.iconBox
               )}
               aria-hidden="true"
@@ -83,7 +83,7 @@ export default function ConfirmDialog({
         </DialogHeader>
 
         {children && (
-          <div className="text-xs text-slate-700 dark:text-slate-300">{children}</div>
+          <div className="text-[length:var(--fs-body)] text-[var(--text-secondary)]">{children}</div>
         )}
 
         <DialogFooter>

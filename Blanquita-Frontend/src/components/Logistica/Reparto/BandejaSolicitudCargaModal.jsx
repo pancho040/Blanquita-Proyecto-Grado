@@ -473,28 +473,28 @@ export default function BandejaSolicitudCargaModal({
 
   return (
     <Dialog open={abierto} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="sm:max-w-4xl w-full max-h-[min(92vh,900px)] flex flex-col p-0 overflow-hidden bg-white dark:bg-slate-900 shadow-md rounded-md border border-slate-200 dark:border-slate-800">
+      <DialogContent size="lg" showCloseButton={false} className="max-h-[min(92vh,900px)] flex flex-col gap-0 p-0 overflow-hidden">
         {/* Header */}
-        <div className="shrink-0 flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 px-6 py-4 bg-white dark:bg-slate-900">
+        <div className="shrink-0 flex items-start justify-between gap-4 border-b border-[var(--border-default)] px-[var(--modal-pad)] py-3.5 bg-[var(--surface-card)]">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="p-2.5 bg-sky-100 dark:bg-sky-900/80 text-[#1C96C5] dark:text-[#38BDF8] rounded shrink-0 mt-0.5">
+            <div className="p-2 bg-[var(--brand-soft)] text-[var(--brand-text)] rounded-[var(--radius-control)] shrink-0 mt-0.5">
               <Truck className="h-5 w-5 shrink-0" />
             </div>
             <div className="min-w-0">
-              <DialogTitle className="text-base font-bold text-slate-800 dark:text-slate-200 leading-tight">
+              <DialogTitle>
                 Revisión de carga de camión
               </DialogTitle>
-              <div className="flex items-center gap-2 flex-wrap text-xs text-slate-600 dark:text-slate-400 mt-1">
-                <span className="font-semibold text-slate-800 dark:text-slate-200">{rutaNombre}</span>
+              <div className="flex items-center gap-2 flex-wrap text-[length:var(--fs-helper)] text-[var(--text-secondary)] mt-1">
+                <span className="font-semibold text-[var(--text-primary)]">{rutaNombre}</span>
                 <span>•</span>
-                <span>Chofer: <strong className="text-slate-900 dark:text-slate-100 font-bold">{choferNombre}</strong></span>
+                <span>Chofer: <strong className="text-[var(--text-primary)] font-bold">{choferNombre}</strong></span>
                 <span>•</span>
                 <Badge
                   variant="outline"
-                  className={`text-[10px] font-semibold px-1.5 py-0 border ${
+                  className={`text-[length:var(--fs-badge)] font-semibold px-1.5 py-0 border ${
                     idSucursal === 2
-                      ? "border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70"
-                      : "border-sky-300 dark:border-sky-700 text-[#157A9E] dark:text-[#38BDF8] bg-sky-50 dark:bg-sky-950/70"
+                      ? "border-[var(--status-warning-border)] text-[var(--status-warning-text)] bg-[var(--status-warning-bg)]"
+                      : "border-[var(--brand-border)] text-[var(--brand-text)] bg-[var(--brand-soft)]"
                   }`}
                 >
                   <Building2 className="h-3 w-3 mr-1 shrink-0 inline" />
@@ -510,14 +510,14 @@ export default function BandejaSolicitudCargaModal({
               variant="outline"
               size="sm"
               onClick={() => setModalActaAbierto(true)}
-              className="h-8 text-xs font-medium gap-1.5 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="h-[var(--control-height)] text-[length:var(--fs-control)] font-medium gap-1.5 border-[var(--border-input)] text-[var(--text-primary)] hover:bg-[var(--surface-hover)]"
               title="Visualizar e imprimir Acta Oficial de Despacho y Entrega de Mercadería"
             >
-              <Printer className="h-3.5 w-3.5 text-[#1C96C5]" />
+              <Printer className="h-3.5 w-3.5 text-[var(--brand)]" />
               <span>Acta de Despacho</span>
             </Button>
 
-            <Badge variant="outline" className="border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70 text-xs px-2.5 py-1 font-medium">
+            <Badge variant="outline" className="border-[var(--status-warning-border)] text-[var(--status-warning-text)] bg-[var(--status-warning-bg)] text-[length:var(--fs-badge)] px-2.5 py-1 font-medium">
               <Clock className="h-3 w-3 mr-1.5 shrink-0 inline" />
               Pendiente
             </Badge>
@@ -525,7 +525,7 @@ export default function BandejaSolicitudCargaModal({
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="p-1.5 rounded text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="p-1.5 rounded-[var(--radius-control)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-colors"
               aria-label="Cerrar modal"
             >
               <X className="h-4 w-4 shrink-0" />
@@ -534,7 +534,7 @@ export default function BandejaSolicitudCargaModal({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5 text-xs bg-slate-50/50 dark:bg-slate-800/50">
+        <div className="flex-1 overflow-y-auto p-[var(--modal-pad)] space-y-4 text-[length:var(--fs-body)] bg-[var(--surface-subtle)]">
           {/* Sub-formulario condicional de Observación o Rechazo */}
           {modoAccion && (
             <div
@@ -633,32 +633,32 @@ export default function BandejaSolicitudCargaModal({
 
           {/* Contexto Operativo de la Ruta del Día (si ya tiene avance) */}
           {resumenRuta && (
-            <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded space-y-1.5">
-              <div className="flex items-center justify-between text-slate-700 dark:text-slate-300 font-semibold text-xs">
-                <span className="flex items-center gap-1.5 text-slate-800 dark:text-slate-200">
-                  <Truck className="h-4 w-4 text-[#1C96C5]" />
+            <div className="p-3 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[var(--radius-card)] space-y-1.5">
+              <div className="flex items-center justify-between text-[var(--text-secondary)] font-semibold text-[length:var(--fs-label)]">
+                <span className="flex items-center gap-1.5 text-[var(--text-primary)]">
+                  <Truck className="h-4 w-4 text-[var(--brand)]" />
                   <span>Avance Operativo de la Asignación</span>
                 </span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                <span className="text-[length:var(--fs-helper)] text-[var(--text-muted)] font-mono">
                   {resumenRuta.NombreRuta || rutaNombre}
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-slate-100 dark:border-slate-800 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1.5 border-t border-[var(--border-subtle)] text-[length:var(--fs-label)]">
                 <div>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase block">Paradas Atendidas</span>
-                  <strong className="text-slate-800 dark:text-slate-200 font-mono">
+                  <span className="text-[length:var(--fs-helper)] text-[var(--text-muted)] uppercase block">Paradas Atendidas</span>
+                  <strong className="text-[var(--text-primary)] font-mono">
                     {resumenRuta.ParadasCompletadas || 0} / {resumenRuta.TotalParadas || 0}
                   </strong>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase block">Total Cobrado Hoy</span>
-                  <strong className="text-emerald-700 dark:text-emerald-400 font-mono">
+                  <span className="text-[length:var(--fs-helper)] text-[var(--text-muted)] uppercase block">Total Cobrado Hoy</span>
+                  <strong className="text-[var(--status-success-text)] font-mono">
                     Bs. {parseFloat(resumenRuta.MontoCobradoTotal || 0).toFixed(2)}
                   </strong>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase block">Estado en Ruta</span>
-                  <strong className="text-slate-800 dark:text-slate-200">
+                  <span className="text-[length:var(--fs-helper)] text-[var(--text-muted)] uppercase block">Estado en Ruta</span>
+                  <strong className="text-[var(--text-primary)]">
                     {resumenRuta.EstadoMovimiento || "Activo"}
                   </strong>
                 </div>
@@ -668,36 +668,36 @@ export default function BandejaSolicitudCargaModal({
 
           {/* 1. Stock Remanente del Chofer */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-slate-700 dark:text-slate-300 font-semibold">
-              <span className="flex items-center gap-1.5 text-xs">
-                <RotateCcw className="h-4 w-4 text-slate-500 dark:text-slate-400 shrink-0" />
+            <div className="flex items-center justify-between text-[var(--text-primary)] font-semibold">
+              <span className="flex items-center gap-1.5 text-[length:var(--fs-label)]">
+                <RotateCcw className="h-4 w-4 text-[var(--text-muted)] shrink-0" />
                 Stock remanente a bordo ({totalRemanente} u)
               </span>
-              <span className="text-[11px] text-slate-600 dark:text-slate-400">Verificado en vehículo</span>
+              <span className="text-[length:var(--fs-helper)] text-[var(--text-secondary)]">Verificado en vehículo</span>
             </div>
 
-            <div className="border border-slate-200 dark:border-slate-800 rounded overflow-x-auto bg-white dark:bg-slate-900">
+            <div className="border border-[var(--border-default)] rounded-[var(--radius-card)] overflow-x-auto bg-[var(--surface-card)]">
               <table className="w-full text-left">
-                <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                <thead className="bg-[var(--surface-subtle)] border-b border-[var(--border-default)] text-[length:var(--fs-table-head)] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                   <tr>
                     <th className="px-3 py-2">Producto</th>
                     <th className="px-3 py-2 text-right">Cantidad remanente</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                <tbody className="divide-y divide-[var(--border-subtle)] text-[var(--text-primary)]">
                   {stockRemanente.length === 0 ? (
                     <tr>
-                      <td colSpan={2} className="px-3 py-2 text-center text-slate-500 dark:text-slate-400 text-xs italic">
+                      <td colSpan={2} className="px-3 py-2 text-center text-[var(--text-muted)] text-[length:var(--fs-table-cell)] italic">
                         Sin remanente previo (camión vacío al inicio de jornada).
                       </td>
                     </tr>
                   ) : (
                     stockRemanente.map((rem, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/70">
-                        <td className="px-3 py-2 text-xs font-medium">
+                      <tr key={idx} className="hover:bg-[var(--surface-hover)]">
+                        <td className="px-3 py-2 text-[length:var(--fs-table-cell)] font-medium">
                           {rem.nombre_producto || `Presentación #${rem.presentacion_id}`}
                         </td>
-                        <td className="px-3 py-2 text-xs text-right font-bold text-slate-800 dark:text-slate-200">
+                        <td className="px-3 py-2 text-[length:var(--fs-table-cell)] text-right font-bold text-[var(--text-primary)]">
                           {rem.cantidad_remanente} {rem.unidad || "u"}
                         </td>
                       </tr>
@@ -710,9 +710,9 @@ export default function BandejaSolicitudCargaModal({
 
           {/* 2. Productos solicitados o carga adicional */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-slate-700 dark:text-slate-300 font-semibold">
-              <span className="flex items-center gap-1.5 text-xs">
-                <PackageCheck className="h-4 w-4 text-[#1C96C5] shrink-0" />
+            <div className="flex items-center justify-between text-[var(--text-primary)] font-semibold">
+              <span className="flex items-center gap-1.5 text-[length:var(--fs-label)]">
+                <PackageCheck className="h-4 w-4 text-[var(--brand)] shrink-0" />
                 Carga adicional para la ruta ({totalAdicional} u a cargar)
               </span>
               <Button
@@ -724,7 +724,7 @@ export default function BandejaSolicitudCargaModal({
                   setMostrarAgregar(nuevo);
                   if (nuevo) cargarCatalogoSiEsNecesario();
                 }}
-                className="h-7 text-xs border-sky-300 dark:border-sky-700 text-[#157A9E] dark:text-[#38BDF8] hover:bg-sky-50 dark:hover:bg-sky-950/50 gap-1 px-2 cursor-pointer"
+                className="h-7 text-[length:var(--fs-control)] border-[var(--brand-border)] text-[var(--brand-text)] hover:bg-[var(--brand-soft)] gap-1 px-2 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Agregar producto</span>
@@ -733,15 +733,15 @@ export default function BandejaSolicitudCargaModal({
 
             {/* Formulario desplegable para agregar producto del catálogo */}
             {mostrarAgregar && (
-              <div className="p-3 bg-sky-50/70 dark:bg-sky-950/70 border border-sky-200 dark:border-sky-800 rounded space-y-2">
-                <span className="text-[11px] font-semibold text-sky-900 dark:text-sky-200 block">
+              <div className="p-3 bg-[var(--brand-soft)] border border-[var(--brand-border)] rounded-[var(--radius-card)] space-y-2">
+                <span className="text-[length:var(--fs-helper)] font-semibold text-[var(--brand-text)] block">
                   Seleccionar producto del catálogo para cargar:
                 </span>
                 <div className="flex flex-col sm:flex-row items-center gap-2">
                   <select
                     value={presentacionSeleccionada}
                     onChange={(e) => setPresentacionSeleccionada(e.target.value)}
-                    className="flex-1 w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100"
+                    className="flex-1 w-full h-[var(--control-height)] rounded-[var(--radius-control)] border border-[var(--border-input)] bg-[var(--surface-card)] px-2.5 text-[length:var(--fs-control)] text-[var(--text-primary)]"
                   >
                     <option value="">-- Seleccionar presentación --</option>
                     {catalogoPrecios.map((p) => {
@@ -762,13 +762,13 @@ export default function BandejaSolicitudCargaModal({
                       value={cantidadNueva}
                       onChange={(e) => setCantidadNueva(e.target.value)}
                       placeholder="Cantidad"
-                      className="h-8 w-24 text-xs bg-white dark:bg-slate-900 text-center"
+                      className="h-[var(--control-height)] w-24 text-[length:var(--fs-control)] bg-[var(--surface-card)] text-center"
                     />
                     <Button
                       type="button"
                       size="sm"
                       onClick={handleAgregarProducto}
-                      className="h-8 bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs px-3"
+                      className="h-[var(--control-height)] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-foreground)] text-[length:var(--fs-control)] px-3"
                     >
                       Añadir
                     </Button>
@@ -777,7 +777,7 @@ export default function BandejaSolicitudCargaModal({
                       variant="ghost"
                       size="sm"
                       onClick={() => setMostrarAgregar(false)}
-                      className="h-8 text-xs text-slate-600 dark:text-slate-400"
+                      className="h-[var(--control-height)] text-[length:var(--fs-control)] text-[var(--text-secondary)]"
                     >
                       Cancelar
                     </Button>
@@ -786,9 +786,9 @@ export default function BandejaSolicitudCargaModal({
               </div>
             )}
 
-            <div className="border border-slate-200 dark:border-slate-800 rounded overflow-x-auto bg-white dark:bg-slate-900">
+            <div className="border border-[var(--border-default)] rounded-[var(--radius-card)] overflow-x-auto bg-[var(--surface-card)]">
               <table className="w-full text-left">
-                <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                <thead className="bg-[var(--surface-subtle)] border-b border-[var(--border-default)] text-[length:var(--fs-table-head)] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                   <tr>
                     <th className="px-3 py-2">Producto</th>
                     <th className="px-3 py-2 text-right">Solicitado</th>
@@ -797,7 +797,7 @@ export default function BandejaSolicitudCargaModal({
                     <th className="px-3 py-2 text-center w-10"></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                <tbody className="divide-y divide-[var(--border-subtle)] text-[var(--text-primary)]">
                   {itemsEditables.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="px-3 py-2 text-center text-slate-500 dark:text-slate-400 text-xs italic">
@@ -858,8 +858,8 @@ export default function BandejaSolicitudCargaModal({
 
           {/* Observación para la aprobación */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1">
-              <Edit3 className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+            <label className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)] flex items-center gap-1">
+              <Edit3 className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
               <span>Observación de inspección de carga:</span>
             </label>
             <Input
@@ -867,19 +867,19 @@ export default function BandejaSolicitudCargaModal({
               value={observacionAprobacion}
               onChange={(e) => setObservacionAprobacion(e.target.value)}
               placeholder="Ej: Stock verificado en plataforma de carga conforme..."
-              className="h-9 text-xs text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900"
+              className="h-[var(--control-height)] text-[length:var(--fs-control)] text-[var(--text-primary)] bg-[var(--surface-card)]"
             />
           </div>
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-6 py-4 flex flex-wrap items-center justify-end gap-3">
+        <div className="shrink-0 border-t border-[var(--border-default)] bg-[var(--surface-subtle)] px-[var(--modal-pad)] py-3 flex flex-wrap items-center justify-end gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => onOpenChange(false)}
-            className="text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900"
+            className="text-[length:var(--fs-control)]"
           >
             Cerrar
           </Button>
@@ -894,7 +894,7 @@ export default function BandejaSolicitudCargaModal({
               setMotivoAccion("");
             }}
             disabled={resolviendo}
-            className="text-xs border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/70 hover:text-rose-800 dark:hover:text-rose-200 gap-1.5"
+            className="text-[length:var(--fs-control)] border-[var(--status-danger-border)] text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] gap-1.5"
           >
             <XCircle className="h-4 w-4 shrink-0" />
             <span>Rechazar</span>
@@ -910,7 +910,7 @@ export default function BandejaSolicitudCargaModal({
               setMotivoAccion("");
             }}
             disabled={resolviendo}
-            className="text-xs border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/70 hover:text-amber-900 dark:hover:text-amber-200 gap-1.5"
+            className="text-[length:var(--fs-control)] border-[var(--status-warning-border)] text-[var(--status-warning-text)] hover:bg-[var(--status-warning-bg)] gap-1.5"
           >
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>Observar</span>
@@ -922,7 +922,7 @@ export default function BandejaSolicitudCargaModal({
             size="sm"
             onClick={handleAprobar}
             disabled={resolviendo || (totalRemanente === 0 && totalAdicional === 0)}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold gap-1.5 shadow-xs"
+            className="bg-[var(--status-success-solid)] hover:bg-[var(--status-success-solid-hover)] text-white text-[length:var(--fs-control)] font-semibold gap-1.5 shadow-xs"
           >
             <ShieldCheck className="h-4 w-4 shrink-0" />
             <span>

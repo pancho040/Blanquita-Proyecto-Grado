@@ -55,16 +55,19 @@ export default function BranchFilter({
     if (onChange) onChange(val);
   };
 
-  const alturaClase = tamaño === "sm" ? "h-8 text-xs" : "h-9 text-xs";
+  const alturaClase =
+    tamaño === "sm"
+      ? "h-[var(--control-height)] text-[length:var(--fs-control)]"
+      : "h-[var(--control-height-lg)] text-[length:var(--fs-control)]";
 
   return (
     <div
-      className={`inline-flex items-center gap-1.5 p-0.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-slate-700 dark:text-slate-200 shadow-2xs ${className}`}
+      className={`inline-flex items-center gap-1.5 p-0.5 bg-[var(--surface-card)] border border-[var(--border-input)] rounded-[var(--radius-control)] text-[var(--text-primary)] shadow-2xs ${className}`}
       role="group"
       aria-label="Filtro de sucursal de operación"
     >
-      <div className="flex items-center gap-1 pl-1.5 text-slate-500 dark:text-slate-400 text-[11px] font-semibold uppercase tracking-wider select-none">
-        <Building2 size={13} className="text-[#1C96C5] dark:text-sky-400" aria-hidden="true" />
+      <div className="flex items-center gap-1 pl-1.5 text-[var(--text-secondary)] text-[length:var(--fs-helper)] font-semibold uppercase tracking-wider select-none">
+        <Building2 size={13} className="text-[var(--brand)]" aria-hidden="true" />
         <span>{etiqueta}</span>
       </div>
 
@@ -72,7 +75,7 @@ export default function BranchFilter({
         value={sucursalActual}
         onChange={handleChange}
         aria-label="Seleccionar sucursal"
-        className={`${alturaClase} px-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#1C96C5] focus:bg-white dark:focus:bg-slate-800 cursor-pointer transition-colors`}
+        className={`${alturaClase} px-2.5 bg-[var(--surface-subtle)] border border-[var(--border-default)] rounded-[var(--radius-control)] font-medium text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--brand)] focus:border-[var(--brand)] focus:bg-[var(--surface-card)] cursor-pointer transition-colors`}
       >
         {store.puedeVerTodas && permiteTodas && (
           <option value="todas">Todas las Sedes</option>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -621,33 +621,33 @@ export default function ExpedienteChoferModal({
 
   return (
     <Dialog open={abierto} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="sm:max-w-4xl w-full max-h-[min(92vh,900px)] h-[min(92vh,900px)] flex flex-col p-0 overflow-hidden bg-white dark:bg-slate-900 shadow-md rounded-md border border-slate-200 dark:border-slate-800">
+      <DialogContent size="lg" showCloseButton={false} className="max-h-[min(92vh,900px)] h-[min(92vh,900px)] flex flex-col gap-0 p-0 overflow-hidden">
         {/* Cabecera Limpia */}
-        <div className="shrink-0 border-b border-slate-200 dark:border-slate-800 px-6 py-4 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+        <div className="shrink-0 border-b border-[var(--border-default)] px-[var(--modal-pad)] py-3.5 bg-[var(--surface-card)] text-[var(--text-primary)]">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-3 min-w-0">
-              <div className="p-2.5 bg-sky-50 dark:bg-sky-950/70 border border-sky-200 dark:border-sky-800 rounded text-[#1C96C5] dark:text-[#38BDF8] shrink-0 mt-0.5">
-                <Truck className="h-6 w-6 shrink-0" />
+              <div className="p-2 bg-[var(--brand-soft)] border border-[var(--brand-border)] rounded-[var(--radius-control)] text-[var(--brand-text)] shrink-0 mt-0.5">
+                <Truck className="h-5 w-5 shrink-0" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <DialogTitle className="text-lg font-bold leading-tight text-slate-900 dark:text-slate-100">
+                  <DialogTitle>
                     Detalle de Ruta y Despacho
                   </DialogTitle>
-                  <Badge variant="outline" className="bg-sky-50 dark:bg-sky-950/70 text-[#157A9E] dark:text-[#38BDF8] border-sky-300 dark:border-sky-700 text-xs px-2.5 py-0.5 font-bold">
+                  <Badge variant="outline" className="bg-[var(--brand-soft)] text-[var(--brand-text)] border-[var(--brand-border)] text-[length:var(--fs-badge)] px-2 py-0.5 font-bold">
                     {nombreChofer}
                   </Badge>
-                  <Badge variant="outline" className="bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 text-xs px-2.5 py-0.5 font-mono">
+                  <Badge variant="outline" className="bg-[var(--surface-subtle)] text-[var(--text-secondary)] border-[var(--border-default)] text-[length:var(--fs-badge)] px-2 py-0.5 font-mono">
                     {nombreRuta}
                   </Badge>
                 </div>
-                <div className="flex items-center gap-2 flex-wrap text-xs text-slate-600 dark:text-slate-400 mt-1">
-                  <span className="font-mono flex items-center gap-1 text-slate-600 dark:text-slate-400">
-                    <Calendar className="h-3.5 w-3.5 text-[#1C96C5]" />
+                <div className="flex items-center gap-2 flex-wrap text-[length:var(--fs-helper)] text-[var(--text-secondary)] mt-1">
+                  <span className="font-mono flex items-center gap-1 text-[var(--text-secondary)]">
+                    <Calendar className="h-3.5 w-3.5 text-[var(--brand)]" />
                     {fechaEfectiva}
                   </span>
                   <span>•</span>
-                  <span>Estado: <strong className={asignacion?.Estado === "Finalizada" || rutaFinalizadaExitosa ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400 font-bold"}>
+                  <span>Estado: <strong className={asignacion?.Estado === "Finalizada" || rutaFinalizadaExitosa ? "text-[var(--status-success-text)]" : "text-[var(--status-warning-text)] font-bold"}>
                     {rutaFinalizadaExitosa ? "Finalizada" : asignacion?.Estado || "En Reparto"}
                   </strong></span>
                 </div>
@@ -656,13 +656,13 @@ export default function ExpedienteChoferModal({
 
             <div className="flex items-center gap-2 shrink-0">
               {operacionesPendientesCount > 0 ? (
-                <Badge variant="outline" className="border-amber-400 dark:border-amber-700 text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70 text-xs px-3 py-1 font-semibold flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                <Badge variant="outline" className="border-[var(--status-warning-border)] text-[var(--status-warning-text)] bg-[var(--status-warning-bg)] text-[length:var(--fs-badge)] px-2.5 py-1 font-semibold flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5" />
                   <span>{operacionesPendientesCount} por aprobar</span>
                 </Badge>
               ) : (
-                <Badge variant="outline" className="border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 text-xs px-3 py-1 font-semibold flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                <Badge variant="outline" className="border-[var(--status-success-border)] text-[var(--status-success-text)] bg-[var(--status-success-bg)] text-[length:var(--fs-badge)] px-2.5 py-1 font-semibold flex items-center gap-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5" />
                   <span>Verificación al día</span>
                 </Badge>
               )}
@@ -670,44 +670,44 @@ export default function ExpedienteChoferModal({
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                className="p-1.5 rounded text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ml-2 cursor-pointer"
+                className="p-1.5 rounded-[var(--radius-control)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-colors ml-1 cursor-pointer"
                 aria-label="Cerrar modal"
               >
-                <X className="h-5 w-5 shrink-0" />
+                <X className="h-4 w-4 shrink-0" />
               </button>
             </div>
           </div>
 
           {/* Franja Superior de Resumen de KPIs */}
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-3 pt-3 border-t border-[var(--border-subtle)] text-[length:var(--fs-helper)]">
             <div className="flex items-baseline gap-1.5">
-              <span className="text-slate-500 dark:text-slate-400">Entregado:</span>
-              <span className="font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums">Bs. {arqueo.totalEntregado.toFixed(2)}</span>
+              <span className="text-[var(--text-muted)]">Entregado:</span>
+              <span className="font-bold text-[var(--text-primary)] font-mono tabular-nums">Bs. {arqueo.totalEntregado.toFixed(2)}</span>
             </div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-slate-500 dark:text-slate-400">Efectivo:</span>
-              <span className="font-bold text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">Bs. {arqueo.ef.toFixed(2)}</span>
+              <span className="text-[var(--text-muted)]">Efectivo:</span>
+              <span className="font-bold text-[var(--status-success-text)] font-mono tabular-nums">Bs. {arqueo.ef.toFixed(2)}</span>
             </div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-slate-500 dark:text-slate-400">QR / Transf.:</span>
-              <span className="font-bold text-[#157A9E] dark:text-[#38BDF8] font-mono tabular-nums">Bs. {arqueo.qr.toFixed(2)}</span>
+              <span className="text-[var(--text-muted)]">QR / Transf.:</span>
+              <span className="font-bold text-[var(--brand-text)] font-mono tabular-nums">Bs. {arqueo.qr.toFixed(2)}</span>
             </div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-slate-500 dark:text-slate-400">Diferencia:</span>
-              <span className="font-bold text-amber-700 dark:text-amber-400 font-mono tabular-nums">Bs. {arqueo.saldoPendiente.toFixed(2)}</span>
+              <span className="text-[var(--text-muted)]">Diferencia:</span>
+              <span className="font-bold text-[var(--status-warning-text)] font-mono tabular-nums">Bs. {arqueo.saldoPendiente.toFixed(2)}</span>
             </div>
           </div>
         </div>
 
         {/* Barra de Pestañas Limpias */}
-        <div className="shrink-0 grid grid-cols-2 md:grid-cols-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70 p-2 gap-2">
+        <div className="shrink-0 grid grid-cols-2 md:grid-cols-4 border-b border-[var(--border-default)] bg-[var(--surface-subtle)] px-[var(--modal-pad)] py-2 gap-2">
           <button
             type="button"
             onClick={() => setTabActivo("carga")}
-            className={`w-full justify-center px-3 py-2 text-xs font-semibold rounded flex items-center gap-2 transition-all cursor-pointer ${
+            className={`w-full justify-center px-3 py-2 text-[length:var(--fs-control)] font-semibold rounded-[var(--radius-control)] flex items-center gap-2 transition-all cursor-pointer ${
               tabActivo === "carga"
-                ? "bg-[#1C96C5] text-white"
-                : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/70"
+                ? "bg-[var(--brand)] text-[var(--brand-foreground)]"
+                : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
             }`}
           >
             <Boxes className="h-4 w-4 shrink-0" />
@@ -720,15 +720,15 @@ export default function ExpedienteChoferModal({
           <button
             type="button"
             onClick={() => setTabActivo("paradas")}
-            className={`w-full justify-center px-3 py-2 text-xs font-semibold rounded flex items-center gap-2 transition-all cursor-pointer ${
+            className={`w-full justify-center px-3 py-2 text-[length:var(--fs-control)] font-semibold rounded-[var(--radius-control)] flex items-center gap-2 transition-all cursor-pointer ${
               tabActivo === "paradas"
-                ? "bg-[#1C96C5] text-white"
-                : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/70"
+                ? "bg-[var(--brand)] text-[var(--brand-foreground)]"
+                : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
             }`}
           >
             <Route className="h-4 w-4 shrink-0" />
             <span className="truncate">Paradas</span>
-            <span className={`px-1.5 py-0.2 rounded text-[10px] font-mono shrink-0 ${tabActivo === "paradas" ? "bg-slate-900/25 text-white" : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200"}`}>
+            <span className={`px-1.5 py-0.2 rounded text-[10px] font-mono shrink-0 ${tabActivo === "paradas" ? "bg-slate-900/25 text-white" : "bg-[var(--surface-muted)] text-[var(--text-secondary)]"}`}>
               {paradasRuta.length}
             </span>
           </button>
@@ -736,10 +736,10 @@ export default function ExpedienteChoferModal({
           <button
             type="button"
             onClick={() => setTabActivo("aprobaciones")}
-            className={`w-full justify-center px-3 py-2 text-xs font-semibold rounded flex items-center gap-2 transition-all cursor-pointer ${
+            className={`w-full justify-center px-3 py-2 text-[length:var(--fs-control)] font-semibold rounded-[var(--radius-control)] flex items-center gap-2 transition-all cursor-pointer ${
               tabActivo === "aprobaciones"
-                ? "bg-[#1C96C5] text-white"
-                : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/70"
+                ? "bg-[var(--brand)] text-[var(--brand-foreground)]"
+                : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
             }`}
           >
             <Receipt className="h-4 w-4 shrink-0" />
@@ -749,7 +749,7 @@ export default function ExpedienteChoferModal({
                 {operacionesPendientesCount} por aprobar
               </span>
             ) : (
-              <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/80 text-emerald-800 dark:text-emerald-300 shrink-0">
+              <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-[var(--status-success-bg)] text-[var(--status-success-text)] shrink-0">
                 Al día
               </span>
             )}
@@ -758,10 +758,10 @@ export default function ExpedienteChoferModal({
           <button
             type="button"
             onClick={() => setTabActivo("cierre")}
-            className={`w-full justify-center px-3 py-2 text-xs font-semibold rounded flex items-center gap-2 transition-all cursor-pointer ${
+            className={`w-full justify-center px-3 py-2 text-[length:var(--fs-control)] font-semibold rounded-[var(--radius-control)] flex items-center gap-2 transition-all cursor-pointer ${
               tabActivo === "cierre"
-                ? "bg-[#1C96C5] text-white"
-                : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/70"
+                ? "bg-[var(--brand)] text-[var(--brand-foreground)]"
+                : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
             }`}
           >
             <ShieldCheck className="h-4 w-4 shrink-0" />
@@ -773,7 +773,7 @@ export default function ExpedienteChoferModal({
         </div>
 
         {/* Cuerpo Scrollable con Contenido de las Pestañas */}
-        <div className="flex-1 overflow-y-auto p-6 bg-slate-50/30 dark:bg-slate-950/60">
+        <div className="flex-1 overflow-y-auto p-[var(--modal-pad)] bg-[var(--surface-subtle)]">
           {/* ========================================================================= */}
           {/* PESTAÑA 1: CARGA Y STOCK */}
           {/* ========================================================================= */}
@@ -1456,27 +1456,27 @@ export default function ExpedienteChoferModal({
         {/* Modal de Motivo de Observación */}
         {modalObsOp && (
           <Dialog open={modalObsOp} onOpenChange={setModalObsOp}>
-            <DialogContent className="sm:max-w-md bg-white dark:bg-slate-900 p-5 rounded-md border border-slate-200 dark:border-slate-800">
-              <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                Observar Operación
-              </DialogTitle>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                Ingresa el motivo por el cual esta operación queda observada:
-              </p>
+            <DialogContent size="sm">
+              <DialogHeader className="border-b border-[var(--border-default)] pb-3">
+                <DialogTitle>Observar Operación</DialogTitle>
+                <DialogDescription>
+                  Ingresa el motivo por el cual esta operación queda observada:
+                </DialogDescription>
+              </DialogHeader>
               <Input
                 value={textoObsOp}
                 onChange={(e) => setTextoObsOp(e.target.value)}
                 placeholder="Motivo de la observación..."
-                className="mt-3 text-xs"
+                className="h-[var(--control-height)] text-[length:var(--fs-control)]"
               />
-              <div className="mt-4 flex justify-end gap-2">
-                <Button size="sm" variant="ghost" onClick={() => setModalObsOp(false)} className="text-xs">
+              <DialogFooter>
+                <Button size="sm" variant="outline" onClick={() => setModalObsOp(false)}>
                   Cancelar
                 </Button>
-                <Button size="sm" onClick={confirmarObservarOp} className="bg-amber-600 hover:bg-amber-700 text-white text-xs">
+                <Button size="sm" onClick={confirmarObservarOp} className="bg-amber-600 hover:bg-amber-700 text-white">
                   Guardar Observación
                 </Button>
-              </div>
+              </DialogFooter>
             </DialogContent>
           </Dialog>
         )}
@@ -1484,27 +1484,29 @@ export default function ExpedienteChoferModal({
         {/* Modal de Motivo de Rechazo (Obligatorio) */}
         {modalRechazarOp && (
           <Dialog open={modalRechazarOp} onOpenChange={setModalRechazarOp}>
-            <DialogContent className="sm:max-w-md bg-white dark:bg-slate-900 p-5 rounded-md border border-slate-200 dark:border-slate-800">
-              <DialogTitle className="text-sm font-bold text-rose-800 dark:text-rose-300">
-                Rechazar Operación
-              </DialogTitle>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Ingresa obligatoriamente el motivo del rechazo para que el chofer sea notificado:
-              </p>
+            <DialogContent size="sm">
+              <DialogHeader className="border-b border-[var(--border-default)] pb-3">
+                <DialogTitle className="text-[var(--status-danger-text)]">
+                  Rechazar Operación
+                </DialogTitle>
+                <DialogDescription>
+                  Ingresa obligatoriamente el motivo del rechazo para que el chofer sea notificado:
+                </DialogDescription>
+              </DialogHeader>
               <Input
                 value={textoRechazarOp}
                 onChange={(e) => setTextoRechazarOp(e.target.value)}
                 placeholder="Motivo del rechazo (obligatorio)..."
-                className="mt-3 text-xs"
+                className="h-[var(--control-height)] text-[length:var(--fs-control)]"
               />
-              <div className="mt-4 flex justify-end gap-2">
-                <Button size="sm" variant="ghost" onClick={() => setModalRechazarOp(false)} className="text-xs">
+              <DialogFooter>
+                <Button size="sm" variant="outline" onClick={() => setModalRechazarOp(false)}>
                   Cancelar
                 </Button>
-                <Button size="sm" onClick={confirmarRechazarOp} className="bg-rose-600 hover:bg-rose-700 text-white text-xs">
+                <Button size="sm" onClick={confirmarRechazarOp} className="bg-[var(--status-danger-solid)] hover:bg-[var(--status-danger-solid-hover)] text-white">
                   Confirmar Rechazo
                 </Button>
-              </div>
+              </DialogFooter>
             </DialogContent>
           </Dialog>
         )}

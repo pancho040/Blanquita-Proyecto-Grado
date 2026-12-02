@@ -15,8 +15,8 @@ export default function TabPills({
 
   const isBar = variant === "bar";
   const contenedorClass = isBar
-    ? `flex flex-wrap items-center justify-between gap-2 p-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded mb-4 ${className}`
-    : `flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2.5 mb-4 ${className}`;
+    ? `flex flex-wrap items-center justify-between gap-2 p-1.5 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[var(--radius-card)] mb-4 ${className}`
+    : `flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-default)] pb-2.5 mb-4 ${className}`;
 
   return (
     <div className={contenedorClass}>
@@ -32,22 +32,22 @@ export default function TabPills({
               role="tab"
               aria-selected={esActivo}
               onClick={() => alCambiarTab(t.id)}
-              className={`h-8 px-3 text-xs font-semibold rounded border transition-colors duration-150 flex items-center gap-1.5 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5] ${
+              className={`h-[var(--control-height)] px-3 text-[length:var(--fs-control)] font-semibold rounded-[var(--radius-control)] border transition-colors duration-150 flex items-center gap-1.5 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] ${
                 esActivo
-                  ? "bg-[#1C96C5] text-white border-[#1C96C5]"
+                  ? "bg-[var(--brand)] text-[var(--brand-foreground)] border-[var(--brand)]"
                   : isBar
-                    ? "bg-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border-transparent"
-                    : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700"
+                    ? "bg-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] border-transparent"
+                    : "bg-[var(--surface-card)] text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] border-[var(--border-default)]"
               }`}
             >
               {Icono && <Icono className="h-3.5 w-3.5 shrink-0" />}
               <span>{t.label}</span>
               {t.count !== undefined && t.count !== null && (
                 <span
-                  className={`px-1.5 py-0.2 rounded text-[11px] font-mono leading-none ${
+                  className={`px-1.5 py-0.5 rounded-[var(--radius-control)] text-[length:var(--fs-badge)] font-mono leading-none ${
                     esActivo
-                      ? "bg-white/20 text-white"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                      ? "bg-white/20 text-[var(--brand-foreground)]"
+                      : "bg-[var(--surface-muted)] text-[var(--text-secondary)]"
                   }`}
                 >
                   {t.count}
@@ -55,10 +55,10 @@ export default function TabPills({
               )}
               {t.badge && (
                 <span
-                  className={`px-1.5 py-0.2 rounded text-[10px] font-semibold leading-none ${
+                  className={`px-1.5 py-0.5 rounded-[var(--radius-control)] text-[length:var(--fs-badge)] font-semibold leading-none ${
                     esActivo
-                      ? "bg-white text-[#157A9E]"
-                      : "bg-sky-100 dark:bg-sky-950 text-[#157A9E] dark:text-[#38BDF8]"
+                      ? "bg-[var(--surface-card)] text-[var(--brand-text)]"
+                      : "bg-[var(--brand-soft)] text-[var(--brand-text)] border border-[var(--brand-border)]"
                   }`}
                 >
                   {t.badge}
@@ -69,7 +69,7 @@ export default function TabPills({
         })}
       </div>
       {rightContent && (
-        <div className="text-xs text-slate-600 dark:text-slate-400 pr-2 flex items-center gap-1.5 shrink-0">
+        <div className="text-[length:var(--fs-control)] text-[var(--text-secondary)] pr-2 flex items-center gap-1.5 shrink-0">
           {rightContent}
         </div>
       )}

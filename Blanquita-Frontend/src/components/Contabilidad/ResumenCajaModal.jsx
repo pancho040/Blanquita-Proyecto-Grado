@@ -28,16 +28,16 @@ export default function ResumenCajaModal({ isOpen, onClose, caja, movimientos = 
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 print:border-none print:p-0">
-        <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3 flex flex-row items-center justify-between print:hidden">
-          <DialogTitle className="flex items-center gap-2 text-slate-900 dark:text-slate-100 text-base font-bold">
-            <FileText className="h-5 w-5 text-[#1C96C5] dark:text-[#38BDF8]" />
+      <DialogContent size="lg" className="print:border-none print:p-0">
+        <DialogHeader className="border-b border-[var(--border-default)] pb-3 flex flex-row items-center justify-between print:hidden">
+          <DialogTitle className="flex items-center gap-2">
+            <FileText className="h-5 w-5 text-[var(--brand)]" />
             <span>Informe de Cierre de Caja</span>
           </DialogTitle>
           <Button
             type="button"
             onClick={() => window.print()}
-            className="bg-[#1C96C5] hover:bg-[#157A9E] text-white gap-1.5 h-8 text-xs font-medium px-3 rounded border-0"
+            className="bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-foreground)] gap-1.5 h-[var(--control-height)] text-[length:var(--fs-control)] font-medium px-3 rounded-[var(--radius-control)] border-0"
           >
             <Printer className="h-3.5 w-3.5" />
             <span>Imprimir</span>
@@ -46,41 +46,41 @@ export default function ResumenCajaModal({ isOpen, onClose, caja, movimientos = 
 
         <div className="space-y-4 print:p-4 print:space-y-4">
           {/* MEMBRETE FORMAL */}
-          <div className="border-b-2 border-slate-900 dark:border-slate-200 print:border-slate-900 pb-3 flex justify-between items-start">
+          <div className="border-b-2 border-[var(--text-primary)] print:border-slate-900 pb-3 flex justify-between items-start">
             <div>
-              <h2 className="text-lg font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100">
+              <h2 className="text-lg font-bold uppercase tracking-wider text-[var(--text-primary)]">
                 Papelera Blanquita
               </h2>
-              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase">
+              <p className="text-[length:var(--fs-label)] font-semibold text-[var(--text-secondary)] uppercase">
                 Shema Asociados S.R.L. • Contabilidad y Tesorería
               </p>
-              <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+              <p className="text-[length:var(--fs-helper)] text-[var(--text-muted)] mt-0.5">
                 Planta Parque Industrial Mz-4 • Resumen Diario de Tesorería para Gerencia
               </p>
             </div>
             <div className="text-right">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
+              <span className="text-[length:var(--fs-helper)] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
                 ARQUEO / CIERRE N°
               </span>
-              <span className="text-base font-bold font-mono text-[#157A9E] dark:text-[#38BDF8]">
+              <span className="text-base font-bold font-mono text-[var(--brand-text)]">
                 {caja.NumeroArqueo || `CJ-${caja.IdAperturaCierreCaja || caja.IdCaja}`}
               </span>
-              <span className="text-xs font-medium font-mono text-slate-700 dark:text-slate-300 block mt-0.5">
+              <span className="text-[length:var(--fs-label)] font-medium font-mono text-[var(--text-secondary)] block mt-0.5">
                 {caja.FechaApertura ? new Date(caja.FechaApertura).toLocaleDateString("es-BO") : new Date().toLocaleDateString("es-BO")}
               </span>
             </div>
           </div>
 
           {/* DATOS DE LA JORNADA */}
-          <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div className="p-3 bg-[var(--surface-subtle)] border border-[var(--border-default)] rounded-[var(--radius-card)] grid grid-cols-2 sm:grid-cols-4 gap-3 text-[length:var(--fs-label)]">
             <div>
-              <span className="text-slate-600 dark:text-slate-400 block font-medium">Responsable Turno:</span>
-              <span className="font-bold text-slate-900 dark:text-slate-100 mt-0.5 block">
+              <span className="text-[var(--text-secondary)] block font-medium">Responsable Turno:</span>
+              <span className="font-bold text-[var(--text-primary)] mt-0.5 block">
                 {caja.NombreUsuarioApertura || "Cajero Central"}
               </span>
             </div>
             <div>
-              <span className="text-slate-600 dark:text-slate-400 block font-medium">Estado de Caja:</span>
+              <span className="text-[var(--text-secondary)] block font-medium">Estado de Caja:</span>
               <div className="mt-0.5">
                 <StatusBadge
                   estado={caja.FechaCierre ? "COMPLETADO" : "PENDIENTE"}
@@ -89,14 +89,14 @@ export default function ResumenCajaModal({ isOpen, onClose, caja, movimientos = 
               </div>
             </div>
             <div>
-              <span className="text-slate-600 dark:text-slate-400 block font-medium">Hora de Apertura:</span>
-              <span className="font-bold font-mono text-slate-900 dark:text-slate-100 mt-0.5 block">
+              <span className="text-[var(--text-secondary)] block font-medium">Hora de Apertura:</span>
+              <span className="font-bold font-mono text-[var(--text-primary)] mt-0.5 block">
                 {caja.FechaApertura ? new Date(caja.FechaApertura).toLocaleTimeString("es-BO") : "-"}
               </span>
             </div>
             <div>
-              <span className="text-slate-600 dark:text-slate-400 block font-medium">Hora de Cierre:</span>
-              <span className="font-bold font-mono text-slate-900 dark:text-slate-100 mt-0.5 block">
+              <span className="text-[var(--text-secondary)] block font-medium">Hora de Cierre:</span>
+              <span className="font-bold font-mono text-[var(--text-primary)] mt-0.5 block">
                 {caja.FechaCierre ? new Date(caja.FechaCierre).toLocaleTimeString("es-BO") : "En curso"}
               </span>
             </div>
@@ -104,77 +104,77 @@ export default function ResumenCajaModal({ isOpen, onClose, caja, movimientos = 
 
           {/* RESUMEN FINANCIERO */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded">
-              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400 uppercase tracking-wide block">Saldo Inicial</span>
-              <span className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1 block">
+            <div className="p-3 bg-[var(--surface-card)] border border-[var(--border-default)] rounded-[var(--radius-card)]">
+              <span className="text-[length:var(--fs-helper)] font-medium text-[var(--text-secondary)] uppercase tracking-wide block">Saldo Inicial</span>
+              <span className="text-base font-bold font-mono tabular-nums text-[var(--text-primary)] mt-1 block">
                 {formatearMonto(saldoInicial)}
               </span>
-              <span className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 block">Fondo de apertura</span>
+              <span className="text-[length:var(--fs-helper)] text-[var(--text-muted)] mt-0.5 block">Fondo de apertura</span>
             </div>
 
-            <div className="p-3 bg-[#F0FDF4] dark:bg-[#052E16] border border-[#86EFAC] dark:border-[#166534] rounded">
-              <span className="text-[11px] font-semibold text-[#15803D] dark:text-[#4ADE80] uppercase tracking-wide block">Total Ingresos</span>
-              <span className="text-base font-bold font-mono tabular-nums text-[#15803D] dark:text-[#4ADE80] mt-1 block">
+            <div className="p-3 bg-[var(--status-success-bg)] border border-[var(--status-success-border)] rounded-[var(--radius-card)]">
+              <span className="text-[length:var(--fs-helper)] font-semibold text-[var(--status-success-text)] uppercase tracking-wide block">Total Ingresos</span>
+              <span className="text-base font-bold font-mono tabular-nums text-[var(--status-success-text)] mt-1 block">
                 +{formatearMonto(totalIngresos)}
               </span>
-              <span className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 block">{ingresos.length} operaciones</span>
+              <span className="text-[length:var(--fs-helper)] text-[var(--text-secondary)] mt-0.5 block">{ingresos.length} operaciones</span>
             </div>
 
-            <div className="p-3 bg-[#FEF2F2] dark:bg-[#450A0A] border border-[#FCA5A5] dark:border-[#991B1B] rounded">
-              <span className="text-[11px] font-semibold text-[#B91C1C] dark:text-[#F87171] uppercase tracking-wide block">Total Egresos</span>
-              <span className="text-base font-bold font-mono tabular-nums text-[#B91C1C] dark:text-[#F87171] mt-1 block">
+            <div className="p-3 bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-[var(--radius-card)]">
+              <span className="text-[length:var(--fs-helper)] font-semibold text-[var(--status-danger-text)] uppercase tracking-wide block">Total Egresos</span>
+              <span className="text-base font-bold font-mono tabular-nums text-[var(--status-danger-text)] mt-1 block">
                 -{formatearMonto(totalEgresos)}
               </span>
-              <span className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 block">{egresos.length} egresos</span>
+              <span className="text-[length:var(--fs-helper)] text-[var(--text-secondary)] mt-0.5 block">{egresos.length} egresos</span>
             </div>
 
-            <div className="p-3 bg-[#F0F9FF] dark:bg-[#082F49] border border-[#BAE6FD] dark:border-[#075985] rounded">
-              <span className="text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8] uppercase tracking-wide block">Saldo Neto en Caja</span>
-              <span className="text-base font-bold font-mono tabular-nums text-[#0369A1] dark:text-[#38BDF8] mt-1 block">
+            <div className="p-3 bg-[var(--status-info-bg)] border border-[var(--status-info-border)] rounded-[var(--radius-card)]">
+              <span className="text-[length:var(--fs-helper)] font-semibold text-[var(--status-info-text)] uppercase tracking-wide block">Saldo Neto en Caja</span>
+              <span className="text-base font-bold font-mono tabular-nums text-[var(--status-info-text)] mt-1 block">
                 {formatearMonto(saldoReal)}
               </span>
-              <span className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 block">Efectivo físico</span>
+              <span className="text-[length:var(--fs-helper)] text-[var(--text-secondary)] mt-0.5 block">Efectivo físico</span>
             </div>
           </div>
 
           {/* AUDITORÍA Y CONCILIACIÓN */}
           <div
-            className={`p-3 rounded border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
+            className={`p-3 rounded-[var(--radius-card)] border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
               Math.abs(diferencia) < 0.01
-                ? "bg-[#F0FDF4] dark:bg-[#052E16] border-[#86EFAC] dark:border-[#166534] text-slate-800 dark:text-slate-100"
+                ? "bg-[var(--status-success-bg)] border-[var(--status-success-border)] text-[var(--text-primary)]"
                 : diferencia > 0
-                ? "bg-[#FFFBEB] dark:bg-[#451A03] border-[#FDE68A] dark:border-[#92400E] text-slate-800 dark:text-slate-100"
-                : "bg-[#FEF2F2] dark:bg-[#450A0A] border-[#FCA5A5] dark:border-[#991B1B] text-slate-800 dark:text-slate-100"
+                ? "bg-[var(--status-warning-bg)] border-[var(--status-warning-border)] text-[var(--text-primary)]"
+                : "bg-[var(--status-danger-bg)] border-[var(--status-danger-border)] text-[var(--text-primary)]"
             }`}
           >
             <div className="flex items-center gap-2">
               {Math.abs(diferencia) < 0.01 ? (
-                <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-[#4ADE80] shrink-0" />
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success-text)] shrink-0" />
               ) : (
-                <AlertTriangle className={`h-4 w-4 shrink-0 ${diferencia > 0 ? "text-[#B45309] dark:text-[#FBBF24]" : "text-[#B91C1C] dark:text-[#F87171]"}`} />
+                <AlertTriangle className={`h-4 w-4 shrink-0 ${diferencia > 0 ? "text-[var(--status-warning-text)]" : "text-[var(--status-danger-text)]"}`} />
               )}
               <div>
-                <span className="text-xs font-bold block">
+                <span className="text-[length:var(--fs-label)] font-bold block">
                   {Math.abs(diferencia) < 0.01
                     ? "Cuadre Conforme (Saldo Físico coincide con Sistema al 100%)"
                     : diferencia > 0
                     ? `Sobrante Detectado: +${formatearMonto(diferencia)}`
                     : `Faltante de Caja: ${formatearMonto(diferencia)}`}
                 </span>
-                <span className="text-[11px] text-slate-600 dark:text-slate-300 block font-mono">
+                <span className="text-[length:var(--fs-helper)] text-[var(--text-secondary)] block font-mono">
                   Saldo Teórico: {formatearMonto(saldoTeorico)} | Físico Recontado: {formatearMonto(saldoReal)}
                 </span>
               </div>
             </div>
 
             <div className="text-right shrink-0">
-              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block uppercase">Diferencia:</span>
+              <span className="text-[length:var(--fs-helper)] font-semibold text-[var(--text-secondary)] block uppercase">Diferencia:</span>
               <span className={`text-sm font-bold font-mono tabular-nums ${
                 Math.abs(diferencia) < 0.01
-                  ? "text-[#15803D] dark:text-[#4ADE80]"
+                  ? "text-[var(--status-success-text)]"
                   : diferencia > 0
-                  ? "text-[#B45309] dark:text-[#FBBF24]"
-                  : "text-[#B91C1C] dark:text-[#F87171]"
+                  ? "text-[var(--status-warning-text)]"
+                  : "text-[var(--status-danger-text)]"
               }`}>
                 {diferencia >= 0 ? "+" : ""}
                 {diferencia.toFixed(2)} Bs.
@@ -183,24 +183,23 @@ export default function ResumenCajaModal({ isOpen, onClose, caja, movimientos = 
           </div>
 
           {/* FIRMAS FORMALES DE CIERRE */}
-          <div className="pt-8 border-t border-slate-300 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-8 text-center text-xs text-slate-700 dark:text-slate-300">
-            <div className="border-t border-slate-400 dark:border-slate-600 pt-2">
-              <p className="font-bold text-slate-900 dark:text-slate-100">Cajero / Contador Responsable</p>
-              <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">Elaboración y Arqueo Físico</p>
+          <div className="pt-8 border-t border-[var(--border-strong)] grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-8 text-center text-[length:var(--fs-label)] text-[var(--text-secondary)]">
+            <div className="border-t border-[var(--border-strong)] pt-2">
+              <p className="font-bold text-[var(--text-primary)]">Cajero / Contador Responsable</p>
+              <p className="text-[length:var(--fs-helper)] text-[var(--text-muted)] mt-0.5">Elaboración y Arqueo Físico</p>
             </div>
-            <div className="border-t border-slate-400 dark:border-slate-600 pt-2">
-              <p className="font-bold text-slate-900 dark:text-slate-100">Gerencia General / Auditoría</p>
-              <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">Aprobación y Visto Bueno</p>
+            <div className="border-t border-[var(--border-strong)] pt-2">
+              <p className="font-bold text-[var(--text-primary)]">Gerencia General / Auditoría</p>
+              <p className="text-[length:var(--fs-helper)] text-[var(--text-muted)] mt-0.5">Aprobación y Visto Bueno</p>
             </div>
           </div>
         </div>
 
-        <DialogFooter className="border-t border-slate-200 dark:border-slate-800 pt-3 print:hidden">
+        <DialogFooter className="print:hidden">
           <Button
             type="button"
             variant="outline"
             onClick={onClose}
-            className="h-8 px-3 rounded text-xs border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             Cerrar Informe
           </Button>

@@ -30,18 +30,18 @@ export default function PageHeader({
 
   return (
     <header
-      className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3.5 mb-4 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${className}`}
+      className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-[var(--card-pad)] mb-4 rounded-[var(--radius-card)] border border-[var(--border-default)] bg-[var(--surface-card)] ${className}`}
     >
       {/* Lado Izquierdo: Título + Subtítulo */}
       <div className="min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 tracking-tight truncate">
+          <h1 className="text-[length:var(--fs-page-title)] font-bold text-[var(--text-primary)] tracking-tight truncate">
             {tituloFinal}
           </h1>
           {badge && <div className="shrink-0">{badge}</div>}
         </div>
         {subtituloFinal && (
-          <p className="text-xs text-slate-600 dark:text-slate-400 truncate mt-0.5">
+          <p className="text-[length:var(--fs-helper)] text-[var(--text-secondary)] truncate mt-0.5">
             {subtituloFinal}
           </p>
         )}

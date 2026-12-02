@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./tokens.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -50,74 +51,74 @@
 }
 
 :root {
-    /* Paleta Slate Light + Acento institucional #1C96C5 (DESIGN.md) */
-    --background: #F8FAFC;
-    --foreground: #0F172A;
-    --card: #FFFFFF;
-    --card-foreground: #0F172A;
-    --popover: #FFFFFF;
-    --popover-foreground: #0F172A;
-    --primary: #1C96C5;
-    --primary-foreground: #FFFFFF;
-    --secondary: #F1F5F9;
-    --secondary-foreground: #0F172A;
-    --muted: #F1F5F9;
-    --muted-foreground: #475569;
-    --accent: #F1F5F9;
-    --accent-foreground: #0F172A;
-    --destructive: #B91C1C;
-    --border: #E2E8F0;
-    --input: #CBD5E1;
-    --ring: #1C96C5;
-    --chart-1: #1C96C5;
+    /* Mapeado automáticamente desde tokens.css (fuente única de verdad) */
+    --background: var(--surface-page);
+    --foreground: var(--text-primary);
+    --card: var(--surface-card);
+    --card-foreground: var(--text-primary);
+    --popover: var(--surface-card);
+    --popover-foreground: var(--text-primary);
+    --primary: var(--brand);
+    --primary-foreground: var(--brand-foreground);
+    --secondary: var(--surface-muted);
+    --secondary-foreground: var(--text-primary);
+    --muted: var(--surface-muted);
+    --muted-foreground: var(--text-secondary);
+    --accent: var(--surface-muted);
+    --accent-foreground: var(--text-primary);
+    --destructive: var(--status-danger-text);
+    --border: var(--border-default);
+    --input: var(--border-input);
+    --ring: var(--brand);
+    --chart-1: var(--brand);
     --chart-2: #15803D;
     --chart-3: #B45309;
     --chart-4: #475569;
     --chart-5: #0369A1;
-    --radius: 0.25rem;
-    --sidebar: #F1F5F9;
-    --sidebar-foreground: #0F172A;
-    --sidebar-primary: #1C96C5;
-    --sidebar-primary-foreground: #FFFFFF;
-    --sidebar-accent: #E2E8F0;
-    --sidebar-accent-foreground: #0F172A;
-    --sidebar-border: #CBD5E1;
-    --sidebar-ring: #1C96C5;
+    --radius: var(--radius-control);
+    --sidebar: var(--surface-muted);
+    --sidebar-foreground: var(--text-primary);
+    --sidebar-primary: var(--brand);
+    --sidebar-primary-foreground: var(--brand-foreground);
+    --sidebar-accent: var(--border-default);
+    --sidebar-accent-foreground: var(--text-primary);
+    --sidebar-border: var(--border-strong);
+    --sidebar-ring: var(--brand);
 }
 
 .dark {
-    /* Paleta Slate Dark + Acento institucional #1C96C5 / #38BDF8 (DESIGN.md) */
-    --background: #020617;
-    --foreground: #F8FAFC;
-    --card: #0F172A;
-    --card-foreground: #F8FAFC;
-    --popover: #0F172A;
-    --popover-foreground: #F8FAFC;
-    --primary: #1C96C5;
-    --primary-foreground: #FFFFFF;
-    --secondary: #1E293B;
-    --secondary-foreground: #F8FAFC;
-    --muted: #1E293B;
-    --muted-foreground: #94A3B8;
-    --accent: #1E293B;
-    --accent-foreground: #F8FAFC;
-    --destructive: #F87171;
-    --border: #1E293B;
-    --input: #334155;
-    --ring: #38BDF8;
-    --chart-1: #38BDF8;
+    /* Mapeado automáticamente desde .dark en tokens.css */
+    --background: var(--surface-page);
+    --foreground: var(--text-primary);
+    --card: var(--surface-card);
+    --card-foreground: var(--text-primary);
+    --popover: var(--surface-card);
+    --popover-foreground: var(--text-primary);
+    --primary: var(--brand);
+    --primary-foreground: var(--brand-foreground);
+    --secondary: var(--surface-muted);
+    --secondary-foreground: var(--text-primary);
+    --muted: var(--surface-muted);
+    --muted-foreground: var(--text-muted);
+    --accent: var(--surface-muted);
+    --accent-foreground: var(--text-primary);
+    --destructive: var(--status-danger-text);
+    --border: var(--border-default);
+    --input: var(--border-input);
+    --ring: var(--brand-text);
+    --chart-1: var(--brand-text);
     --chart-2: #4ADE80;
     --chart-3: #FBBF24;
     --chart-4: #94A3B8;
-    --chart-5: #1C96C5;
+    --chart-5: var(--brand);
     --sidebar: #131E32;
-    --sidebar-foreground: #F8FAFC;
-    --sidebar-primary: #1C96C5;
-    --sidebar-primary-foreground: #FFFFFF;
-    --sidebar-accent: #1E293B;
-    --sidebar-accent-foreground: #F8FAFC;
-    --sidebar-border: #334155;
-    --sidebar-ring: #38BDF8;
+    --sidebar-foreground: var(--text-primary);
+    --sidebar-primary: var(--brand);
+    --sidebar-primary-foreground: var(--brand-foreground);
+    --sidebar-accent: var(--surface-muted);
+    --sidebar-accent-foreground: var(--text-primary);
+    --sidebar-border: var(--border-strong);
+    --sidebar-ring: var(--brand-text);
 }
 
 @layer base {

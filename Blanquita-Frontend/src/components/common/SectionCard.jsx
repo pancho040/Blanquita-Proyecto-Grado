@@ -17,24 +17,24 @@ export default function SectionCard({
   return (
     <section
       className={cn(
-        "bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden",
+        "bg-[var(--surface-card)] rounded-[var(--radius-card)] border border-[var(--border-default)] overflow-hidden",
         className
       )}
     >
       {(titulo || acciones) && (
-        <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60">
+        <div className="px-4 py-3 border-b border-[var(--border-default)] flex flex-wrap items-center justify-between gap-2 bg-[var(--surface-subtle)]">
           <div className="flex items-center gap-2 min-w-0">
             {Icono && (
-              <Icono className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
+              <Icono className="h-4 w-4 text-[var(--brand-text)] shrink-0" aria-hidden="true" />
             )}
             <div className="min-w-0">
               {titulo && (
-                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+                <h2 className="text-[length:var(--fs-section-title)] font-bold text-[var(--text-primary)] truncate">
                   {titulo}
                 </h2>
               )}
               {subtitulo && (
-                <p className="text-xs text-slate-600 dark:text-slate-400 truncate">
+                <p className="text-[length:var(--fs-helper)] text-[var(--text-secondary)] truncate">
                   {subtitulo}
                 </p>
               )}

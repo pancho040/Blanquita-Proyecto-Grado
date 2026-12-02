@@ -352,30 +352,30 @@ export default function EditorParadasDinamicoModal({
   return (
     <>
       <Dialog open={abierto} onOpenChange={onOpenChange}>
-        <DialogContent showCloseButton={false} className="sm:max-w-2xl w-full max-h-[90vh] flex flex-col p-0 overflow-hidden">
-          {/* Header Impecable (DESIGN.md) */}
-          <div className="shrink-0 flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 px-6 py-4 bg-white dark:bg-slate-900">
+        <DialogContent size="md" showCloseButton={false} className="max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden">
+          {/* Header */}
+          <div className="shrink-0 flex items-start justify-between gap-4 border-b border-[var(--border-default)] px-[var(--modal-pad)] py-3.5 bg-[var(--surface-card)]">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="p-2.5 rounded bg-sky-100 dark:bg-sky-900/80 text-[#1C96C5] dark:text-[#38BDF8] shrink-0">
+              <div className="p-2 rounded-[var(--radius-control)] bg-[var(--brand-soft)] text-[var(--brand-text)] shrink-0">
                 <ListOrdered className="h-5 w-5 shrink-0" />
               </div>
               <div className="min-w-0">
-                <DialogTitle className="text-base font-bold text-slate-800 dark:text-slate-200 leading-tight">
+                <DialogTitle>
                   Editor de Paradas
                 </DialogTitle>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 truncate">
-                  Orden de paradas para: <span className="font-semibold text-slate-700 dark:text-slate-300">{nombreRutaDisplay}</span>
+                <p className="text-[length:var(--fs-helper)] text-[var(--text-secondary)] mt-0.5 truncate">
+                  Orden de paradas para: <span className="font-semibold text-[var(--text-primary)]">{nombreRutaDisplay}</span>
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-3 shrink-0">
-              <Badge variant="outline" className="text-xs border-sky-300 dark:border-sky-700 text-[#157A9E] dark:text-[#38BDF8] bg-sky-50 dark:bg-sky-950/70 font-semibold px-2.5 py-1">
+            <div className="flex items-center gap-2.5 shrink-0">
+              <Badge variant="outline" className="text-[length:var(--fs-badge)] border-[var(--brand-border)] text-[var(--brand-text)] bg-[var(--brand-soft)] font-semibold px-2.5 py-1">
                 {paradas.length} paradas configuradas
               </Badge>
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                className="p-1.5 rounded text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="p-1.5 rounded-[var(--radius-control)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-colors"
                 aria-label="Cerrar modal"
               >
                 <X className="h-4 w-4 shrink-0" />
@@ -383,11 +383,11 @@ export default function EditorParadasDinamicoModal({
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+          <div className="flex-1 overflow-y-auto p-[var(--modal-pad)] space-y-4 bg-[var(--surface-card)]">
             {/* Formulario de agregar parada en posición específica */}
-            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded-lg space-y-2">
-              <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                <Plus className="h-3.5 w-3.5 text-[#1C96C5]" />
+            <div className="p-3 bg-[var(--surface-subtle)] border border-[var(--border-default)] rounded-[var(--radius-card)] space-y-2">
+              <div className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                <Plus className="h-3.5 w-3.5 text-[var(--brand)]" />
                 <span>Agregar parada en posición específica</span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
@@ -400,11 +400,11 @@ export default function EditorParadasDinamicoModal({
                   />
                 </div>
                 <div className="md:col-span-2 flex items-center gap-1">
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Pos:</span>
+                  <span className="text-[length:var(--fs-helper)] text-[var(--text-muted)] font-medium">Pos:</span>
                   <select
                     value={posicionInsertar}
                     onChange={(e) => setPosicionInsertar(Number(e.target.value))}
-                    className="h-8 w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 font-semibold"
+                    className="h-[var(--control-height)] w-full rounded-[var(--radius-control)] border border-[var(--border-input)] bg-[var(--surface-card)] px-2.5 text-[length:var(--fs-control)] text-[var(--text-primary)] font-semibold"
                   >
                     {Array.from({ length: paradas.length + 1 }, (_, i) => i + 1).map((pos) => (
                       <option key={pos} value={pos}>
@@ -418,7 +418,7 @@ export default function EditorParadasDinamicoModal({
                     type="button"
                     size="sm"
                     onClick={agregarParadaEnPosicion}
-                    className="w-full h-8 bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs font-semibold rounded"
+                    className="w-full h-[var(--control-height)] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-foreground)] text-[length:var(--fs-control)] font-semibold rounded-[var(--radius-control)]"
                   >
                     Insertar
                   </Button>
@@ -428,13 +428,13 @@ export default function EditorParadasDinamicoModal({
 
             {/* Lista ordenada de paradas 1..N */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 px-1">
+              <div className="flex items-center justify-between text-[length:var(--fs-label)] font-semibold text-[var(--text-secondary)] px-1">
                 <span>Orden y Cliente</span>
                 <span>Acciones / Estado</span>
               </div>
 
               {paradas.length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-400 dark:text-slate-500 border border-dashed border-slate-200 dark:border-slate-800 rounded">
+                <div className="py-8 text-center text-[length:var(--fs-helper)] text-[var(--text-muted)] border border-dashed border-[var(--border-default)] rounded-[var(--radius-card)]">
                   No hay paradas asignadas a esta ruta. Agrega un punto arriba.
                 </div>
               ) : (
@@ -583,17 +583,17 @@ export default function EditorParadasDinamicoModal({
             </div>
           </div>
 
-          <div className="shrink-0 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="shrink-0 border-t border-[var(--border-default)] bg-[var(--surface-subtle)] px-[var(--modal-pad)] py-3 flex flex-wrap items-center justify-between gap-2">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={handleRecalcularOrden}
               disabled={guardando}
-              className="text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 gap-1.5"
+              className="text-[length:var(--fs-control)] text-[var(--text-primary)] border-[var(--border-input)] gap-1.5"
               title="Compactar la secuencia de paradas sin huecos"
             >
-              <ListOrdered className="h-3.5 w-3.5 text-[#1C96C5] shrink-0" />
+              <ListOrdered className="h-3.5 w-3.5 text-[var(--brand)] shrink-0" />
               <span>Reordenar Secuencia</span>
             </Button>
             <div className="flex items-center gap-2">
@@ -602,7 +602,7 @@ export default function EditorParadasDinamicoModal({
                 variant="outline"
                 size="sm"
                 onClick={() => onOpenChange(false)}
-                className="text-xs"
+                className="text-[length:var(--fs-control)]"
               >
                 Cancelar
               </Button>
@@ -611,7 +611,7 @@ export default function EditorParadasDinamicoModal({
                 size="sm"
                 onClick={guardarCambios}
                 disabled={guardando}
-                className="bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs font-semibold gap-1.5"
+                className="bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-foreground)] text-[length:var(--fs-control)] font-semibold gap-1.5"
               >
                 <Save className="h-3.5 w-3.5 shrink-0" />
                 <span>{guardando ? "Guardando..." : "Guardar Itinerario"}</span>
@@ -623,22 +623,22 @@ export default function EditorParadasDinamicoModal({
 
       {/* Modal Secundario: Mover Parada a Otra Ruta */}
       <Dialog open={modalMoverAbierto} onOpenChange={setModalMoverAbierto}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <ArrowRightLeft className="h-4 w-4 text-[#1C96C5]" />
+        <DialogContent size="sm">
+          <DialogHeader className="border-b border-[var(--border-default)] pb-3">
+            <DialogTitle className="flex items-center gap-2">
+              <ArrowRightLeft className="h-4 w-4 text-[var(--brand)]" />
               <span>Mover Comercio a Otra Ruta</span>
             </DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-3 py-2 text-xs">
-            <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800 space-y-1">
-              <div className="font-semibold text-slate-700 dark:text-slate-300">{paradaParaMover?.NombreCliente}</div>
-              <div className="text-slate-500 dark:text-slate-400">{paradaParaMover?.Direccion}</div>
+          <div className="space-y-4">
+            <div className="p-2.5 bg-[var(--surface-subtle)] rounded-[var(--radius-card)] border border-[var(--border-default)] space-y-1">
+              <div className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)]">{paradaParaMover?.NombreCliente}</div>
+              <div className="text-[length:var(--fs-helper)] text-[var(--text-secondary)]">{paradaParaMover?.Direccion}</div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-medium text-slate-700 dark:text-slate-300">Ruta Destino:</label>
+              <label className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)] block">Ruta Destino:</label>
               <BuscadorSelect
                 opciones={opcionesRutasSelect}
                 value={rutaDestinoId}
@@ -648,7 +648,7 @@ export default function EditorParadasDinamicoModal({
             </div>
           </div>
 
-          <DialogFooter className="gap-2">
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"
@@ -661,7 +661,7 @@ export default function EditorParadasDinamicoModal({
               type="button"
               size="sm"
               onClick={confirmarMoverParada}
-              className="bg-[#1C96C5] hover:bg-[#157A9E] text-white"
+              className="bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-foreground)]"
             >
               Confirmar Traslado
             </Button>

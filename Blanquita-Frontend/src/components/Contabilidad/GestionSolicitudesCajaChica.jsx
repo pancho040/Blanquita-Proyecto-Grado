@@ -448,16 +448,16 @@ export default function GestionSolicitudesCajaChica() {
       {/* MODAL NUEVA SOLICITUD */}
       {modalNuevaOpen && (
       <Dialog open={modalNuevaOpen} onOpenChange={setModalNuevaOpen}>
-        <DialogContent className="w-full sm:max-w-2xl p-5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-          <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
-            <DialogTitle className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
-              <Receipt className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
+        <DialogContent size="md">
+          <DialogHeader className="border-b border-[var(--border-default)] pb-3">
+            <DialogTitle className="flex items-center gap-2">
+              <Receipt className="h-4 w-4 text-[var(--brand)]" />
               Nueva Solicitud de Caja Chica (SC)
             </DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleCrearSolicitud} className="space-y-3 pt-2">
+          <form onSubmit={handleCrearSolicitud} className="space-y-4">
             <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+              <label className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)] block mb-1">
                 Nombre del Solicitante *
               </label>
               <Input
@@ -465,7 +465,7 @@ export default function GestionSolicitudesCajaChica() {
                 value={formNueva.solicitante}
                 onChange={(e) => setFormNueva({ ...formNueva, solicitante: e.target.value })}
                 placeholder="Ej: Miguel Ángel Rojas (Mecánico)"
-                className="h-8 text-xs rounded border-slate-300 dark:border-slate-700"
+                className="h-[var(--control-height)] text-[length:var(--fs-control)] rounded-[var(--radius-control)] border-[var(--border-input)]"
               />
             </div>
 
@@ -475,7 +475,7 @@ export default function GestionSolicitudesCajaChica() {
                 required
                 value={formNueva.departamento}
                 onValueChange={(val) => setFormNueva({ ...formNueva, departamento: val })}
-                selectClassName="h-8 text-xs"
+                selectClassName="h-[var(--control-height)] text-[length:var(--fs-control)]"
                 opciones={[
                   { value: "Producción", label: "Producción" },
                   { value: "Mantenimiento", label: "Mantenimiento" },
@@ -486,7 +486,7 @@ export default function GestionSolicitudesCajaChica() {
               />
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                <label className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)] block mb-1">
                   Monto Solicitado (Bs.) *
                 </label>
                 <Input
@@ -497,13 +497,13 @@ export default function GestionSolicitudesCajaChica() {
                   value={formNueva.monto_solicitado}
                   onChange={(e) => setFormNueva({ ...formNueva, monto_solicitado: e.target.value })}
                   placeholder="0.00"
-                  className="h-8 font-mono tabular-nums text-right font-bold text-xs rounded border-slate-300 dark:border-slate-700"
+                  className="h-[var(--control-height)] font-mono tabular-nums text-right font-bold text-[length:var(--fs-control)] rounded-[var(--radius-control)] border-[var(--border-input)]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+              <label className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)] block mb-1">
                 Motivo / Justificación del Gasto *
               </label>
               <Textarea
@@ -512,23 +512,22 @@ export default function GestionSolicitudesCajaChica() {
                 value={formNueva.justificacion}
                 onChange={(e) => setFormNueva({ ...formNueva, justificacion: e.target.value })}
                 placeholder="Detalle los insumos, repuestos, almuerzos de personal o compras menores a realizar..."
-                className="text-xs rounded border-slate-300 dark:border-slate-700"
+                className="text-[length:var(--fs-control)] rounded-[var(--radius-control)] border-[var(--border-input)]"
               />
             </div>
 
-            <DialogFooter className="gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setModalNuevaOpen(false)}
-                className="h-8 px-3 rounded text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
               >
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 disabled={guardandoNueva}
-                className="h-8 px-3 rounded text-xs bg-[#1C96C5] hover:bg-[#157A9E] text-white font-medium border-0"
+                className="bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-foreground)] font-medium border-0"
               >
                 {guardandoNueva ? "Guardando..." : "Generar Vale SC"}
               </Button>
@@ -541,24 +540,23 @@ export default function GestionSolicitudesCajaChica() {
       {/* MODAL APROBAR */}
       {modalAprobarOpen && (
       <Dialog open={modalAprobarOpen} onOpenChange={setModalAprobarOpen}>
-        <DialogContent className="w-full sm:max-w-md p-5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-          <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
-            <DialogTitle className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
-              <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-[#4ADE80]" />
+        <DialogContent size="sm">
+          <DialogHeader className="border-b border-[var(--border-default)] pb-3">
+            <DialogTitle className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-[var(--status-success-text)]" />
               Aprobar Vale {solicitudSeleccionada?.NumeroSolicitud}
             </DialogTitle>
           </DialogHeader>
-          <div className="text-xs text-slate-700 dark:text-slate-300 py-2">
+          <div className="text-[length:var(--fs-body)] text-[var(--text-secondary)]">
             <p>
-              ¿Confirma la entrega de <strong className="font-mono tabular-nums">Bs. {Number(solicitudSeleccionada?.MontoSolicitado || 0).toFixed(2)}</strong> en efectivo a <strong>{solicitudSeleccionada?.Solicitante}</strong>?
+              ¿Confirma la entrega de <strong className="font-mono tabular-nums text-[var(--text-primary)]">Bs. {Number(solicitudSeleccionada?.MontoSolicitado || 0).toFixed(2)}</strong> en efectivo a <strong className="text-[var(--text-primary)]">{solicitudSeleccionada?.Solicitante}</strong>?
             </p>
           </div>
-          <DialogFooter className="gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"
               onClick={() => setModalAprobarOpen(false)}
-              className="h-8 px-3 rounded text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
             >
               Cancelar
             </Button>
@@ -566,7 +564,7 @@ export default function GestionSolicitudesCajaChica() {
               type="button"
               onClick={handleAprobar}
               disabled={guardandoAccion}
-              className="h-8 px-3 rounded text-xs bg-[#15803D] hover:bg-green-800 text-white font-medium border-0"
+              className="bg-[var(--status-success-solid)] hover:bg-[var(--status-success-solid-hover)] text-white font-medium border-0"
             >
               {guardandoAccion ? "Aprobando..." : "Confirmar y Desembolsar"}
             </Button>
@@ -578,15 +576,15 @@ export default function GestionSolicitudesCajaChica() {
       {/* MODAL RECHAZAR */}
       {modalRechazarOpen && (
       <Dialog open={modalRechazarOpen} onOpenChange={setModalRechazarOpen}>
-        <DialogContent className="w-full sm:max-w-md p-5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-          <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
-            <DialogTitle className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
-              <XCircle className="h-4 w-4 text-[#B91C1C] dark:text-[#F87171]" />
+        <DialogContent size="sm">
+          <DialogHeader className="border-b border-[var(--border-default)] pb-3">
+            <DialogTitle className="flex items-center gap-2">
+              <XCircle className="h-4 w-4 text-[var(--status-danger-text)]" />
               Rechazar Solicitud
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-2 py-1">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+          <div className="space-y-2">
+            <label className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)] block">
               Motivo del Rechazo *
             </label>
             <Textarea
@@ -595,15 +593,14 @@ export default function GestionSolicitudesCajaChica() {
               value={motivoRechazo}
               onChange={(e) => setMotivoRechazo(e.target.value)}
               placeholder="Indique el motivo por el cual no procede..."
-              className="text-xs rounded border-slate-300 dark:border-slate-700"
+              className="text-[length:var(--fs-control)] rounded-[var(--radius-control)] border-[var(--border-input)]"
             />
           </div>
-          <DialogFooter className="gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"
               onClick={() => setModalRechazarOpen(false)}
-              className="h-8 px-3 rounded text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
             >
               Cancelar
             </Button>
@@ -611,7 +608,7 @@ export default function GestionSolicitudesCajaChica() {
               type="button"
               onClick={handleRechazar}
               disabled={guardandoAccion}
-              className="h-8 px-3 rounded text-xs bg-[#B91C1C] hover:bg-red-800 text-white font-medium border-0"
+              className="bg-[var(--status-danger-solid)] hover:bg-[var(--status-danger-solid-hover)] text-white font-medium border-0"
             >
               {guardandoAccion ? "Rechazando..." : "Confirmar Rechazo"}
             </Button>
@@ -623,21 +620,21 @@ export default function GestionSolicitudesCajaChica() {
       {/* MODAL RENDIR / DESCARGO */}
       {modalRendirOpen && (
       <Dialog open={modalRendirOpen} onOpenChange={setModalRendirOpen}>
-        <DialogContent className="w-full sm:max-w-2xl p-5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-          <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
-            <DialogTitle className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
-              <FileCheck className="h-4 w-4 text-[#15803D] dark:text-[#4ADE80]" />
+        <DialogContent size="md">
+          <DialogHeader className="border-b border-[var(--border-default)] pb-3">
+            <DialogTitle className="flex items-center gap-2">
+              <FileCheck className="h-4 w-4 text-[var(--status-success-text)]" />
               Rendición de Cuentas: {solicitudSeleccionada?.NumeroSolicitud}
             </DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleRendir} className="space-y-3 pt-2">
-            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800 text-xs grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div><strong className="text-slate-800 dark:text-slate-200">Solicitante:</strong> <span className="text-slate-700 dark:text-slate-300">{solicitudSeleccionada?.Solicitante}</span></div>
-              <div><strong className="text-slate-800 dark:text-slate-200">Monto Entregado:</strong> <span className="font-mono tabular-nums text-slate-900 dark:text-slate-100">Bs. {Number(solicitudSeleccionada?.MontoSolicitado || 0).toFixed(2)}</span></div>
+          <form onSubmit={handleRendir} className="space-y-4">
+            <div className="p-3 bg-[var(--surface-subtle)] rounded-[var(--radius-card)] border border-[var(--border-default)] text-[length:var(--fs-label)] grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div><strong className="text-[var(--text-primary)]">Solicitante:</strong> <span className="text-[var(--text-secondary)]">{solicitudSeleccionada?.Solicitante}</span></div>
+              <div><strong className="text-[var(--text-primary)]">Monto Entregado:</strong> <span className="font-mono tabular-nums text-[var(--text-primary)]">Bs. {Number(solicitudSeleccionada?.MontoSolicitado || 0).toFixed(2)}</span></div>
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+              <label className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)] block mb-1">
                 Monto Gastado Real (Bs.) *
               </label>
               <Input
@@ -647,29 +644,29 @@ export default function GestionSolicitudesCajaChica() {
                 required
                 value={formRendir.monto_gastado}
                 onChange={(e) => setFormRendir({ ...formRendir, monto_gastado: e.target.value })}
-                className="h-8 font-mono tabular-nums text-right font-bold text-xs rounded border-slate-300 dark:border-slate-700"
+                className="h-[var(--control-height)] font-mono tabular-nums text-right font-bold text-[length:var(--fs-control)] rounded-[var(--radius-control)] border-[var(--border-input)]"
               />
               {solicitudSeleccionada && (
-                <div className="text-xs mt-1 font-medium font-mono">
+                <div className="text-[length:var(--fs-helper)] mt-1 font-medium font-mono">
                   {parseFloat(formRendir.monto_gastado || 0) < Number(solicitudSeleccionada.MontoSolicitado || 0) ? (
-                    <span className="text-[#15803D] dark:text-[#4ADE80]">
+                    <span className="text-[var(--status-success-text)]">
                       Vuelto a devolver en caja: Bs.{" "}
                       {(Number(solicitudSeleccionada.MontoSolicitado || 0) - parseFloat(formRendir.monto_gastado || 0)).toFixed(2)}
                     </span>
                   ) : parseFloat(formRendir.monto_gastado || 0) > Number(solicitudSeleccionada.MontoSolicitado || 0) ? (
-                    <span className="text-[#B45309] dark:text-[#FBBF24]">
+                    <span className="text-[var(--status-warning-text)]">
                       Saldo a favor del solicitante: Bs.{" "}
                       {(parseFloat(formRendir.monto_gastado || 0) - Number(solicitudSeleccionada.MontoSolicitado || 0)).toFixed(2)}
                     </span>
                   ) : (
-                    <span className="text-slate-600 dark:text-slate-400">Gasto exacto sin vuelto</span>
+                    <span className="text-[var(--text-secondary)]">Gasto exacto sin vuelto</span>
                   )}
                 </div>
               )}
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+              <label className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)] block mb-1">
                 Detalle de Descargo y Números de Factura / Recibo
               </label>
               <Textarea
@@ -677,23 +674,22 @@ export default function GestionSolicitudesCajaChica() {
                 value={formRendir.detalle_descargo}
                 onChange={(e) => setFormRendir({ ...formRendir, detalle_descargo: e.target.value })}
                 placeholder="Ej: Factura N° 1245 Ferretería Sucre por tornillos y arandelas; Recibo N° 45 por almuerzos..."
-                className="text-xs rounded border-slate-300 dark:border-slate-700"
+                className="text-[length:var(--fs-control)] rounded-[var(--radius-control)] border-[var(--border-input)]"
               />
             </div>
 
-            <DialogFooter className="gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setModalRendirOpen(false)}
-                className="h-8 px-3 rounded text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
               >
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 disabled={guardandoAccion}
-                className="h-8 px-3 rounded text-xs bg-[#15803D] hover:bg-green-800 text-white font-medium border-0"
+                className="bg-[var(--status-success-solid)] hover:bg-[var(--status-success-solid-hover)] text-white font-medium border-0"
               >
                 {guardandoAccion ? "Registrando..." : "Asentar Rendición"}
               </Button>
@@ -706,27 +702,27 @@ export default function GestionSolicitudesCajaChica() {
       {/* MODAL VISTA VALE DE CAJA CHICA (FORMATO OFICIAL BLANQUITA) */}
       {modalValeOpen && (
       <Dialog open={modalValeOpen} onOpenChange={setModalValeOpen}>
-        <DialogContent className="w-full sm:max-w-2xl p-5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 print:border-none print:p-0">
-          <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800 print:hidden">
-            <DialogTitle className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
-              <Printer className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
+        <DialogContent size="md" className="print:border-none print:p-0">
+          <DialogHeader className="border-b border-[var(--border-default)] pb-3 print:hidden">
+            <DialogTitle className="flex items-center gap-2">
+              <Printer className="h-4 w-4 text-[var(--brand)]" />
               Vale de Retiro de Caja Chica
             </DialogTitle>
           </DialogHeader>
 
           {solicitudSeleccionada && (
-            <div className="border border-slate-300 dark:border-slate-700 rounded p-4 bg-white dark:bg-slate-900 space-y-3 font-sans text-xs print:border-none print:p-2">
+            <div className="border border-[var(--border-strong)] rounded-[var(--radius-card)] p-4 bg-[var(--surface-card)] space-y-3 font-sans text-[length:var(--fs-body)] print:border-none print:p-2">
               {/* Encabezado Vale */}
-              <div className="flex justify-between items-center border-b border-slate-900 dark:border-slate-200 print:border-slate-900 pb-2">
+              <div className="flex justify-between items-center border-b border-[var(--text-primary)] print:border-slate-900 pb-2">
                 <div>
-                  <div className="font-bold text-sm text-slate-900 dark:text-slate-100 uppercase">SHEMA ASOCIADOS S.R.L.</div>
-                  <div className="text-slate-600 dark:text-slate-400 text-[11px]">Papel Blanquita - Sucre, Bolivia</div>
+                  <div className="font-bold text-sm text-[var(--text-primary)] uppercase">SHEMA ASOCIADOS S.R.L.</div>
+                  <div className="text-[var(--text-secondary)] text-[length:var(--fs-helper)]">Papel Blanquita - Sucre, Bolivia</div>
                 </div>
                 <div className="text-right">
-                  <div className="font-mono font-bold text-sm text-[#157A9E] dark:text-[#38BDF8]">
+                  <div className="font-mono font-bold text-sm text-[var(--brand-text)]">
                     {solicitudSeleccionada.NumeroSolicitud}
                   </div>
-                  <div className="text-slate-600 dark:text-slate-400 font-mono text-[10px]">
+                  <div className="text-[var(--text-secondary)] font-mono text-[length:var(--fs-helper)]">
                     {new Date(solicitudSeleccionada.FechaSolicitud).toLocaleDateString("es-BO")}
                   </div>
                 </div>
@@ -735,51 +731,50 @@ export default function GestionSolicitudesCajaChica() {
               {/* Cuerpo Vale */}
               <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-3 py-1">
                 <div>
-                  <span className="text-slate-600 dark:text-slate-400 block text-[10px] uppercase">Solicitado por:</span>
-                  <span className="font-bold text-slate-900 dark:text-slate-100 text-xs">{solicitudSeleccionada.Solicitante}</span>
+                  <span className="text-[var(--text-secondary)] block text-[length:var(--fs-helper)] uppercase">Solicitado por:</span>
+                  <span className="font-bold text-[var(--text-primary)] text-[length:var(--fs-label)]">{solicitudSeleccionada.Solicitante}</span>
                 </div>
                 <div>
-                  <span className="text-slate-600 dark:text-slate-400 block text-[10px] uppercase">Área:</span>
-                  <span className="font-medium text-slate-800 dark:text-slate-200">{solicitudSeleccionada.Departamento}</span>
+                  <span className="text-[var(--text-secondary)] block text-[length:var(--fs-helper)] uppercase">Área:</span>
+                  <span className="font-medium text-[var(--text-primary)]">{solicitudSeleccionada.Departamento}</span>
                 </div>
               </div>
 
-              <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded border border-slate-200 dark:border-slate-800">
-                <span className="text-slate-600 dark:text-slate-400 block text-[10px] uppercase">Concepto / Justificación:</span>
-                <p className="text-slate-800 dark:text-slate-200 mt-0.5">{solicitudSeleccionada.Justificacion}</p>
+              <div className="bg-[var(--surface-subtle)] p-2.5 rounded-[var(--radius-card)] border border-[var(--border-default)]">
+                <span className="text-[var(--text-secondary)] block text-[length:var(--fs-helper)] uppercase">Concepto / Justificación:</span>
+                <p className="text-[var(--text-primary)] mt-0.5">{solicitudSeleccionada.Justificacion}</p>
               </div>
 
-              <div className="flex justify-between items-center p-2.5 bg-[#F0F9FF] dark:bg-[#082F49] rounded border border-[#BAE6FD] dark:border-[#075985]">
-                <span className="font-bold text-slate-800 dark:text-slate-100 uppercase text-xs">Importe Total Entregado:</span>
-                <span className="font-bold font-mono tabular-nums text-base text-[#0369A1] dark:text-[#38BDF8]">
+              <div className="flex justify-between items-center p-2.5 bg-[var(--status-info-bg)] rounded-[var(--radius-card)] border border-[var(--status-info-border)]">
+                <span className="font-bold text-[var(--text-primary)] uppercase text-[length:var(--fs-label)]">Importe Total Entregado:</span>
+                <span className="font-bold font-mono tabular-nums text-base text-[var(--status-info-text)]">
                   Bs. {Number(solicitudSeleccionada?.MontoSolicitado || 0).toFixed(2)}
                 </span>
               </div>
 
               {/* Firmas de Autorización */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-4 sm:gap-2 pt-6 text-center text-[10px] text-slate-600 dark:text-slate-400">
-                <div className="border-t border-slate-300 dark:border-slate-700 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-4 sm:gap-2 pt-6 text-center text-[length:var(--fs-helper)] text-[var(--text-secondary)]">
+                <div className="border-t border-[var(--border-strong)] pt-1">
                   <div>Solicitante</div>
-                  <div className="font-medium text-slate-900 dark:text-slate-100 truncate">{solicitudSeleccionada.Solicitante}</div>
+                  <div className="font-medium text-[var(--text-primary)] truncate">{solicitudSeleccionada.Solicitante}</div>
                 </div>
-                <div className="border-t border-slate-300 dark:border-slate-700 pt-1">
+                <div className="border-t border-[var(--border-strong)] pt-1">
                   <div>Autorizado por</div>
-                  <div className="font-medium text-slate-900 dark:text-slate-100">Contabilidad / Gerencia</div>
+                  <div className="font-medium text-[var(--text-primary)]">Contabilidad / Gerencia</div>
                 </div>
-                <div className="border-t border-slate-300 dark:border-slate-700 pt-1">
+                <div className="border-t border-[var(--border-strong)] pt-1">
                   <div>Recibido conforme</div>
-                  <div className="font-medium text-slate-900 dark:text-slate-100">Firma y C.I.</div>
+                  <div className="font-medium text-[var(--text-primary)]">Firma y C.I.</div>
                 </div>
               </div>
             </div>
           )}
 
-          <DialogFooter className="gap-2 pt-2 print:hidden">
+          <DialogFooter className="print:hidden">
             <Button
               type="button"
               variant="outline"
               onClick={() => setModalValeOpen(false)}
-              className="h-8 px-3 rounded text-xs border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300"
             >
               Cerrar
             </Button>
@@ -788,7 +783,7 @@ export default function GestionSolicitudesCajaChica() {
               onClick={() => {
                 window.print();
               }}
-              className="bg-[#1C96C5] hover:bg-[#157A9E] text-white flex items-center gap-1.5 h-8 px-3 rounded text-xs font-medium border-0"
+              className="bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-foreground)] flex items-center gap-1.5 font-medium border-0"
             >
               <Printer className="h-3.5 w-3.5" />
               Imprimir Vale
