@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import logging
 from typing import Optional
 from fastapi import APIRouter, Depends, Query, HTTPException, status, WebSocket, WebSocketDisconnect, Response
@@ -1043,6 +1043,8 @@ def listar_solicitudes_carga(
     id_asignacion: Optional[int] = Query(None, description="Filtrar por asignación"),
     estado: Optional[str] = Query(None, description="Filtrar por estado (PENDIENTE, APROBADO, RECHAZADO)"),
     fecha: Optional[date] = Query(None, description="Filtrar por fecha"),
+    limit: Optional[int] = Query(None, ge=1, le=500, description="Límite de registros"),
+    offset: int = Query(0, ge=0, description="Desplazamiento para paginación"),
     db: Session = Depends(get_db),
     usuario: dict = Depends(get_current_user),
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
@@ -1050,6 +1052,7 @@ def listar_solicitudes_carga(
     """
     Lista las solicitudes de carga de camión con desglose de stock remanente en camión
     (consulta real a inventario_chofer con cantidad > 0) + stock adicional pedido.
+    Usa precarga en lote para evitar N+1 y predicado de fecha SARGable.
     """
     if not alcance.puede_ver_todas:
         suc_efectiva = alcance.sucursal_efectiva
@@ -1082,10 +1085,17 @@ def listar_solicitudes_carga(
             params["estado"] = estado
 
     if fecha:
-        conds.append('DATE(s."fecha_solicitud") = :fecha')
-        params["fecha"] = fecha
+        conds.append('s."fecha_solicitud" >= :fecha_inicio AND s."fecha_solicitud" < :fecha_fin')
+        params["fecha_inicio"] = datetime(fecha.year, fecha.month, fecha.day)
+        params["fecha_fin"] = datetime(fecha.year, fecha.month, fecha.day) + timedelta(days=1)
 
     where_sql = f"WHERE {' AND '.join(conds)}" if conds else ""
+
+    limit_sql = ""
+    if limit is not None:
+        limit_sql = "LIMIT :limit OFFSET :offset"
+        params["limit"] = limit
+        params["offset"] = offset
 
     sql = f"""
         SELECT 
@@ -1107,26 +1117,59 @@ def listar_solicitudes_carga(
         JOIN public."AsignacionRuta" ar ON s."id_asignacion_ruta" = ar."IdAsignacionRuta"
         JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
         {where_sql}
-        ORDER BY s."fecha_solicitud" DESC, s."id_solicitud" DESC;
+        ORDER BY s."fecha_solicitud" DESC, s."id_solicitud" DESC
+        {limit_sql};
     """
 
     filas = db.execute(text(sql), params).mappings().fetchall()
-    resultado = []
-    for f in filas:
-        sol_dict = dict(f)
-        if sol_dict.get("fecha_solicitud"):
-            sol_dict["fecha_solicitud"] = sol_dict["fecha_solicitud"].isoformat()
-        if sol_dict.get("fecha_revision"):
-            sol_dict["fecha_revision"] = sol_dict["fecha_revision"].isoformat()
-        if sol_dict.get("created_at"):
-            sol_dict["created_at"] = sol_dict["created_at"].isoformat()
+    if not filas:
+        return []
 
-        # Stock remanente real del chofer desde inventario_chofer
-        stock_rem = _obtener_stock_remanente_real_chofer(db, f["id_chofer"])
-        sol_dict["stock_remanente"] = stock_rem
+    chofer_ids = list(dict.fromkeys(int(f["id_chofer"]) for f in filas if f.get("id_chofer") is not None))
+    sol_ids = [int(f["id_solicitud"]) for f in filas if f.get("id_solicitud") is not None]
+    suc_ids = list(dict.fromkeys(int(f["id_sucursal"]) for f in filas if f.get("id_sucursal") is not None))
 
-        # Desglose de productos de la solicitud
-        sql_det = text("""
+    # 1. Precarga en lote: stock remanente por chofer (1 query para 1 o N choferes)
+    stock_por_chofer: dict[int, list[dict]] = {}
+    if len(chofer_ids) == 1:
+        stock_por_chofer[chofer_ids[0]] = _obtener_stock_remanente_real_chofer(db, chofer_ids[0])
+    elif len(chofer_ids) > 1:
+        sql_rem_bulk = text("""
+            SELECT 
+                ic.chofer_id,
+                ic.presentacion_id as id_presentacion,
+                ic.presentacion_id as "IdPresentacion",
+                pp."CodigoPresentacion" as codigo_presentacion,
+                pp."CodigoPresentacion" as "CodigoPresentacion",
+                prod."NombreProducto" as nombre_producto,
+                prod."NombreProducto" as "NombreProducto",
+                COALESCE(pp."TipoContenedor", 'Paquete') as tipo_contenedor,
+                COALESCE(pp."TipoContenedor", 'Paquete') as "TipoContenedor",
+                SUM(COALESCE(ic.cantidad_remanente, GREATEST(ic.cantidad_cargada - ic.cantidad_vendida, 0))) as cantidad,
+                SUM(COALESCE(ic.cantidad_remanente, GREATEST(ic.cantidad_cargada - ic.cantidad_vendida, 0))) as stock_remanente,
+                SUM(COALESCE(ic.cantidad_remanente, GREATEST(ic.cantidad_cargada - ic.cantidad_vendida, 0))) as cantidad_remanente,
+                SUM(ic.cantidad_cargada) as cantidad_cargada,
+                SUM(ic.cantidad_vendida) as cantidad_vendida,
+                MAX(ic.precio_vigente_carga) as precio_vigente_carga
+            FROM public.inventario_chofer ic
+            JOIN public."PresentacionProducto" pp ON ic.presentacion_id = pp."IdPresentacion"
+            JOIN public."Producto" prod ON pp."IdProducto" = prod."IdProducto"
+            WHERE ic.chofer_id = ANY(:chofer_ids)
+            GROUP BY ic.chofer_id, ic.presentacion_id, pp."CodigoPresentacion", prod."NombreProducto", pp."TipoContenedor"
+            HAVING SUM(COALESCE(ic.cantidad_remanente, GREATEST(ic.cantidad_cargada - ic.cantidad_vendida, 0))) > 0
+            ORDER BY ic.chofer_id ASC, prod."NombreProducto" ASC, pp."CodigoPresentacion" ASC;
+        """)
+        for r in db.execute(sql_rem_bulk, {"chofer_ids": chofer_ids}).mappings().fetchall():
+            item = dict(r)
+            cid_raw = item.pop("chofer_id", None)
+            cid = int(cid_raw) if cid_raw is not None else (chofer_ids[0] if len(chofer_ids) == 1 else None)
+            if cid is not None:
+                stock_por_chofer.setdefault(cid, []).append(item)
+
+    # 2. Precarga en lote: detalles de solicitudes
+    detalles_por_sol: dict[int, list[dict]] = {}
+    if sol_ids:
+        sql_det_bulk = text("""
             SELECT 
                 d."id_detalle",
                 d."id_solicitud",
@@ -1141,17 +1184,60 @@ def listar_solicitudes_carga(
             FROM public."detalle_solicitud_carga_camion" d
             JOIN public."PresentacionProducto" pp ON d."id_presentacion" = pp."IdPresentacion"
             JOIN public."Producto" prod ON pp."IdProducto" = prod."IdProducto"
-            WHERE d."id_solicitud" = :sid
-            ORDER BY prod."NombreProducto" ASC;
+            WHERE d."id_solicitud" = ANY(:sol_ids)
+            ORDER BY d."id_solicitud" ASC, prod."NombreProducto" ASC;
         """)
-        detalles = [dict(d) for d in db.execute(sql_det, {"sid": f["id_solicitud"]}).mappings().fetchall()]
+        for d in db.execute(sql_det_bulk, {"sol_ids": sol_ids}).mappings().fetchall():
+            det = dict(d)
+            sid_raw = det.get("id_solicitud")
+            sid = int(sid_raw) if sid_raw is not None else (sol_ids[0] if len(sol_ids) == 1 else None)
+            if sid is not None:
+                detalles_por_sol.setdefault(sid, []).append(det)
+
+    # 3. Precarga única de presentaciones sugeridas (solo si alguna solicitud no tiene detalles)
+    sugeridas_cache: Optional[list[dict]] = None
+    if any(int(f["id_solicitud"]) not in detalles_por_sol for f in filas):
+        sugeridas_cache = _obtener_presentaciones_sugeridas_ruta(db)
+
+    # 4. Precarga en lote: nombres de sucursales (1 query para 1 o N sucursales)
+    sucursales_map: dict[int, str] = {}
+    if len(suc_ids) == 1:
+        sucursales_map[suc_ids[0]] = _obtener_nombre_sucursal(db, suc_ids[0])
+    elif len(suc_ids) > 1:
+        for r in db.execute(
+            text('SELECT id, nombre FROM public.sucursales WHERE id = ANY(:suc_ids);'),
+            {"suc_ids": suc_ids}
+        ).fetchall():
+            if r[1]:
+                sucursales_map[int(r[0])] = r[1]
+
+    resultado = []
+    for f in filas:
+        sol_dict = dict(f)
+        if sol_dict.get("fecha_solicitud"):
+            sol_dict["fecha_solicitud"] = sol_dict["fecha_solicitud"].isoformat()
+        if sol_dict.get("fecha_revision"):
+            sol_dict["fecha_revision"] = sol_dict["fecha_revision"].isoformat()
+        if sol_dict.get("created_at"):
+            sol_dict["created_at"] = sol_dict["created_at"].isoformat()
+
+        cid = int(f["id_chofer"]) if f.get("id_chofer") is not None else None
+        sid = int(f["id_solicitud"])
+        suc_id_row = int(f["id_sucursal"]) if f.get("id_sucursal") is not None else None
+
+        sol_dict["stock_remanente"] = [dict(x) for x in stock_por_chofer.get(cid, [])] if cid is not None else []
+
+        detalles = detalles_por_sol.get(sid)
         if not detalles:
-            detalles = _obtener_presentaciones_sugeridas_ruta(db, f.get("id_sucursal"))
+            detalles = [dict(x) for x in (sugeridas_cache or [])]
 
         sol_dict["detalles"] = detalles
         sol_dict["items"] = detalles
         sol_dict["items_solicitados"] = detalles
-        sol_dict["nombre_sucursal"] = _obtener_nombre_sucursal(db, f.get("id_sucursal"))
+        if suc_id_row is None:
+            sol_dict["nombre_sucursal"] = "Sucursal Central Sucre"
+        else:
+            sol_dict["nombre_sucursal"] = sucursales_map.get(suc_id_row) or f"Sucursal {suc_id_row}"
         resultado.append(sol_dict)
 
     return resultado

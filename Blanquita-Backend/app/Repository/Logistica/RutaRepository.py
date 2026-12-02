@@ -33,7 +33,7 @@ class RutaRepository:
             GROUP BY z."IdZonaDistribucion"
             ORDER BY z."NombreZona" ASC;
         """
-        return self.caller.LlamarFuncion(sql, params)
+        return self.caller.LlamarFuncion(sql, params, commit=False)
 
     def CrearZona(self, datos: dict) -> dict:
         sql = """
@@ -48,7 +48,7 @@ class RutaRepository:
     # -------------------------------------------------------------
     # RUTAS
     # -------------------------------------------------------------
-    def ListarRutas(self, id_zona: int | None = None, id_sucursal: int | None = None) -> list[dict]:
+    def ListarRutas(self, id_zona: int | None = None, id_sucursal: int | None = None, incluir_paradas: bool = True) -> list[dict]:
         params = {}
         condiciones = []
         if id_zona is not None:
@@ -59,6 +59,32 @@ class RutaRepository:
             params["id_sucursal"] = id_sucursal
 
         where_sql = f"WHERE {' AND '.join(condiciones)}" if condiciones else ""
+
+        if incluir_paradas:
+            puntos_select = """
+                COALESCE(
+                    json_agg(
+                        json_build_object(
+                            'IdRutaPuntoVenta', rpv."IdRutaPuntoVenta",
+                            'IdPuntoVenta', pv."IdPuntoVenta",
+                            'OrdenVisita', rpv."OrdenVisita",
+                            'NombrePuntoVenta', pv."NombrePuntoVenta",
+                            'NombreCliente', c."RazonSocial",
+                            'Direccion', pv."Direccion",
+                            'Latitud', pv."Latitud",
+                            'Longitud', pv."Longitud"
+                        ) ORDER BY rpv."OrdenVisita" ASC
+                    ) FILTER (WHERE rpv."IdPuntoVenta" IS NOT NULL),
+                    '[]'::json
+                ) as "PuntosVenta"
+            """
+            joins_paradas = """
+            LEFT JOIN "PuntoVenta" pv ON rpv."IdPuntoVenta" = pv."IdPuntoVenta"
+            LEFT JOIN "Cliente" c ON pv."IdCliente" = c."IdCliente"
+            """
+        else:
+            puntos_select = "'[]'::json as \"PuntosVenta\""
+            joins_paradas = ""
 
         sql = f"""
             SELECT 
@@ -75,32 +101,17 @@ class RutaRepository:
                 r."id_chofer_por_defecto",
                 CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno") as "NombreChoferPorDefecto",
                 COUNT(rpv."IdPuntoVenta") as "TotalPuntosVenta",
-                COALESCE(
-                    json_agg(
-                        json_build_object(
-                            'IdRutaPuntoVenta', rpv."IdRutaPuntoVenta",
-                            'IdPuntoVenta', pv."IdPuntoVenta",
-                            'OrdenVisita', rpv."OrdenVisita",
-                            'NombrePuntoVenta', pv."NombrePuntoVenta",
-                            'NombreCliente', c."RazonSocial",
-                            'Direccion', pv."Direccion",
-                            'Latitud', pv."Latitud",
-                            'Longitud', pv."Longitud"
-                        ) ORDER BY rpv."OrdenVisita" ASC
-                    ) FILTER (WHERE rpv."IdPuntoVenta" IS NOT NULL),
-                    '[]'::json
-                ) as "PuntosVenta"
+                {puntos_select}
             FROM "RutaDistribucion" r
             JOIN "ZonaDistribucion" z ON r."IdZonaDistribucion" = z."IdZonaDistribucion"
             LEFT JOIN "Usuario" u ON r."id_chofer_por_defecto" = u."IdUsuario"
             LEFT JOIN "RutaPuntoVenta" rpv ON r."IdRutaDistribucion" = rpv."IdRutaDistribucion"
-            LEFT JOIN "PuntoVenta" pv ON rpv."IdPuntoVenta" = pv."IdPuntoVenta"
-            LEFT JOIN "Cliente" c ON pv."IdCliente" = c."IdCliente"
+            {joins_paradas}
             {where_sql}
             GROUP BY r."IdRutaDistribucion", z."NombreZona", u."PrimerNombre", u."ApellidoPaterno"
             ORDER BY r."NombreRuta" ASC;
         """
-        return self.caller.LlamarFuncion(sql, params)
+        return self.caller.LlamarFuncion(sql, params, commit=False)
 
     def ObtenerRutaPorId(self, id_ruta: int) -> dict | None:
         sql = """
@@ -122,7 +133,7 @@ class RutaRepository:
             LEFT JOIN "Usuario" u ON r."id_chofer_por_defecto" = u."IdUsuario"
             WHERE r."IdRutaDistribucion" = :id_ruta;
         """
-        return self.caller.LlamarUnRegistro(sql, {"id_ruta": id_ruta})
+        return self.caller.LlamarUnRegistro(sql, {"id_ruta": id_ruta}, commit=False)
 
     def CrearRuta(self, datos: dict) -> dict:
         payload = dict(datos)
@@ -222,7 +233,7 @@ class RutaRepository:
             WHERE rpv."IdRutaDistribucion" = :id_ruta
             ORDER BY rpv."OrdenVisita" ASC;
         """
-        return self.caller.LlamarFuncion(sql, {"id_ruta": id_ruta})
+        return self.caller.LlamarFuncion(sql, {"id_ruta": id_ruta}, commit=False)
 
     def GuardarPuntosVentaRuta(self, id_ruta: int, puntos: list[dict]) -> None:
         import json
@@ -319,7 +330,7 @@ class RutaRepository:
                 ar."IdAsignacionRuta" DESC,
                 r."NombreRuta" ASC;
         """
-        return self.caller.LlamarFuncion(sql, params)
+        return self.caller.LlamarFuncion(sql, params, commit=False)
 
     def CrearAsignacion(self, datos: dict, id_usuario_asigna: int) -> dict:
         estado_op = datos.get("estado_operativo") or datos.get("EstadoOperativo") or "PENDIENTE_CARGA"
@@ -406,7 +417,7 @@ class RutaRepository:
               {where_suc}
             ORDER BY u."IdEstadoUsuario" ASC, u."PrimerNombre" ASC;
         """
-        return self.caller.LlamarFuncion(sql, params)
+        return self.caller.LlamarFuncion(sql, params, commit=False)
 
     def CrearRepartidor(self, datos: dict, clave_hash: str) -> dict:
         sql = """
@@ -453,7 +464,7 @@ class RutaRepository:
                 ORDER BY "FechaAsignacion" DESC, "IdAsignacionRuta" DESC 
                 LIMIT 1;
             """
-            asig_row = self.caller.LlamarUnRegistro(sql_asig, {"id_rep": datos["IdUsuarioRepartidor"], "fecha_hoy": hoy_bolivia})
+            asig_row = self.caller.LlamarUnRegistro(sql_asig, {"id_rep": datos["IdUsuarioRepartidor"], "fecha_hoy": hoy_bolivia}, commit=False)
             if asig_row and asig_row.get("IdAsignacionRuta"):
                 id_asig = asig_row["IdAsignacionRuta"]
 
@@ -605,7 +616,7 @@ class RutaRepository:
                 t."UltimaActualizacion" DESC NULLS LAST, 
                 u."PrimerNombre" ASC;
         """
-        return self.caller.LlamarFuncion(sql, params)
+        return self.caller.LlamarFuncion(sql, params, commit=False)
 
     def ObtenerTrackingPorAsignacion(self, id_asignacion: int) -> dict:
         sql_asig = """
@@ -655,7 +666,7 @@ class RutaRepository:
             LEFT JOIN "TrackingChofer" t ON t."IdUsuarioRepartidor" = u."IdUsuario"
             WHERE ar."IdAsignacionRuta" = :id_asignacion;
         """
-        asig = self.caller.LlamarUnRegistro(sql_asig, {"id_asignacion": id_asignacion})
+        asig = self.caller.LlamarUnRegistro(sql_asig, {"id_asignacion": id_asignacion}, commit=False)
         if not asig:
             return None
 
@@ -706,7 +717,7 @@ class RutaRepository:
         paradas = self.caller.LlamarFuncion(sql_paradas, {
             "id_ruta": asig["IdRutaDistribucion"],
             "id_asignacion": id_asignacion
-        }) or []
+        }, commit=False) or []
 
         # Buscar pedidos extras de esta asignación entregados o creados fuera de la plantilla oficial de RutaPuntoVenta
         pv_ids_existentes = {p["IdPuntoVenta"] for p in paradas if p.get("IdPuntoVenta")}
@@ -752,7 +763,7 @@ class RutaRepository:
             WHERE p."IdAsignacionRuta" = :id_asignacion
             ORDER BY p."IdPedido" ASC;
         """
-        pedidos_asig = self.caller.LlamarFuncion(sql_paradas_extra, {"id_asignacion": id_asignacion}) or []
+        pedidos_asig = self.caller.LlamarFuncion(sql_paradas_extra, {"id_asignacion": id_asignacion}, commit=False) or []
         orden_actual = len(paradas)
         for ped in pedidos_asig:
             if ped["IdPuntoVenta"] not in pv_ids_existentes:
@@ -801,7 +812,7 @@ class RutaRepository:
                 WHERE p."IdAsignacionRuta" = :id_asignacion
                 ORDER BY p."IdPedido" ASC;
             """
-            paradas = self.caller.LlamarFuncion(sql_pedidos, {"id_asignacion": id_asignacion}) or []
+            paradas = self.caller.LlamarFuncion(sql_pedidos, {"id_asignacion": id_asignacion}, commit=False) or []
 
         # Fallback 2: Si aún no hay paradas, cargar puntos de venta activos de la zona/sucursal
         if not paradas:
@@ -834,24 +845,9 @@ class RutaRepository:
                 ORDER BY pv."IdPuntoVenta" ASC
                 LIMIT 10;
             """
-            paradas = self.caller.LlamarFuncion(sql_puntos_zona, {"id_ruta": asig["IdRutaDistribucion"]})
+            paradas = self.caller.LlamarFuncion(sql_puntos_zona, {"id_ruta": asig["IdRutaDistribucion"]}, commit=False)
 
-        # Sanitizar paradas: asegurar que IdPedido corresponda efectivamente a ese punto de venta
-        for p in paradas:
-            p_id = p.get("IdPedido")
-            pv_id = p.get("IdPuntoVenta")
-            if p_id and pv_id:
-                chk = self.caller.LlamarUnRegistro(
-                    'SELECT "IdPedido" FROM "Pedido" WHERE "IdPedido" = :pid AND "IdPuntoVenta" = :pvid LIMIT 1;',
-                    {"pid": p_id, "pvid": pv_id}
-                )
-                if not chk:
-                    p["IdPedido"] = None
-                    p["NumeroPedido"] = None
-                    p["MontoPedido"] = 0.0
-                    p["IdEstadoPedido"] = None
-                    p["EstadoEntrega"] = "Visita Comercial"
-
+        # Nota: IdPedido ya viene resuelto y validado contra pv."IdPuntoVenta" mediante LEFT JOIN / JOIN en las consultas principales.
         asig["Paradas"] = paradas
         asig["TotalParadas"] = len(paradas)
         asig["ParadasEntregadas"] = sum(1 for p in paradas if p.get("EstadoEntrega") == "Entregado")
@@ -917,7 +913,7 @@ class RutaRepository:
             JOIN "Usuario" u ON ar."IdUsuarioRepartidor" = u."IdUsuario"
             WHERE ar."IdAsignacionRuta" = :id_asignacion;
         """
-        general = self.caller.LlamarUnRegistro(sql_gen, {"id_asignacion": id_asignacion})
+        general = self.caller.LlamarUnRegistro(sql_gen, {"id_asignacion": id_asignacion}, commit=False)
         if not general:
             return None
 
@@ -942,7 +938,7 @@ class RutaRepository:
             WHERE p."IdAsignacionRuta" = :id_asignacion
             GROUP BY p."IdPedido", c."NombreComercial", c."RazonSocial", pv."NombrePuntoVenta";
         """
-        pedidos = self.caller.LlamarFuncion(sql_pedidos, {"id_asignacion": id_asignacion})
+        pedidos = self.caller.LlamarFuncion(sql_pedidos, {"id_asignacion": id_asignacion}, commit=False)
 
         total_pedidos = len(pedidos)
         total_esperado = sum(float(p.get("MontoTotal") or 0) for p in pedidos)
@@ -973,14 +969,14 @@ class RutaRepository:
         stock_camion = self.caller.LlamarFuncion(sql_stock, {
             "id_chofer": general.get("IdUsuarioRepartidor"),
             "id_sucursal": general.get("IdSucursal")
-        })
+        }, commit=False)
 
         sql_rend = """
             SELECT * FROM "RendicionRuta" 
             WHERE "IdAsignacionRuta" = :id_asignacion 
             LIMIT 1;
         """
-        rendicion = self.caller.LlamarUnRegistro(sql_rend, {"id_asignacion": id_asignacion})
+        rendicion = self.caller.LlamarUnRegistro(sql_rend, {"id_asignacion": id_asignacion}, commit=False)
 
         return {
             "Asignacion": general,
@@ -1005,7 +1001,7 @@ class RutaRepository:
             LEFT JOIN "RendicionRuta" rend ON ar."IdAsignacionRuta" = rend."IdAsignacionRuta"
             WHERE ar."IdAsignacionRuta" = :id_asignacion;
         """
-        asig = self.caller.LlamarUnRegistro(sql_check, {"id_asignacion": id_asignacion})
+        asig = self.caller.LlamarUnRegistro(sql_check, {"id_asignacion": id_asignacion}, commit=False)
         if not asig:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Asignación {id_asignacion} no encontrada.")
 
@@ -1027,7 +1023,7 @@ class RutaRepository:
             ORDER BY acc."IdAperturaCierreCaja" DESC 
             LIMIT 1;
         """
-        row_caja = self.caller.LlamarUnRegistro(sql_caja, {"id_sucursal": id_sucursal})
+        row_caja = self.caller.LlamarUnRegistro(sql_caja, {"id_sucursal": id_sucursal}, commit=False)
         id_apertura_caja = row_caja.get("IdAperturaCierreCaja") if row_caja else 1
 
         # 3. Transacción atómica: Actualizar AsignacionRuta a Finalizada / COMPLETADA
@@ -1126,7 +1122,7 @@ class RutaRepository:
                   OR (pp."IdPagoPedido" IS NOT NULL AND pp."Monto" > 0)
               );
         """
-        res = self.caller.LlamarUnRegistro(sql, {"id_pv": id_punto_venta, "id_ruta": id_ruta, "fecha": fecha_evaluar})
+        res = self.caller.LlamarUnRegistro(sql, {"id_pv": id_punto_venta, "id_ruta": id_ruta, "fecha": fecha_evaluar}, commit=False)
         return bool(res and res.get("total", 0) > 0)
 
     def RecalcularOrdenParadasRuta(self, id_ruta: int) -> list[dict]:
@@ -1140,7 +1136,7 @@ class RutaRepository:
             WHERE "IdRutaDistribucion" = :id_ruta
             ORDER BY "OrdenVisita" ASC, "IdRutaPuntoVenta" ASC;
         """
-        paradas = self.caller.LlamarFuncion(sql_get, {"id_ruta": id_ruta})
+        paradas = self.caller.LlamarFuncion(sql_get, {"id_ruta": id_ruta}, commit=False)
         if not paradas:
             return []
 
@@ -1167,7 +1163,7 @@ class RutaRepository:
         Luego ejecuta recalcular orden 1..N compacto.
         """
         sql_max = 'SELECT COALESCE(MAX("OrdenVisita"), 0) as max_o FROM "RutaPuntoVenta" WHERE "IdRutaDistribucion" = :id_ruta;'
-        max_res = self.caller.LlamarUnRegistro(sql_max, {"id_ruta": id_ruta})
+        max_res = self.caller.LlamarUnRegistro(sql_max, {"id_ruta": id_ruta}, commit=False)
         max_o = int(max_res.get("max_o", 0)) if max_res else 0
 
         if posicion is None or posicion > (max_o + 1):
@@ -1348,7 +1344,7 @@ class RutaRepository:
             GROUP BY s."id_solicitud", u."PrimerNombre", u."ApellidoPaterno"
             ORDER BY s."fecha_solicitud" DESC;
         """
-        return self.caller.LlamarFuncion(sql, params)
+        return self.caller.LlamarFuncion(sql, params, commit=False)
 
     def ObtenerSolicitudCargaPorId(self, id_solicitud: int) -> dict | None:
         sql = """
@@ -1372,7 +1368,7 @@ class RutaRepository:
             LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
             WHERE s."id_solicitud" = :id_sol;
         """
-        sol = self.caller.LlamarUnRegistro(sql, {"id_sol": id_solicitud})
+        sol = self.caller.LlamarUnRegistro(sql, {"id_sol": id_solicitud}, commit=False)
         if not sol:
             return None
 
@@ -1400,7 +1396,7 @@ class RutaRepository:
               AND COALESCE(ic.cantidad_remanente, GREATEST(ic.cantidad_cargada - ic.cantidad_vendida, 0)) > 0
             ORDER BY prod."NombreProducto" ASC, pp."CodigoPresentacion" ASC;
         """
-        stock_rem = self.caller.LlamarFuncion(sql_rem, {"id_chofer": sol["id_chofer"]})
+        stock_rem = self.caller.LlamarFuncion(sql_rem, {"id_chofer": sol["id_chofer"]}, commit=False)
         sol["stock_remanente"] = stock_rem
 
         sql_det = """
@@ -1421,7 +1417,7 @@ class RutaRepository:
             WHERE d."id_solicitud" = :id_sol
             ORDER BY prod."NombreProducto" ASC;
         """
-        detalles = self.caller.LlamarFuncion(sql_det, {"id_sol": id_solicitud})
+        detalles = self.caller.LlamarFuncion(sql_det, {"id_sol": id_solicitud}, commit=False)
         if not detalles:
             sql_sug = """
                 SELECT 
@@ -1444,7 +1440,7 @@ class RutaRepository:
                 ORDER BY prod."NombreProducto" ASC, pp."CodigoPresentacion" ASC
                 LIMIT 15;
             """
-            detalles = self.caller.LlamarFuncion(sql_sug, {})
+            detalles = self.caller.LlamarFuncion(sql_sug, {}, commit=False)
 
         sol["detalles"] = detalles
         sol["items"] = detalles

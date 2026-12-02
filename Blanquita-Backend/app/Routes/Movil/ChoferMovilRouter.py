@@ -18,7 +18,7 @@ import uuid
 import logging
 from datetime import datetime, date, timezone, timedelta
 from typing import Optional, List, Dict, Any
-from app.utils.fechas import fecha_actual_bolivia, normalizar_fecha_bolivia, ahora_bolivia
+from app.utils.fechas import fecha_actual_bolivia, normalizar_fecha_bolivia, ahora_bolivia, zona_horaria_bolivia
 
 from fastapi import APIRouter, Depends, Request, Header, HTTPException, status, UploadFile, File, Form
 from fastapi.responses import JSONResponse
@@ -274,6 +274,8 @@ def _enriquecer_items_pedido_movil(
     raw_items: List[Dict[str, Any]],
     sucursal_id: Optional[int],
     id_chofer: Optional[int] = None,
+    catalogo_map_prefetch: Optional[Dict[int, Dict[str, Any]]] = None,
+    stock_map_prefetch: Optional[Dict[int, float]] = None,
 ) -> List[Dict[str, Any]]:
     """Desnormaliza cada ítem de pedido/programación con nombre, código, unidad, precio y stock en camión."""
     if not raw_items:
@@ -289,8 +291,14 @@ def _enriquecer_items_pedido_movil(
                 pass
     pres_ids = list(dict.fromkeys(pres_ids))
 
-    catalogo_map: Dict[int, Dict[str, Any]] = {}
-    if pres_ids:
+    if catalogo_map_prefetch is not None:
+        catalogo_map: Dict[int, Dict[str, Any]] = catalogo_map_prefetch
+        missing_cat_ids = [pid for pid in pres_ids if pid not in catalogo_map]
+    else:
+        catalogo_map = {}
+        missing_cat_ids = pres_ids
+
+    if missing_cat_ids:
         sql_cat = text("""
             SELECT
                 pp."IdPresentacion" AS id_presentacion,
@@ -313,20 +321,23 @@ def _enriquecer_items_pedido_movil(
             LEFT JOIN public."ProductoConfigComercial" pcc ON prod."IdProducto" = pcc."IdProducto"
             WHERE pp."IdPresentacion" = ANY(:pids);
         """)
-        for r in db.execute(sql_cat, {"pids": pres_ids, "sid": sucursal_id or 1}).mappings().fetchall():
+        for r in db.execute(sql_cat, {"pids": missing_cat_ids, "sid": sucursal_id or 1}).mappings().fetchall():
             catalogo_map[int(r["id_presentacion"])] = dict(r)
 
-    stock_map: Dict[int, float] = {}
-    if id_chofer and pres_ids:
-        sql_stk = text("""
-            SELECT presentacion_id,
-                   SUM(COALESCE(cantidad_remanente, GREATEST(cantidad_cargada - cantidad_vendida, 0))) AS stock_camion
-            FROM public.inventario_chofer
-            WHERE chofer_id = :cid AND presentacion_id = ANY(:pids)
-            GROUP BY presentacion_id;
-        """)
-        for r in db.execute(sql_stk, {"cid": id_chofer, "pids": pres_ids}).mappings().fetchall():
-            stock_map[int(r["presentacion_id"])] = float(r["stock_camion"] or 0)
+    if stock_map_prefetch is not None:
+        stock_map: Dict[int, float] = stock_map_prefetch
+    else:
+        stock_map = {}
+        if id_chofer and pres_ids:
+            sql_stk = text("""
+                SELECT presentacion_id,
+                       SUM(COALESCE(cantidad_remanente, GREATEST(cantidad_cargada - cantidad_vendida, 0))) AS stock_camion
+                FROM public.inventario_chofer
+                WHERE chofer_id = :cid AND presentacion_id = ANY(:pids)
+                GROUP BY presentacion_id;
+            """)
+            for r in db.execute(sql_stk, {"cid": id_chofer, "pids": pres_ids}).mappings().fetchall():
+                stock_map[int(r["presentacion_id"])] = float(r["stock_camion"] or 0)
 
     enriquecidos = []
     for it in raw_items:
@@ -374,126 +385,170 @@ def _sanitizar_y_enriquecer_paradas(
     id_chofer: Optional[int] = None,
 ) -> List[Dict[str, Any]]:
     """
-    Sanitiza y enriquece las paradas de la hoja de ruta:
+    Sanitiza y enriquece las paradas de la hoja de ruta usando precargas en lote (sin N+1):
     - NUNCA asigna id_pedido: 1 si no corresponde a ese punto de venta o sucursal.
     - Busca el pedido abierto del día para ese punto de venta dentro de la sucursal del chofer.
     - Si no tiene pedido hoy, devuelve id_pedido: null, id_punto_venta y id_cliente reales,
       y los productos programados / sugeridos.
     """
-    paradas_sanitizadas = []
-    for p_orig in paradas:
-        p = dict(p_orig)
+    if not paradas:
+        return []
+
+    paradas_trabajo = [dict(p_orig) for p_orig in paradas]
+
+    # 1. Recolectar IDs necesarios para precarga en lote
+    pv_ids_sin_cli: List[int] = []
+    pv_ids_ped_1: List[int] = []
+    pv_ids_need_ped_dia: List[int] = []
+
+    for p in paradas_trabajo:
         id_pv = p.get("IdPuntoVenta") or p.get("id_punto_venta") or p.get("idPuntoVenta")
         id_cli = p.get("IdCliente") or p.get("id_cliente") or p.get("idCliente")
         id_ped = p.get("IdPedido") or p.get("id_pedido") or p.get("idPedido")
 
-        if id_pv and not id_cli:
+        if id_pv is not None:
             try:
-                row_cli = db.execute(text("""
-                    SELECT pv."IdCliente", COALESCE(c."NombreComercial", c."RazonSocial") AS "NombreCliente"
-                    FROM public."PuntoVenta" pv
-                    JOIN public."Cliente" c ON pv."IdCliente" = c."IdCliente"
-                    WHERE pv."IdPuntoVenta" = :pvid;
-                """), {"pvid": id_pv}).fetchone()
-                if row_cli:
-                    id_cli = row_cli[0]
-                    if not p.get("NombreCliente"):
-                        p["NombreCliente"] = row_cli[1]
-            except Exception:
-                pass
+                pv_int = int(id_pv)
+            except (TypeError, ValueError):
+                pv_int = None
+            if pv_int is not None:
+                if not id_cli:
+                    pv_ids_sin_cli.append(pv_int)
+                if id_ped == 1:
+                    pv_ids_ped_1.append(pv_int)
+                    pv_ids_need_ped_dia.append(pv_int)
+                elif id_ped is None:
+                    pv_ids_need_ped_dia.append(pv_int)
+
+    pv_ids_sin_cli = list(dict.fromkeys(pv_ids_sin_cli))
+    pv_ids_ped_1 = list(dict.fromkeys(pv_ids_ped_1))
+    pv_ids_need_ped_dia = list(dict.fromkeys(pv_ids_need_ped_dia))
+
+    # 2. Precarga en lote: PuntoVenta + Cliente
+    pv_cli_map: Dict[int, tuple] = {}
+    if pv_ids_sin_cli:
+        try:
+            rows_cli = db.execute(text("""
+                SELECT pv."IdPuntoVenta", pv."IdCliente", COALESCE(c."NombreComercial", c."RazonSocial") AS "NombreCliente"
+                FROM public."PuntoVenta" pv
+                JOIN public."Cliente" c ON pv."IdCliente" = c."IdCliente"
+                WHERE pv."IdPuntoVenta" = ANY(:pvids);
+            """), {"pvids": pv_ids_sin_cli}).fetchall()
+            for r in rows_cli:
+                pv_cli_map[int(r[0])] = (r[1], r[2])
+        except Exception:
+            pass
+
+    # 3. Precarga en lote: validación de IdPedido = 1 (falso positivo)
+    ped1_valid_pvs: set[int] = set()
+    if pv_ids_ped_1:
+        try:
+            rows_chk = db.execute(text("""
+                SELECT p."IdPuntoVenta"
+                FROM public."Pedido" p
+                JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
+                WHERE p."IdPedido" = 1
+                  AND p."IdPuntoVenta" = ANY(:pvids)
+                  AND (c."IdSucursal" = :sid OR :sid IS NULL)
+                  AND p."IdEstadoPedido" != 4;
+            """), {"pvids": pv_ids_ped_1, "sid": sucursal_id}).fetchall()
+            ped1_valid_pvs = {int(r[0]) for r in rows_chk}
+        except Exception:
+            pass
+
+    # 4. Precarga en lote: Pedido abierto de hoy / asignación (rango SARGable en hora Bolivia)
+    ped_dia_map: Dict[int, Dict[str, Any]] = {}
+    if pv_ids_need_ped_dia:
+        try:
+            fecha_bolivia = fecha_actual_bolivia()
+            tz_bo = zona_horaria_bolivia()
+            inicio_dia_bo = datetime(fecha_bolivia.year, fecha_bolivia.month, fecha_bolivia.day, tzinfo=tz_bo)
+            fin_dia_bo = inicio_dia_bo + timedelta(days=1)
+            sql_ped_dia_bulk = text("""
+                SELECT DISTINCT ON (p."IdPuntoVenta")
+                       p."IdPuntoVenta", p."IdPedido", p."NumeroPedido", p."MontoTotal", p."IdEstadoPedido",
+                       COALESCE(p."estado_visita", '') as estado_visita,
+                       COALESCE(p."tipo_incidencia", '') as tipo_incidencia
+                FROM public."Pedido" p
+                JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
+                WHERE p."IdPuntoVenta" = ANY(:pvids)
+                  AND (c."IdSucursal" = :sid OR :sid IS NULL)
+                  AND (
+                      p."IdAsignacionRuta" = :asig
+                      OR (
+                          p."IdAsignacionRuta" IS NULL
+                          AND p."IdEstadoPedido" IN (1, 2)
+                          AND p."FechaPedido" >= :inicio_dia
+                          AND p."FechaPedido" < :fin_dia
+                      )
+                  )
+                  AND p."IdEstadoPedido" != 4
+                ORDER BY p."IdPuntoVenta", (p."IdAsignacionRuta" = :asig) DESC, p."IdPedido" DESC;
+            """)
+            rows_ped = db.execute(sql_ped_dia_bulk, {
+                "pvids": pv_ids_need_ped_dia,
+                "sid": sucursal_id,
+                "asig": id_asig or 0,
+                "inicio_dia": inicio_dia_bo,
+                "fin_dia": fin_dia_bo,
+            }).mappings().fetchall()
+            for r in rows_ped:
+                ped_dia_map[int(r["IdPuntoVenta"])] = dict(r)
+        except Exception:
+            pass
+
+    # 5. Primera pasada en memoria: resolver cliente, pedido y recolectar IDs para ítems
+    ped_ids_sin_items: List[int] = []
+    pv_ids_sin_items_sin_ped: List[int] = []
+
+    for p in paradas_trabajo:
+        id_pv = p.get("IdPuntoVenta") or p.get("id_punto_venta") or p.get("idPuntoVenta")
+        id_cli = p.get("IdCliente") or p.get("id_cliente") or p.get("idCliente")
+        id_ped = p.get("IdPedido") or p.get("id_pedido") or p.get("idPedido")
+
+        pv_int = None
+        if id_pv is not None:
+            try:
+                pv_int = int(id_pv)
+            except (TypeError, ValueError):
+                pv_int = None
+
+        if pv_int is not None and not id_cli:
+            cli_info = pv_cli_map.get(pv_int)
+            if cli_info:
+                id_cli = cli_info[0]
+                if not p.get("NombreCliente"):
+                    p["NombreCliente"] = cli_info[1]
 
         # Validar si id_ped es el falso id_pedido: 1 o no corresponde a ese punto de venta / sucursal
         if id_ped is not None:
-            es_sospechoso_falso_uno = (id_ped == 1)
-            if es_sospechoso_falso_uno and id_pv:
-                try:
-                    sql_chk = text("""
-                        SELECT p."IdPedido", p."NumeroPedido", p."MontoTotal", p."IdEstadoPedido",
-                               COALESCE(p."estado_visita", '') as estado_visita,
-                               COALESCE(p."tipo_incidencia", '') as tipo_incidencia
-                        FROM public."Pedido" p
-                        JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
-                        WHERE p."IdPedido" = :pid
-                          AND p."IdPuntoVenta" = :pvid
-                          AND (c."IdSucursal" = :sid OR :sid IS NULL)
-                          AND p."IdEstadoPedido" != 4;
-                    """)
-                    ped_row = db.execute(sql_chk, {"pid": id_ped, "pvid": id_pv, "sid": sucursal_id}).mappings().fetchone()
-                    if not ped_row:
-                        # El pedido 1 no corresponde a este punto de venta o sucursal! Buscar pedido de esta asignación o pre-pedido abierto de hoy (hora Bolivia)
-                        fecha_bolivia = fecha_actual_bolivia()
-                        sql_ped_dia = text("""
-                            SELECT p."IdPedido", p."NumeroPedido", p."MontoTotal", p."IdEstadoPedido",
-                                   COALESCE(p."estado_visita", '') as estado_visita,
-                                   COALESCE(p."tipo_incidencia", '') as tipo_incidencia
-                            FROM public."Pedido" p
-                            JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
-                            WHERE p."IdPuntoVenta" = :pvid
-                              AND (c."IdSucursal" = :sid OR :sid IS NULL)
-                              AND (
-                                  p."IdAsignacionRuta" = :asig
-                                  OR (
-                                      p."IdAsignacionRuta" IS NULL
-                                      AND p."IdEstadoPedido" IN (1, 2)
-                                      AND DATE(p."FechaPedido" AT TIME ZONE 'America/La_Paz') = :fecha_bolivia
-                                  )
-                              )
-                              AND p."IdEstadoPedido" != 4
-                            ORDER BY (p."IdAsignacionRuta" = :asig) DESC, p."IdPedido" DESC
-                            LIMIT 1;
-                        """)
-                        ped_dia = db.execute(sql_ped_dia, {"pvid": id_pv, "sid": sucursal_id, "asig": id_asig or 0, "fecha_bolivia": fecha_bolivia}).mappings().fetchone()
-                        if ped_dia:
-                            p["IdPedido"] = ped_dia["IdPedido"]
-                            p["NumeroPedido"] = ped_dia["NumeroPedido"]
-                            p["MontoPedido"] = float(ped_dia["MontoTotal"] or 0.0)
-                            p["IdEstadoPedido"] = ped_dia["IdEstadoPedido"]
-                            p["estado_visita"] = ped_dia["estado_visita"]
-                            p["tipo_incidencia"] = ped_dia["tipo_incidencia"]
-                            p["EstadoEntrega"] = 'Entregado' if ped_dia["IdEstadoPedido"] == 3 else ('En Camino' if ped_dia["IdEstadoPedido"] == 2 else 'Pendiente')
-                        else:
-                            p["IdPedido"] = None
-                            p["NumeroPedido"] = None
-                            p["MontoPedido"] = 0.0
-                            p["IdEstadoPedido"] = None
-                            p["EstadoEntrega"] = "Visita Comercial"
-                except Exception:
-                    pass
-        elif id_pv:
-            # Si no tenía id_pedido, buscar pedido de esta asignación o pre-pedido abierto de hoy (hora Bolivia)
-            try:
-                fecha_bolivia = fecha_actual_bolivia()
-                sql_ped_dia = text("""
-                    SELECT p."IdPedido", p."NumeroPedido", p."MontoTotal", p."IdEstadoPedido",
-                           COALESCE(p."estado_visita", '') as estado_visita,
-                           COALESCE(p."tipo_incidencia", '') as tipo_incidencia
-                    FROM public."Pedido" p
-                    JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
-                    WHERE p."IdPuntoVenta" = :pvid
-                      AND (c."IdSucursal" = :sid OR :sid IS NULL)
-                      AND (
-                          p."IdAsignacionRuta" = :asig
-                          OR (
-                              p."IdAsignacionRuta" IS NULL
-                              AND p."IdEstadoPedido" IN (1, 2)
-                              AND DATE(p."FechaPedido" AT TIME ZONE 'America/La_Paz') = :fecha_bolivia
-                          )
-                      )
-                      AND p."IdEstadoPedido" != 4
-                    ORDER BY (p."IdAsignacionRuta" = :asig) DESC, p."IdPedido" DESC
-                    LIMIT 1;
-                """)
-                ped_dia = db.execute(sql_ped_dia, {"pvid": id_pv, "sid": sucursal_id, "asig": id_asig or 0, "fecha_bolivia": fecha_bolivia}).mappings().fetchone()
-                if ped_dia:
-                    p["IdPedido"] = ped_dia["IdPedido"]
-                    p["NumeroPedido"] = ped_dia["NumeroPedido"]
-                    p["MontoPedido"] = float(ped_dia["MontoTotal"] or 0.0)
-                    p["IdEstadoPedido"] = ped_dia["IdEstadoPedido"]
-                    p["estado_visita"] = ped_dia["estado_visita"]
-                    p["tipo_incidencia"] = ped_dia["tipo_incidencia"]
-                    p["EstadoEntrega"] = 'Entregado' if ped_dia["IdEstadoPedido"] == 3 else ('En Camino' if ped_dia["IdEstadoPedido"] == 2 else 'Pendiente')
-            except Exception:
-                pass
+            if id_ped == 1 and pv_int is not None:
+                if pv_int not in ped1_valid_pvs:
+                    ped_dia = ped_dia_map.get(pv_int)
+                    if ped_dia:
+                        p["IdPedido"] = ped_dia["IdPedido"]
+                        p["NumeroPedido"] = ped_dia["NumeroPedido"]
+                        p["MontoPedido"] = float(ped_dia["MontoTotal"] or 0.0)
+                        p["IdEstadoPedido"] = ped_dia["IdEstadoPedido"]
+                        p["estado_visita"] = ped_dia["estado_visita"]
+                        p["tipo_incidencia"] = ped_dia["tipo_incidencia"]
+                        p["EstadoEntrega"] = 'Entregado' if ped_dia["IdEstadoPedido"] == 3 else ('En Camino' if ped_dia["IdEstadoPedido"] == 2 else 'Pendiente')
+                    else:
+                        p["IdPedido"] = None
+                        p["NumeroPedido"] = None
+                        p["MontoPedido"] = 0.0
+                        p["IdEstadoPedido"] = None
+                        p["EstadoEntrega"] = "Visita Comercial"
+        elif pv_int is not None:
+            ped_dia = ped_dia_map.get(pv_int)
+            if ped_dia:
+                p["IdPedido"] = ped_dia["IdPedido"]
+                p["NumeroPedido"] = ped_dia["NumeroPedido"]
+                p["MontoPedido"] = float(ped_dia["MontoTotal"] or 0.0)
+                p["IdEstadoPedido"] = ped_dia["IdEstadoPedido"]
+                p["estado_visita"] = ped_dia["estado_visita"]
+                p["tipo_incidencia"] = ped_dia["tipo_incidencia"]
+                p["EstadoEntrega"] = 'Entregado' if ped_dia["IdEstadoPedido"] == 3 else ('En Camino' if ped_dia["IdEstadoPedido"] == 2 else 'Pendiente')
 
         # Propagar alias en snake_case y PascalCase
         p["id_pedido"] = p.get("IdPedido")
@@ -523,65 +578,179 @@ def _sanitizar_y_enriquecer_paradas(
         p["estado"] = estado_canonica
         p["Estado"] = estado_canonica
 
+        items_existentes = p.get("items") or []
+        if not items_existentes:
+            if p.get("IdPedido"):
+                try:
+                    ped_ids_sin_items.append(int(p["IdPedido"]))
+                except (TypeError, ValueError):
+                    pass
+            elif pv_int is not None:
+                pv_ids_sin_items_sin_ped.append(pv_int)
+
+    ped_ids_sin_items = list(dict.fromkeys(ped_ids_sin_items))
+    pv_ids_sin_items_sin_ped = list(dict.fromkeys(pv_ids_sin_items_sin_ped))
+
+    # 6. Precarga en lote: DetallePedido
+    detalles_por_pedido: Dict[int, List[Dict[str, Any]]] = {}
+    if ped_ids_sin_items:
+        try:
+            sql_detalles_bulk = text("""
+                SELECT 
+                    dp."IdPedido",
+                    dp."IdDetallePedido",
+                    dp."IdPresentacion",
+                    pp."TipoContenedor",
+                    prod."NombreProducto",
+                    dp."Cantidad",
+                    dp."PrecioUnitarioAplicado",
+                    dp."Subtotal",
+                    COALESCE(pcc."EsBandeo", false) as "EsBandeo",
+                    COALESCE(pcc."ValorBandeo", 0) as "ValorBandeo"
+                FROM public."DetallePedido" dp
+                JOIN public."PresentacionProducto" pp ON dp."IdPresentacion" = pp."IdPresentacion"
+                JOIN public."Producto" prod ON pp."IdProducto" = prod."IdProducto"
+                LEFT JOIN public."ProductoConfigComercial" pcc ON prod."IdProducto" = pcc."IdProducto"
+                WHERE dp."IdPedido" = ANY(:ped_ids);
+            """)
+            for row_det in db.execute(sql_detalles_bulk, {"ped_ids": ped_ids_sin_items}).mappings().fetchall():
+                it_dict = dict(row_det)
+                pid_key = int(it_dict.pop("IdPedido"))
+                detalles_por_pedido.setdefault(pid_key, []).append(it_dict)
+        except Exception:
+            pass
+
+    # 7. Precarga en lote: RutaPuntoVenta.items_programados_json + sugeridos (una sola vez)
+    prog_por_pv: Dict[int, List[Dict[str, Any]]] = {}
+    items_sugeridos_cache: Optional[List[Dict[str, Any]]] = None
+    if pv_ids_sin_items_sin_ped:
+        try:
+            sql_prog_bulk = text("""
+                SELECT DISTINCT ON (rpv."IdPuntoVenta")
+                       rpv."IdPuntoVenta", rpv."items_programados_json"
+                FROM public."RutaPuntoVenta" rpv
+                WHERE rpv."IdPuntoVenta" = ANY(:pvids)
+                  AND rpv."items_programados_json" IS NOT NULL;
+            """)
+            for row_prog in db.execute(sql_prog_bulk, {"pvids": pv_ids_sin_items_sin_ped}).fetchall():
+                val_json = row_prog[1]
+                if val_json and isinstance(val_json, list) and len(val_json) > 0:
+                    prog_por_pv[int(row_prog[0])] = val_json
+        except Exception:
+            pass
+
+        necesita_sugeridos = any(pv_id not in prog_por_pv for pv_id in pv_ids_sin_items_sin_ped)
+        if necesita_sugeridos:
+            try:
+                sql_sug = text("""
+                    SELECT 
+                        pp."IdPresentacion",
+                        pp."TipoContenedor",
+                        prod."NombreProducto",
+                        0 as "Cantidad",
+                        COALESCE(pre."PrecioUnitario", 0) as "PrecioUnitarioAplicado",
+                        0.0 as "Subtotal",
+                        COALESCE(pcc."EsBandeo", false) as "EsBandeo",
+                        COALESCE(pcc."ValorBandeo", 0) as "ValorBandeo"
+                    FROM public."PresentacionProducto" pp
+                    JOIN public."Producto" prod ON pp."IdProducto" = prod."IdProducto"
+                    LEFT JOIN public."PrecioProducto" pre ON pre."IdPresentacion" = pp."IdPresentacion"
+                         AND (pre."IdSucursal" = :sid OR pre."IdSucursal" IS NULL) AND pre."Activo" = true
+                    LEFT JOIN public."ProductoConfigComercial" pcc ON prod."IdProducto" = pcc."IdProducto"
+                    WHERE pp."Activo" = true
+                    ORDER BY (pre."IdSucursal" = :sid) DESC, pp."IdPresentacion" ASC
+                    LIMIT 5;
+                """)
+                items_sugeridos_cache = [dict(it) for it in db.execute(sql_sug, {"sid": sucursal_id}).mappings().fetchall()]
+            except Exception:
+                items_sugeridos_cache = []
+
+    # 8. Asignar raw_items a cada parada y recolectar TODOS los presentacion_id para enriquecimiento en lote
+    raw_items_por_parada: List[List[Dict[str, Any]]] = []
+    all_pres_ids: List[int] = []
+
+    for p in paradas_trabajo:
         items = p.get("items") or []
         if not items and p.get("IdPedido"):
             try:
-                sql_detalles = text("""
-                    SELECT 
-                        dp."IdDetallePedido",
-                        dp."IdPresentacion",
-                        pp."TipoContenedor",
-                        prod."NombreProducto",
-                        dp."Cantidad",
-                        dp."PrecioUnitarioAplicado",
-                        dp."Subtotal",
-                        COALESCE(pcc."EsBandeo", false) as "EsBandeo",
-                        COALESCE(pcc."ValorBandeo", 0) as "ValorBandeo"
-                    FROM public."DetallePedido" dp
-                    JOIN public."PresentacionProducto" pp ON dp."IdPresentacion" = pp."IdPresentacion"
-                    JOIN public."Producto" prod ON pp."IdProducto" = prod."IdProducto"
-                    LEFT JOIN public."ProductoConfigComercial" pcc ON prod."IdProducto" = pcc."IdProducto"
-                    WHERE dp."IdPedido" = :id_ped;
-                """)
-                items = [dict(it) for it in db.execute(sql_detalles, {"id_ped": p["IdPedido"]}).mappings().fetchall()]
-            except Exception:
+                items = [dict(it) for it in detalles_por_pedido.get(int(p["IdPedido"]), [])]
+            except (TypeError, ValueError):
                 items = []
-        elif not items and id_pv:
+        elif not items and p.get("IdPuntoVenta"):
             try:
-                sql_prog = text("""
-                    SELECT rpv."items_programados_json"
-                    FROM public."RutaPuntoVenta" rpv
-                    WHERE rpv."IdPuntoVenta" = :pvid AND rpv."items_programados_json" IS NOT NULL
-                    LIMIT 1;
-                """)
-                row_prog = db.execute(sql_prog, {"pvid": id_pv}).scalar()
-                if row_prog and isinstance(row_prog, list) and len(row_prog) > 0:
-                    items = row_prog
-                else:
-                    sql_sug = text("""
-                        SELECT 
-                            pp."IdPresentacion",
-                            pp."TipoContenedor",
-                            prod."NombreProducto",
-                            0 as "Cantidad",
-                            COALESCE(pre."PrecioUnitario", 0) as "PrecioUnitarioAplicado",
-                            0.0 as "Subtotal",
-                            COALESCE(pcc."EsBandeo", false) as "EsBandeo",
-                            COALESCE(pcc."ValorBandeo", 0) as "ValorBandeo"
-                        FROM public."PresentacionProducto" pp
-                        JOIN public."Producto" prod ON pp."IdProducto" = prod."IdProducto"
-                        LEFT JOIN public."PrecioProducto" pre ON pre."IdPresentacion" = pp."IdPresentacion"
-                             AND (pre."IdSucursal" = :sid OR pre."IdSucursal" IS NULL) AND pre."Activo" = true
-                        LEFT JOIN public."ProductoConfigComercial" pcc ON prod."IdProducto" = pcc."IdProducto"
-                        WHERE pp."Activo" = true
-                        ORDER BY (pre."IdSucursal" = :sid) DESC, pp."IdPresentacion" ASC
-                        LIMIT 5;
-                    """)
-                    items = [dict(it) for it in db.execute(sql_sug, {"sid": sucursal_id}).mappings().fetchall()]
-            except Exception:
+                pv_int = int(p["IdPuntoVenta"])
+            except (TypeError, ValueError):
+                pv_int = None
+            if pv_int is not None and pv_int in prog_por_pv:
+                items = [dict(it) if isinstance(it, dict) else it for it in prog_por_pv[pv_int]]
+            elif items_sugeridos_cache:
+                items = [dict(it) for it in items_sugeridos_cache]
+            else:
                 items = []
 
-        items = _enriquecer_items_pedido_movil(db, items, sucursal_id, id_chofer=id_chofer)
+        raw_items_por_parada.append(items)
+        for it in items:
+            if isinstance(it, dict):
+                pid_raw = it.get("id_presentacion") or it.get("presentacion_id") or it.get("IdPresentacion")
+                if pid_raw is not None:
+                    try:
+                        all_pres_ids.append(int(pid_raw))
+                    except (TypeError, ValueError):
+                        pass
+
+    all_pres_ids = list(dict.fromkeys(all_pres_ids))
+
+    # 9. Precarga en lote: catálogo de presentaciones y stock en camión del chofer
+    catalogo_map: Dict[int, Dict[str, Any]] = {}
+    if all_pres_ids:
+        sql_cat_bulk = text("""
+            SELECT
+                pp."IdPresentacion" AS id_presentacion,
+                pp."CodigoPresentacion" AS codigo_presentacion,
+                COALESCE(pp."TipoContenedor", 'Paquete') AS unidad,
+                prod."NombreProducto" AS nombre_producto,
+                COALESCE(pcc."EsBandeo", false) AS es_bandeo,
+                COALESCE(pcc."ValorBandeo", 0) AS valor_bandeo,
+                COALESCE((
+                    SELECT pre."PrecioUnitario"
+                    FROM public."PrecioProducto" pre
+                    WHERE pre."IdPresentacion" = pp."IdPresentacion"
+                      AND (pre."IdSucursal" = :sid OR pre."IdSucursal" IS NULL)
+                      AND pre."Activo" = true
+                    ORDER BY (pre."IdSucursal" = :sid) DESC, pre."IdPrecioProducto" DESC
+                    LIMIT 1
+                ), 0) AS precio_catalogo
+            FROM public."PresentacionProducto" pp
+            JOIN public."Producto" prod ON pp."IdProducto" = prod."IdProducto"
+            LEFT JOIN public."ProductoConfigComercial" pcc ON prod."IdProducto" = pcc."IdProducto"
+            WHERE pp."IdPresentacion" = ANY(:pids);
+        """)
+        for r in db.execute(sql_cat_bulk, {"pids": all_pres_ids, "sid": sucursal_id or 1}).mappings().fetchall():
+            catalogo_map[int(r["id_presentacion"])] = dict(r)
+
+    stock_map: Dict[int, float] = {}
+    if id_chofer and all_pres_ids:
+        sql_stk_bulk = text("""
+            SELECT presentacion_id,
+                   SUM(COALESCE(cantidad_remanente, GREATEST(cantidad_cargada - cantidad_vendida, 0))) AS stock_camion
+            FROM public.inventario_chofer
+            WHERE chofer_id = :cid AND presentacion_id = ANY(:pids)
+            GROUP BY presentacion_id;
+        """)
+        for r in db.execute(sql_stk_bulk, {"cid": id_chofer, "pids": all_pres_ids}).mappings().fetchall():
+            stock_map[int(r["presentacion_id"])] = float(r["stock_camion"] or 0)
+
+    # 10. Ensamblado final en memoria (cero consultas DB en el bucle)
+    paradas_sanitizadas = []
+    for p, raw_items in zip(paradas_trabajo, raw_items_por_parada):
+        items = _enriquecer_items_pedido_movil(
+            db,
+            raw_items,
+            sucursal_id,
+            id_chofer=id_chofer,
+            catalogo_map_prefetch=catalogo_map,
+            stock_map_prefetch=stock_map,
+        )
         p["items"] = items
         p["productos_programados"] = items
         paradas_sanitizadas.append(p)

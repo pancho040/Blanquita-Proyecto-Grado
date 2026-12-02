@@ -15,7 +15,7 @@ class CuentasPagarRepository:
             ORDER BY p."NombreProveedor" ASC;
         """
         try:
-            return self.caller.LlamarFuncion(sql)
+            return self.caller.LlamarFuncion(sql, commit=False)
         except Exception:
             return []
 
@@ -23,7 +23,7 @@ class CuentasPagarRepository:
         sql = """
             SELECT * FROM "Proveedor" WHERE "NombreProveedor" ILIKE :nombre LIMIT 1;
         """
-        return self.caller.LlamarUnRegistro(sql, {"nombre": f"%{nombre}%"})
+        return self.caller.LlamarUnRegistro(sql, {"nombre": f"%{nombre}%"}, commit=False)
 
     def AsegurarProveedor(self, nombre: str) -> int:
         prov = self.ObtenerProveedorPorNombre(nombre)
@@ -66,7 +66,7 @@ class CuentasPagarRepository:
             {where_sql}
             ORDER BY cxp."FechaRecepcion" DESC, cxp."IdCuentaPagar" DESC;
         """
-        return self.caller.LlamarFuncion(sql, params)
+        return self.caller.LlamarFuncion(sql, params, commit=False)
 
     def ObtenerCuentaPagarPorId(self, id_cxp: int) -> dict | None:
         sql = """
@@ -75,7 +75,7 @@ class CuentasPagarRepository:
             JOIN "Proveedor" p ON cxp."IdProveedor" = p."IdProveedor"
             WHERE cxp."IdCuentaPagar" = :id_cxp;
         """
-        return self.caller.LlamarUnRegistro(sql, {"id_cxp": id_cxp})
+        return self.caller.LlamarUnRegistro(sql, {"id_cxp": id_cxp}, commit=False)
 
     def CrearCuentaPagar(self, datos: dict, id_usuario: int | None = None) -> dict:
         sql = """
@@ -124,7 +124,7 @@ class CuentasPagarRepository:
         sql = """
             SELECT * FROM "DetalleInsumoCuentaPagar" WHERE "IdCuentaPagar" = :id_cxp;
         """
-        return self.caller.LlamarFuncion(sql, {"id_cxp": id_cxp})
+        return self.caller.LlamarFuncion(sql, {"id_cxp": id_cxp}, commit=False)
 
 
     # --- Pagos a Proveedores ---
@@ -143,29 +143,35 @@ class CuentasPagarRepository:
         """
         payload = dict(datos)
         payload["IdUsuario"] = id_usuario
-        pago = self.caller.LlamarUnRegistro(sql, payload)
+        pago = self.caller.LlamarUnRegistro(sql, payload, commit=False)
 
-        # Actualizar saldo en la cuenta por pagar
+        # Recalcular saldo de forma idempotente (compatible con trg_recalcular_saldo_cxp sin doble conteo)
         sql_update = """
-            UPDATE "CuentaPagarProveedor"
-            SET "TotalPagado" = "TotalPagado" + :monto,
-                "SaldoPendiente" = GREATEST("PrecioFacturado" - ("TotalPagado" + :monto), 0),
-                "Estado" = CASE 
-                    WHEN GREATEST("PrecioFacturado" - ("TotalPagado" + :monto), 0) = 0 THEN 
+            UPDATE "CuentaPagarProveedor" c
+            SET "TotalPagado" = sub.total_pagado,
+                "SaldoPendiente" = GREATEST(c."PrecioFacturado" - sub.total_pagado, 0),
+                "Estado" = CASE
+                    WHEN c."Estado" = 'ANULADO' THEN 'ANULADO'
+                    WHEN GREATEST(c."PrecioFacturado" - sub.total_pagado, 0) = 0 THEN
                         CASE WHEN :es_comp THEN 'COMPENSADO' ELSE 'PAGADO' END
-                    ELSE 'PARCIAL'
+                    WHEN sub.total_pagado > 0 THEN 'PARCIAL'
+                    ELSE 'PENDIENTE'
                 END,
-                "FechaPago" = :fecha_pago,
-                "BancoPago" = COALESCE(:banco, "BancoPago")
-            WHERE "IdCuentaPagar" = :id_cxp;
+                "FechaPago" = COALESCE(:fecha_pago, c."FechaPago"),
+                "BancoPago" = COALESCE(:banco, c."BancoPago")
+            FROM (
+                SELECT COALESCE(SUM("MontoPagado"), 0) AS total_pagado
+                FROM "PagoCuentaPagar"
+                WHERE "IdCuentaPagar" = :id_cxp
+            ) sub
+            WHERE c."IdCuentaPagar" = :id_cxp;
         """
         self.caller.LlamarFuncion(sql_update, {
             "id_cxp": datos["IdCuentaPagar"],
-            "monto": datos["MontoPagado"],
             "es_comp": datos.get("EsCompensacion", False),
             "fecha_pago": datos.get("FechaPago"),
             "banco": datos.get("BancoSigla")
-        })
+        }, commit=True)
 
         return pago
 
@@ -177,7 +183,7 @@ class CuentasPagarRepository:
             WHERE p."IdCuentaPagar" = :id_cxp
             ORDER BY p."FechaPago" ASC;
         """
-        return self.caller.LlamarFuncion(sql, {"id_cxp": id_cxp})
+        return self.caller.LlamarFuncion(sql, {"id_cxp": id_cxp}, commit=False)
 
 
     # --- Devoluciones a Proveedores ---
@@ -204,4 +210,4 @@ class CuentasPagarRepository:
             ORDER BY d."FechaDevolucion" DESC;
         """
         params = {"id_proveedor": id_proveedor} if id_proveedor else {}
-        return self.caller.LlamarFuncion(sql, params)
+        return self.caller.LlamarFuncion(sql, params, commit=False)

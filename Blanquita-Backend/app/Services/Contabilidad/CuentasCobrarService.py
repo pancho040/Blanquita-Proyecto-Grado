@@ -202,16 +202,41 @@ class CuentasCobrarService:
 
     def AnularNotasVentaMasivo(self, ids_notas: list[int], motivo: str, id_usuario: int) -> dict:
         """Anula en lote múltiples Notas de Venta verificando que ninguna esté bloqueada por firma."""
-        for id_n in ids_notas:
-            self.ValidarNotaVentaNoBloqueadaPorFirma(id_n)
+        if not ids_notas:
+            return {"anuladas": [], "total": 0}
+
+        # Validación en lote (1 sola consulta en lugar de N) preservando el orden y mensaje exacto de error
+        bloqueados_rows = self.db.execute(text("""
+            SELECT "IdEntidadOrigen", "Estado", "CodigoVerificacion"
+            FROM public."ReporteFirmable"
+            WHERE "TipoEntidadOrigen" = 'NOTA_VENTA'
+              AND "IdEntidadOrigen" = ANY(:ids_notas)
+              AND "Estado" <> 'ANULADO';
+        """), {"ids_notas": ids_notas}).mappings().fetchall()
+
+        bloqueados_map = {}
+        for row in bloqueados_rows:
+            id_ent = int(row["IdEntidadOrigen"])
+            if id_ent not in bloqueados_map:
+                bloqueados_map[id_ent] = row
 
         for id_n in ids_notas:
-            self.db.execute(text("""
-                UPDATE public."NotaVenta"
-                SET "EstadoCobranza" = 'Anulado',
-                    "ObservacionAjuste" = COALESCE("ObservacionAjuste" || ' | ', '') || 'ANULADA_MASIVO: ' || :motivo
-                WHERE "IdNotaVenta" = :id_nota;
-            """), {"id_nota": id_n, "motivo": motivo})
+            doc_activo = bloqueados_map.get(int(id_n))
+            if doc_activo:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"La Nota de Venta #{id_n} cuenta con un documento digital en estado '{doc_activo['Estado']}' (Cód: {doc_activo['CodigoVerificacion']}). No se puede editar ni anular directamente; debe anular primero el documento firmable asociado."
+                )
+
+        # Actualización masiva en 1 sola sentencia UPDATE
+        self.db.execute(text("""
+            UPDATE public."NotaVenta"
+            SET "EstadoCobranza" = 'Anulado',
+                "ObservacionAjuste" = COALESCE("ObservacionAjuste" || ' | ', '') || 'ANULADA_MASIVO: ' || :motivo
+            WHERE "IdNotaVenta" = ANY(:ids_notas);
+        """), {"ids_notas": ids_notas, "motivo": motivo})
+
+        for id_n in ids_notas:
             self.audit_service.RegistrarAccion(
                 id_usuario=id_usuario,
                 accion="ANULAR_NOTA_VENTA_MASIVO",

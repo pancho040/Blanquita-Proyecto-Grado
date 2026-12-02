@@ -122,16 +122,14 @@ class TesoreriaService:
 
     def ObtenerResumenGerencial(self, id_apertura: int) -> dict:
         """Genera resumen ejecutivo de liquidez diaria para Gerencia General."""
-        totales = self.repo.ObtenerTotalesCaja(id_apertura)
-        movimientos = self.repo.ListarMovimientosCaja(id_apertura=id_apertura)
-        
-        # Desglosar ingresos por categorías
-        ingresos_reparto = sum(float(m.get("Monto", 0)) for m in movimientos if m.get("TipoMovimiento") == "Ingreso" and ("repart" in (m.get("NombreCategoria") or "").lower() or "cobran" in (m.get("NombreCategoria") or "").lower()))
-        ingresos_extra = sum(float(m.get("Monto", 0)) for m in movimientos if m.get("TipoMovimiento") == "Ingreso" and ("extra" in (m.get("NombreCategoria") or "").lower() or "recicla" in (m.get("NombreCategoria") or "").lower()))
-        egresos_operativos = sum(float(m.get("Monto", 0)) for m in movimientos if m.get("TipoMovimiento") == "Egreso")
+        resumen = self.repo.ObtenerResumenAperturaSQL(id_apertura)
 
-        tot_ing = float(totales.get("TotalIngresos", 0.0))
-        tot_egr = float(totales.get("TotalEgresos", 0.0))
+        tot_ing = float(resumen.get("TotalIngresos", 0.0) or 0.0)
+        tot_egr = float(resumen.get("TotalEgresos", 0.0) or 0.0)
+        ingresos_reparto = float(resumen.get("IngresosPorRepartidores", 0.0) or 0.0)
+        ingresos_extra = float(resumen.get("IngresosExtraordinarios", 0.0) or 0.0)
+        egresos_operativos = float(resumen.get("EgresosOperativos", 0.0) or 0.0)
+        cantidad_tx = int(resumen.get("CantidadTransacciones", 0) or 0)
 
         return {
             "IdAperturaCierreCaja": id_apertura,
@@ -141,7 +139,7 @@ class TesoreriaService:
             "IngresosPorRepartidores": ingresos_reparto,
             "IngresosExtraordinarios": ingresos_extra,
             "EgresosOperativos": egresos_operativos,
-            "CantidadTransacciones": len(movimientos),
+            "CantidadTransacciones": cantidad_tx,
             "FechaGeneracion": datetime.now().isoformat()
         }
 
@@ -186,9 +184,8 @@ class TesoreriaService:
 
         # Si involucra una cuenta bancaria, actualizar saldo bancario
         if dto.IdCuentaBancaria:
-            # Buscar categoría para saber si suma o resta
-            cats = self.repo.ListarCategoriasMovimiento()
-            cat_obj = next((c for c in cats if c["IdCategoriaMovimientoCaja"] == dto.IdCategoriaMovimientoCaja), None)
+            # Buscar categoría puntual por ID para saber si suma o resta
+            cat_obj = self.repo.ObtenerCategoriaPorId(dto.IdCategoriaMovimientoCaja)
             if cat_obj:
                 delta = dto.Monto if cat_obj["TipoMovimiento"] == "Egreso" else -dto.Monto # depósito a banco suma al banco
                 self.repo.ActualizarSaldoCuentaBancaria(dto.IdCuentaBancaria, delta)

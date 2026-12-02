@@ -13,7 +13,7 @@ class TesoreriaRepository:
             FROM "CuentaBancariaEmpresa"
             ORDER BY "IdCuentaBancaria" ASC;
         """
-        return self.caller.LlamarFuncion(sql)
+        return self.caller.LlamarFuncion(sql, commit=False)
 
     def ObtenerCuentaBancariaPorId(self, id_cuenta: int) -> dict | None:
         sql = """
@@ -22,7 +22,7 @@ class TesoreriaRepository:
             FROM "CuentaBancariaEmpresa"
             WHERE "IdCuentaBancaria" = :id_cuenta;
         """
-        return self.caller.LlamarUnRegistro(sql, {"id_cuenta": id_cuenta})
+        return self.caller.LlamarUnRegistro(sql, {"id_cuenta": id_cuenta}, commit=False)
 
     def ObtenerCuentaBancariaPorSigla(self, sigla: str) -> dict | None:
         sql = """
@@ -31,7 +31,7 @@ class TesoreriaRepository:
             FROM "CuentaBancariaEmpresa"
             WHERE "Sigla" = :sigla;
         """
-        return self.caller.LlamarUnRegistro(sql, {"sigla": sigla})
+        return self.caller.LlamarUnRegistro(sql, {"sigla": sigla}, commit=False)
 
     def CrearCuentaBancaria(self, datos: dict) -> dict:
         sql = """
@@ -67,7 +67,7 @@ class TesoreriaRepository:
             ORDER BY ac."FechaApertura" DESC
             LIMIT 1;
         """
-        return self.caller.LlamarUnRegistro(sql, {"id_caja": id_caja})
+        return self.caller.LlamarUnRegistro(sql, {"id_caja": id_caja}, commit=False)
 
     def AbrirCaja(self, id_caja: int, id_usuario: int, saldo_inicial: float, observacion: str | None = None) -> dict:
         sql = """
@@ -140,7 +140,7 @@ class TesoreriaRepository:
             WHERE "IdAperturaCierreCaja" = :id_apertura
             ORDER BY "Corte" DESC;
         """
-        return self.caller.LlamarFuncion(sql, {"id_apertura": id_apertura})
+        return self.caller.LlamarFuncion(sql, {"id_apertura": id_apertura}, commit=False)
 
 
     # --- Categorías de Movimiento de Caja ---
@@ -153,7 +153,16 @@ class TesoreriaRepository:
             ORDER BY "TipoMovimiento" DESC, "NombreCategoria" ASC;
         """
         params = {"tipo": tipo} if tipo else {}
-        return self.caller.LlamarFuncion(sql, params)
+        return self.caller.LlamarFuncion(sql, params, commit=False)
+
+    def ObtenerCategoriaPorId(self, id_categoria: int) -> dict | None:
+        sql = """
+            SELECT "IdCategoriaMovimientoCaja", "NombreCategoria", "TipoMovimiento", "Descripcion"
+            FROM "CategoriaMovimientoCaja"
+            WHERE "IdCategoriaMovimientoCaja" = :id_categoria
+            LIMIT 1;
+        """
+        return self.caller.LlamarUnRegistro(sql, {"id_categoria": id_categoria}, commit=False)
 
 
     # --- Movimientos de Caja (Libro Diario de Caja) ---
@@ -178,10 +187,10 @@ class TesoreriaRepository:
             where_clauses.append('m."IdAperturaCierreCaja" = :id_apertura')
             params["id_apertura"] = id_apertura
         if fecha_inicio:
-            where_clauses.append('m."FechaMovimiento"::date >= :fecha_inicio')
+            where_clauses.append('m."FechaMovimiento" >= :fecha_inicio')
             params["fecha_inicio"] = fecha_inicio
         if fecha_fin:
-            where_clauses.append('m."FechaMovimiento"::date <= :fecha_fin')
+            where_clauses.append('m."FechaMovimiento" < (CAST(:fecha_fin AS DATE) + INTERVAL \'1 day\')')
             params["fecha_fin"] = fecha_fin
         if tipo:
             where_clauses.append('cat."TipoMovimiento" = :tipo')
@@ -274,8 +283,45 @@ class TesoreriaRepository:
             JOIN "CategoriaMovimientoCaja" cat ON m."IdCategoriaMovimientoCaja" = cat."IdCategoriaMovimientoCaja"
             WHERE m."IdAperturaCierreCaja" = :id_apertura;
         """
-        res = self.caller.LlamarUnRegistro(sql, {"id_apertura": id_apertura})
+        res = self.caller.LlamarUnRegistro(sql, {"id_apertura": id_apertura}, commit=False)
         return res or {"TotalIngresos": 0.0, "TotalEgresos": 0.0}
+
+    def ObtenerResumenAperturaSQL(self, id_apertura: int) -> dict:
+        sql = """
+            SELECT
+                COALESCE(SUM(m."Monto") FILTER (
+                    WHERE cat."TipoMovimiento" = 'Ingreso' AND NOT m."Anulado"
+                ), 0) AS "TotalIngresos",
+                COALESCE(SUM(m."Monto") FILTER (
+                    WHERE cat."TipoMovimiento" = 'Egreso' AND NOT m."Anulado"
+                ), 0) AS "TotalEgresos",
+                COALESCE(SUM(m."Monto") FILTER (
+                    WHERE cat."TipoMovimiento" = 'Ingreso'
+                      AND (LOWER(COALESCE(cat."NombreCategoria", '')) LIKE '%repart%'
+                           OR LOWER(COALESCE(cat."NombreCategoria", '')) LIKE '%cobran%')
+                ), 0) AS "IngresosPorRepartidores",
+                COALESCE(SUM(m."Monto") FILTER (
+                    WHERE cat."TipoMovimiento" = 'Ingreso'
+                      AND (LOWER(COALESCE(cat."NombreCategoria", '')) LIKE '%extra%'
+                           OR LOWER(COALESCE(cat."NombreCategoria", '')) LIKE '%recicla%')
+                ), 0) AS "IngresosExtraordinarios",
+                COALESCE(SUM(m."Monto") FILTER (
+                    WHERE cat."TipoMovimiento" = 'Egreso'
+                ), 0) AS "EgresosOperativos",
+                COUNT(m."IdMovimientoCaja") AS "CantidadTransacciones"
+            FROM "MovimientoCaja" m
+            JOIN "CategoriaMovimientoCaja" cat ON m."IdCategoriaMovimientoCaja" = cat."IdCategoriaMovimientoCaja"
+            WHERE m."IdAperturaCierreCaja" = :id_apertura;
+        """
+        res = self.caller.LlamarUnRegistro(sql, {"id_apertura": id_apertura}, commit=False)
+        return res or {
+            "TotalIngresos": 0.0,
+            "TotalEgresos": 0.0,
+            "IngresosPorRepartidores": 0.0,
+            "IngresosExtraordinarios": 0.0,
+            "EgresosOperativos": 0.0,
+            "CantidadTransacciones": 0,
+        }
 
 
     def ObtenerMovimientoCajaPorId(self, id_movimiento: int) -> dict | None:
@@ -285,7 +331,7 @@ class TesoreriaRepository:
             JOIN "CategoriaMovimientoCaja" cat ON m."IdCategoriaMovimientoCaja" = cat."IdCategoriaMovimientoCaja"
             WHERE m."IdMovimientoCaja" = :id_mov;
         """
-        return self.caller.LlamarUnRegistro(sql, {"id_mov": id_movimiento})
+        return self.caller.LlamarUnRegistro(sql, {"id_mov": id_movimiento}, commit=False)
 
     def AnularMovimientoCaja(self, id_movimiento: int, id_usuario: int | None, motivo: str = "") -> dict | None:
         sql = """
@@ -405,7 +451,7 @@ class TesoreriaRepository:
             LEFT JOIN "ComprobanteArchivo" comp ON s."IdComprobanteArchivo" = comp."IdComprobante"
             WHERE s."IdSolicitudCajaChica" = :id_solicitud;
         """
-        sol = self.caller.LlamarUnRegistro(sql, {"id_solicitud": id_solicitud})
+        sol = self.caller.LlamarUnRegistro(sql, {"id_solicitud": id_solicitud}, commit=False)
         if sol:
             sol["DetallesGasto"] = self.ListarDetallesGastoCajaChica(id_solicitud)
         return sol
@@ -421,7 +467,7 @@ class TesoreriaRepository:
             ORDER BY "CodigoSolicitud" DESC
             LIMIT 1;
         """
-        ultimo = self.caller.LlamarUnRegistro(sql, {"patron": f"{prefijo}%"})
+        ultimo = self.caller.LlamarUnRegistro(sql, {"patron": f"{prefijo}%"}, commit=False)
         if ultimo and ultimo.get("CodigoSolicitud"):
             try:
                 num = int(ultimo["CodigoSolicitud"][-2:]) + 1
@@ -474,7 +520,7 @@ class TesoreriaRepository:
             WHERE "solicitud_id" = :solicitud_id
             ORDER BY "id" ASC;
         """
-        return self.caller.LlamarFuncion(sql, {"solicitud_id": solicitud_id})
+        return self.caller.LlamarFuncion(sql, {"solicitud_id": solicitud_id}, commit=False)
 
     def ListarPendientesAprobacionGerencia(self, id_sucursal: int | None = None) -> list[dict]:
         params = {}
@@ -493,7 +539,7 @@ class TesoreriaRepository:
             {where_sucursal}
             ORDER BY s."FechaSolicitud" DESC;
         """
-        solicitudes = self.caller.LlamarFuncion(sql, params)
+        solicitudes = self.caller.LlamarFuncion(sql, params, commit=False)
         if not solicitudes:
             return []
 
@@ -505,7 +551,7 @@ class TesoreriaRepository:
                 WHERE "solicitud_id" = ANY(:ids)
                 ORDER BY "id" ASC;
             """
-            detalles = self.caller.LlamarFuncion(sql_detalles, {"ids": ids})
+            detalles = self.caller.LlamarFuncion(sql_detalles, {"ids": ids}, commit=False)
             for d in detalles:
                 sid = d.get("solicitud_id")
                 if sid not in detalles_por_solicitud:

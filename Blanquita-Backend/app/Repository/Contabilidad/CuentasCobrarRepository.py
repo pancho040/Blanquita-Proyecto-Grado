@@ -94,13 +94,13 @@ class CuentasCobrarRepository:
             LEFT JOIN "Cliente" c ON nv."IdCliente" = c."IdCliente"
             WHERE nv."IdNotaVenta" = :id_nota;
         """
-        return self.caller.LlamarUnRegistro(sql, {"id_nota": id_nota})
+        return self.caller.LlamarUnRegistro(sql, {"id_nota": id_nota}, commit=False)
 
     def ObtenerNotaVentaPorNumero(self, numero_nota: str) -> dict | None:
         sql = """
             SELECT * FROM "NotaVenta" WHERE "NumeroNotaVenta" = :numero_nota;
         """
-        return self.caller.LlamarUnRegistro(sql, {"numero_nota": numero_nota})
+        return self.caller.LlamarUnRegistro(sql, {"numero_nota": numero_nota}, commit=False)
 
     def CrearNotaVenta(self, datos: dict, id_usuario: int | None = None) -> dict:
         sql = """
@@ -192,7 +192,7 @@ class CuentasCobrarRepository:
         sql = """
             SELECT * FROM "DetalleNotaVenta" WHERE "IdNotaVenta" = :id_nota;
         """
-        return self.caller.LlamarFuncion(sql, {"id_nota": id_nota})
+        return self.caller.LlamarFuncion(sql, {"id_nota": id_nota}, commit=False)
 
     def ActualizarSaldoNotaVenta(self, id_nota: int, monto_pagado: float):
         sql = """
@@ -282,7 +282,7 @@ class CuentasCobrarRepository:
             JOIN "EstadoCuentaCobrar" ec ON cxc."IdEstadoCuentaCobrar" = ec."IdEstadoCuentaCobrar"
             WHERE cxc."IdCuentaCobrar" = :id_cxc;
         """
-        return self.caller.LlamarUnRegistro(sql, {"id_cxc": id_cxc})
+        return self.caller.LlamarUnRegistro(sql, {"id_cxc": id_cxc}, commit=False)
 
     def CrearCuentaCobrar(self, datos: dict) -> dict:
         sql = """
@@ -302,17 +302,26 @@ class CuentasCobrarRepository:
         return self.caller.LlamarUnRegistro(sql, datos)
 
     def ActualizarSaldoCuentaCobrar(self, id_cxc: int, monto_abono: float) -> dict | None:
+        # Recálculo idempotente desde abonos aprobados (compatible con trg_recalcular_saldo_cxc sin doble resta)
         sql = """
-            UPDATE "CuentaCobrar"
-            SET "SaldoPendiente" = GREATEST("SaldoPendiente" - :monto, 0),
-                "IdEstadoCuentaCobrar" = CASE 
-                    WHEN GREATEST("SaldoPendiente" - :monto, 0) = 0 THEN 3 -- 3 = Pagada
-                    ELSE "IdEstadoCuentaCobrar"
+            UPDATE "CuentaCobrar" c
+            SET "SaldoPendiente" = GREATEST(c."MontoTotal" - sub.total_abonado, 0),
+                "IdEstadoCuentaCobrar" = CASE
+                    WHEN c."IdEstadoCuentaCobrar" = 5 THEN 5
+                    WHEN GREATEST(c."MontoTotal" - sub.total_abonado, 0) = 0 THEN 3 -- 3 = Pagada
+                    WHEN sub.total_abonado > 0 THEN 2 -- 2 = Parcial
+                    ELSE c."IdEstadoCuentaCobrar"
                 END
-            WHERE "IdCuentaCobrar" = :id_cxc
-            RETURNING *;
+            FROM (
+                SELECT COALESCE(SUM("MontoAbonado"), 0) AS total_abonado
+                FROM "AbonoCuentaCobrar"
+                WHERE "IdCuentaCobrar" = :id_cxc
+                  AND COALESCE("EstadoAprobacion", 'APROBADO') = 'APROBADO'
+            ) sub
+            WHERE c."IdCuentaCobrar" = :id_cxc
+            RETURNING c.*;
         """
-        return self.caller.LlamarUnRegistro(sql, {"id_cxc": id_cxc, "monto": monto_abono})
+        return self.caller.LlamarUnRegistro(sql, {"id_cxc": id_cxc})
 
 
     # --- Abonos a Cuenta por Cobrar ---
@@ -345,7 +354,7 @@ class CuentasCobrarRepository:
             WHERE a."IdCuentaCobrar" = :id_cxc
             ORDER BY a."FechaAbono" ASC;
         """
-        return self.caller.LlamarFuncion(sql, {"id_cxc": id_cxc})
+        return self.caller.LlamarFuncion(sql, {"id_cxc": id_cxc}, commit=False)
 
 
     # --- Resumen de Cartera General (Hoja CXC) ---
@@ -377,7 +386,7 @@ class CuentasCobrarRepository:
             HAVING COALESCE(SUM(cxc."MontoTotal"), 0) > 0 OR c."LimiteCreditoBs" > 0
             ORDER BY "SaldoPorCobrar" DESC, "MontoDespachoTotal" DESC;
         """
-        return self.caller.LlamarFuncion(sql, params)
+        return self.caller.LlamarFuncion(sql, params, commit=False)
 
     # Verificación de mora y límite de crédito
     def VerificarEstadoCreditoCliente(self, id_cliente: int, nuevo_monto: float = 0.0) -> dict:
@@ -386,7 +395,7 @@ class CuentasCobrarRepository:
             FROM "Cliente"
             WHERE "IdCliente" = :id_cliente;
         '''
-        cli = self.caller.LlamarUnRegistro(sql_cli, {"id_cliente": id_cliente})
+        cli = self.caller.LlamarUnRegistro(sql_cli, {"id_cliente": id_cliente}, commit=False)
         if not cli:
             return {"Bloqueado": False, "Motivo": None, "MaxDiasMora": 0, "SaldoDeuda": 0.0, "LimiteCredito": 0.0}
 
@@ -404,7 +413,7 @@ class CuentasCobrarRepository:
             FROM "CuentaCobrar"
             WHERE "IdCliente" = :id_cliente AND "SaldoPendiente" > 0;
         '''
-        res_mora = self.caller.LlamarUnRegistro(sql_mora, {"id_cliente": id_cliente})
+        res_mora = self.caller.LlamarUnRegistro(sql_mora, {"id_cliente": id_cliente}, commit=False)
         saldo_deuda = float(res_mora.get("SaldoTotalDeuda", 0.0)) if res_mora else 0.0
         max_mora = int(res_mora.get("MaxDiasMora", 0)) if res_mora else 0
 
@@ -483,7 +492,7 @@ class CuentasCobrarRepository:
             JOIN "PresentacionProducto" pp ON pc."IdProducto" = pp."IdProducto"
             WHERE pp."IdPresentacion" = :id_presentacion AND pc."EsBandeo" = TRUE;
         """
-        return self.caller.LlamarUnRegistro(sql, {"id_presentacion": id_presentacion})
+        return self.caller.LlamarUnRegistro(sql, {"id_presentacion": id_presentacion}, commit=False)
 
     # =========================================================================
     # GESTIÓN Y APROBACIÓN DE ABONOS QR Y MORA (Subagente B - Módulo 4)
@@ -540,7 +549,7 @@ class CuentasCobrarRepository:
             {where_sql}
             ORDER BY a."FechaAbono" ASC;
         """
-        return self.caller.LlamarFuncion(sql, params)
+        return self.caller.LlamarFuncion(sql, params, commit=False)
 
     def ResolverAbono(self, id_abono: int, aprobado: bool, id_usuario_kevin: int, observacion: str = "") -> dict | None:
         estado_nuevo = "APROBADO" if aprobado else "RECHAZADO"
