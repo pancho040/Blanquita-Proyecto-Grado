@@ -214,7 +214,6 @@ export default function GestionBancos({ usuario }) {
     <div className="w-full space-y-4">
       <PageHeader
         titulo="Cuentas Bancarias y Conciliación"
-        subtitulo="Control de saldos, cuentas corrientes y movimientos bancarios de Papelera Blanquita"
         icono={Landmark}
         mostrarFiltro={false}
       >
@@ -352,14 +351,14 @@ export default function GestionBancos({ usuario }) {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-              <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 text-xs uppercase font-semibold tracking-wider border-b border-slate-200 dark:border-slate-800">
+              <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                 <tr>
-                  <th className="py-2 px-3 text-center">Fecha</th>
-                  <th className="py-2 px-3">N° Comprobante</th>
-                  <th className="py-2 px-3">Categoría</th>
-                  <th className="py-2 px-3">Beneficiario / Glosa</th>
-                  <th className="py-2 px-3 text-center">Tipo</th>
-                  <th className="py-2 px-3 text-right">Monto</th>
+                  <th className="px-3 py-2 text-center">Fecha</th>
+                  <th className="px-3 py-2">N° Comprobante</th>
+                  <th className="px-3 py-2">Categoría</th>
+                  <th className="px-3 py-2">Beneficiario / Glosa</th>
+                  <th className="px-3 py-2 text-center">Tipo</th>
+                  <th className="px-3 py-2 text-right">Monto</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -378,20 +377,20 @@ export default function GestionBancos({ usuario }) {
                 ) : (
                   movimientosBanco.map((m) => (
                     <tr key={m.IdMovimiento} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
-                      <td className="py-2 px-3 text-center font-mono text-slate-600 dark:text-slate-400">
+                      <td className="px-3 py-2 text-xs text-center font-mono text-slate-600 dark:text-slate-400">
                         {m.FechaMovimiento ? new Date(m.FechaMovimiento).toLocaleDateString("es-BO") : "-"}
                       </td>
-                      <td className="py-2 px-3 font-mono font-medium text-slate-800 dark:text-slate-200">
+                      <td className="px-3 py-2 text-xs font-mono font-medium text-slate-800 dark:text-slate-200">
                         {m.NumeroComprobante || `MOV-${m.IdMovimiento}`}
                       </td>
-                      <td className="py-2 px-3 font-medium text-slate-800 dark:text-slate-200">
+                      <td className="px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200">
                         {m.NombreCategoria || "General"}
                       </td>
-                      <td className="py-2 px-3 max-w-xs truncate text-slate-600 dark:text-slate-400" title={m.Glosa}>
+                      <td className="px-3 py-2 text-xs max-w-xs truncate text-slate-600 dark:text-slate-400" title={m.Glosa}>
                         {m.Beneficiario ? <strong className="text-slate-800 dark:text-slate-200">{m.Beneficiario} - </strong> : null}
                         {m.Glosa}
                       </td>
-                      <td className="py-2 px-3 text-center">
+                      <td className="px-3 py-2 text-xs text-center">
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
                             m.Tipo === "Ingreso"
@@ -402,7 +401,7 @@ export default function GestionBancos({ usuario }) {
                           {m.Tipo === "Ingreso" ? "+ Ingreso" : "- Egreso"}
                         </span>
                       </td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums font-bold whitespace-nowrap">
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold whitespace-nowrap">
                         <span className={m.Tipo === "Ingreso" ? "text-[#15803D] dark:text-[#4ADE80]" : "text-[#B91C1C] dark:text-[#F87171]"}>
                           Bs. {Number(m.Monto || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
                         </span>
@@ -477,7 +476,7 @@ export default function GestionBancos({ usuario }) {
                 required
                 value={formBanco.tipo_moneda}
                 onValueChange={(val) => setFormBanco({ ...formBanco, tipo_moneda: val })}
-                selectClassName="h-8"
+                selectClassName="h-8 text-xs"
                 opciones={[
                   { value: "BOB", label: "Bolivianos (Bs)" },
                   { value: "USD", label: "Dólares ($)" },
@@ -490,7 +489,7 @@ export default function GestionBancos({ usuario }) {
                 etiqueta="Tipo de Cuenta"
                 value={formBanco.tipo_cuenta}
                 onValueChange={(val) => setFormBanco({ ...formBanco, tipo_cuenta: val })}
-                selectClassName="h-8"
+                selectClassName="h-8 text-xs"
                 opciones={[
                   { value: "Corriente", label: "Corriente" },
                   { value: "Ahorro", label: "Ahorro" },

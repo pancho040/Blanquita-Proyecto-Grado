@@ -42,13 +42,6 @@ export default function TabPills({
             >
               {Icono && <Icono className="h-3.5 w-3.5 shrink-0" />}
               <span>{t.label}</span>
-              {t.dot && (
-                <span
-                  className={`w-2 h-2 rounded-full shrink-0 ${
-                    esActivo ? "bg-emerald-300" : "bg-emerald-500"
-                  }`}
-                />
-              )}
               {t.count !== undefined && t.count !== null && (
                 <span
                   className={`px-1.5 py-0.2 rounded text-[11px] font-mono leading-none ${

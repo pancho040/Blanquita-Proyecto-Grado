@@ -9,7 +9,6 @@ import {
   RotateCw,
   Search,
   Filter,
-  Calendar,
   AlertTriangle,
   CheckCircle2,
   Clock,
@@ -22,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import ReporteKpisGrid, { formatCurrency, formatNumber } from "@/components/common/Reportes/ReporteKpisGrid";
+import ReporteKpisGrid, { formatCurrency } from "@/components/common/Reportes/ReporteKpisGrid";
 import ReporteHeaderFormal from "@/components/common/Reportes/ReporteHeaderFormal";
 import { usePaginacion } from "@/hooks/usePaginacion";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
@@ -30,7 +29,6 @@ import TabPills from "@/components/common/TabPills";
 import { exportarAExcelCSV } from "@/components/common/Reportes/exportarCsv";
 import PageHeader from "@/components/common/PageHeader";
 import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
-import BranchFilter from "@/components/common/BranchFilter";
 import {
   getReporteFlujoCaja,
   getReporteCuentasCobrar,
@@ -283,7 +281,6 @@ export default function CentroReportesContabilidad({ usuario }) {
       <div className="no-print">
         <PageHeader
           titulo="Centro de Reportes de Contabilidad y Finanzas"
-          subtitulo="Consolidación de flujo de caja, cartera de clientes, cuentas por pagar y notas de venta con filtros y exportación formal."
           icono={Wallet}
           permiteTodas={true}
           sucursal={sucursal}
@@ -396,7 +393,7 @@ export default function CentroReportesContabilidad({ usuario }) {
               <select
                 value={filtroTipo}
                 onChange={(e) => setFiltroTipo(e.target.value)}
-                className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
+                className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1C96C5]"
               >
                 <option value="TODOS">Todos los tipos</option>
                 <option value="Ingreso">Ingreso</option>
@@ -413,7 +410,7 @@ export default function CentroReportesContabilidad({ usuario }) {
               <select
                 value={filtroEstado}
                 onChange={(e) => setFiltroEstado(e.target.value)}
-                className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
+                className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1C96C5]"
               >
                 <option value="TODOS">Todos</option>
                 <option value="VIGENTE">Vigente</option>
@@ -431,7 +428,7 @@ export default function CentroReportesContabilidad({ usuario }) {
               <select
                 value={filtroUrgencia}
                 onChange={(e) => setFiltroUrgencia(e.target.value)}
-                className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
+                className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1C96C5]"
               >
                 <option value="TODOS">Todas</option>
                 <option value="VENCIDO">Vencido</option>
@@ -449,7 +446,7 @@ export default function CentroReportesContabilidad({ usuario }) {
               <select
                 value={filtroCondicion}
                 onChange={(e) => setFiltroCondicion(e.target.value)}
-                className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
+                className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1C96C5]"
               >
                 <option value="TODOS">Todas</option>
                 <option value="CONTADO">Contado</option>
@@ -496,30 +493,30 @@ export default function CentroReportesContabilidad({ usuario }) {
             {/* 1. Tabla Flujo de Caja */}
             {tabActiva === "flujo_caja" && (
               <table className="w-full border-collapse text-xs print:text-[9px]">
-                <thead>
-                  <tr className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold uppercase tracking-wider text-[11px] text-left print:bg-gray-100 print:text-black">
-                    <th className="py-2.5 px-3 print:border print:border-black text-center w-10">#</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Fecha / Hora</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Tipo</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Categoría</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Glosa / Concepto</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Beneficiario</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Nro. Ref</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Método</th>
-                    <th className="py-2.5 px-3 print:border print:border-black text-right font-bold">Monto (Bs.)</th>
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-left print:bg-gray-100 print:text-black">
+                  <tr>
+                    <th className="px-3 py-2 print:border print:border-black text-center w-10">#</th>
+                    <th className="px-3 py-2 print:border print:border-black">Fecha / Hora</th>
+                    <th className="px-3 py-2 print:border print:border-black">Tipo</th>
+                    <th className="px-3 py-2 print:border print:border-black">Categoría</th>
+                    <th className="px-3 py-2 print:border print:border-black">Glosa / Concepto</th>
+                    <th className="px-3 py-2 print:border print:border-black">Beneficiario</th>
+                    <th className="px-3 py-2 print:border print:border-black">Nro. Ref</th>
+                    <th className="px-3 py-2 print:border print:border-black">Método</th>
+                    <th className="px-3 py-2 print:border print:border-black text-right font-bold">Monto (Bs.)</th>
                   </tr>
                 </thead>
                 {/* Cuerpo pantalla con paginación */}
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 print:hidden">
                   {paginacion.itemsPaginados.map((item, idx) => (
                     <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                      <td className="py-2 px-3 text-center font-mono font-medium text-slate-400 dark:text-slate-500">
+                      <td className="px-3 py-2 text-xs text-center font-mono font-medium text-slate-400 dark:text-slate-500">
                         {paginacion.indiceInicio + idx}
                       </td>
-                      <td className="py-2 px-3 whitespace-nowrap font-mono">
+                      <td className="px-3 py-2 text-xs whitespace-nowrap font-mono">
                         {new Date(item.fecha_hora).toLocaleDateString("es-BO")} {new Date(item.fecha_hora).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                       </td>
-                      <td className="py-2 px-3">
+                      <td className="px-3 py-2 text-xs">
                         <span
                           className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-medium uppercase border ${
                             item.tipo === "Ingreso"
@@ -530,13 +527,13 @@ export default function CentroReportesContabilidad({ usuario }) {
                           {item.tipo}
                         </span>
                       </td>
-                      <td className="py-2 px-3 font-medium">{item.categoria}</td>
-                      <td className="py-2 px-3 max-w-xs truncate" title={item.glosa}>{item.glosa}</td>
-                      <td className="py-2 px-3">{item.beneficiario}</td>
-                      <td className="py-2 px-3 font-mono text-[11px] text-slate-500 dark:text-slate-400">{item.referencia}</td>
-                      <td className="py-2 px-3">{item.metodo_pago}</td>
+                      <td className="px-3 py-2 text-xs font-medium">{item.categoria}</td>
+                      <td className="px-3 py-2 text-xs max-w-xs truncate" title={item.glosa}>{item.glosa}</td>
+                      <td className="px-3 py-2 text-xs">{item.beneficiario}</td>
+                      <td className="px-3 py-2 text-xs font-mono text-slate-500 dark:text-slate-400">{item.referencia}</td>
+                      <td className="px-3 py-2 text-xs">{item.metodo_pago}</td>
                       <td
-                        className={`py-2 px-3 text-right font-mono tabular-nums font-bold whitespace-nowrap ${
+                        className={`px-3 py-2 text-xs text-right font-mono tabular-nums font-bold whitespace-nowrap ${
                           item.tipo === "Ingreso" ? "text-[#15803D]" : "text-[#B91C1C]"
                         }`}
                       >
@@ -579,34 +576,34 @@ export default function CentroReportesContabilidad({ usuario }) {
             {/* 2. Tabla Cuentas por Cobrar */}
             {tabActiva === "cuentas_cobrar" && (
               <table className="w-full border-collapse text-xs print:text-[9px]">
-                <thead>
-                  <tr className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold uppercase tracking-wider text-[11px] text-left print:bg-gray-100 print:text-black">
-                    <th className="py-2.5 px-3 print:border print:border-black text-center w-10">#</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Nro. Nota</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Cliente</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">NIT / CI</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Ciudad</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Emisión</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Vencimiento</th>
-                    <th className="py-2.5 px-3 print:border print:border-black text-center">Días Mora</th>
-                    <th className="py-2.5 px-3 print:border print:border-black text-center">Urgencia</th>
-                    <th className="py-2.5 px-3 print:border print:border-black text-right">Monto Total</th>
-                    <th className="py-2.5 px-3 print:border print:border-black text-right">Abonado</th>
-                    <th className="py-2.5 px-3 print:border print:border-black text-right font-bold">Saldo Deudor</th>
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-left print:bg-gray-100 print:text-black">
+                  <tr>
+                    <th className="px-3 py-2 print:border print:border-black text-center w-10">#</th>
+                    <th className="px-3 py-2 print:border print:border-black">Nro. Nota</th>
+                    <th className="px-3 py-2 print:border print:border-black">Cliente</th>
+                    <th className="px-3 py-2 print:border print:border-black">NIT / CI</th>
+                    <th className="px-3 py-2 print:border print:border-black">Ciudad</th>
+                    <th className="px-3 py-2 print:border print:border-black">Emisión</th>
+                    <th className="px-3 py-2 print:border print:border-black">Vencimiento</th>
+                    <th className="px-3 py-2 print:border print:border-black text-center">Días Mora</th>
+                    <th className="px-3 py-2 print:border print:border-black text-center">Urgencia</th>
+                    <th className="px-3 py-2 print:border print:border-black text-right">Monto Total</th>
+                    <th className="px-3 py-2 print:border print:border-black text-right">Abonado</th>
+                    <th className="px-3 py-2 print:border print:border-black text-right font-bold">Saldo Deudor</th>
                   </tr>
                 </thead>
                 {/* Cuerpo pantalla con paginación */}
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 print:hidden">
                   {paginacion.itemsPaginados.map((item, idx) => (
                     <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                      <td className="py-2 px-3 text-center font-mono font-medium text-slate-400 dark:text-slate-500">{paginacion.indiceInicio + idx}</td>
-                      <td className="py-2 px-3 font-mono font-medium text-[#1C96C5]">{item.nro_nota}</td>
-                      <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">{item.cliente_nombre}</td>
-                      <td className="py-2 px-3 font-mono text-[11px] text-slate-500 dark:text-slate-400">{item.cliente_nit}</td>
-                      <td className="py-2 px-3">{item.ciudad}</td>
-                      <td className="py-2 px-3 whitespace-nowrap font-mono">{item.fecha_emision}</td>
-                      <td className="py-2 px-3 whitespace-nowrap font-mono">{item.fecha_vencimiento || "-"}</td>
-                      <td className="py-2 px-3 text-center font-mono">
+                      <td className="px-3 py-2 text-xs text-center font-mono font-medium text-slate-400 dark:text-slate-500">{paginacion.indiceInicio + idx}</td>
+                      <td className="px-3 py-2 text-xs font-mono font-medium text-[#1C96C5]">{item.nro_nota}</td>
+                      <td className="px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-100">{item.cliente_nombre}</td>
+                      <td className="px-3 py-2 text-xs font-mono text-slate-500 dark:text-slate-400">{item.cliente_nit}</td>
+                      <td className="px-3 py-2 text-xs">{item.ciudad}</td>
+                      <td className="px-3 py-2 text-xs whitespace-nowrap font-mono">{item.fecha_emision}</td>
+                      <td className="px-3 py-2 text-xs whitespace-nowrap font-mono">{item.fecha_vencimiento || "-"}</td>
+                      <td className="px-3 py-2 text-xs text-center font-mono">
                         {item.dias_mora > 0 ? (
                           <span className={item.dias_mora > 15 ? "text-[#B91C1C] font-bold" : "text-[#B45309]"}>
                             {item.dias_mora} d
@@ -615,7 +612,7 @@ export default function CentroReportesContabilidad({ usuario }) {
                           <span className="text-[#15803D]">0 d</span>
                         )}
                       </td>
-                      <td className="py-2 px-3 text-center">
+                      <td className="px-3 py-2 text-xs text-center">
                         <span
                           className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-medium uppercase border ${
                             item.urgencia === "VENCIDO"
@@ -630,9 +627,9 @@ export default function CentroReportesContabilidad({ usuario }) {
                           {item.urgencia}
                         </span>
                       </td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums">{formatCurrency(item.monto_total)}</td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums text-[#15803D]">{formatCurrency(item.total_abonado)}</td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#B91C1C]">{formatCurrency(item.saldo_pendiente)}</td>
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums">{formatCurrency(item.monto_total)}</td>
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-[#15803D]">{formatCurrency(item.total_abonado)}</td>
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-[#B91C1C]">{formatCurrency(item.saldo_pendiente)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -671,33 +668,33 @@ export default function CentroReportesContabilidad({ usuario }) {
             {/* 3. Tabla Cuentas por Pagar */}
             {tabActiva === "cuentas_pagar" && (
               <table className="w-full border-collapse text-xs print:text-[9px]">
-                <thead>
-                  <tr className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold uppercase tracking-wider text-[11px] text-left print:bg-gray-100 print:text-black">
-                    <th className="py-2.5 px-3 print:border print:border-black text-center w-10">#</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Proveedor</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">NIT</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Nro. Factura / Nota</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Concepto</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Recepción</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Vencimiento</th>
-                    <th className="py-2.5 px-3 print:border print:border-black text-center">Días Restantes</th>
-                    <th className="py-2.5 px-3 print:border print:border-black text-center">Urgencia</th>
-                    <th className="py-2.5 px-3 print:border print:border-black text-right font-bold">Saldo Pendiente</th>
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-left print:bg-gray-100 print:text-black">
+                  <tr>
+                    <th className="px-3 py-2 print:border print:border-black text-center w-10">#</th>
+                    <th className="px-3 py-2 print:border print:border-black">Proveedor</th>
+                    <th className="px-3 py-2 print:border print:border-black">NIT</th>
+                    <th className="px-3 py-2 print:border print:border-black">Nro. Factura / Nota</th>
+                    <th className="px-3 py-2 print:border print:border-black">Concepto</th>
+                    <th className="px-3 py-2 print:border print:border-black">Recepción</th>
+                    <th className="px-3 py-2 print:border print:border-black">Vencimiento</th>
+                    <th className="px-3 py-2 print:border print:border-black text-center">Días Restantes</th>
+                    <th className="px-3 py-2 print:border print:border-black text-center">Urgencia</th>
+                    <th className="px-3 py-2 print:border print:border-black text-right font-bold">Saldo Pendiente</th>
                   </tr>
                 </thead>
                 {/* Cuerpo pantalla con paginación */}
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 print:hidden">
                   {paginacion.itemsPaginados.map((item, idx) => (
                     <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                      <td className="py-2 px-3 text-center font-mono font-medium text-slate-400 dark:text-slate-500">{paginacion.indiceInicio + idx}</td>
-                      <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">{item.proveedor_nombre}</td>
-                      <td className="py-2 px-3 font-mono text-[11px] text-slate-500 dark:text-slate-400">{item.proveedor_nit}</td>
-                      <td className="py-2 px-3 font-mono text-[#1C96C5]">{item.nro_factura_o_nota}</td>
-                      <td className="py-2 px-3 max-w-xs truncate" title={item.concepto}>{item.concepto}</td>
-                      <td className="py-2 px-3 whitespace-nowrap font-mono">{item.fecha_recepcion}</td>
-                      <td className="py-2 px-3 whitespace-nowrap font-mono">{item.fecha_vencimiento || "-"}</td>
-                      <td className="py-2 px-3 text-center font-mono">{item.dias_para_vencimiento} d</td>
-                      <td className="py-2 px-3 text-center">
+                      <td className="px-3 py-2 text-xs text-center font-mono font-medium text-slate-400 dark:text-slate-500">{paginacion.indiceInicio + idx}</td>
+                      <td className="px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-100">{item.proveedor_nombre}</td>
+                      <td className="px-3 py-2 text-xs font-mono text-slate-500 dark:text-slate-400">{item.proveedor_nit}</td>
+                      <td className="px-3 py-2 text-xs font-mono text-[#1C96C5]">{item.nro_factura_o_nota}</td>
+                      <td className="px-3 py-2 text-xs max-w-xs truncate" title={item.concepto}>{item.concepto}</td>
+                      <td className="px-3 py-2 text-xs whitespace-nowrap font-mono">{item.fecha_recepcion}</td>
+                      <td className="px-3 py-2 text-xs whitespace-nowrap font-mono">{item.fecha_vencimiento || "-"}</td>
+                      <td className="px-3 py-2 text-xs text-center font-mono">{item.dias_para_vencimiento} d</td>
+                      <td className="px-3 py-2 text-xs text-center">
                         <span
                           className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-medium uppercase border ${
                             item.urgencia === "VENCIDO"
@@ -710,7 +707,7 @@ export default function CentroReportesContabilidad({ usuario }) {
                           {item.urgencia}
                         </span>
                       </td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#B91C1C]">
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-[#B91C1C]">
                         {formatCurrency(item.saldo_pendiente_bs)}
                       </td>
                     </tr>
@@ -749,40 +746,40 @@ export default function CentroReportesContabilidad({ usuario }) {
             {/* 4. Tabla Notas de Venta */}
             {tabActiva === "notas_venta" && (
               <table className="w-full border-collapse text-xs print:text-[9px]">
-                <thead>
-                  <tr className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold uppercase tracking-wider text-[11px] text-left print:bg-gray-100 print:text-black">
-                    <th className="py-2.5 px-3 print:border print:border-black text-center w-10">#</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Nro. Nota</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Fecha</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Cliente</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Ciudad</th>
-                    <th className="py-2.5 px-3 print:border print:border-black">Chofer / Placa</th>
-                    <th className="py-2.5 px-3 print:border print:border-black text-center">Condición</th>
-                    <th className="py-2.5 px-3 print:border print:border-black text-right">Total Bruto</th>
-                    <th className="py-2.5 px-3 print:border print:border-black text-right">Bonificación</th>
-                    <th className="py-2.5 px-3 print:border print:border-black text-right font-bold">Importe Neto</th>
-                    <th className="py-2.5 px-3 print:border print:border-black text-right font-bold">Saldo</th>
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-left print:bg-gray-100 print:text-black">
+                  <tr>
+                    <th className="px-3 py-2 print:border print:border-black text-center w-10">#</th>
+                    <th className="px-3 py-2 print:border print:border-black">Nro. Nota</th>
+                    <th className="px-3 py-2 print:border print:border-black">Fecha</th>
+                    <th className="px-3 py-2 print:border print:border-black">Cliente</th>
+                    <th className="px-3 py-2 print:border print:border-black">Ciudad</th>
+                    <th className="px-3 py-2 print:border print:border-black">Chofer / Placa</th>
+                    <th className="px-3 py-2 print:border print:border-black text-center">Condición</th>
+                    <th className="px-3 py-2 print:border print:border-black text-right">Total Bruto</th>
+                    <th className="px-3 py-2 print:border print:border-black text-right">Bonificación</th>
+                    <th className="px-3 py-2 print:border print:border-black text-right font-bold">Importe Neto</th>
+                    <th className="px-3 py-2 print:border print:border-black text-right font-bold">Saldo</th>
                   </tr>
                 </thead>
                 {/* Cuerpo pantalla con paginación */}
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 print:hidden">
                   {paginacion.itemsPaginados.map((item, idx) => (
                     <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                      <td className="py-2 px-3 text-center font-mono font-medium text-slate-400 dark:text-slate-500">{paginacion.indiceInicio + idx}</td>
-                      <td className="py-2 px-3 font-mono font-medium text-[#1C96C5]">{item.nro_nota}</td>
-                      <td className="py-2 px-3 whitespace-nowrap font-mono">{item.fecha_venta}</td>
-                      <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">{item.cliente_nombre}</td>
-                      <td className="py-2 px-3">{item.ciudad_destino}</td>
-                      <td className="py-2 px-3 font-mono text-[11px]">{item.chofer} ({item.placa})</td>
-                      <td className="py-2 px-3 text-center">
+                      <td className="px-3 py-2 text-xs text-center font-mono font-medium text-slate-400 dark:text-slate-500">{paginacion.indiceInicio + idx}</td>
+                      <td className="px-3 py-2 text-xs font-mono font-medium text-[#1C96C5]">{item.nro_nota}</td>
+                      <td className="px-3 py-2 text-xs whitespace-nowrap font-mono">{item.fecha_venta}</td>
+                      <td className="px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-100">{item.cliente_nombre}</td>
+                      <td className="px-3 py-2 text-xs">{item.ciudad_destino}</td>
+                      <td className="px-3 py-2 text-xs font-mono">{item.chofer} ({item.placa})</td>
+                      <td className="px-3 py-2 text-xs text-center">
                         <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-medium border ${item.condicion_venta === "Contado" ? "border-[#86EFAC] bg-[#F0FDF4] text-[#15803D]" : "border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1]"}`}>
                           {item.condicion_venta}
                         </span>
                       </td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums">{formatCurrency(item.total_bruto)}</td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-500 dark:text-slate-400">{formatCurrency(item.descuento)}</td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">{formatCurrency(item.importe_neto)}</td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#B91C1C]">{formatCurrency(item.saldo_pendiente)}</td>
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums">{formatCurrency(item.total_bruto)}</td>
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-slate-500 dark:text-slate-400">{formatCurrency(item.descuento)}</td>
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">{formatCurrency(item.importe_neto)}</td>
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-[#B91C1C]">{formatCurrency(item.saldo_pendiente)}</td>
                     </tr>
                   ))}
                 </tbody>

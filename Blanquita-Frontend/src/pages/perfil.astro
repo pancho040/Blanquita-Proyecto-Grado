@@ -11,7 +11,5 @@ const tabInicial = Astro.url.searchParams.get('tab') || 'datos';
 ---
 
 <Layout title="Mi Perfil | Papelera Blanquita">
-  <div class="py-4 px-2 sm:px-4">
-    <PerfilUnificado client:load usuario={usuario} tabInicial={tabInicial} />
-  </div>
+  <PerfilUnificado client:load usuario={usuario} tabInicial={tabInicial} />
 </Layout>

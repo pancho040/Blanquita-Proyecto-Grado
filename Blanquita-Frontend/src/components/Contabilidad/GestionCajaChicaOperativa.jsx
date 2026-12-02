@@ -350,7 +350,6 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
       {/* Encabezado */}
       <PageHeader
         title="Caja Chica"
-        subtitle="Control y rendición de fondos menores."
         icon={Receipt}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -403,7 +402,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
               <SelectField
                 value={filtroEstado}
                 onValueChange={setFiltroEstado}
-                selectClassName="h-8 w-auto min-w-[140px]"
+                selectClassName="h-8 text-xs w-auto min-w-[140px]"
                 opciones={[
                   { value: "TODOS", label: "Todos" },
                   { value: "PENDIENTE", label: "Pendiente" },
@@ -429,18 +428,18 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
           <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 font-semibold uppercase text-xs border-b border-slate-200 dark:border-slate-800">
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   <tr>
-                    <th className="py-2 px-3 text-center">Código</th>
-                    <th className="py-2 px-3">Solicitante</th>
-                    <th className="py-2 px-3">Justificación</th>
-                    <th className="py-2 px-3 text-right">Solicitado</th>
-                    <th className="py-2 px-3 text-right">Entregado</th>
-                    <th className="py-2 px-3 text-right">Gasto</th>
-                    <th className="py-2 px-3 text-right">Reintegro</th>
-                    <th className="py-2 px-3 text-center">Estado</th>
-                    <th className="py-2 px-3 text-center">Gerencia</th>
-                    <th className="py-2 px-3 text-center">Acciones</th>
+                    <th className="px-3 py-2 text-center">Código</th>
+                    <th className="px-3 py-2">Solicitante</th>
+                    <th className="px-3 py-2">Justificación</th>
+                    <th className="px-3 py-2 text-right">Solicitado</th>
+                    <th className="px-3 py-2 text-right">Entregado</th>
+                    <th className="px-3 py-2 text-right">Gasto</th>
+                    <th className="px-3 py-2 text-right">Reintegro</th>
+                    <th className="px-3 py-2 text-center">Estado</th>
+                    <th className="px-3 py-2 text-center">Gerencia</th>
+                    <th className="px-3 py-2 text-center">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -464,16 +463,16 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
 
                       return (
                         <tr key={`sol-${idSol}-${idx}`} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
-                          <td className="py-2 px-3 text-center font-mono font-medium text-slate-900 dark:text-slate-100">
+                          <td className="px-3 py-2 text-xs text-center font-mono font-medium text-slate-900 dark:text-slate-100">
                             {sol.CodigoSolicitud || `VALE-${idSol}`}
                             <span className="block font-normal text-[11px] text-slate-600 dark:text-slate-400">
                               {sol.FechaSolicitud ? sol.FechaSolicitud.split("T")[0] : "-"}
                             </span>
                           </td>
-                          <td className="py-2 px-3 font-semibold text-slate-800 dark:text-slate-200">
+                          <td className="px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
                             {sol.NombreSolicitante || sol.solicitante}
                           </td>
-                          <td className="py-2 px-3 text-slate-600 dark:text-slate-400 max-w-xs">
+                          <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400 max-w-xs">
                             <span className="block truncate" title={sol.DestinoJustificacion || sol.justificacion}>
                               {sol.DestinoJustificacion || sol.justificacion}
                             </span>
@@ -489,19 +488,19 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                               </a>
                             )}
                           </td>
-                          <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300 font-medium">
+                          <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-slate-700 dark:text-slate-300 font-medium">
                             Bs. {Number(sol.MontoSolicitado || 0).toFixed(2)}
                           </td>
-                          <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-[#B45309] dark:text-[#FBBF24]">
+                          <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-semibold text-[#B45309] dark:text-[#FBBF24]">
                             {sol.MontoEntregado ? `Bs. ${Number(sol.MontoEntregado).toFixed(2)}` : "-"}
                           </td>
-                          <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-[#0369A1] dark:text-[#38BDF8]">
+                          <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-semibold text-[#0369A1] dark:text-[#38BDF8]">
                             {sol.MontoGastoReal ? `Bs. ${Number(sol.MontoGastoReal).toFixed(2)}` : "-"}
                           </td>
-                          <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#15803D] dark:text-[#4ADE80]">
+                          <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-[#15803D] dark:text-[#4ADE80]">
                             {sol.MontoReintegro ? `Bs. ${Number(sol.MontoReintegro).toFixed(2)}` : "-"}
                           </td>
-                          <td className="py-2 px-3 text-center">
+                          <td className="px-3 py-2 text-xs text-center">
                             <StatusBadge
                               estado={estado}
                               variant={
@@ -515,7 +514,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                               }
                             />
                           </td>
-                          <td className="py-2 px-3 text-center">
+                          <td className="px-3 py-2 text-xs text-center">
                             {estadoGerencia === "APROBADO" ? (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border bg-[#F0FDF4] dark:bg-[#052E16] text-[#15803D] dark:text-[#4ADE80] border-[#86EFAC] dark:border-[#166534]">
                                 <Unlock className="h-3 w-3" /> Aprobado
@@ -530,7 +529,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                               </span>
                             )}
                           </td>
-                          <td className="py-2 px-3 text-center">
+                          <td className="px-3 py-2 text-xs text-center">
                             <div className="flex items-center justify-center gap-1.5">
                               {/* 1. Paso Entregar Fondos (si está PENDIENTE) */}
                               {estado === "PENDIENTE" && (
@@ -785,7 +784,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                     etiqueta="Sucursal:"
                     value={formNueva.IdSucursal}
                     onValueChange={(val) => setFormNueva({ ...formNueva, IdSucursal: Number(val) })}
-                    selectClassName="h-8"
+                    selectClassName="h-8 text-xs"
                     opciones={(sucursales || [])
                       .filter((s) => s.id !== "todas")
                       .map((s) => ({ value: s.id, label: s.nombre }))}
@@ -834,7 +833,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
       {/* MODAL ENTREGAR FONDOS */}
       {/* ========================================================================= */}
       <Dialog open={modalEntregaOpen} onOpenChange={setModalEntregaOpen}>
-        <DialogContent className="w-full sm:max-w-sm p-5 bg-white dark:bg-slate-900 rounded-md border border-slate-300 dark:border-slate-700">
+        <DialogContent className="w-full sm:max-w-md p-5 bg-white dark:bg-slate-900 rounded-md border border-slate-300 dark:border-slate-700">
           <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
             <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Coins className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
@@ -884,7 +883,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
       {/* MODAL RENDICIÓN DE CUENTAS */}
       {/* ========================================================================= */}
       <Dialog open={modalRendirOpen} onOpenChange={setModalRendirOpen}>
-        <DialogContent className="w-full sm:max-w-xl max-h-[92vh] overflow-y-auto p-5 bg-white dark:bg-slate-900 rounded-md border border-slate-300 dark:border-slate-700">
+        <DialogContent className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto p-5 bg-white dark:bg-slate-900 rounded-md border border-slate-300 dark:border-slate-700">
           <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
             <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Receipt className="h-4 w-4 text-[#15803D] dark:text-[#4ADE80]" />
@@ -1194,7 +1193,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
       {/* MODAL IMPRESIÓN FORMAL VALE DE CAJA CHICA */}
       {/* ========================================================================= */}
       <Dialog open={modalImprimirOpen} onOpenChange={setModalImprimirOpen}>
-        <DialogContent className="w-full sm:max-w-lg p-5 bg-white dark:bg-slate-900 rounded-md border border-slate-300 dark:border-slate-700 print:border-none print:p-0">
+        <DialogContent className="w-full sm:max-w-2xl p-5 bg-white dark:bg-slate-900 rounded-md border border-slate-300 dark:border-slate-700 print:border-none print:p-0">
           <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-2 flex justify-between items-center print:hidden">
             <DialogTitle className="text-xs font-bold text-slate-900 dark:text-slate-100">
               Vale Oficial de Caja Chica - Comprobante de Egreso

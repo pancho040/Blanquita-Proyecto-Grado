@@ -7,16 +7,6 @@ import {
   PlusCircle,
   Search,
   Eye,
-  CheckCircle2,
-  Clock,
-  Calendar,
-  Package,
-  Layers,
-  DollarSign,
-  MapPin,
-  Tag,
-  ChevronLeft,
-  ChevronRight,
   Printer,
   FileText,
   AlertCircle,
@@ -31,7 +21,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -415,7 +404,6 @@ export default function GestionNotasVenta({ usuario }) {
       {/* Encabezado Operativo */}
       <PageHeader
         title="Notas de Venta y Despachos"
-        subtitle="Control de despachos en camión, fletes de chofer, notas de venta y entregas comerciales."
         branchFilter={
           <BranchFilter
             sucursal={sucursal}
@@ -558,17 +546,17 @@ export default function GestionNotasVenta({ usuario }) {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-            <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+            <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
               <tr>
-                <th className="py-2.5 px-3">N° Nota</th>
-                <th className="py-2.5 px-3">Fecha</th>
-                <th className="py-2.5 px-3">Cliente / Destino</th>
-                <th className="py-2.5 px-3">Camión / Chofer</th>
-                <th className="py-2.5 px-3 text-center">Condición</th>
-                <th className="py-2.5 px-3 text-right">Flete Chofer</th>
-                <th className="py-2.5 px-3 text-right">Total Neto</th>
-                <th className="py-2.5 px-3 text-center">Estado Pago</th>
-                <th className="py-2.5 px-3 text-center">Acciones</th>
+                <th className="px-3 py-2">N° Nota</th>
+                <th className="px-3 py-2">Fecha</th>
+                <th className="px-3 py-2">Cliente / Destino</th>
+                <th className="px-3 py-2">Camión / Chofer</th>
+                <th className="px-3 py-2 text-center">Condición</th>
+                <th className="px-3 py-2 text-right">Flete Chofer</th>
+                <th className="px-3 py-2 text-right">Total Neto</th>
+                <th className="px-3 py-2 text-center">Estado Pago</th>
+                <th className="px-3 py-2 text-center">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -599,19 +587,19 @@ export default function GestionNotasVenta({ usuario }) {
               ) : (
                 notas.map((n, idx) => (
                   <tr key={n.IdNotaVenta || n.NumeroNota || `nota-${idx}`} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                    <td className="py-2 px-3 font-mono font-medium text-[#1C96C5]">
+                    <td className="px-3 py-2 text-xs font-mono font-medium text-[#1C96C5]">
                       {n.NumeroNota}
                     </td>
-                    <td className="py-2 px-3 font-mono text-slate-500 dark:text-slate-400">
+                    <td className="px-3 py-2 text-xs font-mono text-slate-500 dark:text-slate-400">
                       {n.FechaEmision ? new Date(n.FechaEmision).toLocaleDateString("es-BO") : "-"}
                     </td>
-                    <td className="py-2 px-3">
+                    <td className="px-3 py-2 text-xs">
                       <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs">
                         {n.RazonSocial || n.NombreComercial}
                       </div>
                       <div className="text-[11px] text-slate-400 dark:text-slate-500">{n.Ciudad || "Sucre"}</div>
                     </td>
-                    <td className="py-2 px-3 text-xs">
+                    <td className="px-3 py-2 text-xs">
                       {n.Chofer ? (
                         <>
                           <div className="font-medium text-slate-800 dark:text-slate-200">{n.Chofer}</div>
@@ -623,7 +611,7 @@ export default function GestionNotasVenta({ usuario }) {
                         <span className="text-slate-400 dark:text-slate-500">Entrega Local</span>
                       )}
                     </td>
-                    <td className="py-2 px-3 text-center">
+                    <td className="px-3 py-2 text-xs text-center">
                       <span
                         className={`inline-flex px-1.5 py-0.5 rounded border text-[11px] font-medium ${
                           n.CondicionVenta === "Contado"
@@ -634,13 +622,13 @@ export default function GestionNotasVenta({ usuario }) {
                         {n.CondicionVenta}
                       </span>
                     </td>
-                    <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                    <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
                       {Number(n.FleteChofer || 0) > 0 ? `Bs. ${Number(n.FleteChofer).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-"}
                     </td>
-                    <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                    <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                       Bs. {Number(n.TotalNeto || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
-                    <td className="py-2 px-3 text-center">
+                    <td className="px-3 py-2 text-xs text-center">
                       <StatusBadge
                         status={
                           n.EstadoPago === "Pagado"
@@ -652,7 +640,7 @@ export default function GestionNotasVenta({ usuario }) {
                         label={n.EstadoPago}
                       />
                     </td>
-                    <td className="py-2 px-3 text-center">
+                    <td className="px-3 py-2 text-xs text-center">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -997,14 +985,14 @@ export default function GestionNotasVenta({ usuario }) {
 
               <div className="border border-slate-200 dark:border-slate-800 rounded overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                  <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                     <tr>
-                      <th className="py-2 px-3">Presentación / Producto</th>
-                      <th className="py-2 px-2 text-center w-28">Cant. Paq.</th>
-                      <th className="py-2 px-2 text-right w-28">P. Unit (Bs.)</th>
-                      <th className="py-2 px-2 text-center w-20">Bonif.</th>
-                      <th className="py-2 px-3 text-right w-28">Subtotal</th>
-                      <th className="py-2 px-2 text-center w-10"></th>
+                      <th className="px-3 py-2">Presentación / Producto</th>
+                      <th className="px-3 py-2 text-center w-28">Cant. Paq.</th>
+                      <th className="px-3 py-2 text-right w-28">P. Unit (Bs.)</th>
+                      <th className="px-3 py-2 text-center w-20">Bonif.</th>
+                      <th className="px-3 py-2 text-right w-28">Subtotal</th>
+                      <th className="px-3 py-2 text-center w-10"></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1014,7 +1002,7 @@ export default function GestionNotasVenta({ usuario }) {
                       const sub = it.es_bonificacion ? 0 : cant * pu;
                       return (
                         <tr key={it.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/70">
-                          <td className="py-1.5 px-3">
+                          <td className="px-3 py-2 text-xs">
                             <select
                               value={it.presentacion}
                               onChange={(e) => actualizarFilaItem(it.id, "presentacion", e.target.value)}
@@ -1027,7 +1015,7 @@ export default function GestionNotasVenta({ usuario }) {
                               ))}
                             </select>
                           </td>
-                          <td className="py-1.5 px-2">
+                          <td className="px-3 py-2 text-xs">
                             <Input
                               type="number"
                               min="0"
@@ -1036,7 +1024,7 @@ export default function GestionNotasVenta({ usuario }) {
                               className="text-xs h-7 rounded border-slate-300 dark:border-slate-700 font-mono text-center"
                             />
                           </td>
-                          <td className="py-1.5 px-2">
+                          <td className="px-3 py-2 text-xs">
                             <Input
                               type="number"
                               step="0.01"
@@ -1047,7 +1035,7 @@ export default function GestionNotasVenta({ usuario }) {
                               className="text-xs h-7 rounded border-slate-300 dark:border-slate-700 font-mono text-right"
                             />
                           </td>
-                          <td className="py-1.5 px-2 text-center">
+                          <td className="px-3 py-2 text-xs text-center">
                             <label className="inline-flex items-center gap-1 cursor-pointer">
                               <input
                                 type="checkbox"
@@ -1058,10 +1046,10 @@ export default function GestionNotasVenta({ usuario }) {
                               <span className="text-[10px] text-slate-500 dark:text-slate-400">Gratis</span>
                             </label>
                           </td>
-                          <td className="py-1.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
+                          <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                             Bs. {sub.toFixed(2)}
                           </td>
-                          <td className="py-1.5 px-2 text-center">
+                          <td className="px-3 py-2 text-xs text-center">
                             <button
                               type="button"
                               onClick={() => eliminarFilaItem(it.id)}
@@ -1224,12 +1212,12 @@ export default function GestionNotasVenta({ usuario }) {
                 </h4>
                 <div className="border border-slate-200 dark:border-slate-800 rounded overflow-x-auto">
                   <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-                    <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                    <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                       <tr>
-                        <th className="py-2 px-3">Presentación / Producto</th>
-                        <th className="py-2 px-3 text-center">Cantidad Paquetes</th>
-                        <th className="py-2 px-3 text-right">Precio Unitario</th>
-                        <th className="py-2 px-3 text-right">Subtotal</th>
+                        <th className="px-3 py-2">Presentación / Producto</th>
+                        <th className="px-3 py-2 text-center">Cantidad Paquetes</th>
+                        <th className="px-3 py-2 text-right">Precio Unitario</th>
+                        <th className="px-3 py-2 text-right">Subtotal</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1242,7 +1230,7 @@ export default function GestionNotasVenta({ usuario }) {
                       ) : (
                         detalleNota.Detalles.map((d, idx) => (
                           <tr key={d.IdDetalleNotaVenta || d.IdDetalleNota || d.id || `det-${idx}`} className="hover:bg-slate-50 dark:hover:bg-slate-800">
-                            <td className="py-2 px-3 font-semibold text-slate-900 dark:text-slate-100">
+                            <td className="px-3 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
                               {d.Presentacion || d.NombreProducto || d.presentacion || d.nombre_producto || "Producto"}
                               {d.EsBonificacionBandeo && (
                                 <span className="ml-2 inline-flex px-1.5 py-0.5 rounded text-[10px] bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 font-semibold">
@@ -1250,13 +1238,13 @@ export default function GestionNotasVenta({ usuario }) {
                                 </span>
                               )}
                             </td>
-                            <td className="py-2 px-3 text-center font-mono tabular-nums font-bold">
+                            <td className="px-3 py-2 text-xs text-center font-mono tabular-nums font-bold">
                               {d.PaquetesEntregados ?? d.Cantidad ?? d.paquetes_entregados ?? d.cantidad ?? 1}
                             </td>
-                            <td className="py-2 px-3 text-right font-mono tabular-nums">
+                            <td className="px-3 py-2 text-xs text-right font-mono tabular-nums">
                               Bs. {Number(d.PrecioUnitario || d.precio_unitario || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </td>
-                            <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
+                            <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                               Bs. {Number(d.Subtotal || d.subtotal || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </td>
                           </tr>

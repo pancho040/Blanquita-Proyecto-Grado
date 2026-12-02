@@ -7,7 +7,7 @@ export default function GestionInventarioPreciosContabilidad({ usuario = null, v
       usuario={usuario}
       vistaInicial={vistaInicial}
       title="Inventario & Precios"
-      subtitle="Auditoría patrimonial de stock en galpón, existencias móviles en camiones y control de precios de venta."
+      subtitle=""
     />
   );
 }

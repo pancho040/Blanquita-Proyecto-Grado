@@ -473,7 +473,7 @@ export default function BandejaSolicitudCargaModal({
 
   return (
     <Dialog open={abierto} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="max-w-none sm:max-w-[min(1000px,96vw)] w-[min(1000px,96vw)] max-h-[min(92vh,900px)] flex flex-col p-0 overflow-hidden bg-white dark:bg-slate-900 shadow-md rounded-md border border-slate-200 dark:border-slate-800">
+      <DialogContent showCloseButton={false} className="sm:max-w-4xl w-full max-h-[min(92vh,900px)] flex flex-col p-0 overflow-hidden bg-white dark:bg-slate-900 shadow-md rounded-md border border-slate-200 dark:border-slate-800">
         {/* Header */}
         <div className="shrink-0 flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 px-6 py-4 bg-white dark:bg-slate-900">
           <div className="flex items-start gap-3 min-w-0">
@@ -678,26 +678,26 @@ export default function BandejaSolicitudCargaModal({
 
             <div className="border border-slate-200 dark:border-slate-800 rounded overflow-x-auto bg-white dark:bg-slate-900">
               <table className="w-full text-left">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 text-[11px]">
+                <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   <tr>
-                    <th className="py-2 px-3 font-semibold">Producto</th>
-                    <th className="py-2 px-3 font-semibold text-right">Cantidad remanente</th>
+                    <th className="px-3 py-2">Producto</th>
+                    <th className="px-3 py-2 text-right">Cantidad remanente</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                   {stockRemanente.length === 0 ? (
                     <tr>
-                      <td colSpan={2} className="py-3 text-center text-slate-500 dark:text-slate-400 text-xs italic">
+                      <td colSpan={2} className="px-3 py-2 text-center text-slate-500 dark:text-slate-400 text-xs italic">
                         Sin remanente previo (camión vacío al inicio de jornada).
                       </td>
                     </tr>
                   ) : (
                     stockRemanente.map((rem, idx) => (
                       <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/70">
-                        <td className="py-2.5 px-3 font-medium">
+                        <td className="px-3 py-2 text-xs font-medium">
                           {rem.nombre_producto || `Presentación #${rem.presentacion_id}`}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-bold text-slate-800 dark:text-slate-200">
+                        <td className="px-3 py-2 text-xs text-right font-bold text-slate-800 dark:text-slate-200">
                           {rem.cantidad_remanente} {rem.unidad || "u"}
                         </td>
                       </tr>
@@ -741,7 +741,7 @@ export default function BandejaSolicitudCargaModal({
                   <select
                     value={presentacionSeleccionada}
                     onChange={(e) => setPresentacionSeleccionada(e.target.value)}
-                    className="flex-1 w-full h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-slate-800 dark:text-slate-200"
+                    className="flex-1 w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100"
                   >
                     <option value="">-- Seleccionar presentación --</option>
                     {catalogoPrecios.map((p) => {
@@ -788,19 +788,19 @@ export default function BandejaSolicitudCargaModal({
 
             <div className="border border-slate-200 dark:border-slate-800 rounded overflow-x-auto bg-white dark:bg-slate-900">
               <table className="w-full text-left">
-                <thead className="bg-sky-50 dark:bg-sky-950/70 border-b border-sky-100 dark:border-sky-900 text-sky-900 dark:text-sky-300 text-[11px]">
+                <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   <tr>
-                    <th className="py-2 px-3 font-semibold">Producto</th>
-                    <th className="py-2 px-3 font-semibold text-right">Solicitado</th>
-                    <th className="py-2 px-3 font-semibold text-center w-36">Cant. a aprobar</th>
-                    <th className="py-2 px-3 font-semibold text-right">Stock final camión</th>
-                    <th className="py-2 px-2 text-center w-10"></th>
+                    <th className="px-3 py-2">Producto</th>
+                    <th className="px-3 py-2 text-right">Solicitado</th>
+                    <th className="px-3 py-2 text-center w-36">Cant. a aprobar</th>
+                    <th className="px-3 py-2 text-right">Stock final camión</th>
+                    <th className="px-3 py-2 text-center w-10"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                   {itemsEditables.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="py-3 text-center text-slate-500 dark:text-slate-400 text-xs italic">
+                      <td colSpan={5} className="px-3 py-2 text-center text-slate-500 dark:text-slate-400 text-xs italic">
                         No hay carga adicional solicitada. El chofer saldrá a repartir únicamente con el stock remanente en su camión ({totalRemanente} u).
                       </td>
                     </tr>
@@ -815,13 +815,13 @@ export default function BandejaSolicitudCargaModal({
 
                       return (
                         <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/70">
-                          <td className="py-2.5 px-3 font-medium">
+                          <td className="px-3 py-2 text-xs font-medium">
                             {item.nombre_producto || `Presentación #${item.presentacion_id}`}
                           </td>
-                          <td className="py-2.5 px-3 text-right text-slate-500 dark:text-slate-400 font-mono">
+                          <td className="px-3 py-2 text-xs text-right text-slate-500 dark:text-slate-400 font-mono">
                             {item.cantidad_solicitada} {item.unidad || "u"}
                           </td>
-                          <td className="py-2 px-2 text-center">
+                          <td className="px-3 py-2 text-xs text-center">
                             <div className="flex items-center justify-center gap-1.5">
                               <Input
                                 type="number"
@@ -834,10 +834,10 @@ export default function BandejaSolicitudCargaModal({
                               <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">{item.unidad || "u"}</span>
                             </div>
                           </td>
-                          <td className="py-2.5 px-3 text-right font-bold text-emerald-700 font-mono">
+                          <td className="px-3 py-2 text-xs text-right font-bold text-emerald-700 font-mono">
                             {stockFinal} {item.unidad || "u"}
                           </td>
-                          <td className="py-2 px-2 text-center">
+                          <td className="px-3 py-2 text-xs text-center">
                             <button
                               type="button"
                               onClick={() => handleEliminarItem(idx)}

@@ -9,7 +9,6 @@ import { Label } from "@/components/ui/label";
 import PageHeader from "@/components/common/PageHeader";
 import { toast } from "sonner";
 import {
-  Settings2,
   Clock,
   Building2,
   Loader2,
@@ -152,10 +151,9 @@ export default function ConfiguracionLaboral() {
   }
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-4">
       <PageHeader
         title="Configuración Laboral y Fórmulas de Planilla"
-        subtitle="Parámetros oficiales de cálculo salarial para Personal Interno (Asegurado) y Personal Externo."
       >
         <Button
           type="button"

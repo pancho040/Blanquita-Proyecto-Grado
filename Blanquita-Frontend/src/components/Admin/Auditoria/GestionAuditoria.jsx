@@ -2,22 +2,14 @@ import { useState, useEffect } from "react";
 import {
   ShieldCheck,
   Search,
-  Filter,
-  Calendar,
   Eye,
   FileText,
-  Clock,
-  User,
-  Database,
-  ArrowRight,
-  Download,
   Printer,
   RefreshCw,
   Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -163,7 +155,6 @@ export default function GestionAuditoria({ usuario = null }) {
       {/* 1. CABECERA CON PAGEHEADER Y BRANCHFILTER */}
       <PageHeader
         title="Historial de Modificaciones y Acciones"
-        subtitle="Registro de trazabilidad y auditoría de eventos de usuarios en el sistema."
         branchFilter={
           <BranchFilter
             sucursal={sucursal}
@@ -275,15 +266,15 @@ export default function GestionAuditoria({ usuario = null }) {
       <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left border-collapse">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 sticky top-0">
+            <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 sticky top-0">
               <tr>
-                <th className="py-2.5 px-3">Fecha y Hora</th>
-                <th className="py-2.5 px-3">Usuario Responsable</th>
-                <th className="py-2.5 px-3">Acción</th>
-                <th className="py-2.5 px-3">Módulo / Tabla</th>
-                <th className="py-2.5 px-3">Registro Afectado</th>
-                <th className="py-2.5 px-3">Detalle Operativo</th>
-                <th className="py-2.5 px-3 text-center">Acciones</th>
+                <th className="px-3 py-2">Fecha y Hora</th>
+                <th className="px-3 py-2">Usuario Responsable</th>
+                <th className="px-3 py-2">Acción</th>
+                <th className="px-3 py-2">Módulo / Tabla</th>
+                <th className="px-3 py-2">Registro Afectado</th>
+                <th className="px-3 py-2">Detalle Operativo</th>
+                <th className="px-3 py-2 text-center">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -307,7 +298,7 @@ export default function GestionAuditoria({ usuario = null }) {
 
                   return (
                     <tr key={item.IdAuditLog} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
-                      <td className="py-2 px-3 text-slate-600 dark:text-slate-400 whitespace-nowrap font-mono tabular-nums text-[11px]">
+                      <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap font-mono tabular-nums">
                         {item.FechaHora
                           ? new Date(item.FechaHora).toLocaleString("es-BO", {
                               day: "2-digit",
@@ -320,7 +311,7 @@ export default function GestionAuditoria({ usuario = null }) {
                           : "—"}
                       </td>
 
-                      <td className="py-2 px-3">
+                      <td className="px-3 py-2 text-xs">
                         <span className="font-semibold text-slate-900 dark:text-slate-100 block truncate max-w-[170px]">
                           {item.NombreUsuario || `Usuario #${item.IdUsuario}`}
                         </span>
@@ -329,7 +320,7 @@ export default function GestionAuditoria({ usuario = null }) {
                         </span>
                       </td>
 
-                      <td className="py-2 px-3">
+                      <td className="px-3 py-2 text-xs">
                         <span
                           className={`inline-flex px-2 py-0.5 rounded text-[10px] font-semibold border ${badgeClass}`}
                         >
@@ -337,19 +328,19 @@ export default function GestionAuditoria({ usuario = null }) {
                         </span>
                       </td>
 
-                      <td className="py-2 px-3 font-medium text-slate-700 dark:text-slate-300">
+                      <td className="px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300">
                         {item.TablaAfectada}
                       </td>
 
-                      <td className="py-2 px-3 text-slate-600 dark:text-slate-400 font-mono tabular-nums">
+                      <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
                         {item.IdRegistroAfectado ? `#${item.IdRegistroAfectado}` : "—"}
                       </td>
 
-                      <td className="py-2 px-3 text-slate-600 dark:text-slate-400 max-w-[250px] truncate" title={item.Detalle}>
+                      <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400 max-w-[250px] truncate" title={item.Detalle}>
                         {item.Detalle || "Operación regular"}
                       </td>
 
-                      <td className="py-2 px-3 text-center">
+                      <td className="px-3 py-2 text-xs text-center">
                         <Button
                           type="button"
                           variant="ghost"
@@ -389,7 +380,7 @@ export default function GestionAuditoria({ usuario = null }) {
 
       {/* 4. MODAL DETALLE DE TRAZABILIDAD (DATOS ANTERIORES VS NUEVOS) */}
       <Dialog open={modalDetalleAbierto} onOpenChange={setModalDetalleAbierto}>
-        <DialogContent className="w-full sm:max-w-3xl max-h-[90vh] overflow-y-auto p-5 rounded border border-slate-200 dark:border-slate-800">
+        <DialogContent className="w-full sm:max-w-4xl max-h-[90vh] overflow-y-auto p-5 rounded border border-slate-200 dark:border-slate-800">
           <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3 flex flex-row items-center justify-between">
             <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-[#1C96C5]" />
@@ -471,23 +462,23 @@ export default function GestionAuditoria({ usuario = null }) {
 
                       <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded">
                         <table className="w-full text-left text-xs border-collapse">
-                          <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] font-semibold text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 uppercase">
+                          <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                             <tr>
-                              <th className="py-2 px-2.5">Campo / Propiedad</th>
-                              <th className="py-2 px-2.5 bg-red-50 dark:bg-rose-950/70 text-red-800 dark:text-rose-300">Valor Anterior</th>
-                              <th className="py-2 px-2.5 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300">Valor Modificado / Nuevo</th>
+                              <th className="px-3 py-2">Campo / Propiedad</th>
+                              <th className="px-3 py-2 bg-red-50 dark:bg-rose-950/70 text-red-800 dark:text-rose-300">Valor Anterior</th>
+                              <th className="px-3 py-2 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300">Valor Modificado / Nuevo</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                             {diffs.map((d) => (
                               <tr key={d.campo} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
-                                <td className="py-2 px-2.5 font-semibold text-slate-800 dark:text-slate-200">
+                                <td className="px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
                                   {d.campo}
                                 </td>
-                                <td className="py-2 px-2.5 text-red-700 dark:text-rose-300 bg-red-50/20 dark:bg-rose-950/70 font-mono">
+                                <td className="px-3 py-2 text-xs text-red-700 dark:text-rose-300 bg-red-50/20 dark:bg-rose-950/70 font-mono">
                                   <span className="line-through opacity-85 mr-1">{d.anterior}</span>
                                 </td>
-                                <td className="py-2 px-2.5 text-emerald-700 dark:text-emerald-300 font-medium bg-emerald-50/20 dark:bg-emerald-950/70 font-mono">
+                                <td className="px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300 font-medium bg-emerald-50/20 dark:bg-emerald-950/70 font-mono">
                                   {d.nuevo}
                                 </td>
                               </tr>

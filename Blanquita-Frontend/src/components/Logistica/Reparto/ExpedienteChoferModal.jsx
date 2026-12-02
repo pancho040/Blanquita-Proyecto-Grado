@@ -621,7 +621,7 @@ export default function ExpedienteChoferModal({
 
   return (
     <Dialog open={abierto} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="max-w-none sm:max-w-[min(1200px,96vw)] w-[min(1200px,96vw)] max-h-[min(92vh,900px)] h-[min(92vh,900px)] flex flex-col p-0 overflow-hidden bg-white dark:bg-slate-900 shadow-md rounded-md border border-slate-200 dark:border-slate-800">
+      <DialogContent showCloseButton={false} className="sm:max-w-4xl w-full max-h-[min(92vh,900px)] h-[min(92vh,900px)] flex flex-col p-0 overflow-hidden bg-white dark:bg-slate-900 shadow-md rounded-md border border-slate-200 dark:border-slate-800">
         {/* Cabecera Limpia */}
         <div className="shrink-0 border-b border-slate-200 dark:border-slate-800 px-6 py-4 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
           <div className="flex items-start justify-between gap-4">
@@ -657,7 +657,7 @@ export default function ExpedienteChoferModal({
             <div className="flex items-center gap-2 shrink-0">
               {operacionesPendientesCount > 0 ? (
                 <Badge variant="outline" className="border-amber-400 dark:border-amber-700 text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70 text-xs px-3 py-1 font-semibold flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 animate-pulse text-amber-600 dark:text-amber-400" />
+                  <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
                   <span>{operacionesPendientesCount} por aprobar</span>
                 </Badge>
               ) : (
@@ -679,22 +679,22 @@ export default function ExpedienteChoferModal({
           </div>
 
           {/* Franja Superior de Resumen de KPIs */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-            <div className="bg-slate-50/80 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded px-3 py-2 flex flex-col justify-between">
-              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Total entregado</span>
-              <span className="text-sm font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums">Bs. {arqueo.totalEntregado.toFixed(2)}</span>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-slate-500 dark:text-slate-400">Entregado:</span>
+              <span className="font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums">Bs. {arqueo.totalEntregado.toFixed(2)}</span>
             </div>
-            <div className="bg-emerald-50/60 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 rounded px-3 py-2 flex flex-col justify-between">
-              <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">Efectivo cobrado</span>
-              <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">Bs. {arqueo.ef.toFixed(2)}</span>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-slate-500 dark:text-slate-400">Efectivo:</span>
+              <span className="font-bold text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">Bs. {arqueo.ef.toFixed(2)}</span>
             </div>
-            <div className="bg-sky-50/60 dark:bg-sky-950/70 border border-sky-200 dark:border-sky-800 rounded px-3 py-2 flex flex-col justify-between">
-              <span className="text-[11px] font-semibold text-sky-800 dark:text-sky-300">QR / Transferencia</span>
-              <span className="text-sm font-bold text-[#157A9E] dark:text-[#38BDF8] font-mono tabular-nums">Bs. {arqueo.qr.toFixed(2)}</span>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-slate-500 dark:text-slate-400">QR / Transf.:</span>
+              <span className="font-bold text-[#157A9E] dark:text-[#38BDF8] font-mono tabular-nums">Bs. {arqueo.qr.toFixed(2)}</span>
             </div>
-            <div className="bg-amber-50/60 dark:bg-amber-950/70 border border-amber-200 dark:border-amber-800 rounded px-3 py-2 flex flex-col justify-between">
-              <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">Diferencia vs esperado</span>
-              <span className="text-sm font-bold text-amber-700 dark:text-amber-400 font-mono tabular-nums">Bs. {arqueo.saldoPendiente.toFixed(2)}</span>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-slate-500 dark:text-slate-400">Diferencia:</span>
+              <span className="font-bold text-amber-700 dark:text-amber-400 font-mono tabular-nums">Bs. {arqueo.saldoPendiente.toFixed(2)}</span>
             </div>
           </div>
         </div>
@@ -713,7 +713,7 @@ export default function ExpedienteChoferModal({
             <Boxes className="h-4 w-4 shrink-0" />
             <span className="truncate">Carga y stock</span>
             {solicitudCarga && (
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
             )}
           </button>
 
@@ -800,25 +800,25 @@ export default function ExpedienteChoferModal({
                     </div>
                   </div>
 
-                  <div className="overflow-x-auto bg-white dark:bg-slate-900 rounded border border-amber-200 dark:border-amber-800">
+                  <div className="overflow-x-auto bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-amber-100/60 dark:bg-amber-900/80 text-amber-900 dark:text-amber-300 font-semibold border-b border-amber-200 dark:border-amber-800">
+                      <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                         <tr>
-                          <th className="py-2.5 px-3">Producto / Presentación</th>
-                          <th className="py-2.5 px-3 text-right">Solicitado</th>
-                          <th className="py-2.5 px-3 text-right">Aprobar</th>
+                          <th className="px-3 py-2">Producto / Presentación</th>
+                          <th className="px-3 py-2 text-right">Solicitado</th>
+                          <th className="px-3 py-2 text-right">Aprobar</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-amber-100 dark:divide-amber-900/60">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                         {itemsCargaAprobar.map((it, idx) => (
-                          <tr key={idx} className="hover:bg-amber-50/40 dark:hover:bg-amber-950/50">
-                            <td className="py-2 px-3 font-medium text-slate-800 dark:text-slate-200">
+                          <tr key={idx} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/70">
+                            <td className="px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200">
                               {it.nombre_producto}
                             </td>
-                            <td className="py-2 px-3 text-right font-mono font-semibold text-slate-700 dark:text-slate-300">
+                            <td className="px-3 py-2 text-xs text-right font-mono font-semibold text-slate-700 dark:text-slate-300">
                               {it.cantidad_solicitada} {it.unidad}
                             </td>
-                            <td className="py-2 px-3 text-right">
+                            <td className="px-3 py-2 text-xs text-right">
                               <Input
                                 type="number"
                                 min="0"
@@ -953,12 +953,12 @@ export default function ExpedienteChoferModal({
                 ) : (
                   <div className="overflow-x-auto bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800">
+                      <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                         <tr>
-                          <th className="py-2.5 px-3">Producto</th>
-                          <th className="py-2.5 px-3 text-right">Remanente Anterior</th>
-                          <th className="py-2.5 px-3 text-right">Cargado Hoy</th>
-                          <th className="py-2.5 px-3 text-right">Total a Bordo</th>
+                          <th className="px-3 py-2">Producto</th>
+                          <th className="px-3 py-2 text-right">Remanente Anterior</th>
+                          <th className="px-3 py-2 text-right">Cargado Hoy</th>
+                          <th className="px-3 py-2 text-right">Total a Bordo</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
@@ -968,16 +968,16 @@ export default function ExpedienteChoferModal({
                           const tot = act > 0 ? act : rem;
                           return (
                             <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800">
-                              <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">
+                              <td className="px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-100">
                                 {stk.nombre_producto || stk.producto || `Presentación #${stk.presentacion_id}`}
                               </td>
-                              <td className="py-2 px-3 text-right font-mono text-slate-500 dark:text-slate-400">
+                              <td className="px-3 py-2 text-xs text-right font-mono text-slate-500 dark:text-slate-400">
                                 {rem} {stk.unidad || "u"}
                               </td>
-                              <td className="py-2 px-3 text-right font-mono text-[#157A9E] dark:text-[#38BDF8] font-semibold">
+                              <td className="px-3 py-2 text-xs text-right font-mono text-[#157A9E] dark:text-[#38BDF8] font-semibold">
                                 {Math.max(0, tot - rem)} {stk.unidad || "u"}
                               </td>
-                              <td className="py-2 px-3 text-right font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                              <td className="px-3 py-2 text-xs text-right font-mono font-bold text-emerald-700 dark:text-emerald-400">
                                 {tot} {stk.unidad || "u"}
                               </td>
                             </tr>
@@ -1456,7 +1456,7 @@ export default function ExpedienteChoferModal({
         {/* Modal de Motivo de Observación */}
         {modalObsOp && (
           <Dialog open={modalObsOp} onOpenChange={setModalObsOp}>
-            <DialogContent className="max-w-md bg-white dark:bg-slate-900 p-5 rounded-md border border-slate-200 dark:border-slate-800">
+            <DialogContent className="sm:max-w-md bg-white dark:bg-slate-900 p-5 rounded-md border border-slate-200 dark:border-slate-800">
               <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 Observar Operación
               </DialogTitle>
@@ -1484,7 +1484,7 @@ export default function ExpedienteChoferModal({
         {/* Modal de Motivo de Rechazo (Obligatorio) */}
         {modalRechazarOp && (
           <Dialog open={modalRechazarOp} onOpenChange={setModalRechazarOp}>
-            <DialogContent className="max-w-md bg-white dark:bg-slate-900 p-5 rounded-md border border-slate-200 dark:border-slate-800">
+            <DialogContent className="sm:max-w-md bg-white dark:bg-slate-900 p-5 rounded-md border border-slate-200 dark:border-slate-800">
               <DialogTitle className="text-sm font-bold text-rose-800 dark:text-rose-300">
                 Rechazar Operación
               </DialogTitle>

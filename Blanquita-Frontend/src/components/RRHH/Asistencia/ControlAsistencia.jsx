@@ -12,7 +12,6 @@ import { usePaginaSucursal } from "@/stores/branchStore";
 import { useState, useEffect, useMemo } from "react";
 import { 
   ObtenerAsistencias, 
-  ObtenerTurnos 
 } from "@/services/RRHH/RRHHService";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -207,11 +206,10 @@ export default function ControlAsistencia({ usuario = null }) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Cabecera con PageHeader y BranchFilter */}
       <PageHeader
         title="Asistencia"
-        subtitle="Marcaciones, atrasos y horas extras."
         branchFilter={
           <BranchFilter
             sucursal={sucursal}
@@ -314,7 +312,7 @@ export default function ControlAsistencia({ usuario = null }) {
             <SelectField
               value={areaFiltro}
               onValueChange={setAreaFiltro}
-              selectClassName="h-8"
+              selectClassName="h-8 text-xs"
               opciones={AREAS_PLANTA}
             />
           </div>
@@ -327,7 +325,7 @@ export default function ControlAsistencia({ usuario = null }) {
             <SelectField
               value={estadoFiltro}
               onValueChange={setEstadoFiltro}
-              selectClassName="h-8"
+              selectClassName="h-8 text-xs"
               opciones={ESTADOS}
             />
           </div>
@@ -338,7 +336,7 @@ export default function ControlAsistencia({ usuario = null }) {
               Buscar Empleado
             </label>
             <div className="relative">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
+              <Search className="absolute left-2.5 top-2 h-4 w-4 text-slate-400 dark:text-slate-500" />
               <Input
                 placeholder="Nombre o CI..."
                 value={busqueda}
@@ -378,19 +376,19 @@ export default function ControlAsistencia({ usuario = null }) {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider">
-                <th className="py-3 px-4 font-semibold">Fecha</th>
-                <th className="py-3 px-4 font-semibold">Empleado</th>
-                <th className="py-3 px-4 font-semibold">Área & Cargo</th>
-                <th className="py-3 px-4 font-semibold">Turno Horario</th>
-                <th className="py-3 px-4 font-semibold">Entrada</th>
-                <th className="py-3 px-4 font-semibold">Salida</th>
-                <th className="py-3 px-4 font-semibold text-center">Atraso</th>
-                <th className="py-3 px-4 font-semibold text-center">H. Extras</th>
-                <th className="py-3 px-4 font-semibold text-center">Estado</th>
-                <th className="py-3 px-4 font-semibold">Justificación</th>
-                <th className="py-3 px-4 font-semibold text-right">Acción</th>
+            <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <tr>
+                <th className="px-3 py-2">Fecha</th>
+                <th className="px-3 py-2">Empleado</th>
+                <th className="px-3 py-2">Área & Cargo</th>
+                <th className="px-3 py-2">Turno Horario</th>
+                <th className="px-3 py-2">Entrada</th>
+                <th className="px-3 py-2">Salida</th>
+                <th className="px-3 py-2 text-center">Atraso</th>
+                <th className="px-3 py-2 text-center">H. Extras</th>
+                <th className="px-3 py-2 text-center">Estado</th>
+                <th className="px-3 py-2">Justificación</th>
+                <th className="px-3 py-2 text-right">Acción</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -420,11 +418,11 @@ export default function ControlAsistencia({ usuario = null }) {
                       key={a.IdAsistenciaDiaria}
                       className="hover:bg-slate-50/70 dark:hover:bg-slate-800/60 transition-colors"
                     >
-                      <td className="py-3 px-4 font-medium font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                      <td className="px-3 py-2 text-xs font-medium font-mono tabular-nums text-slate-700 dark:text-slate-300">
                         {a.Fecha}
                       </td>
 
-                      <td className="py-3 px-4">
+                      <td className="px-3 py-2 text-xs">
                         <div className="font-semibold text-slate-800 dark:text-slate-100">
                           {a.NombreCompleto || `${a.PrimerNombre || ""} ${a.ApellidoPaterno || ""}`.trim() || "Personal"}
                         </div>
@@ -433,7 +431,7 @@ export default function ControlAsistencia({ usuario = null }) {
                         </div>
                       </td>
 
-                      <td className="py-3 px-4">
+                      <td className="px-3 py-2 text-xs">
                         <div className="text-slate-700 dark:text-slate-300 font-medium">
                           {a.Area || "General"}
                         </div>
@@ -442,7 +440,7 @@ export default function ControlAsistencia({ usuario = null }) {
                         </div>
                       </td>
 
-                      <td className="py-3 px-4">
+                      <td className="px-3 py-2 text-xs">
                         {a.NombreTurno ? (
                           <div>
                             <span className="font-semibold text-slate-700 dark:text-slate-200">
@@ -457,7 +455,7 @@ export default function ControlAsistencia({ usuario = null }) {
                         )}
                       </td>
 
-                      <td className="py-3 px-4">
+                      <td className="px-3 py-2 text-xs">
                         {a.HoraEntrada ? (
                           <span className={`px-2 py-0.5 rounded font-mono tabular-nums text-[11px] font-semibold ${
                             tieneAtraso ? "bg-[#FFFBEB] text-[#B45309] dark:bg-[#451A03] dark:text-[#FBBF24]" : "text-slate-700 dark:text-slate-300"
@@ -469,7 +467,7 @@ export default function ControlAsistencia({ usuario = null }) {
                         )}
                       </td>
 
-                      <td className="py-3 px-4">
+                      <td className="px-3 py-2 text-xs">
                         {a.HoraSalida ? (
                           <span className={`px-2 py-0.5 rounded font-mono tabular-nums text-[11px] font-semibold ${
                             tieneHE ? "bg-[#F0F9FF] text-[#0369A1] dark:bg-[#082F49] dark:text-[#38BDF8]" : "text-slate-700 dark:text-slate-300"
@@ -481,7 +479,7 @@ export default function ControlAsistencia({ usuario = null }) {
                         )}
                       </td>
 
-                      <td className="py-3 px-4 text-center">
+                      <td className="px-3 py-2 text-xs text-center">
                         {tieneAtraso ? (
                           <span className="px-2 py-0.5 rounded border border-[#FDE68A] dark:border-[#92400E] text-[10px] font-mono tabular-nums font-semibold bg-[#FFFBEB] dark:bg-[#451A03] text-[#B45309] dark:text-[#FBBF24]">
                             +{a.MinutosAtraso} min
@@ -491,7 +489,7 @@ export default function ControlAsistencia({ usuario = null }) {
                         )}
                       </td>
 
-                      <td className="py-3 px-4 text-center">
+                      <td className="px-3 py-2 text-xs text-center">
                         {tieneHE ? (
                           <span className="px-2 py-0.5 rounded border border-[#BAE6FD] dark:border-[#075985] text-[10px] font-mono tabular-nums font-semibold bg-[#F0F9FF] dark:bg-[#082F49] text-[#0369A1] dark:text-[#38BDF8]">
                             +{Number(a.HorasExtraTrabajadas || a.HorasExtras || 0).toFixed(1)} h
@@ -501,15 +499,15 @@ export default function ControlAsistencia({ usuario = null }) {
                         )}
                       </td>
 
-                      <td className="py-3 px-4 text-center">
+                      <td className="px-3 py-2 text-xs text-center">
                         <StatusBadge estado={a.Estado} />
                       </td>
 
-                      <td className="py-3 px-4 max-w-xs truncate text-[11px] text-slate-600 dark:text-slate-400" title={a.Justificacion || ""}>
+                      <td className="px-3 py-2 text-xs max-w-xs truncate text-slate-600 dark:text-slate-400" title={a.Justificacion || ""}>
                         {a.Observacion || a.Justificacion || <span className="text-slate-400 dark:text-slate-500 italic">Sin observaciones</span>}
                       </td>
 
-                      <td className="py-3 px-4 text-right">
+                      <td className="px-3 py-2 text-xs text-right">
                         <Button
                           type="button"
                           variant="ghost"

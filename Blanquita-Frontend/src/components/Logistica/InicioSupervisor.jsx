@@ -140,7 +140,7 @@ export default function InicioSupervisor({ usuario }) {
       {/* 1. ENCABEZADO INDUSTRIAL OPERATIVO */}
       <PageHeader
         title="Operaciones de Logística"
-        subtitle={`${fechaActual} · Despachos, rutas y entregas.`}
+        subtitle={fechaActual}
         branchFilter={
           <BranchFilter
             sucursal={sucursal}
@@ -326,19 +326,19 @@ export default function InicioSupervisor({ usuario }) {
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left border-collapse">
-                    <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 text-xs uppercase font-medium border-b border-slate-200 dark:border-slate-800">
+                    <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                       <tr>
-                        <th className="py-2.5 px-3 font-semibold">Repartidor & Vehículo</th>
-                        <th className="py-2.5 px-3 font-semibold">Ruta / Zona</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Paradas</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Cobrado</th>
-                        <th className="py-2.5 px-3 font-semibold text-center">Estado</th>
+                        <th className="px-3 py-2">Repartidor & Vehículo</th>
+                        <th className="px-3 py-2">Ruta / Zona</th>
+                        <th className="px-3 py-2 text-right">Paradas</th>
+                        <th className="px-3 py-2 text-right">Cobrado</th>
+                        <th className="px-3 py-2 text-center">Estado</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {asignaciones.map((asig, idx) => (
                         <tr key={asig.IdAsignacionRuta || idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors duration-150">
-                          <td className="py-2.5 px-3">
+                          <td className="px-3 py-2 text-xs">
                             <div className="font-medium text-slate-900 dark:text-slate-100">
                               {asig.Repartidor || asig.NombreRepartidor || "Repartidor"}
                             </div>
@@ -346,7 +346,7 @@ export default function InicioSupervisor({ usuario }) {
                               Placa: {asig.Placa || asig.Vehiculo || "---"}
                             </div>
                           </td>
-                          <td className="py-2.5 px-3">
+                          <td className="px-3 py-2 text-xs">
                             <div className="text-slate-800 dark:text-slate-200">
                               {asig.NombreRuta || "Ruta de reparto"}
                             </div>
@@ -354,13 +354,13 @@ export default function InicioSupervisor({ usuario }) {
                               {asig.NombreZona || "Zona Sucre"}
                             </div>
                           </td>
-                          <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
+                          <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
                             {asig.TotalParadas ? `${asig.ParadasCompletadas || 0} / ${asig.TotalParadas}` : "En tránsito"}
                           </td>
-                          <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
+                          <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                             Bs. {parseFloat(asig.TotalCobrado || 0).toFixed(2)}
                           </td>
-                          <td className="py-2.5 px-3 text-center">
+                          <td className="px-3 py-2 text-xs text-center">
                             <StatusBadge
                               estado={asig.Estado || (asig.Completado ? "ENTREGADO" : "EN RUTA")}
                             />

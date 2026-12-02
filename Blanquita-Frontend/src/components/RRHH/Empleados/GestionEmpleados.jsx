@@ -2,24 +2,13 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { ObtenerEmpleados } from "@/services/RRHH/RRHHService";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import StatusBadge from "@/components/common/StatusBadge";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import { 
   Users, 
   Search, 
   Edit2, 
   Loader2, 
-  Filter, 
-  DollarSign, 
-  Building2, 
-  Briefcase, 
-  CheckCircle2, 
-  XCircle,
-  Landmark,
-  Layers,
-  ArrowLeft
 } from "lucide-react";
 import ModalEmpleado from "./ModalEmpleado";
 import { usePaginacion } from "@/hooks/usePaginacion";
@@ -142,11 +131,10 @@ export default function GestionEmpleados({ usuario = null }) {
   }, [empleadosFiltrados]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* 1. HEADER INDUSTRIAL CON PAGEHEADER Y BRANCHFILTER */}
       <PageHeader
         title="Personal"
-        subtitle="Colaboradores, sueldos y áreas asignadas."
         branchFilter={
           <BranchFilter
             sucursal={sucursal}
@@ -191,7 +179,7 @@ export default function GestionEmpleados({ usuario = null }) {
           <SelectField
             value={filtroTipoPersonal}
             onValueChange={setFiltroTipoPersonal}
-            selectClassName="h-8"
+            selectClassName="h-8 text-xs"
             opciones={[
               { value: "TODOS", label: "Tipo: Interno y Externo" },
               { value: "INTERNO", label: "Personal Interno (Asegurado)" },
@@ -205,7 +193,7 @@ export default function GestionEmpleados({ usuario = null }) {
           <SelectField
             value={filtroArea}
             onValueChange={setFiltroArea}
-            selectClassName="h-8"
+            selectClassName="h-8 text-xs"
             opciones={areasFiltro.map((area) => ({
               value: area,
               label: area === "TODAS" ? "Todas las Áreas" : `Área: ${area}`,
@@ -218,7 +206,7 @@ export default function GestionEmpleados({ usuario = null }) {
           <SelectField
             value={filtroEstado}
             onValueChange={setFiltroEstado}
-            selectClassName="h-8"
+            selectClassName="h-8 text-xs"
             opciones={[
               { value: "TODOS", label: "Todos" },
               { value: "ACTIVOS", label: "Activos" },
@@ -245,16 +233,16 @@ export default function GestionEmpleados({ usuario = null }) {
           <div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold uppercase tracking-wider text-[11px]">
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   <tr>
-                    <th className="px-3 py-2.5">Colaborador</th>
-                    <th className="px-3 py-2.5">Tipo Personal</th>
-                    <th className="px-3 py-2.5">Área Asignada</th>
-                    <th className="px-3 py-2.5">Cargo Operativo</th>
-                    <th className="px-3 py-2.5 text-right">Sueldo Base</th>
-                    <th className="px-3 py-2.5">Abono Banco</th>
-                    <th className="px-3 py-2.5 text-center">Estado</th>
-                    <th className="px-3 py-2.5 text-right">Acción</th>
+                    <th className="px-3 py-2">Colaborador</th>
+                    <th className="px-3 py-2">Tipo Personal</th>
+                    <th className="px-3 py-2">Área Asignada</th>
+                    <th className="px-3 py-2">Cargo Operativo</th>
+                    <th className="px-3 py-2 text-right">Sueldo Base</th>
+                    <th className="px-3 py-2">Abono Banco</th>
+                    <th className="px-3 py-2 text-center">Estado</th>
+                    <th className="px-3 py-2 text-right">Acción</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -264,7 +252,7 @@ export default function GestionEmpleados({ usuario = null }) {
                       className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors group"
                     >
                       {/* Empleado */}
-                      <td className="px-3 py-2.5">
+                      <td className="px-3 py-2 text-xs">
                         <div>
                           <p className="font-semibold text-slate-900 dark:text-slate-100 text-xs">{emp.NombreCompleto}</p>
                           <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
@@ -274,7 +262,7 @@ export default function GestionEmpleados({ usuario = null }) {
                       </td>
 
                       {/* Tipo Personal (Interno/Asegurado vs Externo) */}
-                      <td className="px-3 py-2.5">
+                      <td className="px-3 py-2 text-xs">
                         {emp.EsAsegurado !== false ? (
                           <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#F0F9FF] dark:bg-[#082F49] text-[#0369A1] dark:text-[#38BDF8] border border-[#BAE6FD] dark:border-[#075985]">
                             Interno (Aseg.)
@@ -287,24 +275,24 @@ export default function GestionEmpleados({ usuario = null }) {
                       </td>
 
                       {/* Área */}
-                      <td className="px-3 py-2.5">
+                      <td className="px-3 py-2 text-xs">
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                           {emp.Area || "General"}
                         </span>
                       </td>
 
                       {/* Cargo */}
-                      <td className="px-3 py-2.5 font-medium text-slate-700 dark:text-slate-300">
+                      <td className="px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300">
                         {emp.Cargo || "Operador de Planta"}
                       </td>
 
                       {/* Sueldo Básico */}
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                         Bs. {Number(emp.SueldoBasico || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
                       </td>
 
                       {/* Cuenta Bancaria */}
-                      <td className="px-3 py-2.5">
+                      <td className="px-3 py-2 text-xs">
                         <div className="text-slate-700 dark:text-slate-300">
                           <p className="font-medium text-xs">{emp.Banco || "Banco Unión"}</p>
                           <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
@@ -314,12 +302,12 @@ export default function GestionEmpleados({ usuario = null }) {
                       </td>
 
                       {/* Estado */}
-                      <td className="px-3 py-2.5 text-center">
+                      <td className="px-3 py-2 text-xs text-center">
                         <StatusBadge estado={emp.Activo ? "ACTIVO" : "INACTIVO"} />
                       </td>
 
                       {/* Acción */}
-                      <td className="px-3 py-2.5 text-right">
+                      <td className="px-3 py-2 text-xs text-right">
                         <Button
                           type="button"
                           size="sm"

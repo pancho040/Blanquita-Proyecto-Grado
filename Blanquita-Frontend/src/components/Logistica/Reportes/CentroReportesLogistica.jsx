@@ -264,7 +264,6 @@ export default function CentroReportesLogistica({ usuario = null }) {
       <div className="no-print">
         <PageHeader
           title="Centro de Reportes de Logística y Distribución"
-          subtitle="Análisis operativo de rutas, cumplimiento de entregas por chofer y georreferenciación GPS de clientes."
           branchFilter={
             <BranchFilter
               sucursal={sucursal}

@@ -11,22 +11,15 @@ import SelectField from "@/components/common/SelectField";
 import {
   ROLES_CONFIG,
   MODULOS_SISTEMA,
-  ACCIONES_PERMISO,
   obtenerPermisosEfectivosUsuario,
   guardarPermisosUsuarioEnCliente,
 } from "@/constants/RolesPermisos";
 import {
-  ShieldCheck,
-  User,
   Sliders,
-  CheckCircle2,
-  AlertCircle,
   Save,
   RotateCcw,
   ChevronDown,
   ChevronRight,
-  Layers,
-  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -257,39 +250,21 @@ export default function ModalPermisosUsuario({
 
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>
-      <DialogContent className="w-full sm:max-w-4xl lg:max-w-5xl max-h-[92vh] overflow-y-auto p-6 rounded-md border border-slate-200 dark:border-slate-800 shadow-md">
+      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-6 rounded-md border border-slate-200 dark:border-slate-800 shadow-md">
         <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
-          <div className="flex items-center justify-between pr-10 gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded border border-[#BAE6FD] dark:border-[#075985] bg-[#F0F9FF] dark:bg-[#082F49] text-[#1C96C5] dark:text-[#38BDF8] flex items-center justify-center font-bold">
-                <ShieldCheck size={20} />
-              </div>
-              <div>
-                <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100">
-                  Configuración Granular de Roles y Accesos
-                </DialogTitle>
-                <p className="text-xs text-slate-600 dark:text-slate-400">
-                  <strong className="text-slate-800 dark:text-slate-200 font-semibold">{usuario.nombre}</strong> (@{usuario.usuario})
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center pr-2">
-              {personalizado ? (
-                <span className="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold border border-[#FDE68A] dark:border-[#92400E] bg-[#FFFBEB] dark:bg-[#451A03] text-[#B45309] dark:text-[#FBBF24]">
-                  Permisos Dinámicos
-                </span>
-              ) : (
-                <span className="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold border border-[#86EFAC] dark:border-[#166534] bg-[#F0FDF4] dark:bg-[#052E16] text-[#15803D] dark:text-[#4ADE80]">
-                  Heredado de Rol
-                </span>
-              )}
-            </div>
+          <div className="pr-10">
+            <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Permisos — {usuario?.nombre || "Usuario"}
+            </DialogTitle>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              @{usuario.usuario} · {personalizado ? "Permisos personalizados" : "Heredado de rol"}
+            </p>
           </div>
         </DialogHeader>
 
         <div className="space-y-4 py-3">
           {/* SELECCIÓN DE ROL Y SUCURSAL */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3.5 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-3.5 border-b border-slate-100 dark:border-slate-800">
             <div>
               <SelectField
                 etiqueta="Rol Base del Usuario"
@@ -297,8 +272,12 @@ export default function ModalPermisosUsuario({
                 onValueChange={(val) => handleCambiarRol(Number(val))}
                 selectClassName="h-8"
                 opciones={ROLES_CONFIG.map((r) => ({ value: r.id, label: r.nombre }))}
-                ayuda={rolActualCfg?.descripcion}
               />
+              {rolActualCfg?.descripcion && (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                  {rolActualCfg.descripcion}
+                </p>
+              )}
             </div>
 
             <div>

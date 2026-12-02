@@ -180,7 +180,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
 
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>
-      <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded-md border border-slate-200 dark:border-slate-800">
+      <DialogContent className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded-md border border-slate-200 dark:border-slate-800">
         <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3">
           <DialogTitle className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <Store className="h-5 w-5 text-[#1C96C5] dark:text-[#38BDF8]" />

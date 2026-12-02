@@ -360,7 +360,6 @@ export default function GestionCuentasCobrar({ usuario }) {
       {/* Encabezado Operativo */}
       <PageHeader
         title="Cuentas por Cobrar"
-        subtitle="Cartera de clientes, mora y abonos bancarios."
         icono={HandCoins}
         branchFilter={
           <BranchFilter
@@ -517,17 +516,17 @@ export default function GestionCuentasCobrar({ usuario }) {
         {/* Tabla */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-            <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
+            <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
               <tr>
-                <th className="py-2.5 px-3">Cliente / Razón Social</th>
-                <th className="py-2.5 px-3">Ciudad</th>
-                <th className="py-2.5 px-3">Nota de Venta</th>
-                <th className="py-2.5 px-3">Fecha Emisión</th>
-                <th className="py-2.5 px-3 text-center">Días Mora</th>
-                <th className="py-2.5 px-3 text-right">Monto Original</th>
-                <th className="py-2.5 px-3 text-right">Saldo Pendiente</th>
-                <th className="py-2.5 px-3 text-center">Estado</th>
-                <th className="py-2.5 px-3 text-center">Acciones</th>
+                <th className="px-3 py-2">Cliente / Razón Social</th>
+                <th className="px-3 py-2">Ciudad</th>
+                <th className="px-3 py-2">Nota de Venta</th>
+                <th className="px-3 py-2">Fecha Emisión</th>
+                <th className="px-3 py-2 text-center">Días Mora</th>
+                <th className="px-3 py-2 text-right">Monto Original</th>
+                <th className="px-3 py-2 text-right">Saldo Pendiente</th>
+                <th className="px-3 py-2 text-center">Estado</th>
+                <th className="px-3 py-2 text-center">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -548,22 +547,22 @@ export default function GestionCuentasCobrar({ usuario }) {
 
                   return (
                     <tr key={c.IdCuentaCobrar} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
-                      <td className="py-2 px-3">
+                      <td className="px-3 py-2 text-xs">
                         <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs">
                           {c.RazonSocial || c.NombreComercial}
                         </div>
                         {c.NIT_CI && <div className="text-[11px] font-mono text-slate-600 dark:text-slate-400">NIT: {c.NIT_CI}</div>}
                       </td>
-                      <td className="py-2 px-3 text-slate-600 dark:text-slate-400 font-medium">
+                      <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400 font-medium">
                         {c.Ciudad || "Sucre"}
                       </td>
-                      <td className="py-2 px-3 font-mono font-medium text-[#157A9E] dark:text-[#38BDF8]">
+                      <td className="px-3 py-2 text-xs font-mono font-medium text-[#157A9E] dark:text-[#38BDF8]">
                         {c.NumeroNota || `NV-${c.IdNotaVenta || c.IdCuentaCobrar}`}
                       </td>
-                      <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">
+                      <td className="px-3 py-2 text-xs font-mono text-slate-600 dark:text-slate-400">
                         {c.FechaEmision ? new Date(c.FechaEmision).toLocaleDateString("es-BO") : "-"}
                       </td>
-                      <td className="py-2 px-3 text-center">
+                      <td className="px-3 py-2 text-xs text-center">
                         {c.Estado === "Pagada" ? (
                           <span className="text-[11px] text-[#15803D] dark:text-[#4ADE80] font-medium">Al día</span>
                         ) : esMoraGrave ? (
@@ -578,15 +577,15 @@ export default function GestionCuentasCobrar({ usuario }) {
                           <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400">0 d</span>
                         )}
                       </td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
                         Bs. {Number(c.MontoTotal || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums font-bold whitespace-nowrap">
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold whitespace-nowrap">
                         <span className={Number(c.SaldoPendiente || 0) > 0 ? "text-[#B91C1C] dark:text-[#F87171]" : "text-[#15803D] dark:text-[#4ADE80]"}>
                           Bs. {Number(c.SaldoPendiente || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                       </td>
-                      <td className="py-2 px-3 text-center">
+                      <td className="px-3 py-2 text-xs text-center">
                         <StatusBadge
                           estado={c.Estado}
                           variant={
@@ -599,7 +598,7 @@ export default function GestionCuentasCobrar({ usuario }) {
                           label={c.Estado}
                         />
                       </td>
-                      <td className="py-2 px-3 text-center">
+                      <td className="px-3 py-2 text-xs text-center">
                         <div className="flex items-center justify-center gap-1">
                           <Button
                             type="button"
@@ -1105,24 +1104,24 @@ export default function GestionCuentasCobrar({ usuario }) {
                 <div className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-                      <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
+                      <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                         <tr>
-                          <th className="py-2 px-3">Fecha</th>
-                          <th className="py-2 px-3">N° Depósito</th>
-                          <th className="py-2 px-3">Banco Destino</th>
-                          <th className="py-2 px-3">Depositante</th>
-                          <th className="py-2 px-3 text-right">Monto (Bs.)</th>
+                          <th className="px-3 py-2">Fecha</th>
+                          <th className="px-3 py-2">N° Depósito</th>
+                          <th className="px-3 py-2">Banco Destino</th>
+                          <th className="px-3 py-2">Depositante</th>
+                          <th className="px-3 py-2 text-right">Monto (Bs.)</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                         {detalleCuenta.Abonos && detalleCuenta.Abonos.length > 0 ? (
                           detalleCuenta.Abonos.map((ab) => (
                             <tr key={ab.IdAbono} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
-                              <td className="py-2 px-3 font-mono">{ab.FechaAbono ? new Date(ab.FechaAbono).toLocaleDateString("es-BO") : "-"}</td>
-                              <td className="py-2 px-3 font-mono font-medium text-slate-800 dark:text-slate-200">{ab.NumeroDeposito || "-"}</td>
-                              <td className="py-2 px-3 font-medium text-slate-700 dark:text-slate-300">{ab.NombreBanco || "Efectivo"}</td>
-                              <td className="py-2 px-3 text-slate-600 dark:text-slate-400">{ab.Depositante || "-"}</td>
-                              <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#15803D] dark:text-[#4ADE80]">
+                              <td className="px-3 py-2 text-xs font-mono">{ab.FechaAbono ? new Date(ab.FechaAbono).toLocaleDateString("es-BO") : "-"}</td>
+                              <td className="px-3 py-2 text-xs font-mono font-medium text-slate-800 dark:text-slate-200">{ab.NumeroDeposito || "-"}</td>
+                              <td className="px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300">{ab.NombreBanco || "Efectivo"}</td>
+                              <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400">{ab.Depositante || "-"}</td>
+                              <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-[#15803D] dark:text-[#4ADE80]">
                                 Bs. {Number(ab.MontoAbono || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                               </td>
                             </tr>

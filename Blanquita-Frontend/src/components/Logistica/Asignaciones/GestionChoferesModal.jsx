@@ -270,27 +270,27 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
               </div>
             ) : (
               <div className="overflow-x-auto rounded border border-slate-200 dark:border-slate-800">
-                <table className="w-full text-sm text-left border-collapse">
-                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-600 dark:text-slate-400 uppercase font-semibold border-b border-slate-200 dark:border-slate-800">
+                <table className="w-full text-xs text-left border-collapse">
+                  <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                     <tr>
-                      <th className="px-4 py-3">Nombre del Conductor</th>
-                      <th className="px-4 py-3">CI</th>
-                      <th className="px-4 py-3">Contacto Móvil</th>
-                      <th className="px-4 py-3 text-center">Despachos Asignados</th>
-                      <th className="px-4 py-3 text-center">Estado</th>
-                      <th className="px-4 py-3 text-right">Acción</th>
+                      <th className="px-3 py-2">Nombre del Conductor</th>
+                      <th className="px-3 py-2">CI</th>
+                      <th className="px-3 py-2">Contacto Móvil</th>
+                      <th className="px-3 py-2 text-center">Despachos Asignados</th>
+                      <th className="px-3 py-2 text-center">Estado</th>
+                      <th className="px-3 py-2 text-right">Acción</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
                     {repartidores.map((c) => (
                       <tr key={c.IdUsuario} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors duration-150">
-                        <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">
+                        <td className="px-3 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
                           {c.NombreCompleto}
                         </td>
-                        <td className="px-4 py-3 text-xs font-mono text-slate-700 dark:text-slate-300">
+                        <td className="px-3 py-2 text-xs font-mono text-slate-700 dark:text-slate-300">
                           {c.Ci}
                         </td>
-                        <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
+                        <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400">
                           {c.Celular ? (
                             <a
                               href={`https://wa.me/591${c.Celular.replace(/[^0-9]/g, "")}`}
@@ -305,18 +305,18 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
                             <span className="text-xs text-slate-600 dark:text-slate-400 italic">—</span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-center text-xs">
+                        <td className="px-3 py-2 text-center text-xs">
                           <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold border border-slate-200 dark:border-slate-700 font-mono tabular-nums text-[11px]">
                             {c.TotalAsignaciones || 0}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-center">
+                        <td className="px-3 py-2 text-xs text-center">
                           <StatusBadge
                             estado={c.IdEstadoUsuario === 1 ? "ACTIVO" : "INACTIVO"}
                             label={c.IdEstadoUsuario === 1 ? "Activo" : "Inactivo"}
                           />
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="px-3 py-2 text-xs text-right">
                           <Button
                             type="button"
                             size="sm"

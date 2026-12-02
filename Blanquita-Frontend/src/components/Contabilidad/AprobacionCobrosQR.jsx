@@ -3,7 +3,6 @@ import { QrCode, CheckCircle2, XCircle, Image as ImageIcon, ZoomIn, RefreshCw, S
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  StatusBadge,
   PageHeader,
   BranchFilter,
   PaginacionTabla,
@@ -131,11 +130,10 @@ export default function AprobacionCobrosQR({ usuario }) {
     <div className="w-full space-y-4">
       {/* Encabezado Operativo */}
       <PageHeader
-        title="Bandeja de Aprobación de Cobros QR y Transferencias"
-        subtitle="Verificación contable de comprobantes de pago reportados por choferes y repartidores"
+        title="Cobros QR"
         icon={QrCode}
         actions={
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             {esMultisede && (
               <BranchFilter
                 sucursal={sucursal}
@@ -145,27 +143,18 @@ export default function AprobacionCobrosQR({ usuario }) {
                 permiteTodas={true}
               />
             )}
-            <StatusBadge
-              estado={abonos.length > 0 ? "PENDIENTE" : "COMPLETADO"}
-              label={`${abonos.length} Pendiente${abonos.length === 1 ? "" : "s"}`}
-            />
-            <div className="flex items-center gap-1.5 border-l border-slate-200 dark:border-slate-800 pl-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => cargarAbonos(true)}
-                disabled={cargando}
-                className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
-                title="Actualizar listado de cobros pendientes"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 text-slate-600 dark:text-slate-400 ${cargando ? "animate-spin" : ""}`} />
-                Actualizar
-              </Button>
-              <span className="text-[11px] text-slate-600 dark:text-slate-400 font-mono hidden md:inline" title="Última verificación">
-                ({textoRelativo})
-              </span>
-            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => cargarAbonos(true)}
+              disabled={cargando}
+              className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
+              title={`Actualizar (${textoRelativo})`}
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-slate-600 dark:text-slate-400 ${cargando ? "animate-spin" : ""}`} />
+              Actualizar
+            </Button>
           </div>
         }
       />
@@ -280,7 +269,7 @@ export default function AprobacionCobrosQR({ usuario }) {
 
       {/* Modal Visor de Comprobante QR */}
       <Dialog open={!!fotoModal} onOpenChange={() => setFotoModal(null)}>
-        <DialogContent className="max-w-xl rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-4">
+        <DialogContent className="w-full sm:max-w-2xl rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-4">
           <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
             <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <ImageIcon className="w-4 h-4 text-[#1C96C5] dark:text-[#38BDF8]" /> Comprobante de Transferencia / QR

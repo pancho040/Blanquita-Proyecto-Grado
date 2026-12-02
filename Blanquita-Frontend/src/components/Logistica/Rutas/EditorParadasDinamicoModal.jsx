@@ -352,7 +352,7 @@ export default function EditorParadasDinamicoModal({
   return (
     <>
       <Dialog open={abierto} onOpenChange={onOpenChange}>
-        <DialogContent showCloseButton={false} className="max-w-3xl w-full max-h-[90vh] flex flex-col p-0 overflow-hidden">
+        <DialogContent showCloseButton={false} className="sm:max-w-2xl w-full max-h-[90vh] flex flex-col p-0 overflow-hidden">
           {/* Header Impecable (DESIGN.md) */}
           <div className="shrink-0 flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 px-6 py-4 bg-white dark:bg-slate-900">
             <div className="flex items-center gap-3 min-w-0">
@@ -404,7 +404,7 @@ export default function EditorParadasDinamicoModal({
                   <select
                     value={posicionInsertar}
                     onChange={(e) => setPosicionInsertar(Number(e.target.value))}
-                    className="h-9 w-full rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 text-xs font-semibold"
+                    className="h-8 w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 font-semibold"
                   >
                     {Array.from({ length: paradas.length + 1 }, (_, i) => i + 1).map((pos) => (
                       <option key={pos} value={pos}>
@@ -418,7 +418,7 @@ export default function EditorParadasDinamicoModal({
                     type="button"
                     size="sm"
                     onClick={agregarParadaEnPosicion}
-                    className="w-full h-9 bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs font-semibold rounded"
+                    className="w-full h-8 bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs font-semibold rounded"
                   >
                     Insertar
                   </Button>
@@ -623,7 +623,7 @@ export default function EditorParadasDinamicoModal({
 
       {/* Modal Secundario: Mover Parada a Otra Ruta */}
       <Dialog open={modalMoverAbierto} onOpenChange={setModalMoverAbierto}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
               <ArrowRightLeft className="h-4 w-4 text-[#1C96C5]" />

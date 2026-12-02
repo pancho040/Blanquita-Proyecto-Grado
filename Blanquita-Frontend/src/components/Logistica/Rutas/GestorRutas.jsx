@@ -12,8 +12,7 @@ import {
   GuardarPuntosVentaRuta,
   ObtenerRepartidores,
   ObtenerAsignaciones,
-  CrearAsignacion,
-  SolicitarUbicacionActualChoferes
+  CrearAsignacion
 } from "@/services/Logistica/RutaService";
 import { ObtenerTodosPuntosVenta } from "@/services/Logistica/ClienteService";
 import { obtenerFechaHoyBolivia, sumarDiasBolivia } from "@/utils/fechas";
@@ -178,19 +177,6 @@ export default function GestorRutas({ usuario = null }) {
   const [guardandoAsignacion, setGuardandoAsignacion] = useState(false);
   const [modalReasignar, setModalReasignar] = useState(false);
   const [asignacionParaReasignar, setAsignacionParaReasignar] = useState(null);
-  const [solicitandoGps, setSolicitandoGps] = useState(false);
-
-  const solicitarUbicacionGPS = async () => {
-    try {
-      setSolicitandoGps(true);
-      await SolicitarUbicacionActualChoferes(sucursal);
-      toast.success("Solicitud de señal GPS emitida bajo demanda a todos los choferes");
-    } catch (err) {
-      toast.error(err.message || "Error al solicitar telemetría");
-    } finally {
-      setSolicitandoGps(false);
-    }
-  };
 
   // Filtros del panel izquierdo de rutas
   const [filtroZona, setFiltroZona] = useState("TODAS");
@@ -588,13 +574,8 @@ export default function GestorRutas({ usuario = null }) {
         alCambiarTab={cambiarVista}
         tabs={[
           { id: "planificacion", label: "Planificación", icon: Route },
-          { id: "vivo", label: "Seguimiento", icon: Radio, dot: true },
+          { id: "vivo", label: "Seguimiento", icon: Radio },
         ]}
-        rightContent={
-          <span className="hidden md:inline">
-            Vista: <strong className="text-slate-800 dark:text-slate-200">{vistaPrincipal === "vivo" ? "Seguimiento de flota" : "Diseño vial"}</strong>
-          </span>
-        }
       />
 
       {vistaPrincipal === "vivo" ? (
@@ -603,10 +584,9 @@ export default function GestorRutas({ usuario = null }) {
         </PanelErrorBoundary>
       ) : (
         <>
-          {/* 1. Header con botones de creación y GPS bajo demanda */}
+          {/* 1. Header con botones de creación */}
           <PageHeader
             title="Rutas"
-            subtitle="Planificación de itinerarios, paradas y zonas de reparto."
             branchFilter={
               <BranchFilter
                 sucursal={sucursal}
@@ -618,16 +598,16 @@ export default function GestorRutas({ usuario = null }) {
             }
           >
             <div className="flex items-center gap-1.5">
-              <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800">
-                <span className={`h-2 w-2 rounded-full ${
-                  estadoConexion === ESTADO_EN_LINEA
-                    ? "bg-emerald-500 animate-pulse"
-                    : estadoConexion === ESTADO_RECONECTANDO
-                    ? "bg-amber-500 animate-pulse"
-                    : "bg-slate-400"
-                }`} />
-                <span>{estadoConexion}</span>
-              </div>
+              {estadoConexion !== ESTADO_EN_LINEA && (
+                <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800">
+                  <span className={`h-2 w-2 rounded-full ${
+                    estadoConexion === ESTADO_RECONECTANDO
+                      ? "bg-amber-500"
+                      : "bg-slate-400"
+                  }`} />
+                  <span>{estadoConexion}</span>
+                </div>
+              )}
 
               <Button
                 type="button"
@@ -636,39 +616,12 @@ export default function GestorRutas({ usuario = null }) {
                 onClick={() => cargarDatos(false, true)}
                 disabled={loading}
                 className="h-8 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1.5 px-3 font-medium text-xs rounded"
-                title="Actualizar catálogo de rutas y zonas"
+                title={ultimaActualizacion ? `Actualizar catálogo de rutas y zonas (${tiempoRelativo})` : "Actualizar catálogo de rutas y zonas"}
               >
                 <RotateCcw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#1C96C5]" : ""}`} />
                 <span>Actualizar</span>
-                {ultimaActualizacion && (
-                  <span className="text-[10px] text-slate-400 dark:text-slate-500 font-normal hidden md:inline">
-                    ({tiempoRelativo})
-                  </span>
-                )}
               </Button>
             </div>
-
-            <Button
-              type="button"
-              size="sm"
-              onClick={solicitarUbicacionGPS}
-              disabled={solicitandoGps}
-              className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 font-semibold px-3 rounded text-xs shadow-none"
-              title="Solicitar reporte de ubicación a los choferes"
-            >
-              <Navigation className={`h-3.5 w-3.5 shrink-0 ${solicitandoGps ? "animate-spin" : ""}`} />
-              <span>Solicitar Ubicación Actual de Todos los Choferes</span>
-            </Button>
-
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => cambiarVista("vivo")}
-              className="inline-flex items-center h-8 px-3 bg-slate-800 hover:bg-slate-900 text-white rounded text-xs font-semibold gap-1.5 transition-colors shadow-none"
-            >
-              <Radio className="h-3.5 w-3.5" />
-              <span>Ver Rastreo en Vivo</span>
-            </Button>
 
             <Button 
               variant="outline" 
@@ -807,7 +760,7 @@ export default function GestorRutas({ usuario = null }) {
                 <select
                   value={filtroZona}
                   onChange={(e) => setFiltroZona(e.target.value)}
-                  className="h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-slate-800 dark:text-slate-200 font-medium"
+                  className="h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100"
                 >
                   <option value="TODAS">Todas las Zonas</option>
                   {zonas.map((z) => (
@@ -818,7 +771,7 @@ export default function GestorRutas({ usuario = null }) {
                 <select
                   value={filtroDia}
                   onChange={(e) => setFiltroDia(e.target.value)}
-                  className="h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-slate-800 dark:text-slate-200 font-medium"
+                  className="h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100"
                 >
                   <option value="TODOS">Todos los Días</option>
                   {Object.entries(DIAS_SEMANA).map(([num, nom]) => (
@@ -1434,7 +1387,7 @@ export default function GestorRutas({ usuario = null }) {
       {/* MODAL 1: NUEVA ZONA */}
       {modalZona && (
       <Dialog open={modalZona} onOpenChange={setModalZona}>
-        <DialogContent className="w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-200 dark:border-slate-800">
+        <DialogContent className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-200 dark:border-slate-800">
           <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-2">
             <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <MapPin className="h-4 w-4 text-[#1C96C5]" />
@@ -1496,7 +1449,7 @@ export default function GestorRutas({ usuario = null }) {
       {/* MODAL 2: NUEVA RUTA */}
       {modalRuta && (
       <Dialog open={modalRuta} onOpenChange={setModalRuta}>
-        <DialogContent className="w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-200 dark:border-slate-800">
+        <DialogContent className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-200 dark:border-slate-800">
           <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-2">
             <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Route className="h-4 w-4 text-[#1C96C5]" />
@@ -1581,7 +1534,7 @@ export default function GestorRutas({ usuario = null }) {
       {/* MODAL 4: ASIGNAR RUTA A CHOFER */}
       {modalAsignarRuta && (
         <Dialog open={modalAsignarRuta} onOpenChange={setModalAsignarRuta}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
                 <Truck className="h-4 w-4 text-emerald-600" />
@@ -1613,7 +1566,7 @@ export default function GestorRutas({ usuario = null }) {
                 <select
                   value={choferAsignarId}
                   onChange={(e) => setChoferAsignarId(e.target.value)}
-                  className="w-full h-8 text-xs border border-slate-300 dark:border-slate-700 rounded px-2 mt-1 bg-white dark:bg-slate-900 font-medium text-slate-800 dark:text-slate-200"
+                  className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 mt-1"
                   required
                 >
                   <option value="">Seleccione un chofer...</option>

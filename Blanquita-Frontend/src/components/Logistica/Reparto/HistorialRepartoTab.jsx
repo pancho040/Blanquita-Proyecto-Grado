@@ -36,6 +36,13 @@ import {
   FinalizarRutaAdmin
 } from "@/services/Logistica/RutaService";
 import { useLogisticaEventos, useEstadoConexionLogistica, ESTADO_EN_LINEA } from "@/services/Logistica/LogisticaSSEClient";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from "@/components/ui/dialog";
 
 export default function HistorialRepartoTab({
   usuario = null,
@@ -572,7 +579,7 @@ export default function HistorialRepartoTab({
                 type="date"
                 value={fechaDesde}
                 onChange={(e) => setFechaDesde(e.target.value)}
-                className="h-8 px-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-slate-900"
+                className="h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-slate-900"
               />
             </div>
 
@@ -582,7 +589,7 @@ export default function HistorialRepartoTab({
                 type="date"
                 value={fechaHasta}
                 onChange={(e) => setFechaHasta(e.target.value)}
-                className="h-8 px-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-slate-900"
+                className="h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-slate-900"
               />
             </div>
 
@@ -650,7 +657,7 @@ export default function HistorialRepartoTab({
                 value={filtroChoferId}
                 onChange={(e) => setFiltroChoferId(e.target.value)}
                 disabled={cargandoChoferes}
-                className="h-8 px-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:border-slate-900 focus:outline-none"
+                className="h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 focus:border-slate-900 focus:outline-none"
               >
                 <option value="TODOS">Todos los choferes</option>
                 {repartidores.map((c) => (
@@ -668,7 +675,7 @@ export default function HistorialRepartoTab({
             <select
               value={filtroFormaPago}
               onChange={(e) => setFiltroFormaPago(e.target.value)}
-              className="h-8 px-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:border-slate-900 focus:outline-none"
+              className="h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 focus:border-slate-900 focus:outline-none"
             >
               <option value="TODOS">Todas las formas</option>
               <option value="Efectivo">Solo Efectivo</option>
@@ -683,7 +690,7 @@ export default function HistorialRepartoTab({
             <select
               value={filtroTipoOperacion}
               onChange={(e) => setFiltroTipoOperacion(e.target.value)}
-              className="h-8 px-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:border-slate-900 focus:outline-none"
+              className="h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 focus:border-slate-900 focus:outline-none"
             >
               <option value="TODOS">Todos</option>
               <option value="ENTREGA">Entregas</option>
@@ -697,7 +704,7 @@ export default function HistorialRepartoTab({
             <select
               value={filtroEstadoRevision}
               onChange={(e) => setFiltroEstadoRevision(e.target.value)}
-              className="h-8 px-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:border-slate-900 focus:outline-none"
+              className="h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 focus:border-slate-900 focus:outline-none"
             >
               <option value="TODOS">Todos</option>
               <option value="PENDIENTE">Pendiente</option>
@@ -713,7 +720,7 @@ export default function HistorialRepartoTab({
             <select
               value={filtroEstadoCobro}
               onChange={(e) => setFiltroEstadoCobro(e.target.value)}
-              className="h-8 px-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:border-slate-900 focus:outline-none"
+              className="h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 focus:border-slate-900 focus:outline-none"
             >
               <option value="TODOS">Todos</option>
               <option value="Aprobado">Pagado</option>
@@ -731,7 +738,7 @@ export default function HistorialRepartoTab({
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 placeholder="NV-501 o nombre..."
-                className="w-full h-8 pl-7 pr-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+                className="w-full h-8 pl-7 pr-2.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
               />
             </div>
           </div>
@@ -850,7 +857,7 @@ export default function HistorialRepartoTab({
           {!cargandoNotas && !errorNotas && notasFiltradas.length > 0 && (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold uppercase tracking-wider">
+                <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   <tr>
                     <th className="px-3 py-2 text-left">N° Nota</th>
                     <th className="px-3 py-2 text-left">Cliente / Punto de Venta</th>
@@ -1121,7 +1128,7 @@ export default function HistorialRepartoTab({
           {!cargandoTurnos && asignacionesTurno.length > 0 && (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold uppercase tracking-wider">
+                <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   <tr>
                     <th className="px-3 py-2 text-left">Ruta / Hoja</th>
                     <th className="px-3 py-2 text-left">Chofer</th>
@@ -1179,235 +1186,233 @@ export default function HistorialRepartoTab({
       {/* ============================================================== */}
       {/* 5. MODAL DETALLE DE NOTA DE VENTA */}
       {/* ============================================================== */}
-      {notaDetalle && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/40">
-          <div className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded shadow-md max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            {/* Cabecera del Modal */}
-            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/60">
-              <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-slate-700 dark:text-slate-300" />
-                <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase">
-                  Detalle de Entrega: {notaDetalle.NumeroNota || notaDetalle.NumeroNotaVenta}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setNotaDetalle(null)}
-                className="p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 rounded hover:bg-slate-200 transition-colors cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+      <Dialog
+        open={Boolean(notaDetalle)}
+        onOpenChange={(open) => {
+          if (!open) setNotaDetalle(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto p-0 gap-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          {notaDetalle && (
+            <>
+              {/* Cabecera del Modal */}
+              <DialogHeader className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60">
+                <DialogTitle className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-slate-100 uppercase">
+                  <FileText className="h-4 w-4 text-slate-700 dark:text-slate-300" />
+                  <span>
+                    Detalle de Entrega: {notaDetalle.NumeroNota || notaDetalle.NumeroNotaVenta}
+                  </span>
+                </DialogTitle>
+              </DialogHeader>
 
-            {/* Contenido del Detalle */}
-            <div className="p-4 space-y-4 text-xs text-slate-800 dark:text-slate-200">
-              {/* Metadatos Generales */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded p-2.5">
-                <div>
-                  <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Cliente</span>
-                  <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
-                    {notaDetalle.RazonSocial ||
-                      notaDetalle.ClienteNombre ||
-                      notaDetalle.ClienteNombreLibre ||
-                      "Cliente en Ruta"}
-                  </p>
+              {/* Contenido del Detalle */}
+              <div className="p-4 space-y-4 text-xs text-slate-800 dark:text-slate-200">
+                {/* Metadatos Generales */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded p-2.5">
+                  <div>
+                    <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Cliente</span>
+                    <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                      {notaDetalle.RazonSocial ||
+                        notaDetalle.ClienteNombre ||
+                        notaDetalle.ClienteNombreLibre ||
+                        "Cliente en Ruta"}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Chofer</span>
+                    <p className="font-medium text-slate-800 dark:text-slate-200">
+                      {notaDetalle.Chofer || notaDetalle.NombreRepartidor || "Asignado"}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Forma de Pago</span>
+                    <p className="font-medium text-slate-800 dark:text-slate-200">{notaDetalle.MetodoPago || "Efectivo"}</p>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Fecha y Hora</span>
+                    <p className="font-mono text-slate-700 dark:text-slate-300">
+                      {formatearFechaHora(notaDetalle.FechaVenta || notaDetalle.created_at)}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Chofer</span>
-                  <p className="font-medium text-slate-800 dark:text-slate-200">
-                    {notaDetalle.Chofer || notaDetalle.NombreRepartidor || "Asignado"}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Forma de Pago</span>
-                  <p className="font-medium text-slate-800 dark:text-slate-200">{notaDetalle.MetodoPago || "Efectivo"}</p>
-                </div>
-                <div>
-                  <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase">Fecha y Hora</span>
-                  <p className="font-mono text-slate-700 dark:text-slate-300">
-                    {formatearFechaHora(notaDetalle.FechaVenta || notaDetalle.created_at)}
-                  </p>
-                </div>
-              </div>
 
-              {/* Ítems Entregados */}
-              <div>
-                <h4 className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Package className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
-                  <span>Productos Entregados en Ruta</span>
-                </h4>
-                <div className="border border-slate-200 dark:border-slate-800 rounded overflow-x-auto">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-semibold uppercase tracking-wider">
-                      <tr>
-                        <th className="px-2.5 py-1.5">Producto / Presentación</th>
-                        <th className="px-2.5 py-1.5 text-right">Cantidad</th>
-                        <th className="px-2.5 py-1.5 text-right">P. Unitario (Bs)</th>
-                        <th className="px-2.5 py-1.5 text-right">Subtotal (Bs)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {(notaDetalle.Detalles || notaDetalle.detalles || []).length === 0 ? (
+                {/* Ítems Entregados */}
+                <div>
+                  <h4 className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                    <Package className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+                    <span>Productos Entregados en Ruta</span>
+                  </h4>
+                  <div className="border border-slate-200 dark:border-slate-800 rounded overflow-x-auto">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                         <tr>
-                          <td colSpan={4} className="px-3 py-3 text-center text-slate-500 dark:text-slate-400">
-                            No se desglosaron líneas individuales de producto.
-                          </td>
+                          <th className="px-3 py-2">Producto / Presentación</th>
+                          <th className="px-3 py-2 text-right">Cantidad</th>
+                          <th className="px-3 py-2 text-right">P. Unitario (Bs)</th>
+                          <th className="px-3 py-2 text-right">Subtotal (Bs)</th>
                         </tr>
-                      ) : (
-                        (notaDetalle.Detalles || notaDetalle.detalles).map((it, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/70">
-                            <td className="px-2.5 py-1.5">
-                              <span className="font-medium text-slate-900 dark:text-slate-100">
-                                {it.NombreProducto || it.presentacion || "Papelera Blanquita"}
-                              </span>
-                              {it.EsBonificacionBandeo && (
-                                <span className="ml-2 inline-flex px-1.5 py-0.2 rounded text-[10px] bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 font-semibold">
-                                  Bandeo Promocional
-                                </span>
-                              )}
-                            </td>
-                            <td className="px-2.5 py-1.5 text-right font-mono tabular-nums">
-                              {formatearEntero(it.Cantidad || it.paquetes_entregados || 1)}
-                            </td>
-                            <td className="px-2.5 py-1.5 text-right font-mono tabular-nums">
-                              {formatearBs(it.PrecioUnitario || it.precio_unitario || 0)}
-                            </td>
-                            <td className="px-2.5 py-1.5 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
-                              {formatearBs(it.Subtotal || it.subtotal || 0)}
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {(notaDetalle.Detalles || notaDetalle.detalles || []).length === 0 ? (
+                          <tr>
+                            <td colSpan={4} className="px-3 py-2 text-xs text-center text-slate-500 dark:text-slate-400">
+                              No se desglosaron líneas individuales de producto.
                             </td>
                           </tr>
-                        ))
+                        ) : (
+                          (notaDetalle.Detalles || notaDetalle.detalles).map((it, idx) => (
+                            <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/70">
+                              <td className="px-3 py-2 text-xs">
+                                <span className="font-medium text-slate-900 dark:text-slate-100">
+                                  {it.NombreProducto || it.presentacion || "Papelera Blanquita"}
+                                </span>
+                                {it.EsBonificacionBandeo && (
+                                  <span className="ml-2 inline-flex px-1.5 py-0.2 rounded text-[10px] bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 font-semibold">
+                                    Bandeo Promocional
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-3 py-2 text-xs text-right font-mono tabular-nums">
+                                {formatearEntero(it.Cantidad || it.paquetes_entregados || 1)}
+                              </td>
+                              <td className="px-3 py-2 text-xs text-right font-mono tabular-nums">
+                                {formatearBs(it.PrecioUnitario || it.precio_unitario || 0)}
+                              </td>
+                              <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
+                                {formatearBs(it.Subtotal || it.subtotal || 0)}
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                      <tfoot className="bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 font-bold">
+                        <tr>
+                          <td colSpan={3} className="px-3 py-2 text-right uppercase text-[10px] text-slate-600 dark:text-slate-400">
+                            Total Neto de la Entrega:
+                          </td>
+                          <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-900 dark:text-slate-100 text-sm">
+                            Bs. {formatearBs(notaDetalle.TotalNeto ?? notaDetalle.ImporteNeto ?? notaDetalle.TotalVentaBruto)}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Doble Firma Digital de Conformidad (Chofer y Cliente) */}
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                  <h5 className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase flex items-center gap-1">
+                    <PenTool className="h-3 w-3 text-slate-500 dark:text-slate-400" />
+                    <span>Doble Firma Digital de Conformidad</span>
+                  </h5>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {/* Firma Chofer */}
+                    <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded p-2.5 space-y-1">
+                      <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">1. Firma del Chofer Repartidor</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Chofer: {notaDetalle.FirmaNombre || notaDetalle.firma_nombre || notaDetalle.Chofer || "Chofer Blanquita"}
+                      </p>
+                      {notaDetalle.FirmaDigitalUrl || notaDetalle.firma_digital_url ? (
+                        <div className="border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-900 p-1 flex justify-center">
+                          <img
+                            src={notaDetalle.FirmaDigitalUrl || notaDetalle.firma_digital_url}
+                            alt="Firma Chofer"
+                            className="max-h-16 object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-slate-400 dark:text-slate-500 italic">Sin firma registrada de chofer.</p>
                       )}
-                    </tbody>
-                    <tfoot className="bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 font-bold">
-                      <tr>
-                        <td colSpan={3} className="px-2.5 py-1.5 text-right uppercase text-[10px] text-slate-600 dark:text-slate-400">
-                          Total Neto de la Entrega:
-                        </td>
-                        <td className="px-2.5 py-1.5 text-right font-mono tabular-nums text-slate-900 dark:text-slate-100 text-sm">
-                          Bs. {formatearBs(notaDetalle.TotalNeto ?? notaDetalle.ImporteNeto ?? notaDetalle.TotalVentaBruto)}
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-              </div>
+                    </div>
 
-              {/* Doble Firma Digital de Conformidad (Chofer y Cliente) */}
-              <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
-                <h5 className="text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase flex items-center gap-1">
-                  <PenTool className="h-3 w-3 text-slate-500 dark:text-slate-400" />
-                  <span>Doble Firma Digital de Conformidad</span>
-                </h5>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {/* Firma Chofer */}
-                  <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded p-2.5 space-y-1">
-                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">1. Firma del Chofer Repartidor</p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Chofer: {notaDetalle.FirmaNombre || notaDetalle.firma_nombre || notaDetalle.Chofer || "Chofer Blanquita"}
-                    </p>
-                    {notaDetalle.FirmaDigitalUrl || notaDetalle.firma_digital_url ? (
-                      <div className="border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-900 p-1 flex justify-center">
-                        <img
-                          src={notaDetalle.FirmaDigitalUrl || notaDetalle.firma_digital_url}
-                          alt="Firma Chofer"
-                          className="max-h-16 object-contain"
-                        />
-                      </div>
-                    ) : (
-                      <p className="text-[11px] text-slate-400 dark:text-slate-500 italic">Sin firma registrada de chofer.</p>
-                    )}
-                  </div>
-
-                  {/* Firma Cliente Receptor */}
-                  <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded p-2.5 space-y-1">
-                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">2. Firma del Cliente Receptor</p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Receptor: {notaDetalle.FirmaClienteNombre || notaDetalle.firma_cliente_nombre || "Receptor en Tienda"} (CI: {notaDetalle.FirmaClienteCi || notaDetalle.firma_cliente_ci || "S/CI"})
-                    </p>
-                    {notaDetalle.FirmaClienteUrl || notaDetalle.firma_cliente_url ? (
-                      <div className="border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-900 p-1 flex justify-center">
-                        <img
-                          src={notaDetalle.FirmaClienteUrl || notaDetalle.firma_cliente_url}
-                          alt="Firma Cliente Receptor"
-                          className="max-h-16 object-contain"
-                        />
-                      </div>
-                    ) : (
-                      <p className="text-[11px] text-slate-400 dark:text-slate-500 italic">Sin firma registrada del cliente.</p>
-                    )}
+                    {/* Firma Cliente Receptor */}
+                    <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded p-2.5 space-y-1">
+                      <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">2. Firma del Cliente Receptor</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Receptor: {notaDetalle.FirmaClienteNombre || notaDetalle.firma_cliente_nombre || "Receptor en Tienda"} (CI: {notaDetalle.FirmaClienteCi || notaDetalle.firma_cliente_ci || "S/CI"})
+                      </p>
+                      {notaDetalle.FirmaClienteUrl || notaDetalle.firma_cliente_url ? (
+                        <div className="border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-900 p-1 flex justify-center">
+                          <img
+                            src={notaDetalle.FirmaClienteUrl || notaDetalle.firma_cliente_url}
+                            alt="Firma Cliente Receptor"
+                            className="max-h-16 object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-slate-400 dark:text-slate-500 italic">Sin firma registrada del cliente.</p>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* Pie del Modal con Acciones */}
-            <div className="px-4 py-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => handleImprimirNota(notaDetalle)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white hover:bg-slate-800 rounded text-xs font-medium transition-colors cursor-pointer"
-              >
-                <Printer className="h-3.5 w-3.5" />
-                <span>Imprimir Nota</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setNotaDetalle(null)}
-                className="px-3 py-1.5 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium transition-colors cursor-pointer"
-              >
-                Cerrar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+              {/* Pie del Modal con Acciones */}
+              <DialogFooter className="px-4 py-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleImprimirNota(notaDetalle)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 text-white hover:bg-slate-800 rounded text-xs font-medium transition-colors cursor-pointer"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  <span>Imprimir Nota</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNotaDetalle(null)}
+                  className="px-3 py-1.5 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium transition-colors cursor-pointer"
+                >
+                  Cerrar
+                </button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* ============================================================== */}
       {/* 6. MODAL VISOR DE COMPROBANTE FOTOGRÁFICO QR */}
       {/* ============================================================== */}
-      {fotoModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/50">
-          <div className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded shadow-md max-w-lg w-full overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/60">
-              <div className="flex items-center gap-2">
-                <QrCode className="h-4 w-4 text-sky-700" />
-                <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase">
-                  Comprobante QR — {fotoModal.numeroNota}
-                </h3>
+      <Dialog
+        open={Boolean(fotoModal)}
+        onOpenChange={(open) => {
+          if (!open) setFotoModal(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          {fotoModal && (
+            <>
+              <DialogHeader className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60">
+                <DialogTitle className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-slate-100 uppercase">
+                  <QrCode className="h-4 w-4 text-sky-700" />
+                  <span>Comprobante QR — {fotoModal.numeroNota}</span>
+                </DialogTitle>
+              </DialogHeader>
+
+              <div className="p-3 bg-slate-100 dark:bg-slate-800 flex flex-col items-center justify-center max-h-[70vh] overflow-auto">
+                <img
+                  src={fotoModal.url}
+                  alt="Comprobante Transferencia QR"
+                  className="max-h-[60vh] max-w-full rounded border border-slate-300 dark:border-slate-700 object-contain shadow-xs"
+                />
               </div>
-              <button
-                type="button"
-                onClick={() => setFotoModal(null)}
-                className="p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 rounded hover:bg-slate-200 transition-colors cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
 
-            <div className="p-3 bg-slate-100 dark:bg-slate-800 flex flex-col items-center justify-center max-h-[70vh] overflow-auto">
-              <img
-                src={fotoModal.url}
-                alt="Comprobante Transferencia QR"
-                className="max-h-[60vh] max-w-full rounded border border-slate-300 dark:border-slate-700 object-contain shadow-xs"
-              />
-            </div>
-
-            <div className="px-4 py-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between text-xs">
-              <span className="text-slate-600 dark:text-slate-400">
-                Chofer: <strong>{fotoModal.chofer}</strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => setFotoModal(null)}
-                className="px-3 py-1.5 bg-slate-900 text-white hover:bg-slate-800 rounded text-xs font-medium cursor-pointer"
-              >
-                Cerrar Visor
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+              <DialogFooter className="px-4 py-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex items-center sm:justify-between text-xs">
+                <span className="text-slate-600 dark:text-slate-400">
+                  Chofer: <strong>{fotoModal.chofer}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setFotoModal(null)}
+                  className="px-3 py-1.5 bg-slate-900 text-white hover:bg-slate-800 rounded text-xs font-medium cursor-pointer"
+                >
+                  Cerrar Visor
+                </button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* ============================================================== */}
       {/* 7. FORMATO FORMAL DE IMPRESIÓN DE NOTA DE VENTA (@media print) */}
@@ -1510,191 +1515,164 @@ export default function HistorialRepartoTab({
       {/* ============================================================== */}
       {/* 6. MODAL PARA REGISTRAR OBSERVACIÓN DE REVISIÓN */}
       {/* ============================================================== */}
-      {modalObservarAbierto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800 max-w-md w-full p-4 space-y-3 shadow-md">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                <AlertCircle className="h-4 w-4 text-amber-600" />
-                <span>Observar Operación de Ruta</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setModalObservarAbierto(false)}
-                className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+      <Dialog open={modalObservarAbierto} onOpenChange={setModalObservarAbierto}>
+        <DialogContent className="sm:max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+          <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-2">
+            <DialogTitle className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+              <AlertCircle className="h-4 w-4 text-amber-600" />
+              <span>Observar Operación de Ruta</span>
+            </DialogTitle>
+          </DialogHeader>
 
-            <div className="space-y-2 text-xs">
-              <p className="text-slate-600 dark:text-slate-400">
-                Operación: <strong>{operacionParaObservar?.NumeroNota || operacionParaObservar?.NumeroNotaVenta || "NV"}</strong> • Cliente: <strong>{operacionParaObservar?.RazonSocial || operacionParaObservar?.ClienteNombre || "Comercio"}</strong>
-              </p>
-              <label className="block font-semibold text-slate-700 dark:text-slate-300">
-                Motivo / Detalle de la Observación:
-              </label>
-              <textarea
-                value={textoObservacion}
-                onChange={(e) => setTextoObservacion(e.target.value)}
-                placeholder="Ej: El recibo físico adjunto no coincide con el monto o falta aclaración de firma..."
-                rows={3}
-                className="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#1C96C5]"
-              />
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={() => setModalObservarAbierto(false)}
-                className="px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmarObservacion}
-                className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded text-xs font-semibold"
-              >
-                Guardar Observación
-              </button>
-            </div>
+          <div className="space-y-2 text-xs">
+            <p className="text-slate-600 dark:text-slate-400">
+              Operación: <strong>{operacionParaObservar?.NumeroNota || operacionParaObservar?.NumeroNotaVenta || "NV"}</strong> • Cliente: <strong>{operacionParaObservar?.RazonSocial || operacionParaObservar?.ClienteNombre || "Comercio"}</strong>
+            </p>
+            <label className="block font-semibold text-slate-700 dark:text-slate-300">
+              Motivo / Detalle de la Observación:
+            </label>
+            <textarea
+              value={textoObservacion}
+              onChange={(e) => setTextoObservacion(e.target.value)}
+              placeholder="Ej: El recibo físico adjunto no coincide con el monto o falta aclaración de firma..."
+              rows={3}
+              className="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#1C96C5]"
+            />
           </div>
-        </div>
-      )}
+
+          <DialogFooter className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => setModalObservarAbierto(false)}
+              className="px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmarObservacion}
+              className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded text-xs font-semibold cursor-pointer"
+            >
+              Guardar Observación
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* ============================================================== */}
       {/* 6.5. MODAL PARA REGISTRAR RECHAZO DE OPERACIÓN */}
       {/* ============================================================== */}
-      {modalRechazarAbierto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800 max-w-md w-full p-4 space-y-3 shadow-md">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
-              <h3 className="text-sm font-bold text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
-                <X className="h-4 w-4 text-rose-600" />
-                <span>Rechazar Operación de Ruta</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setModalRechazarAbierto(false)}
-                className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+      <Dialog open={modalRechazarAbierto} onOpenChange={setModalRechazarAbierto}>
+        <DialogContent className="sm:max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+          <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-2">
+            <DialogTitle className="text-sm font-bold text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
+              <X className="h-4 w-4 text-rose-600" />
+              <span>Rechazar Operación de Ruta</span>
+            </DialogTitle>
+          </DialogHeader>
 
-            <div className="space-y-2 text-xs">
-              <p className="text-slate-600 dark:text-slate-400">
-                Operación: <strong>{operacionParaRechazar?.NumeroNota || operacionParaRechazar?.NumeroNotaVenta || "NV"}</strong> • Cliente: <strong>{operacionParaRechazar?.RazonSocial || operacionParaRechazar?.ClienteNombre || "Comercio"}</strong>
-              </p>
-              <label className="block font-semibold text-slate-700 dark:text-slate-300">
-                Motivo del Rechazo (Obligatorio):
-              </label>
-              <textarea
-                value={textoRechazo}
-                onChange={(e) => setTextoRechazo(e.target.value)}
-                placeholder="Ej: Entrega rechazada porque el cliente no recibió mercadería o pago falso no acreditado..."
-                rows={3}
-                className="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-rose-500"
-              />
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={() => setModalRechazarAbierto(false)}
-                className="px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmarRechazo}
-                className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-xs font-semibold"
-              >
-                Confirmar Rechazo
-              </button>
-            </div>
+          <div className="space-y-2 text-xs">
+            <p className="text-slate-600 dark:text-slate-400">
+              Operación: <strong>{operacionParaRechazar?.NumeroNota || operacionParaRechazar?.NumeroNotaVenta || "NV"}</strong> • Cliente: <strong>{operacionParaRechazar?.RazonSocial || operacionParaRechazar?.ClienteNombre || "Comercio"}</strong>
+            </p>
+            <label className="block font-semibold text-slate-700 dark:text-slate-300">
+              Motivo del Rechazo (Obligatorio):
+            </label>
+            <textarea
+              value={textoRechazo}
+              onChange={(e) => setTextoRechazo(e.target.value)}
+              placeholder="Ej: Entrega rechazada porque el cliente no recibió mercadería o pago falso no acreditado..."
+              rows={3}
+              className="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-rose-500"
+            />
           </div>
-        </div>
-      )}
+
+          <DialogFooter className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => setModalRechazarAbierto(false)}
+              className="px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmarRechazo}
+              className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-xs font-semibold cursor-pointer"
+            >
+              Confirmar Rechazo
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* ============================================================== */}
       {/* 7. MODAL DE CIERRE / FINALIZACIÓN OFICIAL DE RUTA (ADMIN) */}
       {/* ============================================================== */}
-      {modalFinalizarRutaAbierto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800 max-w-lg w-full p-4 space-y-3 shadow-md">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                <span>Finalizar y Aprobar Ruta del Día</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setModalFinalizarRutaAbierto(false)}
-                className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1"
-              >
-                <X className="h-4 w-4" />
-              </button>
+      <Dialog open={modalFinalizarRutaAbierto} onOpenChange={setModalFinalizarRutaAbierto}>
+        <DialogContent className="sm:max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+          <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-2">
+            <DialogTitle className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+              <ShieldCheck className="h-4 w-4 text-emerald-600" />
+              <span>Finalizar y Aprobar Ruta del Día</span>
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-3 text-xs text-slate-600 dark:text-slate-400">
+            <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 rounded text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+              <span><strong>0 operaciones en PENDIENTE.</strong> Todas las entregas y cobros de la jornada han sido auditados y revisados.</span>
             </div>
 
-            <div className="space-y-3 text-xs text-slate-600 dark:text-slate-400">
-              <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 rounded text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                <span><strong>0 operaciones en PENDIENTE.</strong> Todas las entregas y cobros de la jornada han sido auditados y revisados.</span>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Estado Final de Cierre:
-                </label>
-                <select
-                  value={estadoFinalRuta}
-                  onChange={(e) => setEstadoFinalRuta(e.target.value)}
-                  className="w-full h-8 px-2.5 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 font-semibold"
-                >
-                  <option value="APROBADA">Aprobada</option>
-                  <option value="CON OBSERVACIÓN">Con observación</option>
-                  <option value="INCOMPLETA / ABANDONADA">Incompleta / Abandonada</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Observaciones (Opcional):
-                </label>
-                <textarea
-                  value={observacionFinalizar}
-                  onChange={(e) => setObservacionFinalizar(e.target.value)}
-                  placeholder="Ej: Ruta 101 auditada satisfactoriamente con arqueo físico y bancario verificado..."
-                  rows={3}
-                  className="w-full p-2 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-slate-800"
-                />
-              </div>
+            <div>
+              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Estado Final de Cierre:
+              </label>
+              <select
+                value={estadoFinalRuta}
+                onChange={(e) => setEstadoFinalRuta(e.target.value)}
+                className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 font-semibold"
+              >
+                <option value="APROBADA">Aprobada</option>
+                <option value="CON OBSERVACIÓN">Con observación</option>
+                <option value="INCOMPLETA / ABANDONADA">Incompleta / Abandonada</option>
+              </select>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t">
-              <button
-                type="button"
-                onClick={() => setModalFinalizarRutaAbierto(false)}
-                className="px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleFinalizarRutaAdmin}
-                disabled={finalizandoRuta}
-                className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-semibold flex items-center gap-1.5"
-              >
-                <ShieldCheck className="h-3.5 w-3.5" />
-                <span>{finalizandoRuta ? "Finalizando..." : "Confirmar Cierre y Aprobar Ruta"}</span>
-              </button>
+            <div>
+              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Observaciones (Opcional):
+              </label>
+              <textarea
+                value={observacionFinalizar}
+                onChange={(e) => setObservacionFinalizar(e.target.value)}
+                placeholder="Ej: Ruta 101 auditada satisfactoriamente con arqueo físico y bancario verificado..."
+                rows={3}
+                className="w-full p-2 border border-slate-300 dark:border-slate-700 rounded text-xs text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-950 focus:outline-none focus:border-slate-800"
+              />
             </div>
           </div>
-        </div>
-      )}
+
+          <DialogFooter className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => setModalFinalizarRutaAbierto(false)}
+              className="px-3 py-1.5 border border-slate-300 dark:border-slate-700 rounded text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleFinalizarRutaAdmin}
+              disabled={finalizandoRuta}
+              className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>{finalizandoRuta ? "Finalizando..." : "Confirmar Cierre y Aprobar Ruta"}</span>
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

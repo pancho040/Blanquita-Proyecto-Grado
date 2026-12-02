@@ -20,7 +20,6 @@ export default function GestionStockRepartidores({ usuario }) {
     <div className="w-full space-y-4">
       <PageHeader
         title="Stock en Camión de Repartidores"
-        subtitle="Auditoría de inventario físico a bordo por vehículo y chofer asignado para venta y cobranza móvil."
         icono={Truck}
         branchFilter={
           <BranchFilter

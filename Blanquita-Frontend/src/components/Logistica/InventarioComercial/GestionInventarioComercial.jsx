@@ -126,7 +126,6 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
       {!ocultarHeader && (
         <PageHeader
           title="Inventario Comercial de Sucursal"
-          subtitle="Gestión de stock físico, traslados a camiones y valoración formal por almacén."
           branchFilter={
             <BranchFilter
               sucursal={sucursal}
@@ -207,13 +206,13 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
 
           {/* Buscador */}
           <div className="relative">
-            <Search className="absolute left-3 top-2.5 text-slate-500 dark:text-slate-400 w-3.5 h-3.5" />
+            <Search className="absolute left-2.5 top-2 text-slate-500 dark:text-slate-400 w-3.5 h-3.5" />
             <input
               type="text"
               placeholder="Buscar por producto, empaque (Jaba/Plancha) o código..."
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              className="w-full h-9 pl-8 pr-4 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 border border-slate-300 dark:border-slate-700 rounded focus:outline-none focus:border-[#1C96C5] focus:ring-1 focus:ring-[#1C96C5]"
+              className="w-full h-8 pl-8 pr-2.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-[#1C96C5] focus:ring-1 focus:ring-[#1C96C5]"
             />
           </div>
 
@@ -221,15 +220,15 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold uppercase tracking-wider">
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   <tr>
-                    <th className="py-2.5 px-3">Código</th>
-                    <th className="py-2.5 px-3">Producto</th>
-                    <th className="py-2.5 px-3">Empaque</th>
-                    <th className="py-2.5 px-3 text-right">Disponible</th>
-                    <th className="py-2.5 px-3 text-right">Reservado</th>
-                    <th className="py-2.5 px-3 text-right">Precio Unitario</th>
-                    <th className="py-2.5 px-3 text-right">Valor Total</th>
+                    <th className="px-3 py-2">Código</th>
+                    <th className="px-3 py-2">Producto</th>
+                    <th className="px-3 py-2">Empaque</th>
+                    <th className="px-3 py-2 text-right">Disponible</th>
+                    <th className="px-3 py-2 text-right">Reservado</th>
+                    <th className="px-3 py-2 text-right">Precio Unitario</th>
+                    <th className="px-3 py-2 text-right">Valor Total</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
@@ -248,23 +247,23 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
                   ) : (
                     paginacion.itemsPaginados.map((it, idx) => (
                       <tr key={`${it.id}-${it.presentacion_id || idx}`} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors duration-150">
-                        <td className="py-2.5 px-3 font-mono font-semibold text-slate-800 dark:text-slate-200">{it.codigo_presentacion}</td>
-                        <td className="py-2.5 px-3 font-medium text-slate-900 dark:text-slate-100">{it.nombre_producto}</td>
-                        <td className="py-2.5 px-3">
+                        <td className="px-3 py-2 text-xs font-mono font-semibold text-slate-800 dark:text-slate-200">{it.codigo_presentacion}</td>
+                        <td className="px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-100">{it.nombre_producto}</td>
+                        <td className="px-3 py-2 text-xs">
                           <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-medium text-[11px] text-slate-700 dark:text-slate-300">
                             {it.tipo_contenedor}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
+                        <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                           {Number(it.cantidad_disponible).toFixed(0)}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-600 dark:text-slate-400">
+                        <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-slate-600 dark:text-slate-400">
                           {Number(it.cantidad_reservada).toFixed(0)}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
+                        <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
                           Bs. {Number(it.precio_unitario_vigente).toFixed(2)}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
+                        <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
                           Bs. {Number(it.valor_total_disponible).toFixed(2)}
                         </td>
                       </tr>
@@ -324,25 +323,25 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-slate-50 dark:bg-slate-800/60 border-y border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold uppercase tracking-wider">
+                  <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                     <tr>
-                      <th className="py-2 px-3">Código</th>
-                      <th className="py-2 px-3">Producto</th>
-                      <th className="py-2 px-3">Empaque</th>
-                      <th className="py-2 px-3 text-right">Existencia Física</th>
-                      <th className="py-2 px-3 text-right">Precio Unitario</th>
-                      <th className="py-2 px-3 text-right">Subtotal Bs.</th>
+                      <th className="px-3 py-2">Código</th>
+                      <th className="px-3 py-2">Producto</th>
+                      <th className="px-3 py-2">Empaque</th>
+                      <th className="px-3 py-2 text-right">Existencia Física</th>
+                      <th className="px-3 py-2 text-right">Precio Unitario</th>
+                      <th className="px-3 py-2 text-right">Subtotal Bs.</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                     {reporteValorizado.items.map((it, idx) => (
                       <tr key={`rep-val-${it.presentacion_id || it.codigo_presentacion || idx}-${idx}`}>
-                        <td className="py-2 px-3 font-mono font-medium">{it.codigo_presentacion}</td>
-                        <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">{it.nombre_producto}</td>
-                        <td className="py-2 px-3">{it.tipo_contenedor}</td>
-                        <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">{Number(it.cantidad_disponible).toFixed(0)}</td>
-                        <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">Bs. {Number(it.precio_unitario).toFixed(2)}</td>
-                        <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
+                        <td className="px-3 py-2 text-xs font-mono font-medium">{it.codigo_presentacion}</td>
+                        <td className="px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-100">{it.nombre_producto}</td>
+                        <td className="px-3 py-2 text-xs">{it.tipo_contenedor}</td>
+                        <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">{Number(it.cantidad_disponible).toFixed(0)}</td>
+                        <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">Bs. {Number(it.precio_unitario).toFixed(2)}</td>
+                        <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                           Bs. {Number(it.subtotal_valorizado).toFixed(2)}
                         </td>
                       </tr>

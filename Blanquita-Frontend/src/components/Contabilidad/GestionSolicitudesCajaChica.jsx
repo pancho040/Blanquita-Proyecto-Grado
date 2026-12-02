@@ -288,16 +288,16 @@ export default function GestionSolicitudesCajaChica() {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-            <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 text-xs uppercase font-semibold tracking-wider border-b border-slate-200 dark:border-slate-800">
+            <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
               <tr>
-                <th className="py-2 px-3 text-center">N° Solicitud</th>
-                <th className="py-2 px-3 text-center">Fecha</th>
-                <th className="py-2 px-3">Solicitante / Dpto.</th>
-                <th className="py-2 px-3">Justificación / Motivo</th>
-                <th className="py-2 px-3 text-right">Monto Solicitado</th>
-                <th className="py-2 px-3 text-right">Gastado Real</th>
-                <th className="py-2 px-3 text-center">Estado</th>
-                <th className="py-2 px-3 text-center">Acciones</th>
+                <th className="px-3 py-2 text-center">N° Solicitud</th>
+                <th className="px-3 py-2 text-center">Fecha</th>
+                <th className="px-3 py-2">Solicitante / Dpto.</th>
+                <th className="px-3 py-2">Justificación / Motivo</th>
+                <th className="px-3 py-2 text-right">Monto Solicitado</th>
+                <th className="px-3 py-2 text-right">Gastado Real</th>
+                <th className="px-3 py-2 text-center">Estado</th>
+                <th className="px-3 py-2 text-center">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -316,28 +316,28 @@ export default function GestionSolicitudesCajaChica() {
               ) : (
                 solicitudes.map((s) => (
                   <tr key={s.IdSolicitud} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
-                    <td className="py-2 px-3 text-center font-mono font-bold text-xs text-[#157A9E] dark:text-[#38BDF8]">
+                    <td className="px-3 py-2 text-xs text-center font-mono font-bold text-[#157A9E] dark:text-[#38BDF8]">
                       {s.NumeroSolicitud}
                     </td>
-                    <td className="py-2 px-3 text-center font-mono text-slate-600 dark:text-slate-400">
+                    <td className="px-3 py-2 text-xs text-center font-mono text-slate-600 dark:text-slate-400">
                       {s.FechaSolicitud
                         ? new Date(s.FechaSolicitud).toLocaleDateString("es-BO")
                         : "-"}
                     </td>
-                    <td className="py-2 px-3">
+                    <td className="px-3 py-2 text-xs">
                       <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs">{s.Solicitante}</div>
                       <div className="text-[11px] text-slate-600 dark:text-slate-400">{s.Departamento || "General"}</div>
                     </td>
-                    <td className="py-2 px-3 max-w-xs text-xs text-slate-600 dark:text-slate-400 truncate" title={s.Justificacion}>
+                    <td className="px-3 py-2 text-xs max-w-xs text-slate-600 dark:text-slate-400 truncate" title={s.Justificacion}>
                       {s.Justificacion}
                     </td>
-                    <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
+                    <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                       Bs. {Number(s.MontoSolicitado || 0).toFixed(2)}
                     </td>
-                    <td className="py-2 px-3 text-right font-mono tabular-nums text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300">
                       {s.MontoGastado != null ? `Bs. ${Number(s.MontoGastado).toFixed(2)}` : "-"}
                     </td>
-                    <td className="py-2 px-3 text-center">
+                    <td className="px-3 py-2 text-xs text-center">
                       <StatusBadge
                         estado={s.Estado}
                         variant={
@@ -351,7 +351,7 @@ export default function GestionSolicitudesCajaChica() {
                         }
                       />
                     </td>
-                    <td className="py-2 px-3 text-center">
+                    <td className="px-3 py-2 text-xs text-center">
                       <div className="flex items-center justify-center gap-1.5">
                         {/* Ver Vale */}
                         <Button
@@ -475,7 +475,7 @@ export default function GestionSolicitudesCajaChica() {
                 required
                 value={formNueva.departamento}
                 onValueChange={(val) => setFormNueva({ ...formNueva, departamento: val })}
-                selectClassName="h-8"
+                selectClassName="h-8 text-xs"
                 opciones={[
                   { value: "Producción", label: "Producción" },
                   { value: "Mantenimiento", label: "Mantenimiento" },
@@ -541,7 +541,7 @@ export default function GestionSolicitudesCajaChica() {
       {/* MODAL APROBAR */}
       {modalAprobarOpen && (
       <Dialog open={modalAprobarOpen} onOpenChange={setModalAprobarOpen}>
-        <DialogContent className="w-full sm:max-w-lg p-5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <DialogContent className="w-full sm:max-w-md p-5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
           <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
             <DialogTitle className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
               <CheckCircle2 className="h-4 w-4 text-[#15803D] dark:text-[#4ADE80]" />
@@ -578,7 +578,7 @@ export default function GestionSolicitudesCajaChica() {
       {/* MODAL RECHAZAR */}
       {modalRechazarOpen && (
       <Dialog open={modalRechazarOpen} onOpenChange={setModalRechazarOpen}>
-        <DialogContent className="w-full sm:max-w-lg p-5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <DialogContent className="w-full sm:max-w-md p-5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
           <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
             <DialogTitle className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
               <XCircle className="h-4 w-4 text-[#B91C1C] dark:text-[#F87171]" />
@@ -706,7 +706,7 @@ export default function GestionSolicitudesCajaChica() {
       {/* MODAL VISTA VALE DE CAJA CHICA (FORMATO OFICIAL BLANQUITA) */}
       {modalValeOpen && (
       <Dialog open={modalValeOpen} onOpenChange={setModalValeOpen}>
-        <DialogContent className="w-full sm:max-w-3xl p-5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 print:border-none print:p-0">
+        <DialogContent className="w-full sm:max-w-2xl p-5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 print:border-none print:p-0">
           <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800 print:hidden">
             <DialogTitle className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
               <Printer className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />

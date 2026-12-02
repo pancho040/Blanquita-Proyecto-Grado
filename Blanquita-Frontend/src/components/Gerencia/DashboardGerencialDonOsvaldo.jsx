@@ -778,7 +778,6 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
       {/* 1. CABECERA EJECUTIVA */}
       <PageHeader
         titulo="Panel de Gerencia General"
-        subtitulo="Consolidado ejecutivo de ventas, liquidez, cobranzas, logística y control."
         icono={ShieldCheck}
         badge={
           <Badge variant="brand" className="rounded text-xs font-semibold">
@@ -1007,7 +1006,6 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
             <SectionCard
               className="lg:col-span-7"
               titulo={`Tendencia de Ventas Diarias (${periodoDias}D)`}
-              subtitulo="Evolución diaria de facturación y promedio del período"
               icono={BarChart3}
             >
               <GraficoVentasDiariasSVG datos={dashboard.ventasDiarias} dias={periodoDias} />
@@ -1016,7 +1014,6 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
             <SectionCard
               className="lg:col-span-5"
               titulo="Flujo de Caja & Pendientes"
-              subtitulo={`Movimientos del período (${periodoDias}D) y autorizaciones en cola`}
               icono={Receipt}
             >
               <PanelFlujoCaja
@@ -1031,13 +1028,12 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
           {dashboard.comparativoSucursales.length > 0 && (
             <SectionCard
               titulo="Comparativo Multi-Sucursal (Sucre vs Potosí)"
-              subtitulo="Desempeño comercial, cartera, rutas y caja por sede"
               icono={Building2}
               sinPaddingBody
             >
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-800/70 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
+                  <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                     <tr>
                       <th className="px-3 py-2">Sucursal</th>
                       <th className="px-3 py-2 text-right">Ventas Mes</th>
@@ -1055,13 +1051,13 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                           key={suc.id_sucursal || suc.nombre || idx}
                           className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors duration-150"
                         >
-                          <td className="px-3 py-2.5 font-semibold text-slate-900 dark:text-slate-100">
+                          <td className="px-3 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
                             {suc.nombre || suc.sucursal}
                           </td>
-                          <td className="px-3 py-2.5 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
+                          <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                             {formatearMoneda(suc.ventas_mes)}
                           </td>
-                          <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                          <td className="px-3 py-2 text-xs text-right font-mono tabular-nums">
                             <div className="inline-flex items-center gap-2">
                               <div className="w-16 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-sm overflow-hidden hidden sm:block">
                                 <div
@@ -1074,13 +1070,13 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                               </span>
                             </div>
                           </td>
-                          <td className="px-3 py-2.5 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
+                          <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
                             {formatearMoneda(suc.cartera_cxc)}
                           </td>
-                          <td className="px-3 py-2.5 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
+                          <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
                             {Number(suc.rutas_hoy || 0)}
                           </td>
-                          <td className="px-3 py-2.5 text-right font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100">
+                          <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100">
                             {formatearMoneda(suc.caja_actual)}
                           </td>
                         </tr>
@@ -1097,7 +1093,6 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
             <SectionCard
               className="lg:col-span-5"
               titulo="Operativa de Personal (RRHH)"
-              subtitulo="Asistencia del día y masa salarial mensual"
               icono={Users}
               acciones={
                 <a
@@ -1139,7 +1134,6 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
             <SectionCard
               className="lg:col-span-7"
               titulo="Alertas Accionables de Gerencia"
-              subtitulo="Desvíos financieros, morosidad y solicitudes pendientes"
               icono={AlertCircle}
             >
               {dashboard.alertas.length === 0 ? (
@@ -1366,7 +1360,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 dark:bg-slate-800/70 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
+                    <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                       <tr>
                         <th className="px-3 py-2">Categoría</th>
                         <th className="px-3 py-2 text-right">Unidades</th>
@@ -1381,19 +1375,19 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                           key={idx}
                           className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors"
                         >
-                          <td className="px-3 py-2 font-medium text-slate-900 dark:text-slate-100">
+                          <td className="px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-100">
                             {mp.categoria}
                           </td>
-                          <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
+                          <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
                             {mp.cantidad_unidades}
                           </td>
-                          <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-600 dark:text-slate-400">
+                          <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-slate-600 dark:text-slate-400">
                             {mp.peso_o_medida}
                           </td>
-                          <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
+                          <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
                             {formatearMoneda(mp.costo_unitario_estimado)}
                           </td>
-                          <td className="px-3 py-2 text-right font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+                          <td className="px-3 py-2 text-xs text-right font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                             {formatearMoneda(mp.valor_total_estimado)}
                           </td>
                         </tr>
@@ -1409,7 +1403,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 dark:bg-slate-800/70 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
+                    <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                       <tr>
                         <th className="px-3 py-2">Producto</th>
                         <th className="px-3 py-2">Presentación</th>
@@ -1425,22 +1419,22 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                           key={idx}
                           className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors"
                         >
-                          <td className="px-3 py-2 font-medium text-slate-900 dark:text-slate-100">
+                          <td className="px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-100">
                             {pt.producto_nombre}
                           </td>
-                          <td className="px-3 py-2 font-mono text-slate-600 dark:text-slate-400">
+                          <td className="px-3 py-2 text-xs font-mono text-slate-600 dark:text-slate-400">
                             {pt.presentacion_codigo}
                           </td>
-                          <td className="px-3 py-2 text-slate-700 dark:text-slate-300">
+                          <td className="px-3 py-2 text-xs text-slate-700 dark:text-slate-300">
                             {pt.tipo_contenedor}
                           </td>
-                          <td className="px-3 py-2 text-right font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+                          <td className="px-3 py-2 text-xs text-right font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                             {Number(pt.stock_paquetes).toFixed(0)}
                           </td>
-                          <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
+                          <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
                             {formatearMoneda(pt.precio_referencial)}
                           </td>
-                          <td className="px-3 py-2 text-right font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+                          <td className="px-3 py-2 text-xs text-right font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
                             {formatearMoneda(pt.valor_total_estimado)}
                           </td>
                         </tr>
@@ -1485,7 +1479,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
           <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-800/70 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
+                <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   <tr>
                     <th className="px-3 py-2">Fecha y Hora</th>
                     <th className="px-3 py-2">Tipo Documento</th>
@@ -1511,26 +1505,26 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                         key={f.IdFirma || f.id_firma || idx}
                         className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors"
                       >
-                        <td className="px-3 py-2 font-mono tabular-nums text-slate-600 dark:text-slate-400">
+                        <td className="px-3 py-2 text-xs font-mono tabular-nums text-slate-600 dark:text-slate-400">
                           {(f.FechaFirma || f.fecha_firma || "")
                             .replace("T", " ")
                             .split(".")[0]}
                         </td>
-                        <td className="px-3 py-2 font-semibold text-slate-900 dark:text-slate-100">
+                        <td className="px-3 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
                           {f.TipoDocumento || f.tipo_documento}
                         </td>
-                        <td className="px-3 py-2 font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
+                        <td className="px-3 py-2 text-xs font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                           {f.CodigoReferencia ||
                             f.codigo_referencia ||
                             `ID-${f.IdRegistroDocumento || f.id_registro_documento}`}
                         </td>
-                        <td className="px-3 py-2 text-slate-700 dark:text-slate-300">
+                        <td className="px-3 py-2 text-xs text-slate-700 dark:text-slate-300">
                           {f.NombreUsuario || f.firmado_por || "Gerencia General"}
                         </td>
-                        <td className="px-3 py-2 text-slate-600 dark:text-slate-400 max-w-xs truncate">
+                        <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400 max-w-xs truncate">
                           {f.Observaciones || f.observaciones || "-"}
                         </td>
-                        <td className="px-3 py-2 text-center">
+                        <td className="px-3 py-2 text-xs text-center">
                           <StatusBadge estado="AUTORIZADO" variant="success" />
                         </td>
                       </tr>
@@ -1678,7 +1672,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
 
       {/* MODAL CONCILIACIÓN REFERENCIAL DE BANCO */}
       <Dialog open={modalConciliarOpen} onOpenChange={setModalConciliarOpen}>
-        <DialogContent className="w-full sm:max-w-sm p-5 bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800">
+        <DialogContent className="w-full sm:max-w-md p-5 bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800">
           <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3">
             <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Landmark className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />

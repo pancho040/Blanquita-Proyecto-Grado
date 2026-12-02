@@ -653,8 +653,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
     <div className="space-y-4">
       {/* BARRA SUPERIOR */}
       <PageHeader
-        title="Rastreo en Vivo"
-        subtitle="Ubicación en tiempo real de repartidores, velocidad y avance de paradas"
+        title="Seguimiento"
         branchFilter={
           <div className="flex flex-wrap items-center gap-2">
             <BranchFilter
@@ -664,7 +663,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
               esMultisede={esMultisede}
               permiteTodas={true}
             />
-            <div className="h-9 inline-flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2.5 rounded shadow-2xs text-xs">
+            <div className="h-8 inline-flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2.5 rounded shadow-2xs text-xs">
               <label htmlFor="filtro-fecha-rastreo" className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Fecha:
               </label>
@@ -675,12 +674,8 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                 onChange={(e) => setFechaFiltro(e.target.value || obtenerFechaHoyBolivia())}
                 className="text-xs bg-transparent border-none text-slate-800 dark:text-slate-100 font-medium focus:outline-none cursor-pointer"
               />
-              {esHoy ? (
-                <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 animate-pulse">
-                  En Vivo
-                </span>
-              ) : (
-                <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-semibold">
+              {!esHoy && (
+                <span className="text-[10px] uppercase font-semibold tracking-wider px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
                   Histórico
                 </span>
               )}
@@ -689,16 +684,16 @@ export default function RastreoChoferesGPS({ usuario = null }) {
         }
       >
         <div className="flex items-center gap-2">
-          <div className="hidden sm:inline-flex h-8 items-center gap-1.5 px-2.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-            <span className={`h-2 w-2 rounded-full ${
-              estadoConexion === ESTADO_EN_LINEA
-                ? "bg-emerald-500 animate-pulse"
-                : estadoConexion === ESTADO_RECONECTANDO
-                ? "bg-amber-500 animate-pulse"
-                : "bg-slate-400"
-            }`} />
-            <span>{estadoConexion}</span>
-          </div>
+          {estadoConexion !== ESTADO_EN_LINEA && (
+            <div className="hidden sm:inline-flex h-8 items-center gap-1.5 px-2.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+              <span className={`h-2 w-2 rounded-full ${
+                estadoConexion === ESTADO_RECONECTANDO
+                  ? "bg-amber-500"
+                  : "bg-slate-400"
+              }`} />
+              <span>{estadoConexion}</span>
+            </div>
+          )}
 
           <Button
             type="button"
@@ -709,7 +704,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
             title="Solicita reporte GPS inmediato al móvil de todos los repartidores"
           >
             <Navigation className={`h-3.5 w-3.5 shrink-0 ${solicitandoGps ? "animate-spin" : ""}`} />
-            <span>{solicitandoGps ? "Solicitando señal..." : "Solicitar Ubicación Actual de Todos los Choferes"}</span>
+            <span>{solicitandoGps ? "Solicitando..." : "Pedir GPS"}</span>
           </Button>
 
           <Button
@@ -719,40 +714,37 @@ export default function RastreoChoferesGPS({ usuario = null }) {
             onClick={() => cargarTelemetria(false, true)}
             disabled={cargando}
             className="text-xs font-medium text-slate-700 dark:text-slate-300 h-8 rounded border-slate-200 dark:border-slate-800 gap-1.5"
-            title="Actualizar ubicaciones en tiempo real"
+            title={ultimaActualizacion ? `Actualizar ubicaciones (${tiempoRelativo})` : "Actualizar ubicaciones"}
           >
             <RefreshCw className={`h-3.5 w-3.5 ${cargando ? "animate-spin text-[#1C96C5]" : ""}`} />
             <span>Actualizar</span>
-            {ultimaActualizacion && (
-              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-normal hidden md:inline">
-                ({tiempoRelativo})
-              </span>
-            )}
           </Button>
         </div>
 
         {import.meta.env?.DEV && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setMostrarPruebas((prev) => !prev)}
-              className={`text-xs px-2.5 py-1 rounded border font-medium transition-colors ${
+              className={`h-8 text-xs px-2.5 rounded border font-medium transition-colors ${
                 mostrarPruebas
-                  ? "bg-amber-100 dark:bg-amber-900/80 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-700"
-                  : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border-slate-300 dark:border-slate-600"
+                  : "bg-transparent text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
               }`}
               title="Mostrar u ocultar choferes de prueba (TEST_*)"
             >
-              {mostrarPruebas ? "Ocultar Pruebas" : "Mostrar Pruebas"}
+              Pruebas
             </button>
             <Button
               type="button"
+              variant="outline"
               size="sm"
               onClick={() => setModalSimuladorAbierto(true)}
-              className="bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs font-medium h-8 rounded gap-1.5 shadow-none"
+              className="text-xs font-medium text-slate-600 dark:text-slate-300 h-8 rounded border-slate-200 dark:border-slate-800 gap-1.5"
+              title="Abrir simulador de telemetría GPS"
             >
               <Radio className="h-3.5 w-3.5" />
-              <span>Simulador GPS (Dev)</span>
+              <span>Simulador</span>
             </Button>
           </div>
         )}
@@ -770,7 +762,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                 placeholder="Buscar chofer o ruta..."
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
-                className="pl-8 h-8 text-xs rounded border-slate-200 dark:border-slate-800"
+                className="pl-8 h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
               />
             </div>
 
@@ -820,9 +812,8 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                       </div>
 
                       {frescura.enLinea ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                          <span>En línea ({frescura.texto})</span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
+                          {frescura.texto}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700" title={ch.FechaHoraPing ? `Reporte: ${new Date(ch.FechaHoraPing).toLocaleTimeString()}` : "Sin señal"}>
@@ -844,7 +835,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                       </div>
                       <div className="flex items-center gap-1 text-right justify-end" title={ch.FechaHoraPing ? `Reporte: ${new Date(ch.FechaHoraPing).toLocaleTimeString()}` : "Sin reporte"}>
                         <Clock className="h-3 w-3 text-slate-400 dark:text-slate-500" />
-                        <span>{horaReporte ? `Hora ${horaReporte}` : frescura.texto}</span>
+                        <span>{horaReporte || "—"}</span>
                       </div>
                     </div>
 

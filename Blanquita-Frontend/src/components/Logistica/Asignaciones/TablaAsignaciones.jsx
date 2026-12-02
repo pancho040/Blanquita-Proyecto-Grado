@@ -667,7 +667,6 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
       {/* 1. Header con botón principal y pestañas unificadas */}
       <PageHeader
         title="Despachos"
-        subtitle="Control de despachos diarios, stock en camión y liquidación de rutas."
         branchFilter={
           esVistaChofer ? null : (
             <BranchFilter
@@ -681,16 +680,16 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
         }
       >
         <div className="flex items-center gap-1.5">
-          <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800">
-            <span className={`h-2 w-2 rounded-full ${
-              estadoConexion === ESTADO_EN_LINEA
-                ? "bg-emerald-500 animate-pulse"
-                : estadoConexion === ESTADO_RECONECTANDO
-                ? "bg-amber-500 animate-pulse"
-                : "bg-slate-400"
-            }`} />
-            <span>{estadoConexion}</span>
-          </div>
+          {estadoConexion !== ESTADO_EN_LINEA && (
+            <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800">
+              <span className={`h-2 w-2 rounded-full ${
+                estadoConexion === ESTADO_RECONECTANDO
+                  ? "bg-amber-500"
+                  : "bg-slate-400"
+              }`} />
+              <span>{estadoConexion}</span>
+            </div>
+          )}
 
           <Button
             type="button"
@@ -699,24 +698,19 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
             onClick={() => cargarAsignaciones(false, true)}
             disabled={loading}
             className="h-8 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1.5 px-3 font-medium text-xs rounded"
-            title="Actualizar despachos manualmente"
+            title={ultimaActualizacion ? `Actualizar despachos (${tiempoRelativo})` : "Actualizar despachos"}
           >
             <RotateCcw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#1C96C5]" : ""}`} />
             <span>Actualizar</span>
-            {ultimaActualizacion && (
-              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-normal hidden md:inline">
-                ({tiempoRelativo})
-              </span>
-            )}
           </Button>
         </div>
 
         <a
           href="/logistica/rutas?vista=vivo"
-          className="inline-flex items-center h-8 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-semibold gap-1.5 transition-colors shadow-none"
+          className="inline-flex items-center h-8 px-3 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 rounded text-xs font-medium gap-1.5 transition-colors"
         >
-          <Radio className="h-3.5 w-3.5" />
-          <span>En vivo</span>
+          <Radio className="h-3.5 w-3.5 text-[#1C96C5]" />
+          <span>Rastreo</span>
         </a>
 
         <Button 
@@ -848,7 +842,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                 type="date"
                 value={fecha}
                 onChange={(e) => setFecha(e.target.value)}
-                className="w-auto h-9 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 font-semibold text-slate-800 dark:text-slate-200 text-sm"
+                className="w-auto h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs font-semibold text-slate-900 dark:text-slate-100"
               />
               <div className="inline-flex rounded shadow-2xs border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-0.5 text-xs">
                 <button
@@ -879,12 +873,12 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
             {/* Buscador de texto */}
             <div className="relative">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
+              <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
               <Input
                 placeholder="Buscar ruta, conductor..."
                 value={busquedaTexto}
                 onChange={(e) => setBusquedaTexto(e.target.value)}
-                className="pl-9 h-9 text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
+                className="pl-8 h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
               />
             </div>
 
@@ -893,7 +887,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
               <select
                 value={filtroEstado}
                 onChange={(e) => setFiltroEstado(e.target.value)}
-                className="w-full h-9 text-xs rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-slate-700 dark:text-slate-300 font-medium"
+                className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100"
               >
                 <option value="TODOS">Todos los estados</option>
                 <option value="Pendiente">Pendiente</option>
@@ -909,7 +903,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
               <select
                 value={filtroRepartidor}
                 onChange={(e) => setFiltroRepartidor(e.target.value)}
-                className="w-full h-9 text-xs rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-slate-700 dark:text-slate-300 font-medium"
+                className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100"
               >
                 <option value="TODOS">Todos los Repartidores</option>
                 {repartidores.map((r) => (
@@ -923,7 +917,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
               <select
                 value={filtroZona}
                 onChange={(e) => setFiltroZona(e.target.value)}
-                className="w-full h-9 text-xs rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 text-slate-700 dark:text-slate-300 font-medium"
+                className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100"
               >
                 <option value="TODAS">
                   {nombreSucursalActual && !nombreSucursalActual.toLowerCase().includes("todas")
@@ -945,7 +939,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                     setFiltroZona("TODAS");
                     setBusquedaTexto("");
                   }}
-                  className="h-9 px-2 text-slate-500 dark:text-slate-400 hover:text-slate-800"
+                  className="h-8 px-2 text-slate-500 dark:text-slate-400 hover:text-slate-800"
                   title="Restablecer filtros"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
@@ -959,7 +953,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                   size="sm"
                   variant="outline"
                   onClick={() => setMenuColumnasAbierto((prev) => !prev)}
-                  className="h-9 px-2.5 text-xs border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1.5 cursor-pointer font-medium"
+                  className="h-8 px-2.5 text-xs border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 gap-1.5 cursor-pointer font-medium"
                   title="Personalizar columnas visibles"
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
@@ -1066,22 +1060,22 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left border-collapse">
-                  <thead className="bg-slate-50 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-200 uppercase font-semibold border-b border-slate-200 dark:border-slate-700">
+                <table className="w-full text-xs text-left border-collapse">
+                  <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                     <tr>
-                      <th className="px-4 py-3.5 min-w-[260px]">Ruta</th>
-                      <th className="px-4 py-3.5">Repartidor</th>
-                      <th className="px-4 py-3.5 text-center">Estado</th>
+                      <th className="px-3 py-2 min-w-[260px]">Ruta</th>
+                      <th className="px-3 py-2">Repartidor</th>
+                      <th className="px-3 py-2 text-center">Estado</th>
                       {columnasVisibles.kmInicial && (
-                        <th className="px-4 py-3.5 text-center">Km Inicial</th>
+                        <th className="px-3 py-2 text-center">Km Inicial</th>
                       )}
                       {columnasVisibles.kmFinal && (
-                        <th className="px-4 py-3.5 text-center">Km Final</th>
+                        <th className="px-3 py-2 text-center">Km Final</th>
                       )}
                       {columnasVisibles.flotaObs && (
-                        <th className="px-4 py-3.5">Observaciones</th>
+                        <th className="px-3 py-2">Observaciones</th>
                       )}
-                      <th className="px-4 py-3.5 text-center w-[150px]">Acciones</th>
+                      <th className="px-3 py-2 text-center w-[150px]">Acciones</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1093,9 +1087,9 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
 
                       return (
                         <tr key={a.IdAsignacionRuta} className="hover:bg-sky-50/40 dark:hover:bg-slate-800/70 transition-colors">
-                          <td className="px-4 py-3.5 min-w-[260px] max-w-[320px]">
+                          <td className="px-3 py-2 text-xs min-w-[260px] max-w-[320px]">
                             <div className="space-y-0.5 whitespace-normal">
-                              <div className="font-bold text-sm text-slate-900 dark:text-slate-100 leading-snug">
+                              <div className="font-bold text-xs text-slate-900 dark:text-slate-100 leading-snug">
                                 {codigoRuta}
                               </div>
                               {nombreResto && (
@@ -1110,7 +1104,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                             </div>
                           </td>
 
-                          <td className="px-4 py-3.5">
+                          <td className="px-3 py-2 text-xs">
                             <div className="space-y-1">
                               {/* Selector manual de chofer */}
                               <div className="flex items-center gap-1.5">
@@ -1118,7 +1112,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                                 <select
                                   value={a.IdUsuarioRepartidor}
                                   onChange={(e) => cambiarChoferManualmente(a, e.target.value)}
-                                  className="h-7 text-xs border border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900 font-medium text-slate-800 dark:text-slate-200 max-w-[170px] truncate"
+                                  className="h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-xs text-slate-900 dark:text-slate-100 max-w-[170px] truncate"
                                   title="Cambiar chofer manualmente para este despacho"
                                 >
                                   {repartidores.map((r) => (
@@ -1142,18 +1136,18 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                             </div>
                           </td>
 
-                          <td className="px-4 py-3.5 text-center">
+                          <td className="px-3 py-2 text-xs text-center">
                             {badgeEstado(a.Estado)}
                           </td>
 
                           {columnasVisibles.kmInicial && (
-                            <td className="px-4 py-3.5 text-center text-xs text-slate-700 dark:text-slate-300">
+                            <td className="px-3 py-2 text-xs text-center text-slate-700 dark:text-slate-300">
                               {a.KilometrajeInicial ? `${a.KilometrajeInicial} km` : "—"}
                             </td>
                           )}
 
                           {columnasVisibles.kmFinal && (
-                            <td className="px-4 py-3.5 text-center text-xs text-slate-700 dark:text-slate-300">
+                            <td className="px-3 py-2 text-xs text-center text-slate-700 dark:text-slate-300">
                               {a.KilometrajeFinal ? (
                                 <span className="font-bold text-emerald-600">{a.KilometrajeFinal} km</span>
                               ) : (
@@ -1163,7 +1157,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                           )}
 
                           {columnasVisibles.flotaObs && (
-                            <td className="px-4 py-3.5 text-xs text-slate-600 dark:text-slate-400 max-w-sm">
+                            <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400 max-w-sm">
                               <div className="line-clamp-2" title={a.Observacion || ""}>
                                 {a.Observacion || <span className="text-slate-400 dark:text-slate-500 italic">Sin observaciones</span>}
                               </div>
@@ -1171,7 +1165,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                           )}
 
                           {/* Acciones Consolidadas: Botón Principal Gestionar + Menú Kebab */}
-                          <td className="px-4 py-3.5 text-center w-[150px]">
+                          <td className="px-3 py-2 text-xs text-center w-[150px]">
                             <div className="inline-flex items-center gap-1.5 justify-center">
                               <Button
                                 size="sm"
@@ -1506,7 +1500,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
       {/* ============================================================== */}
       {modalEstadoAbierto && (
       <Dialog open={modalEstadoAbierto} onOpenChange={setModalEstadoAbierto}>
-        <DialogContent className="w-full sm:max-w-3xl p-6 sm:p-8">
+        <DialogContent className="w-full sm:max-w-2xl p-6 sm:p-8">
           <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
             <DialogTitle className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Gauge className="h-5 w-5 text-[#1C96C5]" />
@@ -1525,7 +1519,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
               <select
                 value={nuevoEstado}
                 onChange={(e) => setNuevoEstado(e.target.value)}
-                className="mt-1 w-full text-sm rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-800 dark:text-slate-200 shadow-2xs font-medium"
+                className="mt-1 w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 font-medium"
               >
                 <option value="Pendiente">Pendiente</option>
                 <option value="En Ruta">En Ruta</option>
@@ -1549,7 +1543,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                   placeholder="Ej. 45248.0"
                   value={kmFinal}
                   onChange={(e) => setKmFinal(e.target.value)}
-                  className="mt-1 h-9 text-sm bg-white dark:bg-slate-900 font-bold text-emerald-700"
+                  className="mt-1 h-8 text-xs bg-white dark:bg-slate-900 font-bold text-emerald-700"
                 />
               </div>
               <div className="flex flex-col justify-center bg-white dark:bg-slate-900 p-2.5 rounded border border-slate-200 dark:border-slate-800">
@@ -1579,7 +1573,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
       {/* ============================================================== */}
       {modalMapa && (
       <Dialog open={modalMapa} onOpenChange={setModalMapa}>
-        <DialogContent className="w-full sm:max-w-6xl max-h-[95vh] overflow-y-auto p-6 sm:p-7">
+        <DialogContent className="w-full sm:max-w-4xl max-h-[95vh] overflow-y-auto p-6 sm:p-7">
           <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
             <DialogTitle className="text-xl font-bold text-[#1C96C5] flex items-center gap-2">
               <MapIcon className="h-6 w-6 text-[#1C96C5]" />
@@ -1699,7 +1693,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
       {/* MODAL CIERRE DE TURNO Y ARQUEO */}
       {modalCierreAbierto && (
         <Dialog open={modalCierreAbierto} onOpenChange={setModalCierreAbierto}>
-          <DialogContent className="w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto p-3 sm:p-5">
+          <DialogContent className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto p-3 sm:p-5">
             <CierreTurnoChoferComponent
               usuario={usuario}
               choferPreseleccionado={choferAccionRapida?.idChofer}

@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * SelectField - Selector nativo canónico del sistema de diseño Papelera Blanquita.
- * Altura h-9, radio de 4px (rounded), borde de 1px y soporte completo para modo oscuro.
+ * Altura h-8 (32px), radio de 4px (rounded), borde de 1px y soporte completo para modo oscuro.
  */
 export default function SelectField({
   id = null,
@@ -57,7 +57,7 @@ export default function SelectField({
         disabled={disabled}
         aria-invalid={Boolean(error) || undefined}
         className={cn(
-          "h-9 w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 transition-colors duration-150 focus:border-[#1C96C5] focus:ring-1 focus:ring-[#1C96C5] focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:opacity-60",
+          "h-8 w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100 transition-colors duration-150 focus:border-[#1C96C5] focus:ring-1 focus:ring-[#1C96C5] focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:opacity-60",
           error && "border-red-500 dark:border-red-500 focus:border-red-600 focus:ring-red-600",
           selectClassName
         )}

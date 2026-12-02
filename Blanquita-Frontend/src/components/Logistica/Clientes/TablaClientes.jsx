@@ -156,7 +156,6 @@ export default function TablaClientes({ usuario = null }) {
       {/* 1. Header con métricas y botón crear */}
       <PageHeader
         title="Directorio de Clientes"
-        subtitle="Cartera de clientes, sucursales georreferenciadas y políticas de crédito comercial."
         branchFilter={
           <BranchFilter
             sucursal={sucursal}
@@ -229,7 +228,7 @@ export default function TablaClientes({ usuario = null }) {
               <select
                 value={filtroMora}
                 onChange={(e) => setFiltroMora(e.target.value)}
-                className="w-full h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-800 dark:text-slate-200 font-medium"
+                className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100"
               >
                 <option value="TODOS">Todos</option>
                 <option value="AL_DIA">Al día</option>
@@ -242,7 +241,7 @@ export default function TablaClientes({ usuario = null }) {
               <select
                 value={filtroTipoCredito}
                 onChange={(e) => setFiltroTipoCredito(e.target.value)}
-                className="w-full h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-800 dark:text-slate-200 font-medium"
+                className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100"
               >
                 <option value="TODOS">Todas</option>
                 <option value="CON_CREDITO">Con crédito</option>
@@ -255,7 +254,7 @@ export default function TablaClientes({ usuario = null }) {
               <select
                 value={orden}
                 onChange={(e) => setOrden(e.target.value)}
-                className="w-full h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-800 dark:text-slate-200 font-medium"
+                className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100"
               >
                 <option value="NOMBRE_ASC">Nombre (A-Z)</option>
                 <option value="CREDITO_DESC">Mayor crédito</option>
@@ -330,28 +329,28 @@ export default function TablaClientes({ usuario = null }) {
             <>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left border-collapse">
-                  <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 text-xs uppercase font-medium border-b border-slate-200 dark:border-slate-800">
+                  <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                     <tr>
-                      <th className="px-3 py-2.5 font-semibold">Razón Social & Letrero</th>
-                      <th className="px-3 py-2.5 font-semibold">NIT / CI</th>
-                      <th className="px-3 py-2.5 font-semibold">Teléfono / WhatsApp</th>
-                      <th className="px-3 py-2.5 font-semibold text-center">Puntos Entrega</th>
-                      <th className="px-3 py-2.5 font-semibold text-right">Límite Crédito</th>
-                      <th className="px-3 py-2.5 font-semibold text-center">Estado Cartera</th>
-                      <th className="px-3 py-2.5 font-semibold text-right">Acciones</th>
+                      <th className="px-3 py-2">Razón Social & Letrero</th>
+                      <th className="px-3 py-2">NIT / CI</th>
+                      <th className="px-3 py-2">Teléfono / WhatsApp</th>
+                      <th className="px-3 py-2 text-center">Puntos Entrega</th>
+                      <th className="px-3 py-2 text-right">Límite Crédito</th>
+                      <th className="px-3 py-2 text-center">Estado Cartera</th>
+                      <th className="px-3 py-2 text-right">Acciones</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {paginacion.itemsPaginados.map((c) => (
                       <tr key={c.IdCliente} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors duration-150">
-                        <td className="px-3 py-2.5">
+                        <td className="px-3 py-2 text-xs">
                           <div className="font-semibold text-slate-900 dark:text-slate-100">{c.RazonSocial}</div>
                           {c.NombreComercial && (
                             <div className="text-[11px] text-[#157A9E] dark:text-[#38BDF8] font-medium mt-0.5">"{c.NombreComercial}"</div>
                           )}
                         </td>
-                        <td className="px-3 py-2.5 text-xs font-mono text-slate-700 dark:text-slate-300">{c.NitCi}</td>
-                        <td className="px-3 py-2.5 text-slate-600 dark:text-slate-400">
+                        <td className="px-3 py-2 text-xs font-mono text-slate-700 dark:text-slate-300">{c.NitCi}</td>
+                        <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400">
                           {c.Telefono ? (
                             <a
                               href={`https://wa.me/591${c.Telefono.replace(/[^0-9]/g, "")}`}
@@ -366,7 +365,7 @@ export default function TablaClientes({ usuario = null }) {
                             <span className="text-xs text-slate-600 dark:text-slate-400 italic">—</span>
                           )}
                         </td>
-                        <td className="px-3 py-2.5 text-center">
+                        <td className="px-3 py-2 text-xs text-center">
                           <Button
                             type="button"
                             variant="outline"
@@ -379,15 +378,15 @@ export default function TablaClientes({ usuario = null }) {
                             <span>{c.TotalPuntosVenta || 1} tiendas</span>
                           </Button>
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
+                        <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                           Bs. {Number(c.LimiteCreditoBs).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
                         </td>
-                        <td className="px-3 py-2.5 text-center">
+                        <td className="px-3 py-2 text-xs text-center">
                           <StatusBadge
                             estado={c.BloqueadoPorMora ? "MORA" : (c.NombreEstado || "ACTIVO")}
                           />
                         </td>
-                        <td className="px-3 py-2.5 text-right">
+                        <td className="px-3 py-2 text-xs text-right">
                           <Button
                             type="button"
                             variant="outline"

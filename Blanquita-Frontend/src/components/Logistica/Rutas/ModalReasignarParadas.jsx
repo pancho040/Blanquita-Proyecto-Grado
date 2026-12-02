@@ -92,7 +92,7 @@ export default function ModalReasignarParadas({
 
   return (
     <Dialog open={abierto} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="max-w-3xl w-full max-h-[90vh] flex flex-col p-0 overflow-hidden">
+      <DialogContent showCloseButton={false} className="sm:max-w-2xl w-full max-h-[90vh] flex flex-col p-0 overflow-hidden">
         {/* Header Impecable (DESIGN.md) */}
         <div className="shrink-0 flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 px-6 py-4 bg-white dark:bg-slate-900">
           <div className="flex items-center gap-3 min-w-0">

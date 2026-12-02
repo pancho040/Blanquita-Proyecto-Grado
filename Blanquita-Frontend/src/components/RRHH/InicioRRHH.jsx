@@ -1,20 +1,12 @@
 import React, { useState, useEffect, useMemo } from "react";
 import {
   Users,
-  Calendar,
   Clock,
   Fingerprint,
-  FileText,
-  Settings2,
   RefreshCw,
-  AlertTriangle,
-  CheckCircle2,
-  Building2,
-  Briefcase,
   ChevronRight,
   UserCheck,
   UserX,
-  TrendingUp,
   FileCheck2,
   Layers
 } from "lucide-react";
@@ -160,11 +152,11 @@ export default function InicioRRHH({ usuario = null }) {
   const atrasosHoy = asistenciaFiltrada.filter((a) => a.Estado === "ATRASO" || (a.MinutosAtraso && a.MinutosAtraso > 0)).length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* 1. ENCABEZADO INDUSTRIAL RRHH CON PAGEHEADER Y BRANCHFILTER */}
       <PageHeader
         title="Dashboard de Personal"
-        subtitle={`${fechaActual} · Cobertura operativa de turnos, puntualidad y administración salarial.`}
+        subtitle={fechaActual}
         branchFilter={
           <BranchFilter
             sucursal={sucursal}
@@ -410,9 +402,6 @@ export default function InicioRRHH({ usuario = null }) {
                     <Fingerprint className="h-4 w-4 text-slate-600 dark:text-slate-400" />
                     Marcaciones de Asistencia de la Jornada
                   </CardTitle>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Registro de ingresos y control de puntualidad en tiempo real
-                  </p>
                 </div>
                 <a href="/rrhh/asistencia">
                   <Button type="button" variant="outline" size="sm" className="h-8 text-xs border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded">
@@ -437,12 +426,12 @@ export default function InicioRRHH({ usuario = null }) {
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left">
-                    <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 uppercase tracking-wider text-[11px] font-semibold border-b border-slate-200 dark:border-slate-800">
+                    <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                       <tr>
-                        <th className="py-2.5 px-3">Colaborador</th>
-                        <th className="py-2.5 px-3">Turno / Horario</th>
-                        <th className="py-2.5 px-3">Hora Entrada</th>
-                        <th className="py-2.5 px-3">Estado</th>
+                        <th className="px-3 py-2">Colaborador</th>
+                        <th className="px-3 py-2">Turno / Horario</th>
+                        <th className="px-3 py-2">Hora Entrada</th>
+                        <th className="px-3 py-2">Estado</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -450,19 +439,19 @@ export default function InicioRRHH({ usuario = null }) {
                         const esAtraso = asis.Estado === "ATRASO" || (asis.MinutosAtraso && asis.MinutosAtraso > 0);
                         return (
                           <tr key={idx} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
-                            <td className="py-2.5 px-3">
+                            <td className="px-3 py-2 text-xs">
                               <div className="font-semibold text-slate-900 dark:text-slate-100">
                                 {asis.PrimerNombre ? `${asis.PrimerNombre} ${asis.ApellidoPaterno || ""}` : asis.NombreCompleto || "Empleado"}
                               </div>
                               <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">CI: {asis.CI || asis.Ci || "---"}</div>
                             </td>
-                            <td className="py-2.5 px-3 tabular-nums font-mono text-slate-700 dark:text-slate-300">
+                            <td className="px-3 py-2 text-xs tabular-nums font-mono text-slate-700 dark:text-slate-300">
                               {asis.NombreTurno || (asis.TurnoHoraEntrada ? `${asis.TurnoHoraEntrada?.slice(0, 5)} - ${asis.TurnoHoraSalida?.slice(0, 5)}` : "Horario Regular")}
                             </td>
-                            <td className="py-2.5 px-3 tabular-nums font-mono font-medium text-slate-900 dark:text-slate-100">
+                            <td className="px-3 py-2 text-xs tabular-nums font-mono font-medium text-slate-900 dark:text-slate-100">
                               {asis.HoraEntrada ? asis.HoraEntrada.slice(0, 5) : "---"}
                             </td>
-                            <td className="py-2.5 px-3">
+                            <td className="px-3 py-2 text-xs">
                               <StatusBadge
                                 estado={esAtraso ? "OBSERVADO" : "APROBADO"}
                                 label={esAtraso ? `Atraso (${asis.MinutosAtraso || 0}m)` : "Puntual"}

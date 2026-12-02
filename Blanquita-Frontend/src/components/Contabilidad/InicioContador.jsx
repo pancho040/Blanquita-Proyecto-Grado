@@ -102,7 +102,7 @@ export default function InicioContador({ usuario }) {
       {/* 1. ENCABEZADO INDUSTRIAL CONTABLE */}
       <PageHeader
         title="Posición Financiera"
-        subtitle={`${fechaActual} · Liquidez, caja, cartera y compromisos.`}
+        subtitle={fechaActual}
         icono={Landmark}
         branchFilter={
           <BranchFilter
@@ -310,7 +310,7 @@ export default function InicioContador({ usuario }) {
           <div className="p-3 sm:px-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
             <div className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Clock className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
-              Flujo de Caja en Tiempo Real
+              Flujo de Caja
             </div>
             <a href="/contabilidad/caja">
               <Button type="button" variant="ghost" size="sm" className="h-7 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded">

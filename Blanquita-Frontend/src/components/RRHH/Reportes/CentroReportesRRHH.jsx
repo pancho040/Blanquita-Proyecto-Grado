@@ -281,7 +281,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Membrete formal para impresión */}
       <ReporteHeaderFormal
         titulo={
@@ -307,7 +307,6 @@ export default function CentroReportesRRHH({ usuario = null }) {
       <div className="no-print">
         <PageHeader
           title="Centro de Reportes de Recursos Humanos"
-          subtitle="Control biométrico de puntualidad, atrasos, horas extraordinarias y consolidado de planillas salariales."
           branchFilter={
             <BranchFilter
               sucursal={sucursal}
@@ -384,7 +383,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
                   type="date"
                   value={fechaInicio}
                   onChange={(e) => setFechaInicio(e.target.value)}
-                  className="text-sm h-9"
+                  className="h-8 text-xs rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
               <div>
@@ -393,7 +392,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
                   type="date"
                   value={fechaFin}
                   onChange={(e) => setFechaFin(e.target.value)}
-                  className="text-sm h-9"
+                  className="h-8 text-xs rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
             </>
@@ -411,7 +410,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
                   type="number"
                   value={gestion}
                   onChange={(e) => setGestion(Number(e.target.value))}
-                  className="text-sm h-9 font-mono"
+                  className="h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono"
                   placeholder="2026"
                 />
               </div>
@@ -452,12 +451,12 @@ export default function CentroReportesRRHH({ usuario = null }) {
           <div>
             <Label className="text-xs text-slate-600 dark:text-slate-400 font-medium mb-1 block">Búsqueda rápida</Label>
             <div className="relative">
-              <Search className="w-4 h-4 absolute left-2.5 top-2.5 text-slate-400 dark:text-slate-500" />
+              <Search className="w-4 h-4 absolute left-2.5 top-2 text-slate-400 dark:text-slate-500" />
               <Input
                 placeholder="Nombre, apellido, C.I., cargo..."
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
-                className="pl-8 text-sm h-9"
+                className="pl-8 h-8 text-xs rounded border-slate-300 dark:border-slate-700"
               />
             </div>
           </div>
@@ -493,18 +492,18 @@ export default function CentroReportesRRHH({ usuario = null }) {
           <div className="overflow-x-auto">
             {tabActiva === "asistencia" && (
               <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 font-semibold tracking-wider text-[11px] uppercase">
-                    <th className="py-2.5 px-3">Fecha</th>
-                    <th className="py-2.5 px-3">Empleado</th>
-                    <th className="py-2.5 px-3">C.I.</th>
-                    <th className="py-2.5 px-3">Cargo</th>
-                    <th className="py-2.5 px-3">Turno</th>
-                    <th className="py-2.5 px-3 text-center font-mono tabular-nums">Entrada</th>
-                    <th className="py-2.5 px-3 text-center font-mono tabular-nums">Salida</th>
-                    <th className="py-2.5 px-3 text-center font-mono tabular-nums">Atraso</th>
-                    <th className="py-2.5 px-3 text-center font-mono tabular-nums">Horas Extra</th>
-                    <th className="py-2.5 px-3 text-center font-mono tabular-nums">Estado</th>
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  <tr>
+                    <th className="px-3 py-2">Fecha</th>
+                    <th className="px-3 py-2">Empleado</th>
+                    <th className="px-3 py-2">C.I.</th>
+                    <th className="px-3 py-2">Cargo</th>
+                    <th className="px-3 py-2">Turno</th>
+                    <th className="px-3 py-2 text-center font-mono tabular-nums">Entrada</th>
+                    <th className="px-3 py-2 text-center font-mono tabular-nums">Salida</th>
+                    <th className="px-3 py-2 text-center font-mono tabular-nums">Atraso</th>
+                    <th className="px-3 py-2 text-center font-mono tabular-nums">Horas Extra</th>
+                    <th className="px-3 py-2 text-center font-mono tabular-nums">Estado</th>
                   </tr>
                 </thead>
                 {/* Cuerpo pantalla con paginación */}
@@ -513,18 +512,18 @@ export default function CentroReportesRRHH({ usuario = null }) {
                     const atraso = Number(item.minutos_atraso || 0);
                     return (
                       <tr key={item.id || idx} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors">
-                        <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400 whitespace-nowrap font-medium font-mono">{item.fecha}</td>
-                        <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">{item.empleado_nombre}</td>
-                        <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400 font-mono">{item.ci}</td>
-                        <td className="py-2.5 px-3 font-medium text-slate-800 dark:text-slate-200">{item.cargo}</td>
-                        <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">{item.turno}</td>
-                        <td className="py-2.5 px-3 text-center font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                        <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap font-medium font-mono">{item.fecha}</td>
+                        <td className="px-3 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100">{item.empleado_nombre}</td>
+                        <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400 font-mono">{item.ci}</td>
+                        <td className="px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200">{item.cargo}</td>
+                        <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400">{item.turno}</td>
+                        <td className="px-3 py-2 text-xs text-center font-mono tabular-nums text-slate-700 dark:text-slate-300">
                           {item.hora_real_entrada ? String(item.hora_real_entrada).slice(0, 5) : "--:--"}
                         </td>
-                        <td className="py-2.5 px-3 text-center font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                        <td className="px-3 py-2 text-xs text-center font-mono tabular-nums text-slate-700 dark:text-slate-300">
                           {item.hora_real_salida ? String(item.hora_real_salida).slice(0, 5) : "--:--"}
                         </td>
-                        <td className="py-2.5 px-3 text-center font-mono tabular-nums">
+                        <td className="px-3 py-2 text-xs text-center font-mono tabular-nums">
                           {atraso > 0 ? (
                             <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-[#FFFBEB] dark:bg-[#451A03] text-[#B45309] dark:text-[#FBBF24] border border-[#FDE68A] dark:border-[#92400E]">
                               {atraso} min
@@ -533,7 +532,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
                             <span className="text-emerald-700 dark:text-emerald-400 font-medium">0 min</span>
                           )}
                         </td>
-                        <td className="py-2.5 px-3 text-center font-mono tabular-nums font-medium">
+                        <td className="px-3 py-2 text-xs text-center font-mono tabular-nums font-medium">
                           {Number(item.horas_extra || 0) > 0 ? (
                             <span className="text-[#157A9E] dark:text-[#38BDF8] font-semibold">
                               +{Number(item.horas_extra).toFixed(1)} hrs
@@ -542,7 +541,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
                             <span className="text-slate-500 dark:text-slate-400">0.0</span>
                           )}
                         </td>
-                        <td className="py-2.5 px-3 text-center font-mono tabular-nums">
+                        <td className="px-3 py-2 text-xs text-center font-mono tabular-nums">
                           <StatusBadge estado={item.estado_asistencia === "PUNTUAL" ? "APROBADO" : item.estado_asistencia === "ATRASADO" ? "OBSERVADO" : item.estado_asistencia === "FALTA" ? "RECHAZADO" : "PENDIENTE"} label={item.estado_asistencia} />
                         </td>
                       </tr>
@@ -588,29 +587,29 @@ export default function CentroReportesRRHH({ usuario = null }) {
             {tabActiva === "nomina" && (
               <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 font-semibold tracking-wider text-[11px] uppercase">
-                    <th className="py-2.5 px-3">Empleado</th>
-                    <th className="py-2.5 px-3">Tipo</th>
-                    <th className="py-2.5 px-3">C.I.</th>
-                    <th className="py-2.5 px-3">Cargo</th>
-                    <th className="py-2.5 px-3 text-right font-mono tabular-nums">Haber Básico</th>
-                    <th className="py-2.5 px-3 text-right font-mono tabular-nums">Horas Extra</th>
-                    <th className="py-2.5 px-3 text-right font-mono tabular-nums">Bonos / Com.</th>
-                    <th className="py-2.5 px-3 text-right font-mono tabular-nums">Total Ganado</th>
-                    <th className="py-2.5 px-3 text-right font-mono tabular-nums">AFP Ley</th>
-                    <th className="py-2.5 px-3 text-right font-mono tabular-nums">Anticipos</th>
-                    <th className="py-2.5 px-3 text-right font-mono tabular-nums">Total Desc.</th>
-                    <th className="py-2.5 px-3 text-right font-mono tabular-nums">Líquido Pagable</th>
-                    <th className="py-2.5 px-3 text-center font-mono tabular-nums">Estado</th>
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  <tr>
+                    <th className="px-3 py-2">Empleado</th>
+                    <th className="px-3 py-2">Tipo</th>
+                    <th className="px-3 py-2">C.I.</th>
+                    <th className="px-3 py-2">Cargo</th>
+                    <th className="px-3 py-2 text-right font-mono tabular-nums">Haber Básico</th>
+                    <th className="px-3 py-2 text-right font-mono tabular-nums">Horas Extra</th>
+                    <th className="px-3 py-2 text-right font-mono tabular-nums">Bonos / Com.</th>
+                    <th className="px-3 py-2 text-right font-mono tabular-nums">Total Ganado</th>
+                    <th className="px-3 py-2 text-right font-mono tabular-nums">AFP Ley</th>
+                    <th className="px-3 py-2 text-right font-mono tabular-nums">Anticipos</th>
+                    <th className="px-3 py-2 text-right font-mono tabular-nums">Total Desc.</th>
+                    <th className="px-3 py-2 text-right font-mono tabular-nums">Líquido Pagable</th>
+                    <th className="px-3 py-2 text-center font-mono tabular-nums">Estado</th>
                   </tr>
                 </thead>
                 {/* Cuerpo pantalla con paginación */}
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 print:hidden">
                   {paginacion.itemsPaginados.map((item, idx) => (
                     <tr key={item.id || idx} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors">
-                      <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">{item.empleado_nombre}</td>
-                      <td className="py-2.5 px-3">
+                      <td className="px-3 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100">{item.empleado_nombre}</td>
+                      <td className="px-3 py-2 text-xs">
                         {item.es_asegurado !== false ? (
                           <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#F0F9FF] dark:bg-[#082F49] text-[#0369A1] dark:text-[#38BDF8] border border-[#BAE6FD] dark:border-[#075985]">
                             Interno
@@ -621,31 +620,31 @@ export default function CentroReportesRRHH({ usuario = null }) {
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400 font-mono">{item.ci}</td>
-                      <td className="py-2.5 px-3 font-medium text-slate-800 dark:text-slate-200">{item.cargo}</td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums">{formatCurrency(item.sueldo_basico || 0)}</td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
+                      <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400 font-mono">{item.ci}</td>
+                      <td className="px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200">{item.cargo}</td>
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums">{formatCurrency(item.sueldo_basico || 0)}</td>
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
                         {formatCurrency(item.horas_extra_bs || 0)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
                         {formatCurrency(Number(item.bonos_bs || 0) + Number(item.comisiones_bs || 0))}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100 bg-slate-50/50 dark:bg-slate-800/50">
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100 bg-slate-50/50 dark:bg-slate-800/50">
                         {formatCurrency(item.total_ganado || 0)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-rose-700 dark:text-rose-400">
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-rose-700 dark:text-rose-400">
                         {formatCurrency(item.afp_bs || 0)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-rose-700 dark:text-rose-400">
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-rose-700 dark:text-rose-400">
                         {formatCurrency(item.anticipos_bs || 0)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-rose-700 dark:text-rose-300 bg-rose-50/30 dark:bg-rose-950/70">
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-semibold text-rose-700 dark:text-rose-300 bg-rose-50/30 dark:bg-rose-950/70">
                         {formatCurrency(item.total_descuento || 0)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50/40 dark:bg-emerald-950/70">
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50/40 dark:bg-emerald-950/70">
                         {formatCurrency(item.liquido_pagable || 0)}
                       </td>
-                      <td className="py-2.5 px-3 text-center font-mono tabular-nums">
+                      <td className="px-3 py-2 text-xs text-center font-mono tabular-nums">
                         <StatusBadge estado={item.aprobada ? "APROBADO" : "PENDIENTE"} label={item.aprobada ? "Aprobada" : "Borrador"} />
                       </td>
                     </tr>

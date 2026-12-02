@@ -20,9 +20,9 @@ import { toast } from "sonner";
 export default function ModalImportarExcel({
   abierto,
   onCerrar,
-  titulo = "Importar Datos desde Excel",
-  descripcion = "Sube un archivo de cálculo (.xlsx) o procesa el archivo oficial del sistema.",
-  archivoPredeterminadoNombre = "Archivo Oficial del Sistema (.xlsx)",
+  titulo = "Importar desde Excel",
+  descripcion = "",
+  archivoPredeterminadoNombre = "Archivo Oficial del Sistema",
   onImportar,
   onCompletado,
 }) {
@@ -80,9 +80,11 @@ export default function ModalImportarExcel({
               <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100">
                 {titulo}
               </DialogTitle>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                {descripcion}
-              </p>
+              {descripcion && (
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                  {descripcion}
+                </p>
+              )}
             </div>
           </div>
         </DialogHeader>
@@ -95,8 +97,8 @@ export default function ModalImportarExcel({
             archivo={archivo}
             onSeleccionar={handleSeleccionarArchivo}
             disabled={procesando}
-            placeholder="Haz clic o arrastra tu archivo Excel (.xlsx o .xls)"
-            ayuda="Formatos admitidos: .XLSX o .XLS"
+            placeholder="Haz clic o arrastra tu archivo Excel"
+            ayuda="Formatos admitidos: .xlsx o .xls"
           />
 
           {/* Opción rápida del archivo del servidor */}

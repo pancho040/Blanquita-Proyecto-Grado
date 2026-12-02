@@ -82,15 +82,11 @@ export default function ModalSimuladorGPS({
         <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-2.5">
           <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <Radio className="h-4 w-4 text-[#1C96C5]" />
-            <span>Actualización Manual de Ubicación GPS</span>
+            <span>Simulador GPS</span>
           </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleEmitirPing} className="space-y-4">
-          <p className="text-xs text-slate-600 dark:text-slate-400">
-            Actualice las coordenadas y estado de movimiento del conductor para pruebas o contingencia en campo.
-          </p>
-
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Chofer Repartidor</Label>

@@ -107,18 +107,18 @@ export default function GestionPermisosFirma() {
   }
 
   return (
-    <div className="space-y-4 max-w-5xl mx-auto">
+    <div className="space-y-4">
       <PageHeader
         titulo="Permisos Granulares de Firma Digital"
-        subtitulo="Control de excepciones para delegación de firma, consulta transversal y revocaciones (Solo Gerencia)"
         icono={UserCheck}
         mostrarFiltro={false}
       >
         <Button
           type="button"
+          size="sm"
           variant="brand"
           onClick={() => setModalNuevo(true)}
-          className="font-semibold"
+          className="h-8 text-xs font-semibold"
         >
           <PlusCircle className="w-3.5 h-3.5 mr-1.5" />
           Conceder Permiso
@@ -129,28 +129,14 @@ export default function GestionPermisosFirma() {
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800">
-                <TableHead className="font-semibold text-xs text-slate-600 dark:text-slate-300">
-                  ID Usuario
-                </TableHead>
-                <TableHead className="font-semibold text-xs text-slate-600 dark:text-slate-300">
-                  Permiso Otorgado
-                </TableHead>
-                <TableHead className="font-semibold text-xs text-slate-600 dark:text-slate-300">
-                  Concedido Por
-                </TableHead>
-                <TableHead className="font-semibold text-xs text-slate-600 dark:text-slate-300">
-                  Fecha Concesión
-                </TableHead>
-                <TableHead className="font-semibold text-xs text-slate-600 dark:text-slate-300">
-                  Expira En
-                </TableHead>
-                <TableHead className="font-semibold text-xs text-slate-600 dark:text-slate-300">
-                  Estado
-                </TableHead>
-                <TableHead className="text-right font-semibold text-xs text-slate-600 dark:text-slate-300">
-                  Acciones
-                </TableHead>
+              <TableRow>
+                <TableHead>ID Usuario</TableHead>
+                <TableHead>Permiso Otorgado</TableHead>
+                <TableHead>Concedido Por</TableHead>
+                <TableHead>Fecha Concesión</TableHead>
+                <TableHead>Expira En</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -167,11 +153,12 @@ export default function GestionPermisosFirma() {
                   </TableCell>
                 </TableRow>
               ) : permisos.length === 0 ? (
-                <TableRow>
+                <TableRow className="hover:bg-transparent dark:hover:bg-transparent">
                   <TableCell colSpan={7} className="p-0">
                     <EstadoVacio
                       titulo="Sin permisos granulares"
                       descripcion="No hay permisos granulares activos actualmente."
+                      className="border-0 rounded-none bg-transparent dark:bg-transparent"
                     />
                   </TableCell>
                 </TableRow>
@@ -264,7 +251,7 @@ export default function GestionPermisosFirma() {
                   placeholder="Ej: 5"
                   value={idUsuarioDestino}
                   onChange={(e) => setIdUsuarioDestino(e.target.value)}
-                  className="text-xs font-mono"
+                  className="h-8 text-xs font-mono"
                 />
               </div>
 
@@ -287,7 +274,7 @@ export default function GestionPermisosFirma() {
                   type="date"
                   value={fechaExpira}
                   onChange={(e) => setFechaExpira(e.target.value)}
-                  className="text-xs"
+                  className="h-8 text-xs"
                 />
                 <span className="text-[11px] text-slate-600 dark:text-slate-400">
                   Si se omite, el permiso permanecerá activo de forma indefinida hasta ser revocado.
@@ -298,16 +285,20 @@ export default function GestionPermisosFirma() {
             <DialogFooter className="flex gap-2 justify-end">
               <Button
                 type="button"
+                size="sm"
                 variant="outline"
                 onClick={() => setModalNuevo(false)}
                 disabled={guardando}
+                className="h-8 text-xs"
               >
                 Cancelar
               </Button>
               <Button
                 type="submit"
+                size="sm"
                 variant="brand"
                 disabled={guardando || !idUsuarioDestino}
+                className="h-8 text-xs font-semibold"
               >
                 {guardando ? "Concediendo..." : "Otorgar Permiso"}
               </Button>

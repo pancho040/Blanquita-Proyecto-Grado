@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import {
-  TrendingUp,
   Wallet,
   Landmark,
   Truck,
@@ -124,7 +123,7 @@ export default function DashboardGerencial({ usuario = null }) {
       {/* 1. HEADER GERENCIAL CON PAGEHEADER Y BRANCHFILTER */}
       <PageHeader
         title="Panel Gerencial"
-        subtitle={`${fechaActual} · Resumen general de tesorería, distribución logística, personal y seguridad.`}
+        subtitle={fechaActual}
         branchFilter={
           <BranchFilter
             sucursal={sucursal}
@@ -296,7 +295,7 @@ export default function DashboardGerencial({ usuario = null }) {
                 <div>
                   <CardTitle className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2 uppercase tracking-wide">
                     <Landmark className="h-4 w-4 text-slate-600 dark:text-slate-400" />
-                    Posición Bancaria en Tiempo Real
+                    Posición Bancaria
                   </CardTitle>
                   <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                     Cuentas operativas de la empresa

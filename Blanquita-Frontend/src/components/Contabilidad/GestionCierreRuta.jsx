@@ -20,7 +20,6 @@ export default function GestionCierreRuta({ usuario }) {
     <div className="w-full space-y-4">
       <PageHeader
         title="Cierre y Rendición de Rutas"
-        subtitle="Liquidación financiera de jornadas de reparto, arqueo de valores, verificación de mermas y recepción de saldo."
         icono={ShieldCheck}
         branchFilter={
           <BranchFilter

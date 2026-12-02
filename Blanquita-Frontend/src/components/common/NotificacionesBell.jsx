@@ -391,7 +391,7 @@ export default function NotificacionesBell({
         onClick={() => setAbierto((prev) => !prev)}
         aria-label="Campana de notificaciones de logística"
         aria-expanded={abierto}
-        title="Notificaciones en tiempo real"
+        title="Notificaciones"
         className="rounded bg-white dark:bg-slate-900/90 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-300/90 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-[#1C96C5] dark:hover:text-[#38BDF8] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5]"
         style={{
           position: "relative",
@@ -520,7 +520,7 @@ export default function NotificacionesBell({
                   No hay notificaciones en este filtro
                 </p>
                 <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                  Las alertas de camiones y choferes aparecerán aquí en vivo.
+                  Sin notificaciones.
                 </p>
               </div>
             ) : (

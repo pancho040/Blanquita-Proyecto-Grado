@@ -77,10 +77,10 @@ export default function BottomBar({ idRol, subRuta, idOpcionSelect }) {
   const derecha = opciones.slice(mitad);
 
   const claseBarra =
-    "rounded-t-3xl border-t border-c2/60 bg-white dark:bg-slate-900 shadow-[0_-6px_24px_-12px_rgba(28,150,197,0.45)] backdrop-blur";
+    "rounded-t-2xl border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs";
 
   const claseBoton =
-    "absolute -top-6 left-1/2 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full border-4 border-white bg-linear-to-br from-c4 to-c3 text-white shadow-lg shadow-c3/40 transition-transform duration-200 active:scale-95";
+    "absolute -top-6 left-1/2 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full border-4 border-white dark:border-slate-900 bg-[#1C96C5] hover:bg-[#157A9E] text-white shadow-sm transition-transform duration-200 active:scale-95";
 
   return (
     <>
@@ -89,7 +89,7 @@ export default function BottomBar({ idRol, subRuta, idOpcionSelect }) {
       <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40">
         <div className="pointer-events-auto relative mx-auto max-w-2xl">
           {avisoQR ? (
-            <div className="absolute bottom-full left-1/2 mb-3 w-[min(90vw,24rem)] -translate-x-1/2 rounded-2xl bg-neutral-900/90 px-4 py-3 text-center backdrop-blur">
+            <div className="absolute bottom-full left-1/2 mb-3 w-[min(90vw,24rem)] -translate-x-1/2 rounded-xl bg-neutral-900 px-4 py-3 text-center">
               <p className="font-sans text-sm font-medium text-white">{avisoQR}</p>
             </div>
           ) : null}

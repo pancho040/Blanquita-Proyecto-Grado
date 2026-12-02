@@ -198,11 +198,10 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
   ];
 
   return (
-    <div className="w-full space-y-5">
+    <div className="w-full space-y-4">
       <PageHeader
         icon={Factory}
         title="Portal de Distribuidores Externos"
-        subtitle="Gestión mayorista para Oruro, Tarija, La Paz y Tupiza con validación estricta en planta"
         actions={
           <ActionButton
             variant="outline"
@@ -392,7 +391,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
                 placeholder="Notas opcionales de entrega o transporte..."
                 value={observacionDist}
                 onChange={(e) => setObservacionDist(e.target.value)}
-                className="text-xs h-9 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
               />
             </div>
 
@@ -432,7 +431,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
 
       {/* Modal Ajuste Supervisión */}
       <Dialog open={!!modalAjuste} onOpenChange={() => setModalAjuste(null)}>
-        <DialogContent className="max-w-lg rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <DialogContent className="w-full sm:max-w-2xl rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
           <DialogHeader>
             <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100">
               Ajustar Proforma de Pedido
@@ -484,7 +483,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
 
       {/* Modal Subir Boleta */}
       <Dialog open={!!modalBoleta} onOpenChange={() => !subiendoBoleta && setModalBoleta(null)}>
-        <DialogContent className="max-w-md rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <DialogContent className="w-full sm:max-w-md rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
           <DialogHeader>
             <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100">
               Adjuntar Boleta de Depósito Bancario

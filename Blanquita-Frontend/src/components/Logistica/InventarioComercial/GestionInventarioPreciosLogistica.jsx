@@ -7,7 +7,6 @@ export default function GestionInventarioPreciosLogistica({ usuario = null, vist
       usuario={usuario}
       vistaInicial={vistaInicial}
       title="Control de Stock & Precios"
-      subtitle="Gestión unificada de existencias en galpón, inventario a bordo de camiones y tarifas vigentes para distribución."
     />
   );
 }

@@ -229,7 +229,6 @@ export default function GestionEnviosInventario({ usuario = null }) {
       {/* Header */}
       <PageHeader
         title="Envíos y Remisiones de Inventario"
-        subtitle="Traslados entre fábrica matriz y sucursales (con descuento en planta y control de mermas)"
         branchFilter={
           <BranchFilter
             sucursal={sucursal}
@@ -276,15 +275,15 @@ export default function GestionEnviosInventario({ usuario = null }) {
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold uppercase tracking-wider">
+            <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
               <tr>
-                <th className="py-2.5 px-3">N° Guía</th>
-                <th className="py-2.5 px-3">Origen</th>
-                <th className="py-2.5 px-3">Destino</th>
-                <th className="py-2.5 px-3">Transporte</th>
-                <th className="py-2.5 px-3 text-center">Estado</th>
-                <th className="py-2.5 px-3 text-center">Desc. Planta</th>
-                <th className="py-2.5 px-3 text-right">Acciones</th>
+                <th className="px-3 py-2">N° Guía</th>
+                <th className="px-3 py-2">Origen</th>
+                <th className="px-3 py-2">Destino</th>
+                <th className="px-3 py-2">Transporte</th>
+                <th className="px-3 py-2 text-center">Estado</th>
+                <th className="px-3 py-2 text-center">Desc. Planta</th>
+                <th className="px-3 py-2 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
@@ -301,25 +300,25 @@ export default function GestionEnviosInventario({ usuario = null }) {
               ) : (
                 envios.map((env) => (
                   <tr key={env.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors duration-150">
-                    <td className="py-2.5 px-3 font-mono font-bold text-slate-900 dark:text-slate-100">{env.numero_guia}</td>
-                    <td className="py-2.5 px-3">
+                    <td className="px-3 py-2 text-xs font-mono font-bold text-slate-900 dark:text-slate-100">{env.numero_guia}</td>
+                    <td className="px-3 py-2 text-xs">
                       <span className="font-medium text-slate-900 dark:text-slate-100">{env.origen_nombre || `${env.origen_tipo} #${env.origen_id}`}</span>
                     </td>
-                    <td className="py-2.5 px-3">
+                    <td className="px-3 py-2 text-xs">
                       <span className="font-medium text-slate-900 dark:text-slate-100">{env.destino_nombre || `${env.destino_tipo} #${env.destino_id}`}</span>
                     </td>
-                    <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">
+                    <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400">
                       {env.chofer_nombre ? `${env.chofer_nombre} (${env.camion_placa || "S/P"})` : "Sin chofer"}
                     </td>
-                    <td className="py-2.5 px-3 text-center">{renderBadgeEstado(env.estado)}</td>
-                    <td className="py-2.5 px-3 text-center">
+                    <td className="px-3 py-2 text-xs text-center">{renderBadgeEstado(env.estado)}</td>
+                    <td className="px-3 py-2 text-xs text-center">
                       {env.descuento_planta_aplicado ? (
                         <StatusBadge estado="APROBADO" label="Aplicado" />
                       ) : (
                         <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400">No</span>
                       )}
                     </td>
-                    <td className="py-2.5 px-3 text-right space-x-1 whitespace-nowrap">
+                    <td className="px-3 py-2 text-xs text-right space-x-1 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => setEnvioDetalle(env)}
@@ -372,7 +371,7 @@ export default function GestionEnviosInventario({ usuario = null }) {
 
       {/* MODAL CREAR ENVÍO */}
       <Dialog open={modalCrearAbierto} onOpenChange={(open) => !guardandoCrear && setModalCrearAbierto(open)}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FileText size={18} className="text-[#1C96C5] dark:text-[#38BDF8]" />
@@ -508,7 +507,7 @@ export default function GestionEnviosInventario({ usuario = null }) {
 
       {/* MODAL RECEPCIONAR CON MERMAS */}
       <Dialog open={Boolean(envioRecepcionar)} onOpenChange={(open) => !open && !guardandoRecep && setEnvioRecepcionar(null)}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           {envioRecepcionar && (
             <>
               <DialogHeader>
@@ -623,7 +622,7 @@ export default function GestionEnviosInventario({ usuario = null }) {
 
       {/* MODAL VER DETALLE */}
       <Dialog open={Boolean(envioDetalle)} onOpenChange={(open) => !open && setEnvioDetalle(null)}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           {envioDetalle && (
             <>
               <DialogHeader>
@@ -661,21 +660,21 @@ export default function GestionEnviosInventario({ usuario = null }) {
                 <div className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden text-xs">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
-                      <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
+                      <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                         <tr>
-                          <th className="py-2 px-3">Código</th>
-                          <th className="py-2 px-3">Producto</th>
-                          <th className="py-2 px-3 text-right">Enviado</th>
-                          <th className="py-2 px-3 text-right">Recibido</th>
+                          <th className="px-3 py-2">Código</th>
+                          <th className="px-3 py-2">Producto</th>
+                          <th className="px-3 py-2 text-right">Enviado</th>
+                          <th className="px-3 py-2 text-right">Recibido</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                         {envioDetalle.detalles.map((d) => (
                           <tr key={d.id}>
-                            <td className="py-2 px-3 font-mono font-medium text-slate-800 dark:text-slate-200">{d.codigo_presentacion}</td>
-                            <td className="py-2 px-3">{d.nombre_producto} ({d.tipo_contenedor})</td>
-                            <td className="py-2 px-3 text-right font-mono font-bold text-slate-900 dark:text-slate-100">{Number(d.cantidad_enviada).toFixed(0)}</td>
-                            <td className="py-2 px-3 text-right font-mono font-bold text-emerald-700 dark:text-emerald-400">{Number(d.cantidad_recibida).toFixed(0)}</td>
+                            <td className="px-3 py-2 text-xs font-mono font-medium text-slate-800 dark:text-slate-200">{d.codigo_presentacion}</td>
+                            <td className="px-3 py-2 text-xs">{d.nombre_producto} ({d.tipo_contenedor})</td>
+                            <td className="px-3 py-2 text-xs text-right font-mono font-bold text-slate-900 dark:text-slate-100">{Number(d.cantidad_enviada).toFixed(0)}</td>
+                            <td className="px-3 py-2 text-xs text-right font-mono font-bold text-emerald-700 dark:text-emerald-400">{Number(d.cantidad_recibida).toFixed(0)}</td>
                           </tr>
                         ))}
                       </tbody>

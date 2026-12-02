@@ -6,12 +6,9 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { EditarDetallePlanilla } from "@/services/RRHH/RRHHService";
 import { 
-  DollarSign, 
-  User, 
   CheckCircle2, 
   Loader2, 
   Calculator,
-  ArrowRight
 } from "lucide-react";
 
 export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar, onGuardado }) {
@@ -366,7 +363,7 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
               value={formData.Observaciones}
               onChange={handleChange}
               placeholder="Ej. Ajuste manual autorizado por gerencia general..."
-              className="mt-1 h-9 text-xs"
+              className="mt-1 h-8 text-xs"
             />
           </div>
 

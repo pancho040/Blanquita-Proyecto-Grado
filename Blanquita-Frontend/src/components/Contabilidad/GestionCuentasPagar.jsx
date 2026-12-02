@@ -356,7 +356,6 @@ export default function GestionCuentasPagar({ usuario }) {
     <div className="space-y-4">
       <PageHeader
         titulo="Cuentas por Pagar"
-        subtitulo="Gestión y conciliación de compromisos con proveedores de materia prima, insumos y pagos."
         icono={Layers}
         mostrarFiltro={false}
       >
@@ -458,17 +457,17 @@ export default function GestionCuentasPagar({ usuario }) {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-            <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
+            <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
               <tr>
-                <th className="py-2.5 px-3">Proveedor</th>
-                <th className="py-2.5 px-3">N° Factura</th>
-                <th className="py-2.5 px-3">Concepto / Insumo</th>
-                <th className="py-2.5 px-3">Fecha Emisión</th>
-                <th className="py-2.5 px-3">Vencimiento</th>
-                <th className="py-2.5 px-3 text-right">Monto Original</th>
-                <th className="py-2.5 px-3 text-right">Saldo Deudor</th>
-                <th className="py-2.5 px-3 text-center">Estado</th>
-                <th className="py-2.5 px-3 text-center">Acciones</th>
+                <th className="px-3 py-2">Proveedor</th>
+                <th className="px-3 py-2">N° Factura</th>
+                <th className="px-3 py-2">Concepto / Insumo</th>
+                <th className="px-3 py-2">Fecha Emisión</th>
+                <th className="px-3 py-2">Vencimiento</th>
+                <th className="px-3 py-2 text-right">Monto Original</th>
+                <th className="px-3 py-2 text-right">Saldo Deudor</th>
+                <th className="px-3 py-2 text-center">Estado</th>
+                <th className="px-3 py-2 text-center">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -487,20 +486,20 @@ export default function GestionCuentasPagar({ usuario }) {
               ) : (
                 cuentas.map((c) => (
                   <tr key={c.IdCuentaPagar} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
-                    <td className="py-2 px-3">
+                    <td className="px-3 py-2 text-xs">
                       <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs">{c.NombreProveedor}</div>
                       <div className="text-[11px] text-slate-600 dark:text-slate-400">{c.Ciudad || "Bolivia"}</div>
                     </td>
-                    <td className="py-2 px-3 font-mono font-medium text-[#157A9E] dark:text-[#38BDF8]">
+                    <td className="px-3 py-2 text-xs font-mono font-medium text-[#157A9E] dark:text-[#38BDF8]">
                       {c.NumeroFactura}
                     </td>
-                    <td className="py-2 px-3 text-slate-700 dark:text-slate-300 max-w-xs truncate" title={c.Concepto}>
+                    <td className="px-3 py-2 text-xs text-slate-700 dark:text-slate-300 max-w-xs truncate" title={c.Concepto}>
                       {c.Concepto}
                     </td>
-                    <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">
+                    <td className="px-3 py-2 text-xs font-mono text-slate-600 dark:text-slate-400">
                       {c.FechaEmision ? new Date(c.FechaEmision).toLocaleDateString("es-BO") : "-"}
                     </td>
-                    <td className="py-2 px-3 font-mono">
+                    <td className="px-3 py-2 text-xs font-mono">
                       {c.FechaVencimiento ? (
                         <span className={c.EsVencida && Number(c.SaldoPendiente || 0) > 0 ? "text-[#B91C1C] dark:text-[#F87171] font-bold" : "text-slate-600 dark:text-slate-400"}>
                           {new Date(c.FechaVencimiento).toLocaleDateString("es-BO")}
@@ -509,15 +508,15 @@ export default function GestionCuentasPagar({ usuario }) {
                         "-"
                       )}
                     </td>
-                    <td className="py-2 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                    <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
                       Bs. {Number(c.MontoTotal != null ? c.MontoTotal : (c.PrecioFacturado || 0)).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
-                    <td className="py-2 px-3 text-right font-mono tabular-nums font-bold whitespace-nowrap">
+                    <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold whitespace-nowrap">
                       <span className={Number(c.SaldoPendiente || 0) > 0 ? "text-[#B91C1C] dark:text-[#F87171]" : "text-[#15803D] dark:text-[#4ADE80]"}>
                         Bs. {Number(c.SaldoPendiente || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </td>
-                    <td className="py-2 px-3 text-center">
+                    <td className="px-3 py-2 text-xs text-center">
                       <StatusBadge
                         estado={c.Estado}
                         variant={
@@ -530,7 +529,7 @@ export default function GestionCuentasPagar({ usuario }) {
                         label={c.Estado}
                       />
                     </td>
-                    <td className="py-2 px-3 text-center">
+                    <td className="px-3 py-2 text-xs text-center">
                       <div className="flex items-center justify-center gap-1">
                         <Button
                           type="button"
@@ -941,7 +940,7 @@ export default function GestionCuentasPagar({ usuario }) {
       {/* MODAL DETALLE DE LA CUENTA */}
       {modalDetalleOpen && (
       <Dialog open={modalDetalleOpen} onOpenChange={setModalDetalleOpen}>
-        <DialogContent className="w-full sm:max-w-3xl p-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <DialogContent className="w-full sm:max-w-2xl p-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
           <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3">
             <DialogTitle className="flex items-center gap-2 text-slate-900 dark:text-slate-100 text-base font-semibold">
               <Eye className="h-4 w-4 text-[#1C96C5]" />
@@ -968,22 +967,22 @@ export default function GestionCuentasPagar({ usuario }) {
                 <div className="border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-                      <thead className="bg-slate-50 dark:bg-slate-800/60 text-[11px] uppercase font-semibold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
+                      <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                         <tr>
-                          <th className="py-2 px-3">Fecha</th>
-                          <th className="py-2 px-3">N° Operación</th>
-                          <th className="py-2 px-3">Medio</th>
-                          <th className="py-2 px-3 text-right">Monto Pagado</th>
+                          <th className="px-3 py-2">Fecha</th>
+                          <th className="px-3 py-2">N° Operación</th>
+                          <th className="px-3 py-2">Medio</th>
+                          <th className="px-3 py-2 text-right">Monto Pagado</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                         {detalleCuenta.Pagos && detalleCuenta.Pagos.length > 0 ? (
                           detalleCuenta.Pagos.map((p) => (
                             <tr key={p.IdPago} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
-                              <td className="py-2 px-3 font-mono">{new Date(p.FechaPago).toLocaleDateString("es-BO")}</td>
-                              <td className="py-2 px-3 font-mono font-medium text-slate-800 dark:text-slate-200">{p.NumeroChequeTransferencia || "-"}</td>
-                              <td className="py-2 px-3 text-slate-600 dark:text-slate-400">{p.MetodoPago}</td>
-                              <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#15803D] dark:text-[#4ADE80]">
+                              <td className="px-3 py-2 text-xs font-mono">{new Date(p.FechaPago).toLocaleDateString("es-BO")}</td>
+                              <td className="px-3 py-2 text-xs font-mono font-medium text-slate-800 dark:text-slate-200">{p.NumeroChequeTransferencia || "-"}</td>
+                              <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400">{p.MetodoPago}</td>
+                              <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-[#15803D] dark:text-[#4ADE80]">
                                 Bs. {Number(p.MontoPago || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                               </td>
                             </tr>

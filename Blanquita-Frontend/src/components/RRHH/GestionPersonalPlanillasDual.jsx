@@ -1,29 +1,17 @@
 import React, { useState, useEffect } from "react";
 import {
-  Users,
   FileSpreadsheet,
   Calculator,
   UploadCloud,
   DollarSign,
-  AlertTriangle,
-  CheckCircle2,
-  Printer,
-  Calendar,
-  Building2,
-  Download,
   Search,
-  Filter,
   ShieldCheck,
   ShieldAlert,
-  Clock,
-  Layers,
-  ArrowRight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import StatusBadge from "@/components/common/StatusBadge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import {
   ListarEmpleadosDual,
@@ -297,7 +285,6 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
       {/* Encabezado con PageHeader y BranchFilter Unificado */}
       <PageHeader
         title="Personal y Planillas"
-        subtitle="Nómina, asistencia, deducciones y finiquitos."
         branchFilter={
           <BranchFilter
             sucursal={sucursal}
@@ -372,16 +359,16 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
           <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 font-semibold uppercase text-[11px] border-b border-slate-200 dark:border-slate-800">
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   <tr>
-                    <th className="py-2.5 px-3">Empleado</th>
-                    <th className="py-2.5 px-3">Cédula</th>
-                    <th className="py-2.5 px-3">Cargo / Área</th>
-                    <th className="py-2.5 px-3">Sucursal</th>
-                    <th className="py-2.5 px-3 text-right">Sueldo Base</th>
-                    <th className="py-2.5 px-3">Régimen</th>
-                    <th className="py-2.5 px-3">Fecha Ingreso</th>
-                    <th className="py-2.5 px-3 text-center">Estado</th>
+                    <th className="px-3 py-2">Empleado</th>
+                    <th className="px-3 py-2">Cédula</th>
+                    <th className="px-3 py-2">Cargo / Área</th>
+                    <th className="px-3 py-2">Sucursal</th>
+                    <th className="px-3 py-2 text-right">Sueldo Base</th>
+                    <th className="px-3 py-2">Régimen</th>
+                    <th className="px-3 py-2">Fecha Ingreso</th>
+                    <th className="px-3 py-2 text-center">Estado</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -400,27 +387,27 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                   ) : (
                     paginacionPersonal.itemsPaginados.map((emp, idx) => (
                       <tr key={`emp-${emp.IdUsuario || emp.id || idx}`} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
-                        <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">
+                        <td className="px-3 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
                           {emp.NombreCompleto || `${emp.Nombres || ""} ${emp.Apellidos || ""}`}
                         </td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-400">{emp.CI || "-"}</td>
-                        <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">
+                        <td className="px-3 py-2 text-xs font-mono tabular-nums text-slate-600 dark:text-slate-400">{emp.CI || "-"}</td>
+                        <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400">
                           {emp.Cargo || "Operador"} ({emp.Area || "Planta"})
                         </td>
-                        <td className="py-2.5 px-3 font-medium text-slate-700 dark:text-slate-300">
+                        <td className="px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300">
                           {emp.NombreSucursal || (emp.IdSucursal === 2 ? "Potosí" : "Sucre")}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
+                        <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                           Bs. {Number(emp.SueldoBase || 0).toFixed(2)}
                         </td>
-                        <td className="py-2.5 px-3">
+                        <td className="px-3 py-2 text-xs">
                           <StatusBadge
                             estado={emp.EsAsegurado ? "APROBADO" : "OBSERVADO"}
                             label={emp.EsAsegurado ? "Asegurado" : "Externo"}
                           />
                         </td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-500 dark:text-slate-400">{emp.FechaIngreso || "-"}</td>
-                        <td className="py-2.5 px-3 text-center">
+                        <td className="px-3 py-2 text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">{emp.FechaIngreso || "-"}</td>
+                        <td className="px-3 py-2 text-xs text-center">
                           <StatusBadge estado={emp.Activo !== false ? "ACTIVO" : "INACTIVO"} />
                         </td>
                       </tr>
@@ -545,15 +532,15 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
           <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 uppercase text-[11px] font-semibold border-b border-slate-200 dark:border-slate-800">
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   <tr>
-                    <th className="py-2.5 px-3">Trabajador</th>
-                    <th className="py-2.5 px-3">Periodo Laboral</th>
-                    <th className="py-2.5 px-3">Antigüedad Calendario</th>
-                    <th className="py-2.5 px-3 text-right">Sueldo Promedio</th>
-                    <th className="py-2.5 px-3 text-right">Indemnización (Art. 13)</th>
-                    <th className="py-2.5 px-3 text-right">Líquido Finiquito</th>
-                    <th className="py-2.5 px-3 text-center">Estado</th>
+                    <th className="px-3 py-2">Trabajador</th>
+                    <th className="px-3 py-2">Periodo Laboral</th>
+                    <th className="px-3 py-2">Antigüedad Calendario</th>
+                    <th className="px-3 py-2 text-right">Sueldo Promedio</th>
+                    <th className="px-3 py-2 text-right">Indemnización (Art. 13)</th>
+                    <th className="px-3 py-2 text-right">Líquido Finiquito</th>
+                    <th className="px-3 py-2 text-center">Estado</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -572,25 +559,25 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                   ) : (
                     finiquitosList.map((f, idx) => (
                       <tr key={`fin-${f.IdFiniquito || f.id || idx}-${idx}`} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
-                        <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">
+                        <td className="px-3 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
                           {f.NombreEmpleado || `Empleado #${f.IdUsuario}`}
                         </td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-400">
+                        <td className="px-3 py-2 text-xs font-mono tabular-nums text-slate-600 dark:text-slate-400">
                           {f.FechaIngreso} al {f.FechaRetiro}
                         </td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                        <td className="px-3 py-2 text-xs font-mono tabular-nums text-slate-700 dark:text-slate-300">
                           {f.AniosServicio}a {f.MesesServicio}m {f.DiasServicio}d
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                        <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
                           Bs. {Number(f.SueldoPromedio || 0).toFixed(2)}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400 font-medium">
+                        <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400 font-medium">
                           Bs. {Number(f.IndemnizacionLegal || 0).toFixed(2)}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
+                        <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
                           Bs. {Number(f.LiquidoPagable || 0).toFixed(2)}
                         </td>
-                        <td className="py-2.5 px-3 text-center">
+                        <td className="px-3 py-2 text-xs text-center">
                           <StatusBadge estado={f.Estado || "CALCULADO"} />
                         </td>
                       </tr>
@@ -632,14 +619,14 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
           <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 uppercase text-[11px] font-semibold border-b border-slate-200 dark:border-slate-800">
+                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   <tr>
-                    <th className="py-2.5 px-3">Concepto</th>
-                    <th className="py-2.5 px-3">Periodo Aplicación</th>
-                    <th className="py-2.5 px-3 text-right">Monto Global</th>
-                    <th className="py-2.5 px-3">Trabajadores</th>
-                    <th className="py-2.5 px-3 text-right">Cuota Individual</th>
-                    <th className="py-2.5 px-3 text-center">Estado</th>
+                    <th className="px-3 py-2">Concepto</th>
+                    <th className="px-3 py-2">Periodo Aplicación</th>
+                    <th className="px-3 py-2 text-right">Monto Global</th>
+                    <th className="px-3 py-2">Trabajadores</th>
+                    <th className="px-3 py-2 text-right">Cuota Individual</th>
+                    <th className="px-3 py-2 text-center">Estado</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -652,20 +639,20 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                   ) : (
                     deudasNoVenta.map((nv, idx) => (
                       <tr key={`nv-${nv.id || idx}-${idx}`} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
-                        <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-slate-100">
+                        <td className="px-3 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
                           {nv.concepto}
                         </td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-400">
+                        <td className="px-3 py-2 text-xs font-mono tabular-nums text-slate-600 dark:text-slate-400">
                           {nv.mes_aplicacion}/{nv.anio_aplicacion}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums text-red-700 dark:text-rose-400 font-medium">
+                        <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-red-700 dark:text-rose-400 font-medium">
                           Bs. {Number(nv.monto_total || 0).toFixed(2)}
                         </td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-400">{nv.cantidad_empleados || 0} personas</td>
-                        <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
+                        <td className="px-3 py-2 text-xs font-mono tabular-nums text-slate-600 dark:text-slate-400">{nv.cantidad_empleados || 0} personas</td>
+                        <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                           Bs. {Number(nv.cuota_individual || 0).toFixed(2)} / pers.
                         </td>
-                        <td className="py-2.5 px-3 text-center">
+                        <td className="px-3 py-2 text-xs text-center">
                           <StatusBadge estado={nv.estado || "PENDIENTE"} />
                         </td>
                       </tr>
@@ -707,7 +694,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                   });
                 }}
                 required
-                selectClassName="h-8"
+                selectClassName="h-8 text-xs"
               >
                 <option value="">Seleccione un empleado...</option>
                 {empleados.map((emp, idx) => (
@@ -721,7 +708,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                 etiqueta="Motivo de Retiro:"
                 value={formFiniquito.motivo}
                 onValueChange={(val) => setFormFiniquito({ ...formFiniquito, motivo: val })}
-                selectClassName="h-8"
+                selectClassName="h-8 text-xs"
                 opciones={[
                   { value: "DESPIDO_INJUSTIFICADO", label: "Despido Intempestivo" },
                   { value: "RETIRO_VOLUNTARIO", label: "Retiro Voluntario" },

@@ -2,25 +2,17 @@ import React, { useState, useMemo, useEffect } from "react";
 import {
   ShieldCheck,
   Users,
-  Search,
-  Filter,
   Sliders,
   CheckCircle2,
-  XCircle,
   Plus,
-  RefreshCw,
   Building,
   Lock,
-  FileSpreadsheet,
-  Settings,
   MapPin,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   ROLES_CONFIG,
   MODULOS_SISTEMA,
-  ACCIONES_PERMISO,
   USUARIOS_INICIALES,
   obtenerUsuarioConPermisosGuardados,
 } from "@/constants/RolesPermisos";
@@ -389,7 +381,6 @@ export default function GestionRoles({ usuario: usuarioActual }) {
     <div className="space-y-4">
       <PageHeader
         titulo="Gestión de Usuarios y Roles"
-        subtitulo="Administración de cuentas, niveles de acceso y asignación operativa por sucursal."
         icono={ShieldCheck}
         mostrarFiltro={false}
       >
@@ -469,15 +460,15 @@ export default function GestionRoles({ usuario: usuarioActual }) {
           <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold uppercase tracking-wider sticky top-0">
+                <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 sticky top-0">
                   <tr>
-                    <th className="py-2.5 px-3">Usuario / Colaborador</th>
-                    <th className="py-2.5 px-3">Tipo Personal</th>
-                    <th className="py-2.5 px-3">Rol Asignado</th>
-                    <th className="py-2.5 px-3">Sucursal Asignada</th>
-                    <th className="py-2.5 px-3">Permisos</th>
-                    <th className="py-2.5 px-3">Estado</th>
-                    <th className="py-2.5 px-3 text-right">Acciones</th>
+                    <th className="px-3 py-2">Usuario / Colaborador</th>
+                    <th className="px-3 py-2">Tipo Personal</th>
+                    <th className="px-3 py-2">Rol Asignado</th>
+                    <th className="px-3 py-2">Sucursal Asignada</th>
+                    <th className="px-3 py-2">Permisos</th>
+                    <th className="px-3 py-2">Estado</th>
+                    <th className="px-3 py-2 text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -494,7 +485,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
 
                       return (
                         <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
-                          <td className="py-2.5 px-3">
+                          <td className="px-3 py-2 text-xs">
                             <div>
                               <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs">
                                 {u.nombre}
@@ -505,7 +496,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                             </div>
                           </td>
 
-                          <td className="py-2.5 px-3">
+                          <td className="px-3 py-2 text-xs">
                             {esInterno ? (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-[#F0F9FF] dark:bg-[#082F49] text-[#0369A1] dark:text-[#38BDF8] border border-[#BAE6FD] dark:border-[#075985]">
                                 Interno (Asegurado)
@@ -517,7 +508,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                             )}
                           </td>
 
-                          <td className="py-2.5 px-3">
+                          <td className="px-3 py-2 text-xs">
                             <span
                               className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
                                 rolInfo?.badgeColor || "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700"
@@ -527,7 +518,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                             </span>
                           </td>
 
-                          <td className="py-2.5 px-3">
+                          <td className="px-3 py-2 text-xs">
                             {u.idSucursal === 1 ? (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-sky-50 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
                                 <MapPin size={11} />
@@ -546,7 +537,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                             )}
                           </td>
 
-                          <td className="py-2.5 px-3">
+                          <td className="px-3 py-2 text-xs">
                             {u.personalizado ? (
                               <span className="text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70 border border-amber-200 dark:border-amber-800 px-2 py-0.5 rounded text-[11px] font-medium">
                                 Personalizado
@@ -558,7 +549,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                             )}
                           </td>
 
-                          <td className="py-2.5 px-3">
+                          <td className="px-3 py-2 text-xs">
                             <button
                               type="button"
                               onClick={() => handleToggleEstadoUsuario(u.id)}
@@ -569,7 +560,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                             </button>
                           </td>
 
-                          <td className="py-2.5 px-3 text-right">
+                          <td className="px-3 py-2 text-xs text-right">
                             <div className="flex items-center justify-end gap-1.5">
                               {Number(u.idRol) === 6 && (
                                 <Button
@@ -677,11 +668,11 @@ export default function GestionRoles({ usuario: usuarioActual }) {
 
             <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 uppercase font-semibold">
+                <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   <tr>
-                    <th className="py-2 px-3">Módulo</th>
+                    <th className="px-3 py-2">Módulo</th>
                     {roles.map((r) => (
-                      <th key={r.id} className="py-2 px-3 text-center">
+                      <th key={r.id} className="px-3 py-2 text-center">
                         {r.nombre}
                       </th>
                     ))}
@@ -690,7 +681,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {MODULOS_SISTEMA.map((mod) => (
                     <tr key={mod.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
-                      <td className="py-2 px-3 font-medium text-slate-900 dark:text-slate-100">
+                      <td className="px-3 py-2 text-xs font-medium text-slate-900 dark:text-slate-100">
                         {mod.nombre}
                       </td>
                       {roles.map((r) => {
@@ -700,7 +691,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                         const tieneAprobacion = perm.aprobar;
 
                         return (
-                          <td key={r.id} className="py-2 px-3 text-center">
+                          <td key={r.id} className="px-3 py-2 text-xs text-center">
                             {tieneLectura ? (
                               <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
                                 <CheckCircle2 size={11} />
@@ -736,7 +727,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
 
       {/* MODAL DE REGISTRO DE NUEVO COLABORADOR */}
       <Dialog open={modalCrearAbierto} onOpenChange={setModalCrearAbierto}>
-        <DialogContent className="max-w-xl rounded border border-slate-200 dark:border-slate-800 p-5">
+        <DialogContent className="sm:max-w-2xl rounded border border-slate-200 dark:border-slate-800 p-5">
           <DialogHeader className="border-b border-slate-100 dark:border-slate-800 pb-3">
             <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Users size={16} className="text-[#1C96C5]" />

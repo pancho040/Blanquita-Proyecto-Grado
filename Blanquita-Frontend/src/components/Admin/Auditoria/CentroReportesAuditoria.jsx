@@ -9,12 +9,7 @@ import {
   RotateCw,
   Search,
   Filter,
-  Calendar,
-  Lock,
-  FileText,
   Activity,
-  CheckCircle2,
-  Database,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +24,7 @@ import { getReporteAuditoriaSeguridad } from "@/services/Reportes/reportesServic
 import PageHeader from "@/components/common/PageHeader";
 import BranchFilter from "@/components/common/BranchFilter";
 import SelectField from "@/components/common/SelectField";
+import StatusBadge from "@/components/common/StatusBadge";
 import { usePaginaSucursal } from "@/stores/branchStore";
 
 export default function CentroReportesAuditoria({ usuario = null }) {
@@ -115,7 +111,7 @@ export default function CentroReportesAuditoria({ usuario = null }) {
   const m = reporteData.metricas || {};
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Membrete formal para impresión */}
       <ReporteHeaderFormal
         titulo="Reporte de Acciones y Trazabilidad de Auditoría"
@@ -135,7 +131,6 @@ export default function CentroReportesAuditoria({ usuario = null }) {
       <div className="no-print">
         <PageHeader
           title="Centro de Reportes de Auditoría y Seguridad"
-          subtitle="Historial y registro de auditoría de eventos del sistema, modificaciones contables, nóminas y despachos."
           branchFilter={
             <BranchFilter
               sucursal={sucursal}
@@ -311,22 +306,22 @@ export default function CentroReportesAuditoria({ usuario = null }) {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 font-semibold uppercase tracking-wider text-[11px] sticky top-0">
-                  <th className="py-2.5 px-3">Fecha y Hora</th>
-                  <th className="py-2.5 px-3">Usuario Responsable</th>
-                  <th className="py-2.5 px-3">Rol</th>
-                  <th className="py-2.5 px-3">Módulo / Tabla</th>
-                  <th className="py-2.5 px-3">Acción</th>
-                  <th className="py-2.5 px-3">ID Registro</th>
-                  <th className="py-2.5 px-3">Detalle de Operación</th>
+              <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 sticky top-0">
+                <tr>
+                  <th className="px-3 py-2">Fecha y Hora</th>
+                  <th className="px-3 py-2">Usuario Responsable</th>
+                  <th className="px-3 py-2">Rol</th>
+                  <th className="px-3 py-2">Módulo / Tabla</th>
+                  <th className="px-3 py-2">Acción</th>
+                  <th className="px-3 py-2">ID Registro</th>
+                  <th className="px-3 py-2">Detalle de Operación</th>
                 </tr>
               </thead>
               {/* Cuerpo pantalla con paginación */}
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 print:hidden">
                 {paginacion.itemsPaginados.map((item, idx) => (
                   <tr key={item.id || idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
-                    <td className="py-2 px-3 whitespace-nowrap font-mono tabular-nums text-[11px]">
+                    <td className="px-3 py-2 text-xs whitespace-nowrap font-mono tabular-nums">
                       <div className="font-medium text-slate-800 dark:text-slate-200">
                         {item.fecha_hora ? new Date(item.fecha_hora).toLocaleDateString("es-BO") : "—"}
                       </div>
@@ -334,30 +329,29 @@ export default function CentroReportesAuditoria({ usuario = null }) {
                         {item.fecha_hora ? new Date(item.fecha_hora).toLocaleTimeString("es-BO") : ""}
                       </div>
                     </td>
-                    <td className="py-2 px-3 font-semibold text-slate-900 dark:text-slate-100">{item.usuario_nombre}</td>
-                    <td className="py-2 px-3">
+                    <td className="px-3 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100">{item.usuario_nombre}</td>
+                    <td className="px-3 py-2 text-xs">
                       <span className="text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">
                         {item.rol}
                       </span>
                     </td>
-                    <td className="py-2 px-3 font-medium text-slate-800 dark:text-slate-200">{item.modulo_tabla}</td>
-                    <td className="py-2 px-3">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
+                    <td className="px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200">{item.modulo_tabla}</td>
+                    <td className="px-3 py-2 text-xs">
+                      <StatusBadge
+                        estado={item.accion}
+                        variant={
                           item.accion === "CREACION"
-                            ? "bg-[#F0FDF4] dark:bg-[#052E16] text-[#15803D] dark:text-[#4ADE80] border-[#86EFAC] dark:border-[#166534]"
+                            ? "success"
                             : item.accion === "MODIFICACION"
-                            ? "bg-[#F0F9FF] dark:bg-[#082F49] text-[#0369A1] dark:text-[#38BDF8] border-[#BAE6FD] dark:border-[#075985]"
+                            ? "info"
                             : item.accion === "ELIMINACION"
-                            ? "bg-[#FEF2F2] dark:bg-[#450A0A] text-[#B91C1C] dark:text-[#F87171] border-[#FCA5A5] dark:border-[#991B1B]"
-                            : "bg-[#FFFBEB] dark:bg-[#451A03] text-[#B45309] dark:text-[#FBBF24] border-[#FDE68A] dark:border-[#92400E]"
-                        }`}
-                      >
-                        {item.accion}
-                      </span>
+                            ? "danger"
+                            : "warning"
+                        }
+                      />
                     </td>
-                    <td className="py-2 px-3 text-slate-700 dark:text-slate-300 font-mono tabular-nums text-[11px]">{item.id_registro || "—"}</td>
-                    <td className="py-2 px-3 text-slate-700 dark:text-slate-300 max-w-sm truncate" title={item.detalle}>
+                    <td className="px-3 py-2 text-xs text-slate-700 dark:text-slate-300 font-mono tabular-nums">{item.id_registro || "—"}</td>
+                    <td className="px-3 py-2 text-xs text-slate-700 dark:text-slate-300 max-w-sm truncate" title={item.detalle}>
                       {item.detalle || "—"}
                     </td>
                   </tr>
@@ -380,11 +374,11 @@ export default function CentroReportesAuditoria({ usuario = null }) {
                 ))}
               </tbody>
               <tfoot>
-                <tr className="bg-slate-50 dark:bg-slate-800/60 font-semibold text-slate-800 dark:text-slate-200 border-t border-slate-200 dark:border-slate-800">
-                  <td colSpan={5} className="py-2.5 px-3 text-right text-xs">
+                <tr className="bg-slate-50 dark:bg-slate-800/70 font-semibold text-slate-800 dark:text-slate-200 border-t border-slate-200 dark:border-slate-800">
+                  <td colSpan={5} className="px-3 py-2 text-right text-xs">
                     Total Eventos Auditados en el Período:
                   </td>
-                  <td colSpan={2} className="py-2.5 px-3 font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums text-xs">
+                  <td colSpan={2} className="px-3 py-2 font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums text-xs">
                     {formatNumber(reporteData.metricas?.total_eventos_auditados || 0)} eventos
                   </td>
                 </tr>
