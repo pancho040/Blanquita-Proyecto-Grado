@@ -57,7 +57,7 @@ export default function GestionSolicitudesCajaChica() {
   const [filtroEstado, setFiltroEstado] = useState("TODOS");
   const [busqueda, setBusqueda] = useState("");
   const [pagina, setPagina] = useState(1);
-  const [limite, setLimite] = useState(15);
+  const [limite, setLimite] = useState(10);
   const [totalRegistros, setTotalRegistros] = useState(0);
   const [totalPaginas, setTotalPaginas] = useState(1);
 
@@ -88,7 +88,7 @@ export default function GestionSolicitudesCajaChica() {
 
   useEffect(() => {
     cargarSolicitudes();
-  }, [pagina, filtroEstado]);
+  }, [pagina, limite, filtroEstado]);
 
   // Debounce búsqueda
   useEffect(() => {
@@ -435,10 +435,9 @@ export default function GestionSolicitudesCajaChica() {
           puedeAvanzar={pagina < totalPaginas}
           cambiarPagina={(p) => setPagina(p)}
           cambiarPageSize={(nuevo) => {
-            setLimite(nuevo);
+            setLimite(Number(nuevo));
             setPagina(1);
           }}
-          opcionesPageSize={[10, 15, 25, 50]}
         />
       </div>
 

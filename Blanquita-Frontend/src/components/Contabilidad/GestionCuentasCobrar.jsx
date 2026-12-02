@@ -72,7 +72,7 @@ export default function GestionCuentasCobrar({ usuario }) {
   const [filtroEstado, setFiltroEstado] = useState("TODOS");
   const [filtroSoloVencidas, setFiltroSoloVencidas] = useState(false);
   const [pagina, setPagina] = useState(1);
-  const [limite, setLimite] = useState(15);
+  const [limite, setLimite] = useState(10);
   const [totalRegistros, setTotalRegistros] = useState(0);
   const [totalPaginas, setTotalPaginas] = useState(1);
 
@@ -661,7 +661,6 @@ export default function GestionCuentasCobrar({ usuario }) {
             setLimite(Number(nuevo));
             setPagina(1);
           }}
-          opcionesPageSize={[10, 15, 25, 50]}
         />
       </div>
 

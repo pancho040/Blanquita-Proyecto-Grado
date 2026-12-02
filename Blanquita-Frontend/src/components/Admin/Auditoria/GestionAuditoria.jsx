@@ -54,7 +54,7 @@ export default function GestionAuditoria({ usuario = null }) {
 
   // Filtros y paginación
   const [pagina, setPagina] = useState(1);
-  const [limite, setLimite] = useState(15);
+  const [limite, setLimite] = useState(10);
   const [totalRegistros, setTotalRegistros] = useState(0);
   const [totalPaginas, setTotalPaginas] = useState(1);
 

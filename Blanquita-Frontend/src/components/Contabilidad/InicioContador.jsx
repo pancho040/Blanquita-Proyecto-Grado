@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SkeletonBlock, SkeletonList } from "@/components/common/LoadingStates";
+import { formatearMoneda } from "@/utils/moneda";
 import { toast } from "sonner";
 
 import {
@@ -154,7 +155,7 @@ export default function InicioContador({ usuario }) {
               <span>{bancos.length} cuentas activas</span>
               {totalBancosUSD > 0 && (
                 <span className="tabular-nums font-mono text-[#15803D] dark:text-[#4ADE80] font-semibold">
-                  ${totalBancosUSD.toLocaleString("en-US", { maximumFractionDigits: 0 })} USD
+                  {formatearMoneda(totalBancosUSD, "USD")}
                 </span>
               )}
             </div>

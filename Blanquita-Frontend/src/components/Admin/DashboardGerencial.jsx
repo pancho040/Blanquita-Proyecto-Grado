@@ -19,6 +19,7 @@ import PageHeader from "@/components/common/PageHeader";
 import BranchFilter from "@/components/common/BranchFilter";
 import { usePaginaSucursal } from "@/stores/branchStore";
 import { SkeletonBlock, SkeletonList } from "@/components/common/LoadingStates";
+import { formatearMoneda } from "@/utils/moneda";
 
 // Servicios
 import { ObtenerAdminDashboardResumen } from "@/services/Gerencia/gerenciaService";
@@ -169,7 +170,7 @@ export default function DashboardGerencial({ usuario = null }) {
                 <span>En Bancos: Bs. {totalBancosBOB.toLocaleString("es-BO", { maximumFractionDigits: 0 })}</span>
                 {totalBancosUSD > 0 && (
                   <span className="text-[#15803D] dark:text-[#4ADE80] font-semibold">
-                    ${totalBancosUSD.toLocaleString("en-US", { maximumFractionDigits: 0 })} USD
+                    {formatearMoneda(totalBancosUSD, "USD")}
                   </span>
                 )}
               </div>

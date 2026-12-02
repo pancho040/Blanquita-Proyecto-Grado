@@ -36,8 +36,8 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
   const [cargando, setCargando] = useState(true);
   const [refrescando, setRefrescando] = useState(false);
 
-  const paginacionPedidos = usePaginacion(pedidos, 8);
-  const paginacionCatalogo = usePaginacion(catalogo, 9);
+  const paginacionPedidos = usePaginacion(pedidos, 10);
+  const paginacionCatalogo = usePaginacion(catalogo, 10);
 
   // Formulario nuevo pedido
   const [distribuidorId, setDistribuidorId] = useState("");

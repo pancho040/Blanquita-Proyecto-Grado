@@ -142,7 +142,7 @@ export default function ControlAsistencia({ usuario = null }) {
   }, [asistencias, estadoFiltro, busqueda]);
 
   // Paginación optimizada
-  const paginacion = usePaginacion(asistenciasFiltradas, 15);
+  const paginacion = usePaginacion(asistenciasFiltradas, 10);
 
   // Cálculos de métricas rápidas
   const metricas = useMemo(() => {

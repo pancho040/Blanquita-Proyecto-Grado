@@ -76,7 +76,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
   const [tabActiva, setTabActiva] = useState("asistencia");
   const [loading, setLoading] = useState(false);
   const [reporteData, setReporteData] = useState({ metricas: {}, data: [] });
-  const paginacion = usePaginacion(reporteData.data || [], 15);
+  const paginacion = usePaginacion(reporteData.data || [], 10);
 
   // Filtros Comunes
   const [busqueda, setBusqueda] = useState("");

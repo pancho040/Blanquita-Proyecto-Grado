@@ -249,7 +249,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
   }, [movimientos, filtroTipo, filtroBusqueda]);
 
   // Paginación optimizada
-  const paginacion = usePaginacion(movimientosFiltrados, 15);
+  const paginacion = usePaginacion(movimientosFiltrados, 10);
 
   return (
     <div className="space-y-4">

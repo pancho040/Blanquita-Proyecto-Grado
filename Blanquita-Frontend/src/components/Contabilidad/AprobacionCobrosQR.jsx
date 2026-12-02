@@ -261,7 +261,7 @@ export default function AprobacionCobrosQR({ usuario }) {
 
           {/* Componente de Paginación */}
           <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
-            <PaginacionTabla {...paginacion} opcionesPageSize={[5, 10, 15, 25]} />
+            <PaginacionTabla {...paginacion} />
           </div>
         </div>
       )}

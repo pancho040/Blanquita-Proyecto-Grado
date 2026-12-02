@@ -77,7 +77,7 @@ export default function GestionNotasVenta({ usuario }) {
   const [busqueda, setBusqueda] = useState("");
   const [filtroEstadoPago, setFiltroEstadoPago] = useState("TODOS");
   const [pagina, setPagina] = useState(1);
-  const [limite, setLimite] = useState(15);
+  const [limite, setLimite] = useState(10);
   const [totalRegistros, setTotalRegistros] = useState(0);
   const [totalPaginas, setTotalPaginas] = useState(1);
 
@@ -670,10 +670,9 @@ export default function GestionNotasVenta({ usuario }) {
           puedeAvanzar={pagina < totalPaginas}
           cambiarPagina={(p) => setPagina(p)}
           cambiarPageSize={(nuevo) => {
-            setLimite(nuevo);
+            setLimite(Number(nuevo));
             setPagina(1);
           }}
-          opcionesPageSize={[10, 15, 25, 50]}
         />
       </div>
 

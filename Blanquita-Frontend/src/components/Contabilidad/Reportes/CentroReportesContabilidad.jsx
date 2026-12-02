@@ -60,7 +60,7 @@ export default function CentroReportesContabilidad({ usuario }) {
   const [tabActiva, setTabActiva] = useState("flujo_caja");
   const [loading, setLoading] = useState(false);
   const [reporteData, setReporteData] = useState({ metricas: {}, data: [] });
-  const paginacion = usePaginacion(reporteData.data || [], 15);
+  const paginacion = usePaginacion(reporteData.data || [], 10);
 
   // Filtros Comunes
   const [fechaInicio, setFechaInicio] = useState("");

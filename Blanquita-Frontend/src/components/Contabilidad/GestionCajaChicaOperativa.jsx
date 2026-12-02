@@ -64,7 +64,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
 
   // Paginación
   const paginacionSolicitudes = usePaginacion(solicitudes, 10);
-  const paginacionGerencia = usePaginacion(pendientesGerencia, 6);
+  const paginacionGerencia = usePaginacion(pendientesGerencia, 10);
 
   // Modales
   const [modalNuevaOpen, setModalNuevaOpen] = useState(false);

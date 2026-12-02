@@ -26,7 +26,9 @@ import {
   ConfirmDialog,
   SelectField,
   EstadoVacio,
+  PaginacionTabla,
 } from "@/components/common";
+import { usePaginacion } from "@/hooks/usePaginacion";
 import { UserCheck, PlusCircle, Trash2, Lock } from "lucide-react";
 import {
   obtenerPermisosFirma,
@@ -37,6 +39,7 @@ import { SkeletonRows } from "@/components/common/LoadingStates";
 
 export default function GestionPermisosFirma() {
   const [permisos, setPermisos] = useState([]);
+  const paginacion = usePaginacion(permisos, 10);
   const [cargando, setCargando] = useState(true);
 
   // Modal Otorgar Permiso
@@ -154,7 +157,7 @@ export default function GestionPermisosFirma() {
                   </TableCell>
                 </TableRow>
               ) : (
-                permisos.map((p) => {
+                paginacion.itemsPaginados.map((p) => {
                   const vencido = p.expira_en && new Date(p.expira_en) <= new Date();
                   const activo = p.activo && !vencido;
 
@@ -215,6 +218,7 @@ export default function GestionPermisosFirma() {
             </TableBody>
           </Table>
         </div>
+        <PaginacionTabla {...paginacion} />
       </Card>
 
       {/* Modal Conceder Permiso */}

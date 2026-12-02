@@ -44,6 +44,8 @@ import {
   DialogTitle
 } from "@/components/ui/dialog";
 import { SkeletonTable } from "@/components/common/LoadingStates";
+import { usePaginacion } from "@/hooks/usePaginacion";
+import PaginacionTabla from "@/components/common/PaginacionTabla";
 
 export default function HistorialRepartoTab({
   usuario = null,
@@ -353,6 +355,9 @@ export default function HistorialRepartoTab({
       return true;
     });
   }, [notas, filtroChoferId, filtroTipoOperacion, filtroEstadoRevision, filtroFormaPago, filtroEstadoCobro, repartidores]);
+
+  const paginacionNotas = usePaginacion(notasFiltradas, 10);
+  const paginacionTurnos = usePaginacion(asignacionesTurno, 10);
 
   // 5. KPIs Resumidos del Historial
   const kpis = useMemo(() => {
@@ -870,7 +875,7 @@ export default function HistorialRepartoTab({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
-                  {notasFiltradas.map((n) => {
+                  {paginacionNotas.itemsPaginados.map((n) => {
                     const numero = n.NumeroNota || n.NumeroNotaVenta || `NV-${n.IdNotaVenta || n.id}`;
                     const cliente =
                       n.RazonSocial ||
@@ -1098,6 +1103,9 @@ export default function HistorialRepartoTab({
               </table>
             </div>
           )}
+          {!cargandoNotas && !errorNotas && notasFiltradas.length > 0 && (
+            <PaginacionTabla {...paginacionNotas} />
+          )}
         </div>
       )}
 
@@ -1135,7 +1143,7 @@ export default function HistorialRepartoTab({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
-                  {asignacionesTurno.map((asig) => {
+                  {paginacionTurnos.itemsPaginados.map((asig) => {
                     const finalizada = asig.Estado === "Finalizada" || asig.IdEstadoAsignacion === 3;
                     return (
                       <tr key={asig.IdAsignacionRuta} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
@@ -1174,6 +1182,9 @@ export default function HistorialRepartoTab({
                 </tbody>
               </table>
             </div>
+          )}
+          {!cargandoTurnos && asignacionesTurno.length > 0 && (
+            <PaginacionTabla {...paginacionTurnos} />
           )}
         </div>
       )}

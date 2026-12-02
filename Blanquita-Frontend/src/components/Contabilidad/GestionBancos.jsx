@@ -45,7 +45,7 @@ export default function GestionBancos({ usuario }) {
 
   // Paginación de movimientos de la cuenta
   const [paginaMovs, setPaginaMovs] = useState(1);
-  const [limiteMovs, setLimiteMovs] = useState(25);
+  const [limiteMovs, setLimiteMovs] = useState(10);
   const [totalMovs, setTotalMovs] = useState(0);
   const [totalPaginasMovs, setTotalPaginasMovs] = useState(1);
 
@@ -106,14 +106,14 @@ export default function GestionBancos({ usuario }) {
     }
   };
 
-  const seleccionarBanco = async (banco, pag = 1) => {
+  const seleccionarBanco = async (banco, pag = 1, lim = limiteMovs) => {
     setBancoSeleccionado(banco);
     try {
       setCargandoMovs(true);
       const res = await ObtenerMovimientosCaja({
         idCuentaBancaria: banco.IdCuentaBancaria,
         page: pag,
-        limit: limiteMovs,
+        limit: lim,
       });
       const items = Array.isArray(res) ? res : (res?.items || []);
       setMovimientosBanco(items);
@@ -422,10 +422,10 @@ export default function GestionBancos({ usuario }) {
             puedeAvanzar={paginaMovs < totalPaginasMovs}
             cambiarPagina={(p) => seleccionarBanco(bancoSeleccionado, p)}
             cambiarPageSize={(nuevo) => {
-              setLimiteMovs(nuevo);
-              seleccionarBanco(bancoSeleccionado, 1);
+              const num = Number(nuevo);
+              setLimiteMovs(num);
+              seleccionarBanco(bancoSeleccionado, 1, num);
             }}
-            opcionesPageSize={[10, 25, 50, 100]}
           />
         </div>
       )}

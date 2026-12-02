@@ -1,19 +1,9 @@
 import React from "react";
 import { SkeletonBlock } from "@/components/common/LoadingStates";
+import { formatearMoneda, formatearNumero } from "@/utils/moneda";
 
-export const formatCurrency = (val) => {
-  if (val === null || val === undefined) return "Bs. 0.00";
-  const num = typeof val === "string" ? parseFloat(val) : val;
-  if (isNaN(num)) return "Bs. 0.00";
-  return `Bs. ${num.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-};
-
-export const formatNumber = (val) => {
-  if (val === null || val === undefined) return "0";
-  const num = typeof val === "string" ? parseFloat(val) : val;
-  if (isNaN(num)) return "0";
-  return num.toLocaleString("es-BO");
-};
+export const formatCurrency = (val) => formatearMoneda(val, "BOB");
+export const formatNumber = (val) => formatearNumero(val, 0);
 
 export default function ReporteKpisGrid({ items, kpis, loading = false }) {
   const lista = (items && items.length > 0) ? items : (kpis || []);

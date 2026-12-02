@@ -1,24 +1,29 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
+import { PAGINATION } from "@/styles/designTokens";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 
 /**
- * Componente de barra de paginación para tablas.
+ * Componente de barra de paginación estandarizado para todas las tablas del ERP.
  */
 export default function PaginacionTabla({
   paginaActual,
   totalPaginas,
   totalItems,
-  pageSize,
+  pageSize = PAGINATION.defaultSize,
   indiceInicio,
   indiceFin,
   puedeRetroceder,
   puedeAvanzar,
   cambiarPagina,
   cambiarPageSize,
-  opcionesPageSize = [10, 20, 50, 100],
+  opcionesPageSize = PAGINATION.options,
 }) {
   if (totalItems === 0) return null;
+
+  const opcionesEfectivas = opcionesPageSize.includes(Number(pageSize))
+    ? opcionesPageSize
+    : [...opcionesPageSize, Number(pageSize)].filter((n) => Number.isFinite(n) && n > 0).sort((a, b) => a - b);
 
   // Generar páginas a mostrar con elipsis si son muchas
   const generarPaginas = () => {
@@ -68,7 +73,7 @@ export default function PaginacionTabla({
               onChange={(e) => cambiarPageSize(e.target.value)}
               className="h-[var(--control-height)] px-2 rounded-[var(--radius-control)] border border-[var(--border-input)] bg-[var(--surface-card)] text-[length:var(--fs-control)] font-semibold text-[var(--text-primary)] outline-none focus:border-[var(--brand)] focus:ring-1 focus:ring-[var(--brand)] cursor-pointer"
             >
-              {opcionesPageSize.map((opt) => (
+              {opcionesEfectivas.map((opt) => (
                 <option key={opt} value={opt}>
                   {opt}
                 </option>

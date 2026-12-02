@@ -15,8 +15,9 @@ import {
   Calendar
 } from "lucide-react";
 import { toast } from "sonner";
-import { SelectField } from "@/components/common";
+import { SelectField, PaginacionTabla } from "@/components/common";
 import { SkeletonTable } from "@/components/common/LoadingStates";
+import { usePaginacion } from "@/hooks/usePaginacion";
 import { ListarInventarioChofer, ObtenerResumenTodosChoferes } from "@/services/Logistica/InventarioComercialService";
 import { ObtenerRepartidores } from "@/services/Logistica/RutaService";
 
@@ -211,6 +212,100 @@ export default function InventarioCamionTab({
       return cumpleBusqueda;
     });
   }, [inventario, busqueda, filtroStock]);
+
+  const paginacion = usePaginacion(itemsFiltrados, 10);
+
+  const renderFilaStock = (item, keyPrefix = "") => {
+    const remanente = Number(item.cantidad_remanente || 0);
+    const cargado = Number(item.cantidad_cargada || 0);
+    const precioCarga = Number(item.precio_vigente_carga || 0);
+    const precioActual = Number(item.precio_vigente_actual ?? precioCarga);
+    const subtotalReval = Number(item.valor_remanente_revalorizado ?? (remanente * precioActual));
+    const difReval = Number(item.diferencia_revalorizacion_bs ?? ((precioActual - precioCarga) * remanente));
+    const agotado = remanente <= 0;
+
+    return (
+      <tr
+        key={`${keyPrefix}${item.id || item.presentacion_id}`}
+        className={`hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors duration-150 ${
+          agotado ? "bg-amber-50/30 dark:bg-amber-950/40" : ""
+        }`}
+      >
+        {/* 1. Presentación / Producto */}
+        <td className="px-3 py-2">
+          <div className="flex flex-col">
+            <span className="font-semibold text-slate-900 dark:text-slate-100">
+              {item.nombre_producto || "Producto"}
+            </span>
+            <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400">
+              {item.codigo_presentacion || "S/C"}
+            </span>
+          </div>
+        </td>
+
+        {/* 2. Unidad (BD) */}
+        <td className="px-3 py-2">
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 print:border-none print:p-0">
+            {item.tipo_contenedor || "Paquete"}
+          </span>
+        </td>
+
+        {/* 3. Stock Inicial Cargado */}
+        <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
+          {formatearEntero(cargado)}
+        </td>
+
+        {/* 4a. Entregado Aprobado */}
+        <td className="px-3 py-2 text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400 font-medium">
+          {formatearEntero(item.entregado_aprobado || 0)}
+        </td>
+
+        {/* 4b. Entregado Pendiente */}
+        <td className="px-3 py-2 text-right font-mono tabular-nums text-amber-700 dark:text-amber-400 font-medium">
+          {formatearEntero(item.entregado_pendiente || 0)}
+        </td>
+
+        {/* 5. Remanente Físico en Camión (con alerta sutil si remanente = 0) */}
+        <td className="px-3 py-2 text-right">
+          <div className="flex items-center justify-end gap-1.5">
+            {agotado ? (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 print:text-black">
+                <AlertTriangle className="h-2.5 w-2.5 text-amber-600 dark:text-amber-400 print:hidden" />
+                Agotado en ruta
+              </span>
+            ) : null}
+            <span
+              className={`font-mono tabular-nums font-bold ${
+                agotado ? "text-amber-800 dark:text-amber-300" : "text-slate-900 dark:text-slate-100"
+              }`}
+            >
+              {formatearEntero(remanente)}
+            </span>
+          </div>
+        </td>
+
+        {/* 6. Precio Carga (Salida) */}
+        <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-600 dark:text-slate-400">
+          {formatearBs(precioCarga)}
+        </td>
+
+        {/* 7. Precio Vigente Sucursal */}
+        <td className="px-3 py-2 text-right font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100">
+          {formatearBs(precioActual)}
+          {difReval !== 0 && (
+            <span className={`block text-[10px] ${difReval > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}`}>
+              {difReval > 0 ? "+" : ""}{formatearBs(difReval)} Bs
+            </span>
+          )}
+        </td>
+
+        {/* 8. Subtotal Revalorizado (Bs) */}
+        <td className="px-3 py-2 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
+          {formatearBs(subtotalReval)}
+        </td>
+      </tr>
+    );
+  };
 
   const handleImprimir = () => {
     window.print();
@@ -593,99 +688,11 @@ export default function InventarioCamionTab({
                   <th className="px-3 py-2 text-right">Subtotal Revalorizado</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200 print:divide-slate-300">
-                {itemsFiltrados.map((item) => {
-                  const remanente = Number(item.cantidad_remanente || 0);
-                  const cargado = Number(item.cantidad_cargada || 0);
-                  const vendido = Number(item.cantidad_vendida || 0);
-                  const precioCarga = Number(item.precio_vigente_carga || 0);
-                  const precioActual = Number(item.precio_vigente_actual ?? precioCarga);
-                  const subtotalReval = Number(item.valor_remanente_revalorizado ?? (remanente * precioActual));
-                  const difReval = Number(item.diferencia_revalorizacion_bs ?? ((precioActual - precioCarga) * remanente));
-                  const agotado = remanente <= 0;
-
-                  return (
-                    <tr
-                      key={item.id || item.presentacion_id}
-                      className={`hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors duration-150 ${
-                        agotado ? "bg-amber-50/30 dark:bg-amber-950/40" : ""
-                      }`}
-                    >
-                      {/* 1. Presentación / Producto */}
-                      <td className="px-3 py-2">
-                        <div className="flex flex-col">
-                          <span className="font-semibold text-slate-900 dark:text-slate-100">
-                            {item.nombre_producto || "Producto"}
-                          </span>
-                          <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400">
-                            {item.codigo_presentacion || "S/C"}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* 2. Unidad (BD) */}
-                      <td className="px-3 py-2">
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 print:border-none print:p-0">
-                          {item.tipo_contenedor || "Paquete"}
-                        </span>
-                      </td>
-
-                      {/* 3. Stock Inicial Cargado */}
-                      <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
-                        {formatearEntero(cargado)}
-                      </td>
-
-                      {/* 4a. Entregado Aprobado */}
-                      <td className="px-3 py-2 text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400 font-medium">
-                        {formatearEntero(item.entregado_aprobado || 0)}
-                      </td>
-
-                      {/* 4b. Entregado Pendiente */}
-                      <td className="px-3 py-2 text-right font-mono tabular-nums text-amber-700 dark:text-amber-400 font-medium">
-                        {formatearEntero(item.entregado_pendiente || 0)}
-                      </td>
-
-                      {/* 5. Remanente Físico en Camión (con alerta sutil si remanente = 0) */}
-                      <td className="px-3 py-2 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {agotado ? (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 print:text-black">
-                              <AlertTriangle className="h-2.5 w-2.5 text-amber-600 dark:text-amber-400 print:hidden" />
-                              Agotado en ruta
-                            </span>
-                          ) : null}
-                          <span
-                            className={`font-mono tabular-nums font-bold ${
-                              agotado ? "text-amber-800 dark:text-amber-300" : "text-slate-900 dark:text-slate-100"
-                            }`}
-                          >
-                            {formatearEntero(remanente)}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* 6. Precio Carga (Salida) */}
-                      <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-600 dark:text-slate-400">
-                        {formatearBs(precioCarga)}
-                      </td>
-
-                      {/* 7. Precio Vigente Sucursal */}
-                      <td className="px-3 py-2 text-right font-mono tabular-nums font-medium text-slate-900 dark:text-slate-100">
-                        {formatearBs(precioActual)}
-                        {difReval !== 0 && (
-                          <span className={`block text-[10px] ${difReval > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}`}>
-                            {difReval > 0 ? "+" : ""}{formatearBs(difReval)} Bs
-                          </span>
-                        )}
-                      </td>
-
-                      {/* 8. Subtotal Revalorizado (Bs) */}
-                      <td className="px-3 py-2 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
-                        {formatearBs(subtotalReval)}
-                      </td>
-                    </tr>
-                  );
-                })}
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200 print:hidden">
+                {paginacion.itemsPaginados.map((item) => renderFilaStock(item))}
+              </tbody>
+              <tbody className="hidden print:table-row-group divide-y divide-slate-300 text-slate-800">
+                {itemsFiltrados.map((item) => renderFilaStock(item, "print-"))}
               </tbody>
 
               {/* PIE DE TABLA CON TOTALES CONSOLIDADOS */}
@@ -727,6 +734,7 @@ export default function InventarioCamionTab({
                 </tr>
               </tfoot>
             </table>
+            <PaginacionTabla {...paginacion} />
           </div>
         )}
       </div>

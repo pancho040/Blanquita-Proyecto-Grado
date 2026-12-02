@@ -26,7 +26,9 @@ import {
   KpiGrid,
   SelectField,
   EstadoVacio,
+  PaginacionTabla,
 } from "@/components/common";
+import { usePaginacion } from "@/hooks/usePaginacion";
 import {
   FileText,
   Download,
@@ -48,6 +50,7 @@ import { SkeletonRows } from "@/components/common/LoadingStates";
 
 export default function BandejaDocumentos({ usuario, modulo = null, soloPendientesMiFirma = false }) {
   const [documentos, setDocumentos] = useState([]);
+  const paginacion = usePaginacion(documentos, 10);
   const [tiposDisponibles, setTiposDisponibles] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [controlEntregas, setControlEntregas] = useState(null);
@@ -410,7 +413,7 @@ export default function BandejaDocumentos({ usuario, modulo = null, soloPendient
                   </TableCell>
                 </TableRow>
               ) : (
-                documentos.map((doc) => {
+                paginacion.itemsPaginados.map((doc) => {
                   const leTocaFirmar = doc.slot_pendiente_usuario;
                   return (
                     <TableRow
@@ -495,6 +498,7 @@ export default function BandejaDocumentos({ usuario, modulo = null, soloPendient
             </TableBody>
           </Table>
         </div>
+        <PaginacionTabla {...paginacion} />
       </Card>
 
       {/* Modal Crear Nuevo Documento */}

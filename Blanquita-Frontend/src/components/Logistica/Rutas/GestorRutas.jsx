@@ -419,7 +419,7 @@ export default function GestorRutas({ usuario = null }) {
     });
   }, [rutas, filtroZona, filtroDia, busquedaRuta]);
 
-  const paginacionRutas = usePaginacion(rutasFiltradas, 6);
+  const paginacionRutas = usePaginacion(rutasFiltradas, 10);
 
   const handleCrearZona = async (e) => {
     e.preventDefault();
@@ -934,7 +934,7 @@ export default function GestorRutas({ usuario = null }) {
               )}
             </div>
             {rutasFiltradas.length > 0 && (
-              <PaginacionTabla {...paginacionRutas} opcionesPageSize={[6, 12, 24]} />
+              <PaginacionTabla {...paginacionRutas} />
             )}
           </div>
         </div>

@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { SelectField } from "@/components/common";
 import { toast } from "sonner";
 import { CrearCliente, ActualizarCliente } from "@/services/Logistica/ClienteService";
+import { formatearMoneda } from "@/utils/moneda";
 import { 
   Loader2, 
   Store, 
@@ -441,7 +442,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                           onClick={() => setFormData((prev) => ({ ...prev, LimiteCreditoBs: val }))}
                           className="text-[length:var(--fs-helper)] px-2 py-0.5 rounded-[var(--radius-control)] border border-[var(--border-default)] bg-[var(--surface-card)] hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] font-medium"
                         >
-                          {val === 0 ? "Contado (0 Bs)" : `Bs. ${val.toLocaleString()}`}
+                          {val === 0 ? "Contado (Bs. 0,00)" : formatearMoneda(val)}
                         </button>
                       ))}
                     </div>

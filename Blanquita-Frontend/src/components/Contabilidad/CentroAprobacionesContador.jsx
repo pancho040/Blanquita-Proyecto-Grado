@@ -310,7 +310,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
     });
   }, [rendicionesChoferes, busquedaRendiciones]);
 
-  const paginacionRendiciones = usePaginacion(rendicionesFiltradas, 8);
+  const paginacionRendiciones = usePaginacion(rendicionesFiltradas, 10);
 
   // Filtrado y paginación para Caja Chica
   const valesFiltrados = useMemo(() => {
@@ -326,7 +326,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
     });
   }, [valesCaja, busquedaCaja]);
 
-  const paginacionCaja = usePaginacion(valesFiltrados, 8);
+  const paginacionCaja = usePaginacion(valesFiltrados, 10);
 
   // Agrupación inteligente 2-en-1: Entrega + Cobro del mismo pedido/parada en una sola tarjeta
   const operacionesUnificadas = useMemo(() => {
@@ -433,7 +433,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
     });
   }, [historialAprobaciones, busquedaHist, filtroEstadoHist, filtroTipoHist, filtroChoferHist, filtroFechaInicioHist, filtroFechaFinHist]);
 
-  const paginacionHistorial = usePaginacion(historialFiltrado, 12);
+  const paginacionHistorial = usePaginacion(historialFiltrado, 10);
 
   const handleResolverOperacionUnificada = async (grupo, aprobado) => {
     try {
@@ -1189,7 +1189,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
 
               {/* Paginación Cobros */}
               <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
-                <PaginacionTabla {...paginacionCobros} opcionesPageSize={[5, 10, 15, 25]} />
+                <PaginacionTabla {...paginacionCobros} />
               </div>
             </div>
           )}
@@ -1305,7 +1305,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
 
               {/* Paginación QR */}
               <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
-                <PaginacionTabla {...paginacionQR} opcionesPageSize={[5, 10, 15, 25]} />
+                <PaginacionTabla {...paginacionQR} />
               </div>
             </div>
           )}
@@ -1379,6 +1379,9 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                   </div>
                 </div>
               ))}
+              <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
+                <PaginacionTabla {...paginacionEntregas} />
+              </div>
             </div>
           )}
         </div>
@@ -1445,6 +1448,9 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                   </div>
                 </div>
               ))}
+              <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
+                <PaginacionTabla {...paginacionRendiciones} />
+              </div>
             </div>
           )}
         </div>
@@ -1567,7 +1573,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
               </div>
 
               <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
-                <PaginacionTabla {...paginacionCaja} opcionesPageSize={[6, 8, 12, 20]} />
+                <PaginacionTabla {...paginacionCaja} />
               </div>
             </div>
           )}

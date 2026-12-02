@@ -64,7 +64,7 @@ export default function GestionCuentasPagar({ usuario }) {
   const [busqueda, setBusqueda] = useState("");
   const [filtroEstado, setFiltroEstado] = useState("TODOS");
   const [pagina, setPagina] = useState(1);
-  const [limite, setLimite] = useState(15);
+  const [limite, setLimite] = useState(10);
   const [totalRegistros, setTotalRegistros] = useState(0);
   const [totalPaginas, setTotalPaginas] = useState(1);
 
@@ -121,7 +121,7 @@ export default function GestionCuentasPagar({ usuario }) {
       return;
     }
     cargarDatos();
-  }, [pagina, filtroEstado, esMulti]);
+  }, [pagina, limite, filtroEstado, esMulti]);
 
   // Debounce para búsqueda
   useEffect(() => {
@@ -583,10 +583,9 @@ export default function GestionCuentasPagar({ usuario }) {
           puedeAvanzar={pagina < totalPaginas}
           cambiarPagina={(p) => setPagina(p)}
           cambiarPageSize={(nuevo) => {
-            setLimite(nuevo);
+            setLimite(Number(nuevo));
             setPagina(1);
           }}
-          opcionesPageSize={[10, 15, 25, 50]}
         />
       </div>
 

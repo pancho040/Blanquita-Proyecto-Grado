@@ -10,6 +10,11 @@ export const MODAL_SIZES = {
   lg: "sm:max-w-4xl",
 };
 
+export const PAGINATION = {
+  defaultSize: 10,
+  options: [10, 20, 50, 100],
+};
+
 export const ERP_CLASSES = {
   page: "space-y-4",
   card: "rounded-[var(--radius-card)] border border-[var(--border-default)] bg-[var(--surface-card)] text-[var(--text-primary)]",

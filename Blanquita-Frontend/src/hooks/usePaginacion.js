@@ -1,13 +1,14 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
+import { PAGINATION } from "@/styles/designTokens";
 
 /**
- * Hook de paginación para datos en memoria
- * Hook personalizado para cálculo de páginas y navegación de listas.
+ * Hook de paginación para datos en memoria.
+ * Usa PAGINATION.defaultSize (10) de `src/styles/designTokens.js` como estándar global.
  *
  * @param {Array} items - Colección de elementos a paginar
- * @param {number} pageSizeInicial - Cantidad de registros por página (default: 10)
+ * @param {number} pageSizeInicial - Cantidad de registros por página (default global: 10)
  */
-export function usePaginacion(items = [], pageSizeInicial = 10) {
+export function usePaginacion(items = [], pageSizeInicial = PAGINATION.defaultSize) {
   const [paginaActual, setPaginaActual] = useState(1);
   const [pageSize, setPageSize] = useState(pageSizeInicial);
 

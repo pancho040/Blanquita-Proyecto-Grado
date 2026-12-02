@@ -48,7 +48,7 @@ export default function CentroReportesLogistica({ usuario = null }) {
   const [tabActiva, setTabActiva] = useState("desempeno_rutas");
   const [loading, setLoading] = useState(false);
   const [reporteData, setReporteData] = useState({ metricas: {}, data: [] });
-  const paginacion = usePaginacion(reporteData.data || [], 15);
+  const paginacion = usePaginacion(reporteData.data || [], 10);
 
   // Filtros Comunes
   const [fechaInicio, setFechaInicio] = useState("");

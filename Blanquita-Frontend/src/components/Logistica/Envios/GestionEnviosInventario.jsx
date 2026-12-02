@@ -7,7 +7,9 @@ import {
   ConfirmDialog,
   SelectField,
   SkeletonRow,
+  PaginacionTabla,
 } from "@/components/common";
+import { usePaginacion } from "@/hooks/usePaginacion";
 import {
   Dialog,
   DialogContent,
@@ -42,6 +44,7 @@ export default function GestionEnviosInventario({ usuario = null }) {
   });
 
   const [envios, setEnvios] = useState([]);
+  const paginacion = usePaginacion(envios, 10);
   const [filtroEstado, setFiltroEstado] = useState("TODOS");
   const [cargando, setCargando] = useState(true);
 
@@ -298,7 +301,7 @@ export default function GestionEnviosInventario({ usuario = null }) {
                   </td>
                 </tr>
               ) : (
-                envios.map((env) => (
+                paginacion.itemsPaginados.map((env) => (
                   <tr key={env.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors duration-150">
                     <td className="px-3 py-2 text-xs font-mono font-bold text-slate-900 dark:text-slate-100">{env.numero_guia}</td>
                     <td className="px-3 py-2 text-xs">
@@ -367,6 +370,7 @@ export default function GestionEnviosInventario({ usuario = null }) {
             </tbody>
           </table>
         </div>
+        <PaginacionTabla {...paginacion} />
       </div>
 
       {/* MODAL CREAR ENVÍO */}
