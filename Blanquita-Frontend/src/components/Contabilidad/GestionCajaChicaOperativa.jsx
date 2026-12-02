@@ -39,6 +39,7 @@ import {
   FileUploadField,
   EstadoVacio,
 } from "@/components/common";
+import { SkeletonRows, SkeletonCards } from "@/components/common/LoadingStates";
 import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
 
 export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" }) {
@@ -444,11 +445,7 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {cargando ? (
-                    <tr>
-                      <td colSpan="10" className="py-6 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">
-                        Cargando vales de caja chica...
-                      </td>
-                    </tr>
+                    <SkeletonRows rows={5} cols={10} />
                   ) : solicitudes.length === 0 ? (
                     <tr>
                       <td colSpan="10" className="py-6 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">
@@ -633,8 +630,8 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {cargando ? (
-              <div className="col-span-full p-8 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">
-                Cargando bandeja de gerencia...
+              <div className="col-span-full">
+                <SkeletonCards count={3} />
               </div>
             ) : pendientesGerencia.length === 0 ? (
               <div className="col-span-full">

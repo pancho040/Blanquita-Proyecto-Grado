@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { PageHeader, BranchFilter, StatusBadge, PaginacionTabla, SelectField } from "@/components/common";
+import { SkeletonTable } from "@/components/common/LoadingStates";
 import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
 import {
   Truck,
@@ -437,10 +438,7 @@ export default function CentroReportesLogistica({ usuario = null }) {
       {/* Tablas de Datos */}
       <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
         {loading ? (
-          <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-600 dark:text-slate-400">
-            <RotateCw className="w-7 h-7 animate-spin text-[#1C96C5] dark:text-[#38BDF8]" />
-            <p className="text-xs font-medium">Cargando datos del reporte logístico...</p>
-          </div>
+          <SkeletonTable rows={6} cols={6} />
         ) : reporteData.data && reporteData.data.length === 0 ? (
           <div className="py-16 flex flex-col items-center justify-center text-slate-600 dark:text-slate-400 gap-2">
             <Truck className="w-8 h-8 stroke-[1.5]" />

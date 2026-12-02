@@ -38,6 +38,7 @@ import {
   getReporteNominaHistorica,
 } from "@/services/Reportes/reportesService";
 import { usePaginaSucursal } from "@/stores/branchStore";
+import { SkeletonTable } from "@/components/common/LoadingStates";
 
 const TABS = [
   { id: "asistencia", label: "Asistencia y Puntualidad", icon: Clock },
@@ -478,10 +479,7 @@ export default function CentroReportesRRHH({ usuario = null }) {
       {/* Tablas de Datos */}
       <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
         {loading ? (
-          <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
-            <RotateCw className="w-8 h-8 animate-spin text-sky-600" />
-            <p className="text-sm font-medium">Cargando datos del reporte de recursos humanos...</p>
-          </div>
+          <SkeletonTable rows={6} cols={6} className="border-0 rounded-none" />
         ) : reporteData.data && reporteData.data.length === 0 ? (
           <div className="py-16 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 gap-2">
             <Users className="w-10 h-10 stroke-[1.5]" />

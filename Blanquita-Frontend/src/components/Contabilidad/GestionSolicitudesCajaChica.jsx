@@ -18,6 +18,7 @@ import {
   PaginacionTabla,
   FiltroEstadoPills,
 } from "@/components/common";
+import { SkeletonRows } from "@/components/common/LoadingStates";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -302,11 +303,7 @@ export default function GestionSolicitudesCajaChica() {
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {cargando ? (
-                <tr>
-                  <td colSpan="8" className="py-6 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">
-                    Cargando solicitudes de caja chica...
-                  </td>
-                </tr>
+                <SkeletonRows rows={5} cols={8} />
               ) : solicitudes.length === 0 ? (
                 <tr>
                   <td colSpan="8" className="py-6 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">

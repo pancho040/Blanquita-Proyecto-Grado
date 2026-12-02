@@ -1,4 +1,5 @@
 import React from "react";
+import { SkeletonBlock } from "@/components/common/LoadingStates";
 
 export const formatCurrency = (val) => {
   if (val === null || val === undefined) return "Bs. 0.00";
@@ -54,9 +55,9 @@ export default function ReporteKpisGrid({ items, kpis, loading = false }) {
             </div>
 
             <div className="mt-2.5">
-              <div className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-800 dark:text-slate-100">
+              <div className="text-[length:var(--fs-kpi-value)] font-bold tracking-tight text-[var(--text-primary)] tabular-nums">
                 {loading ? (
-                  <span className="animate-pulse text-slate-400 dark:text-slate-500">...</span>
+                  <SkeletonBlock className="h-7 w-28" />
                 ) : kpi.esMoneda || kpi.formato === "moneda" ? (
                   formatCurrency(kpi.valor)
                 ) : kpi.formato === "numero" ? (

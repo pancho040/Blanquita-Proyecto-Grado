@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonTable } from "@/components/common/LoadingStates";
 import { Separator } from "@/components/ui/separator";
 import {
   Table,
@@ -574,11 +574,8 @@ export default function InventarioProductoTerminado({ usuario }) {
           </div>
 
           {loading && (
-            <div className="space-y-2 p-5">
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
+            <div className="p-5">
+              <SkeletonTable rows={5} cols={6} />
             </div>
           )}
 

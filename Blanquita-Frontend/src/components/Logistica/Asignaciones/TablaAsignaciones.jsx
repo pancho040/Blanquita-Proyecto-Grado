@@ -78,7 +78,7 @@ import { useTiempoRelativo } from "@/hooks/useTiempoRelativo";
 import { invalidarCache } from "@/lib/api-cache";
 import { usePaginacion } from "@/hooks/usePaginacion";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
-import { SkeletonTable } from "@/components/common/LoadingStates";
+import { SkeletonTable, SkeletonBlock } from "@/components/common/LoadingStates";
 import { cache } from "@/lib/cacheService";
 
 const FLOTA_VEHICULOS = [
@@ -1593,11 +1593,8 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
           </DialogHeader>
 
           {cargandoMapa ? (
-            <div className="py-24 flex flex-col justify-center items-center gap-3">
-              <Loader2 className="h-10 w-10 animate-spin text-[#1C96C5]" />
-              <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                Calculando trazado vial por calles de {Number(sucursal) === 2 ? "Potosí" : "Sucre"}...
-              </p>
+            <div className="py-2">
+              <SkeletonBlock className="h-72 w-full" />
             </div>
           ) : (
             <div className="space-y-4 pt-2">

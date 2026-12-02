@@ -59,6 +59,7 @@ import ModalReasignarParadas from "./ModalReasignarParadas";
 import { usePaginacion } from "@/hooks/usePaginacion";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
 import { PanelErrorBoundary } from "@/components/common/PanelErrorBoundary";
+import { SkeletonCards } from "@/components/common/LoadingStates";
 import { cache } from "@/lib/cacheService";
 import { useLogisticaEventos, useEstadoConexionLogistica, ESTADO_EN_LINEA, ESTADO_RECONECTANDO } from "@/services/Logistica/LogisticaSSEClient";
 import RastreoChoferesGPS from "./RastreoChoferesGPS";
@@ -793,10 +794,7 @@ export default function GestorRutas({ usuario = null }) {
                   </Button>
                 </div>
               ) : loading ? (
-                <div className="py-12 flex flex-col justify-center items-center gap-2">
-                  <Loader2 className="h-6 w-6 animate-spin text-[#1C96C5]" />
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Cargando rutas...</p>
-                </div>
+                <SkeletonCards count={3} columnsClass="grid-cols-1" />
               ) : rutasFiltradas.length === 0 ? (
                 <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
                   No se encontraron rutas con los filtros aplicados.

@@ -8,7 +8,6 @@ import {
   Users, 
   Search, 
   Edit2, 
-  Loader2, 
 } from "lucide-react";
 import ModalEmpleado from "./ModalEmpleado";
 import { usePaginacion } from "@/hooks/usePaginacion";
@@ -16,6 +15,7 @@ import PaginacionTabla from "@/components/common/PaginacionTabla";
 import { cache } from "@/lib/cacheService";
 import { PageHeader, BranchFilter, SelectField } from "@/components/common";
 import { usePaginaSucursal } from "@/stores/branchStore";
+import { SkeletonTable } from "@/components/common/LoadingStates";
 
 const CACHE_KEY_EMPLEADOS = "rrhh:empleados";
 
@@ -219,10 +219,7 @@ export default function GestionEmpleados({ usuario = null }) {
       {/* 3. TABLA DE EMPLEADOS CON PAGINACIÓN */}
       <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
         {loading ? (
-          <div className="py-20 flex flex-col justify-center items-center gap-3">
-            <Loader2 className="h-6 w-6 animate-spin text-[#1C96C5]" />
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Cargando nómina de colaboradores...</p>
-          </div>
+          <SkeletonTable rows={6} cols={7} className="border-0 rounded-none" />
         ) : empleadosFiltrados.length === 0 ? (
           <div className="py-16 text-center text-slate-500 dark:text-slate-400">
             <Users className="h-8 w-8 mx-auto text-slate-400 dark:text-slate-500 mb-2" />

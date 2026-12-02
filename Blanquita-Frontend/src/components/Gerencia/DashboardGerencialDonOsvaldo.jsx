@@ -39,6 +39,7 @@ import {
   EstadoVacio,
   SkeletonMetrics,
 } from "@/components/common";
+import { SkeletonTable } from "@/components/common/LoadingStates";
 import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
 import {
   BuscarReporteGlobal,
@@ -1316,9 +1317,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
           </div>
 
           {cargandoPlanta ? (
-            <div className="p-12 text-center text-xs text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 font-mono">
-              Cargando saldos físicos de planta en modo solo lectura...
-            </div>
+            <SkeletonTable rows={4} cols={5} />
           ) : !reportePlanta ? (
             <EstadoVacio
               icono={<Factory className="h-7 w-7 text-slate-500 dark:text-slate-400 stroke-[1.5]" />}

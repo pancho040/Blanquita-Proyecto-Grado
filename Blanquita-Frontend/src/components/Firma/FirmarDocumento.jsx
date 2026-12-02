@@ -19,6 +19,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { StatusBadge, EstadoVacio } from "@/components/common";
+import { SkeletonPage } from "@/components/common/LoadingStates";
 import {
   FileText,
   ShieldCheck,
@@ -297,11 +298,7 @@ export default function FirmarDocumento({ idDocumento, usuario }) {
   }
 
   if (cargando) {
-    return (
-      <div className="flex justify-center items-center py-24">
-        <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#1C96C5] border-t-transparent" />
-      </div>
-    );
+    return <SkeletonPage mode="form" rows={4} />;
   }
 
   if (!doc) {

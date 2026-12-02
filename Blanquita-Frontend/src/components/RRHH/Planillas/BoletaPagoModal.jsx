@@ -10,10 +10,10 @@ import {
   Calendar, 
   User, 
   CheckCircle2, 
-  Loader2,
   DollarSign,
   Copy
 } from "lucide-react";
+import { SkeletonModal } from "@/components/common/LoadingStates";
 
 /**
  * Subcomponente para renderizar una boleta individual oficial
@@ -354,10 +354,7 @@ export default function BoletaPagoModal({
         </DialogHeader>
 
         {cargando ? (
-          <div className="py-20 text-center text-slate-400 dark:text-slate-500">
-            <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2 text-emerald-600" />
-            <span className="text-xs font-medium">Generando boletas oficiales con formato institucional...</span>
-          </div>
+          <SkeletonModal rows={5} />
         ) : modoBatch ? (
           /* Modo masivo: Muestra todas las boletas una tras otra */
           <div className="space-y-6 print:space-y-0" ref={boletaRef}>

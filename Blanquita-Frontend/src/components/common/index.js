@@ -19,7 +19,11 @@ export { default as EstadoError } from "./EstadoError";
 export {
   SkeletonBlock,
   SkeletonRow,
+  SkeletonRows,
   SkeletonTable,
   SkeletonMetrics,
   SkeletonCards,
+  SkeletonList,
+  SkeletonModal,
+  SkeletonPage,
 } from "./LoadingStates";

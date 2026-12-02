@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { SelectField } from "@/components/common";
+import { SkeletonTable } from "@/components/common/LoadingStates";
 import { ListarInventarioChofer, ObtenerResumenTodosChoferes } from "@/services/Logistica/InventarioComercialService";
 import { ObtenerRepartidores } from "@/services/Logistica/RutaService";
 
@@ -544,10 +545,7 @@ export default function InventarioCamionTab({
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden print:border-slate-400 print:rounded-none">
         {/* ESTADO: CARGANDO */}
         {cargandoInventario && (
-          <div className="p-8 text-center text-slate-600 dark:text-slate-400 space-y-2">
-            <RefreshCw className="h-5 w-5 animate-spin mx-auto text-slate-500 dark:text-slate-400" />
-            <p className="text-xs font-medium">Consultando inventario físico en tiempo real...</p>
-          </div>
+          <SkeletonTable rows={5} cols={6} />
         )}
 
         {/* ESTADO: ERROR */}

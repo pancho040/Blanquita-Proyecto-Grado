@@ -8,6 +8,7 @@ import {
   PaginacionTabla,
   EstadoVacio,
 } from "@/components/common";
+import { SkeletonCards } from "@/components/common/LoadingStates";
 import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
 import { usePaginacion } from "@/hooks/usePaginacion";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -176,9 +177,7 @@ export default function AprobacionCobrosQR({ usuario }) {
       </div>
 
       {cargando ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-8 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">
-          Cargando cobranzas pendientes...
-        </div>
+        <SkeletonCards count={3} />
       ) : abonosFiltrados.length === 0 ? (
         <EstadoVacio
           icono={CheckCircle2}

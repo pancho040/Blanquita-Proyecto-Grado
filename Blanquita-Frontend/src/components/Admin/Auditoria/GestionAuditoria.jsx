@@ -5,8 +5,7 @@ import {
   Eye,
   FileText,
   Printer,
-  RefreshCw,
-  Loader2
+  RefreshCw
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +23,7 @@ import PageHeader from "@/components/common/PageHeader";
 import BranchFilter from "@/components/common/BranchFilter";
 import SelectField from "@/components/common/SelectField";
 import { usePaginaSucursal } from "@/stores/branchStore";
+import { SkeletonRows, SkeletonModal } from "@/components/common/LoadingStates";
 
 
 const ACCIONES_COLOR = {
@@ -279,12 +279,7 @@ export default function GestionAuditoria({ usuario = null }) {
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {cargando ? (
-                <tr>
-                  <td colSpan="7" className="py-12 text-center text-slate-400 dark:text-slate-500">
-                    <Loader2 className="h-5 w-5 animate-spin mx-auto text-[#1C96C5] mb-2" />
-                    <span>Cargando registros...</span>
-                  </td>
-                </tr>
+                <SkeletonRows rows={5} cols={7} />
               ) : logs.length === 0 ? (
                 <tr>
                   <td colSpan="7" className="py-10 text-center text-slate-400 dark:text-slate-500 text-xs">
@@ -389,10 +384,7 @@ export default function GestionAuditoria({ usuario = null }) {
           </DialogHeader>
 
           {cargandoDetalle ? (
-            <div className="py-16 flex flex-col justify-center items-center gap-2.5">
-              <Loader2 className="h-6 w-6 animate-spin text-[#1C96C5]" />
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Recuperando trazabilidad transaccional...</p>
-            </div>
+            <SkeletonModal rows={4} />
           ) : !logSeleccionado ? (
             <div className="py-8 text-center text-slate-400 dark:text-slate-500 text-xs">
               No se pudo obtener el detalle del evento.

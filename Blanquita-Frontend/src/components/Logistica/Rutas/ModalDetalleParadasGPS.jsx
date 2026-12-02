@@ -2,11 +2,11 @@ import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import StatusBadge from "@/components/common/StatusBadge";
+import { SkeletonModal } from "@/components/common/LoadingStates";
 import { toast } from "sonner";
 import { ObtenerTrackingAsignacion } from "@/services/Logistica/RutaService";
 import {
   MapPin,
-  Loader2,
   Phone,
   Navigation,
   ShieldCheck,
@@ -68,10 +68,7 @@ export default function ModalDetalleParadasGPS({
         </DialogHeader>
 
         {cargando ? (
-          <div className="py-20 flex flex-col justify-center items-center gap-3">
-            <Loader2 className="h-7 w-7 animate-spin text-[#1C96C5]" />
-            <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">Cargando paradas...</p>
-          </div>
+          <SkeletonModal rows={4} />
         ) : !data ? (
           <div className="py-12 text-center text-slate-600 dark:text-slate-400 text-xs">
             No se encontró información de la asignación.

@@ -18,6 +18,7 @@ import PageHeader from "@/components/common/PageHeader";
 import BranchFilter from "@/components/common/BranchFilter";
 import SelectField from "@/components/common/SelectField";
 import { usePaginaSucursal } from "@/stores/branchStore";
+import { SkeletonBlock } from "@/components/common/LoadingStates";
 
 import {
   ObtenerInicioRRHHResumen,
@@ -207,11 +208,11 @@ export default function InicioRRHH({ usuario = null }) {
               <Users className="h-3.5 w-3.5 text-[#1C96C5] dark:text-[#38BDF8]" />
             </div>
             <div className="text-2xl font-bold tabular-nums font-mono text-slate-900 dark:text-slate-100">
-              {cargando ? "---" : totalActivos}
+              {cargando ? <SkeletonBlock className="h-7 w-16" /> : totalActivos}
             </div>
-            <p className="text-[11px] text-slate-600 dark:text-slate-400 font-mono tabular-nums">
-              {cargando ? "Cargando..." : `${totalInternos} int. · ${totalExternos} ext.`}
-            </p>
+            <div className="text-[11px] text-slate-600 dark:text-slate-400 font-mono tabular-nums">
+              {cargando ? <SkeletonBlock className="h-3.5 w-24" /> : `${totalInternos} int. · ${totalExternos} ext.`}
+            </div>
           </CardContent>
         </Card>
 
@@ -223,7 +224,7 @@ export default function InicioRRHH({ usuario = null }) {
               <UserCheck className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
             </div>
             <div className="text-2xl font-bold tabular-nums font-mono text-emerald-700 dark:text-emerald-400">
-              {cargando ? "---" : totalMarcaciones}
+              {cargando ? <SkeletonBlock className="h-7 w-16" /> : totalMarcaciones}
             </div>
             <p className="text-[11px] text-slate-600 dark:text-slate-400">Marcaciones efectivas</p>
           </CardContent>
@@ -237,7 +238,7 @@ export default function InicioRRHH({ usuario = null }) {
               <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
             </div>
             <div className="text-2xl font-bold tabular-nums font-mono text-amber-700 dark:text-amber-400">
-              {cargando ? "---" : atrasosHoy}
+              {cargando ? <SkeletonBlock className="h-7 w-16" /> : atrasosHoy}
             </div>
             <p className="text-[11px] text-slate-600 dark:text-slate-400">Superaron tolerancia</p>
           </CardContent>
@@ -251,7 +252,7 @@ export default function InicioRRHH({ usuario = null }) {
               <UserX className="h-3.5 w-3.5 text-red-600 dark:text-rose-400" />
             </div>
             <div className="text-2xl font-bold tabular-nums font-mono text-red-700 dark:text-rose-400">
-              {cargando ? "---" : faltasHoy}
+              {cargando ? <SkeletonBlock className="h-7 w-16" /> : faltasHoy}
             </div>
             <p className="text-[11px] text-slate-600 dark:text-slate-400">Faltas registradas</p>
           </CardContent>
@@ -265,7 +266,7 @@ export default function InicioRRHH({ usuario = null }) {
               <Layers className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
             </div>
             <div className="text-2xl font-bold tabular-nums font-mono text-slate-900 dark:text-slate-100">
-              {cargando ? "---" : (turnos.length || 4)}
+              {cargando ? <SkeletonBlock className="h-7 w-16" /> : (turnos.length || 4)}
             </div>
             <p className="text-[11px] text-slate-600 dark:text-slate-400">Horarios en uso</p>
           </CardContent>
@@ -279,7 +280,7 @@ export default function InicioRRHH({ usuario = null }) {
               <FileCheck2 className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
             </div>
             <div className="text-xl font-bold tabular-nums font-mono text-slate-900 dark:text-slate-100">
-              {cargando ? "---" : `Bs. ${parseFloat(masaSalarialFiltrada || 0).toLocaleString("es-BO", { maximumFractionDigits: 0 })}`}
+              {cargando ? <SkeletonBlock className="h-7 w-24" /> : `Bs. ${parseFloat(masaSalarialFiltrada || 0).toLocaleString("es-BO", { maximumFractionDigits: 0 })}`}
             </div>
             <p className="text-[11px] text-slate-600 dark:text-slate-400">Sueldo básico total</p>
           </CardContent>

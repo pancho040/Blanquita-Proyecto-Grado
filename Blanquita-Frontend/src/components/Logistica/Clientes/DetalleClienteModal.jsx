@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import StatusBadge from "@/components/common/StatusBadge";
+import { SkeletonModal } from "@/components/common/LoadingStates";
 import { toast } from "sonner";
 import { ObtenerClienteDetalle, AgregarPuntoVenta } from "@/services/Logistica/ClienteService";
 import { 
@@ -102,10 +103,7 @@ export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
         </DialogHeader>
 
         {loading || !cliente ? (
-          <div className="flex flex-col justify-center items-center py-20 gap-3">
-            <Loader2 className="h-8 w-8 animate-spin text-[#1C96C5] dark:text-[#38BDF8]" />
-            <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">Cargando ficha comercial del cliente...</p>
-          </div>
+          <SkeletonModal rows={5} />
         ) : (
           <div className="space-y-5 pt-2">
             {/* Cabecera Info con diseño de tarjetas industriales */}

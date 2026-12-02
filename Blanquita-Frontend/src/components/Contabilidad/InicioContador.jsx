@@ -12,6 +12,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SkeletonBlock, SkeletonList } from "@/components/common/LoadingStates";
 import { toast } from "sonner";
 
 import {
@@ -147,7 +148,7 @@ export default function InicioContador({ usuario }) {
           </div>
           <div className="mt-2">
             <div className="text-xl font-bold font-mono tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
-              {cargando ? "---" : `Bs. ${totalBancosBOB.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              {cargando ? <SkeletonBlock className="h-7 w-24" /> : `Bs. ${totalBancosBOB.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             </div>
             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1">
               <span>{bancos.length} cuentas activas</span>
@@ -178,7 +179,7 @@ export default function InicioContador({ usuario }) {
           </div>
           <div className="mt-2">
             <div className="text-xl font-bold font-mono tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
-              {cargando ? "---" : `Bs. ${totalCaja.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              {cargando ? <SkeletonBlock className="h-7 w-24" /> : `Bs. ${totalCaja.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             </div>
             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1">
               <span>Fondo: Bs. {parseFloat(cajaActual?.MontoApertura || 0).toFixed(2)}</span>
@@ -207,7 +208,7 @@ export default function InicioContador({ usuario }) {
           </div>
           <div className="mt-2">
             <div className="text-xl font-bold font-mono tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
-              {cargando ? "---" : `Bs. ${totalCartera.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              {cargando ? <SkeletonBlock className="h-7 w-24" /> : `Bs. ${totalCartera.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             </div>
             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1">
               <span>{cartera?.TotalClientesConDeuda || 0} clientes deudores</span>
@@ -236,7 +237,7 @@ export default function InicioContador({ usuario }) {
           </div>
           <div className="mt-2">
             <div className="text-xl font-bold font-mono tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
-              {cargando ? "---" : `Bs. ${totalPagar.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              {cargando ? <SkeletonBlock className="h-7 w-24" /> : `Bs. ${totalPagar.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             </div>
             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1">
               <span>{cxp?.TotalFacturasPendientes || 0} facturas pendientes</span>
@@ -270,9 +271,13 @@ export default function InicioContador({ usuario }) {
             </a>
           </div>
           <div>
-            {bancos.length === 0 ? (
+            {cargando && bancos.length === 0 ? (
+              <div className="p-4">
+                <SkeletonList rows={4} />
+              </div>
+            ) : bancos.length === 0 ? (
               <div className="p-8 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">
-                {cargando ? "Consultando saldos bancarios..." : "No se tienen cuentas bancarias registradas."}
+                No se tienen cuentas bancarias registradas.
               </div>
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -319,9 +324,13 @@ export default function InicioContador({ usuario }) {
             </a>
           </div>
           <div>
-            {movimientosRecientes.length === 0 ? (
+            {cargando && movimientosRecientes.length === 0 ? (
+              <div className="p-4">
+                <SkeletonList rows={4} />
+              </div>
+            ) : movimientosRecientes.length === 0 ? (
               <div className="p-8 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">
-                {cargando ? "Consultando movimientos..." : "No hay movimientos registrados en la sesión actual."}
+                No hay movimientos registrados en la sesión actual.
               </div>
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">

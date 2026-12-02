@@ -44,6 +44,7 @@ import {
   obtenerTiposReporte,
 } from "@/services/Firma/firmaService";
 import { obtenerRutaVisorDocumento } from "@/lib/documentosRutas";
+import { SkeletonRows } from "@/components/common/LoadingStates";
 
 export default function BandejaDocumentos({ usuario, modulo = null, soloPendientesMiFirma = false }) {
   const [documentos, setDocumentos] = useState([]);
@@ -398,17 +399,7 @@ export default function BandejaDocumentos({ usuario, modulo = null, soloPendient
             </TableHeader>
             <TableBody>
               {cargando ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={7}
-                    className="text-center py-10 text-slate-600 dark:text-slate-400"
-                  >
-                    <div className="flex justify-center items-center gap-2">
-                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-[#1C96C5] border-t-transparent" />
-                      Cargando bandeja de documentos...
-                    </div>
-                  </TableCell>
-                </TableRow>
+                <SkeletonRows rows={5} cols={7} />
               ) : documentos.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} className="p-0">

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import StatusBadge from "@/components/common/StatusBadge";
+import { SkeletonBlock, SkeletonList } from "@/components/common/LoadingStates";
 import { toast } from "sonner";
 
 import {
@@ -184,7 +185,7 @@ export default function InicioSupervisor({ usuario }) {
           </div>
           <div className="mt-2">
             <div className="text-2xl font-bold font-mono tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
-              {cargando ? "---" : `${repartidoresEnRuta} / ${repartidores.length}`}
+              {cargando ? <SkeletonBlock className="h-7 w-24" /> : `${repartidoresEnRuta} / ${repartidores.length}`}
             </div>
             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1">
               <span>Repartidores activos</span>
@@ -213,7 +214,7 @@ export default function InicioSupervisor({ usuario }) {
           </div>
           <div className="mt-2">
             <div className="text-2xl font-bold font-mono tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
-              {cargando ? "---" : `${totalDespachos}`}
+              {cargando ? <SkeletonBlock className="h-7 w-24" /> : `${totalDespachos}`}
             </div>
             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1">
               <span>{despachosEntregados} entregados</span>
@@ -242,7 +243,7 @@ export default function InicioSupervisor({ usuario }) {
           </div>
           <div className="mt-2">
             <div className="text-2xl font-bold font-mono tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
-              {cargando ? "---" : `${clientesCount}`}
+              {cargando ? <SkeletonBlock className="h-7 w-24" /> : `${clientesCount}`}
             </div>
             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1">
               <span>{zonas.length} zonas</span>
@@ -271,7 +272,7 @@ export default function InicioSupervisor({ usuario }) {
           </div>
           <div className="mt-2">
             <div className="text-2xl font-bold font-mono tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
-              {cargando ? "---" : `Bs. ${totalMontoRecaudadoRuta.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              {cargando ? <SkeletonBlock className="h-7 w-24" /> : `Bs. ${totalMontoRecaudadoRuta.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             </div>
             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1">
               <span>Cobrado en campo hoy</span>
@@ -390,9 +391,13 @@ export default function InicioSupervisor({ usuario }) {
               </a>
             </div>
             <div>
-              {zonas.length === 0 ? (
+              {cargando ? (
+                <div className="px-4 py-2">
+                  <SkeletonList rows={4} />
+                </div>
+              ) : zonas.length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-600 dark:text-slate-400">
-                  {cargando ? "Cargando sectores..." : "No hay zonas configuradas."}
+                  No hay zonas configuradas.
                 </div>
               ) : (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800">

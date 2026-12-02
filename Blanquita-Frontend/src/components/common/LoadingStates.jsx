@@ -2,11 +2,10 @@ import React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * LoadingStates - Skeletons industriales estandarizados para el ERP Blanquita.
- * Cumple estrictamente con DESIGN.md:
- * - Radio máximo de 4px (rounded).
- * - Bordes de 1px en border-slate-200 / dark:border-slate-800.
- * - Fondos sólidos en slate-200 / dark:bg-slate-800.
+ * LoadingStates - Sistema global y estandarizado de Skeletons para el ERP Blanquita.
+ * Consume los tokens globales de `src/styles/tokens.css` (superficies, bordes, radios).
+ * Toda carga de datos (páginas, tablas, KPIs, listas y cuerpos de modales) debe usar
+ * estos componentes en lugar de spinners o textos "Cargando...".
  */
 
 /**
@@ -16,7 +15,7 @@ export function SkeletonBlock({ className = "", width, height, style = {} }) {
   return (
     <div
       className={cn(
-        "bg-slate-200 dark:bg-slate-800 rounded animate-pulse",
+        "bg-slate-200 dark:bg-slate-800 rounded-[var(--radius-control)] animate-pulse",
         className
       )}
       style={{
@@ -30,13 +29,13 @@ export function SkeletonBlock({ className = "", width, height, style = {} }) {
 }
 
 /**
- * Skeleton para filas individuales dentro de un <tbody> ya existente.
+ * Skeleton para una fila individual dentro de un <tbody> / <TableBody>.
  */
 export function SkeletonRow({ cols = 6, rowIdx = 0 }) {
   return (
-    <tr className="border-b border-slate-100 dark:border-slate-800">
+    <tr className="border-b border-[var(--border-subtle)]">
       {Array.from({ length: cols }).map((_, cIdx) => (
-        <td key={cIdx} className="px-3 py-2.5">
+        <td key={cIdx} className="px-[var(--table-cell-x)] py-[var(--table-cell-y)]">
           <SkeletonBlock
             className={cn(
               "h-3.5",
@@ -56,6 +55,19 @@ export function SkeletonRow({ cols = 6, rowIdx = 0 }) {
 }
 
 /**
+ * Múltiples filas skeleton para usar directamente dentro de un <tbody> / <TableBody>.
+ */
+export function SkeletonRows({ rows = 5, cols = 6 }) {
+  return (
+    <>
+      {Array.from({ length: rows }).map((_, rIdx) => (
+        <SkeletonRow key={rIdx} cols={cols} rowIdx={rIdx} />
+      ))}
+    </>
+  );
+}
+
+/**
  * Skeleton para tablas completas con cabecera y filas.
  */
 export function SkeletonTable({
@@ -67,22 +79,22 @@ export function SkeletonTable({
   return (
     <div
       className={cn(
-        "w-full border border-slate-200 dark:border-slate-800 rounded overflow-hidden bg-white dark:bg-slate-900",
+        "w-full border border-[var(--border-default)] rounded-[var(--radius-card)] overflow-hidden bg-[var(--surface-card)]",
         className
       )}
       aria-busy="true"
-      aria-label="Cargando tabla de datos..."
+      aria-label="Cargando tabla de datos"
     >
       <div className="overflow-x-auto">
-        <table className="w-full text-xs text-left border-collapse">
-          <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800">
+        <table className="w-full text-[length:var(--fs-table-cell)] text-left border-collapse">
+          <thead className="bg-[var(--surface-subtle)] border-b border-[var(--border-default)]">
             <tr>
               {headers && headers.length === cols
                 ? headers.map((h, idx) => (
                     <th
                       key={idx}
                       className={cn(
-                        "px-3 py-2.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider",
+                        "px-[var(--table-cell-x)] py-[var(--table-cell-y)] text-[length:var(--fs-table-head)] font-semibold text-[var(--text-secondary)] uppercase tracking-wider",
                         idx === cols - 1 ? "text-right" : "text-left"
                       )}
                     >
@@ -90,7 +102,7 @@ export function SkeletonTable({
                     </th>
                   ))
                 : Array.from({ length: cols }).map((_, idx) => (
-                    <th key={idx} className="px-3 py-2.5">
+                    <th key={idx} className="px-[var(--table-cell-x)] py-[var(--table-cell-y)]">
                       <SkeletonBlock
                         className={cn(
                           "h-3",
@@ -101,10 +113,8 @@ export function SkeletonTable({
                   ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {Array.from({ length: rows }).map((_, rIdx) => (
-              <SkeletonRow key={rIdx} cols={cols} rowIdx={rIdx} />
-            ))}
+          <tbody className="divide-y divide-[var(--border-subtle)]">
+            <SkeletonRows rows={rows} cols={cols} />
           </tbody>
         </table>
       </div>
@@ -124,16 +134,16 @@ export function SkeletonMetrics({
     <div
       className={cn("grid gap-3", columnsClass, className)}
       aria-busy="true"
-      aria-label="Cargando métricas ejecutivas..."
+      aria-label="Cargando métricas"
     >
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 space-y-2.5"
+          className="bg-[var(--surface-card)] p-[var(--card-pad)] rounded-[var(--radius-card)] border border-[var(--border-default)] space-y-2.5"
         >
           <div className="flex justify-between items-center">
             <SkeletonBlock className="h-3 w-28" />
-            <SkeletonBlock className="h-6 w-6 rounded border border-slate-200 dark:border-slate-700" />
+            <SkeletonBlock className="h-6 w-6 rounded-[var(--radius-control)]" />
           </div>
           <div className="pt-1">
             <SkeletonBlock className="h-7 w-36" />
@@ -157,28 +167,27 @@ export function SkeletonCards({
     <div
       className={cn("grid gap-3", columnsClass, className)}
       aria-busy="true"
-      aria-label="Cargando tarjetas..."
+      aria-label="Cargando tarjetas"
     >
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 space-y-3"
+          className="bg-[var(--surface-card)] p-[var(--card-pad)] rounded-[var(--radius-card)] border border-[var(--border-default)] space-y-3"
         >
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
             <div className="flex items-center gap-2">
-              <SkeletonBlock className="h-5 w-5 rounded" />
               <SkeletonBlock className="h-4 w-32" />
             </div>
-            <SkeletonBlock className="h-4 w-16 rounded" />
+            <SkeletonBlock className="h-4 w-16" />
           </div>
           <div className="space-y-2">
             <SkeletonBlock className="h-3 w-full" />
             <SkeletonBlock className="h-3 w-4/5" />
             <SkeletonBlock className="h-3 w-2/3" />
           </div>
-          <div className="pt-2 flex justify-between items-center border-t border-slate-100 dark:border-slate-800">
+          <div className="pt-2 flex justify-between items-center border-t border-[var(--border-subtle)]">
             <SkeletonBlock className="h-3.5 w-20" />
-            <SkeletonBlock className="h-6 w-20 rounded" />
+            <SkeletonBlock className="h-6 w-20" />
           </div>
         </div>
       ))}
@@ -186,10 +195,115 @@ export function SkeletonCards({
   );
 }
 
+/**
+ * Skeleton para listas apiladas dentro de tarjetas, dashboards o pestañas.
+ */
+export function SkeletonList({ rows = 4, className = "" }) {
+  return (
+    <div
+      className={cn("space-y-2.5 py-2", className)}
+      aria-busy="true"
+      aria-label="Cargando lista"
+    >
+      {Array.from({ length: rows }).map((_, idx) => (
+        <div
+          key={idx}
+          className="flex items-center justify-between gap-3 py-2 border-b border-[var(--border-subtle)] last:border-b-0"
+        >
+          <div className="space-y-1.5 flex-1 min-w-0">
+            <SkeletonBlock className={idx % 2 === 0 ? "h-3.5 w-2/5" : "h-3.5 w-1/2"} />
+            <SkeletonBlock className="h-3 w-3/4" />
+          </div>
+          <SkeletonBlock className="h-4 w-20 shrink-0" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Skeleton estándar para cuerpos de modales mientras cargan detalles o formularios.
+ */
+export function SkeletonModal({ rows = 4, showSummary = true, className = "" }) {
+  return (
+    <div
+      className={cn("space-y-4 py-2", className)}
+      aria-busy="true"
+      aria-label="Cargando contenido"
+    >
+      {showSummary && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <div className="p-3 rounded-[var(--radius-card)] border border-[var(--border-default)] bg-[var(--surface-subtle)] space-y-2">
+            <SkeletonBlock className="h-2.5 w-16" />
+            <SkeletonBlock className="h-5 w-24" />
+          </div>
+          <div className="p-3 rounded-[var(--radius-card)] border border-[var(--border-default)] bg-[var(--surface-subtle)] space-y-2">
+            <SkeletonBlock className="h-2.5 w-20" />
+            <SkeletonBlock className="h-5 w-28" />
+          </div>
+          <div className="p-3 rounded-[var(--radius-card)] border border-[var(--border-default)] bg-[var(--surface-subtle)] space-y-2 hidden sm:block">
+            <SkeletonBlock className="h-2.5 w-16" />
+            <SkeletonBlock className="h-5 w-20" />
+          </div>
+        </div>
+      )}
+      <SkeletonList rows={rows} />
+    </div>
+  );
+}
+
+/**
+ * Skeleton estándar para vistas completas (header + métricas opcionales + contenido).
+ */
+export function SkeletonPage({
+  showMetrics = false,
+  rows = 5,
+  cols = 6,
+  mode = "table",
+  className = "",
+}) {
+  return (
+    <div
+      className={cn("space-y-4", className)}
+      aria-busy="true"
+      aria-label="Cargando vista"
+    >
+      <div className="flex items-center justify-between gap-3 p-[var(--card-pad)] rounded-[var(--radius-card)] border border-[var(--border-default)] bg-[var(--surface-card)]">
+        <SkeletonBlock className="h-5 w-48" />
+        <div className="flex items-center gap-2">
+          <SkeletonBlock className="h-[var(--control-height)] w-32" />
+          <SkeletonBlock className="h-[var(--control-height)] w-24" />
+        </div>
+      </div>
+      {showMetrics && <SkeletonMetrics count={4} />}
+      {mode === "form" ? (
+        <div className="p-[var(--card-pad)] rounded-[var(--radius-card)] border border-[var(--border-default)] bg-[var(--surface-card)] space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {Array.from({ length: rows }).map((_, idx) => (
+              <div key={idx} className="space-y-1.5">
+                <SkeletonBlock className="h-3 w-28" />
+                <SkeletonBlock className="h-[var(--control-height)] w-full" />
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : mode === "cards" ? (
+        <SkeletonCards count={rows} />
+      ) : (
+        <SkeletonTable rows={rows} cols={cols} />
+      )}
+    </div>
+  );
+}
+
 export default {
   SkeletonBlock,
   SkeletonRow,
+  SkeletonRows,
   SkeletonTable,
   SkeletonMetrics,
   SkeletonCards,
+  SkeletonList,
+  SkeletonModal,
+  SkeletonPage,
 };

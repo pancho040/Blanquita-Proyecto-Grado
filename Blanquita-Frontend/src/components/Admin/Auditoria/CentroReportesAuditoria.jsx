@@ -26,6 +26,7 @@ import BranchFilter from "@/components/common/BranchFilter";
 import SelectField from "@/components/common/SelectField";
 import StatusBadge from "@/components/common/StatusBadge";
 import { usePaginaSucursal } from "@/stores/branchStore";
+import { SkeletonTable } from "@/components/common/LoadingStates";
 
 export default function CentroReportesAuditoria({ usuario = null }) {
   const {
@@ -293,10 +294,7 @@ export default function CentroReportesAuditoria({ usuario = null }) {
       {/* Tabla de Registros */}
       <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
         {loading ? (
-          <div className="py-16 flex flex-col items-center justify-center gap-2.5 text-slate-500 dark:text-slate-400">
-            <RotateCw className="w-6 h-6 animate-spin text-[#1C96C5]" />
-            <p className="text-xs font-medium">Cargando registros de auditoría y seguridad...</p>
-          </div>
+          <SkeletonTable rows={6} cols={7} className="border-0 rounded-none" />
         ) : reporteData.data && reporteData.data.length === 0 ? (
           <div className="py-14 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 gap-2">
             <ShieldCheck className="w-8 h-8 stroke-[1.5] text-slate-400 dark:text-slate-500" />

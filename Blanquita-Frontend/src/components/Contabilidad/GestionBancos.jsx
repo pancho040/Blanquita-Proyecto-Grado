@@ -15,6 +15,7 @@ import {
   SelectField,
   PaginacionTabla,
 } from "@/components/common";
+import { SkeletonBlock, SkeletonRows } from "@/components/common/LoadingStates";
 import {
   Dialog,
   DialogContent,
@@ -232,14 +233,14 @@ export default function GestionBancos({ usuario }) {
       <KpiGrid columnas={3}>
         <KpiCard
           titulo="Disponibilidad en Bolivianos (BOB)"
-          valor={cargando ? "---" : `Bs. ${totalBOB.toLocaleString("es-BO", { minimumFractionDigits: 2 })}`}
+          valor={cargando ? <SkeletonBlock className="h-7 w-24" /> : `Bs. ${totalBOB.toLocaleString("es-BO", { minimumFractionDigits: 2 })}`}
           icon={Landmark}
           variant="brand"
           subtexto="Consolidado en cuentas nacionales"
         />
         <KpiCard
           titulo="Disponibilidad en Dólares (USD)"
-          valor={cargando ? "---" : `$us. ${totalUSD.toLocaleString("es-BO", { minimumFractionDigits: 2 })}`}
+          valor={cargando ? <SkeletonBlock className="h-7 w-24" /> : `$us. ${totalUSD.toLocaleString("es-BO", { minimumFractionDigits: 2 })}`}
           icon={DollarSign}
           variant="emerald"
           subtexto="Cuentas en moneda extranjera"
@@ -363,11 +364,7 @@ export default function GestionBancos({ usuario }) {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {cargandoMovs ? (
-                  <tr>
-                    <td colSpan="6" className="py-6 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">
-                      Cargando movimientos bancarios...
-                    </td>
-                  </tr>
+                  <SkeletonRows rows={5} cols={6} />
                 ) : movimientosBanco.length === 0 ? (
                   <tr>
                     <td colSpan="6" className="py-6 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">

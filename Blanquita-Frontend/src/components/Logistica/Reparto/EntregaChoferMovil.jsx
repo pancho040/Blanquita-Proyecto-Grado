@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader, StatusBadge, SelectField, FileUploadField } from "@/components/common";
+import { SkeletonPage, SkeletonBlock } from "@/components/common/LoadingStates";
 import { toast } from "sonner";
 import FirmaDigital from "@/components/common/FirmaDigital";
 import { CrearNotaVenta, ObtenerClientesCxC } from "@/services/Contabilidad/cuentasCobrarService";
@@ -345,12 +346,7 @@ export default function EntregaChoferMovil({
   };
 
   if (cargando) {
-    return (
-      <div className="flex flex-col items-center justify-center p-12 text-slate-500 dark:text-slate-400 gap-2">
-        <Loader2 className="w-6 h-6 animate-spin text-[#1C96C5]" />
-        <p className="text-xs font-medium">Cargando catálogos y datos de entrega...</p>
-      </div>
-    );
+    return <SkeletonPage mode="form" rows={5} />;
   }
 
   const itemsEnCamion = stockChofer.filter((s) => Number(s.cantidad_remanente) > 0).length;
@@ -473,9 +469,7 @@ export default function EntregaChoferMovil({
               </label>
               <span className="text-[11px] text-slate-600 dark:text-slate-400">
                 {cargandoStock ? (
-                  <span className="text-[#157A9E] dark:text-[#38BDF8] flex items-center gap-1">
-                    <Loader2 className="w-3 h-3 animate-spin" /> Verificando camión...
-                  </span>
+                  <SkeletonBlock className="h-4 w-28" />
                 ) : (
                   <span>{itemsEnCamion} presentaciones a bordo</span>
                 )}

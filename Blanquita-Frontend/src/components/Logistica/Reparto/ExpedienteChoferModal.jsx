@@ -50,6 +50,7 @@ import {
   AprobarPedidoCompletoAsignacion
 } from "@/services/Logistica/RutaService";
 import { useLogisticaEventos } from "@/services/Logistica/LogisticaSSEClient";
+import { SkeletonList } from "@/components/common/LoadingStates";
 import { resolverRutaAprobacionesContabilidad } from "@/utils/rutasAprobaciones";
 
 export default function ExpedienteChoferModal({
@@ -1021,9 +1022,7 @@ export default function ExpedienteChoferModal({
               </div>
 
               {cargandoParadas ? (
-                <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
-                  Cargando paradas de la ruta...
-                </div>
+                <SkeletonList rows={4} />
               ) : paradasRuta.length === 0 ? (
                 <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900">
                   No se encontraron paradas asignadas para esta ruta en el sistema.
@@ -1127,9 +1126,7 @@ export default function ExpedienteChoferModal({
               </div>
 
               {cargandoOperaciones ? (
-                <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
-                  Cargando entregas y cobros de la asignación...
-                </div>
+                <SkeletonList rows={4} />
               ) : listaPedidosRender.length === 0 ? (
                 <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900">
                   No hay operaciones registradas para esta asignación en la jornada seleccionada.

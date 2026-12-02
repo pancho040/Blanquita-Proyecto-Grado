@@ -3,7 +3,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { ObtenerRutaDetalle } from "@/services/Logistica/RutaService";
-import { Printer, FileText, Loader2, Truck, UserCheck, Calendar, MapPin, Phone } from "lucide-react";
+import { SkeletonModal } from "@/components/common/LoadingStates";
+import { Printer, FileText, Truck, UserCheck, Calendar, MapPin, Phone } from "lucide-react";
 
 export default function HojaDeRutaModal({ asignacion, abierto, onCerrar }) {
   if (!abierto || !asignacion) return null;
@@ -52,10 +53,7 @@ export default function HojaDeRutaModal({ asignacion, abierto, onCerrar }) {
         </DialogHeader>
 
         {loading ? (
-          <div className="py-20 flex flex-col justify-center items-center gap-3">
-            <Loader2 className="h-8 w-8 animate-spin text-[#1C96C5]" />
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Cargando hoja de ruta...</p>
-          </div>
+          <SkeletonModal rows={5} />
         ) : (
           /* DOCUMENTO FORMAL IMPRIMIBLE */
           <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded space-y-6 text-slate-900 dark:text-slate-100 print:border-none print:p-0">

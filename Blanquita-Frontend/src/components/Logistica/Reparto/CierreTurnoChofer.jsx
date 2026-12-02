@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader, StatusBadge, SelectField } from "@/components/common";
+import { SkeletonPage, SkeletonBlock } from "@/components/common/LoadingStates";
 import { toast } from "sonner";
 import { ListarInventarioChofer } from "@/services/Logistica/InventarioComercialService";
 import { CierreTurnoChofer } from "@/services/Contabilidad/cuentasCobrarService";
@@ -155,12 +156,7 @@ export default function CierreTurnoChoferComponent({
   };
 
   if (cargando) {
-    return (
-      <div className="flex flex-col items-center justify-center p-12 text-slate-500 dark:text-slate-400 gap-2">
-        <Loader2 className="w-6 h-6 animate-spin text-[#1C96C5]" />
-        <p className="text-xs font-medium">Cargando datos de jornada y repartidores...</p>
-      </div>
-    );
+    return <SkeletonPage mode="form" rows={5} />;
   }
 
   const hoyFormateado = new Date().toLocaleDateString("es-BO", {
@@ -258,9 +254,7 @@ export default function CierreTurnoChoferComponent({
 
             <div className="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-2">
               {cargandoStock ? (
-                <span className="text-[#157A9E] dark:text-[#38BDF8] flex items-center gap-1 font-medium">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Consultando carga...
-                </span>
+                <SkeletonBlock className="h-4 w-28" />
               ) : (
                 <span className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded text-slate-700 dark:text-slate-300 font-mono text-[11px]">
                   Presentaciones en Camión: <strong className="text-slate-900 dark:text-slate-100">{stockCamion.length}</strong>

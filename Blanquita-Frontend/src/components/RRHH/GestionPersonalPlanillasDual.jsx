@@ -32,6 +32,7 @@ import {
   FileUploadField,
 } from "@/components/common";
 import { usePaginaSucursal } from "@/stores/branchStore";
+import { SkeletonRows } from "@/components/common/LoadingStates";
 import GestionPlanillas from "./Planillas/GestionPlanillas";
 
 export default function GestionPersonalPlanillasDual({ usuario = null }) {
@@ -373,11 +374,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {cargandoPersonal ? (
-                    <tr>
-                      <td colSpan="8" className="p-8 text-center text-slate-500 dark:text-slate-400">
-                        Cargando personal...
-                      </td>
-                    </tr>
+                    <SkeletonRows rows={5} cols={8} />
                   ) : empleados.length === 0 ? (
                     <tr>
                       <td colSpan="8" className="p-8 text-center text-slate-500 dark:text-slate-400">
@@ -545,11 +542,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {cargandoFiniquitos ? (
-                    <tr>
-                      <td colSpan="7" className="p-8 text-center text-slate-600 dark:text-slate-400">
-                        Cargando finiquitos...
-                      </td>
-                    </tr>
+                    <SkeletonRows rows={5} cols={7} />
                   ) : finiquitosList.length === 0 ? (
                     <tr>
                       <td colSpan="7" className="p-8 text-center text-slate-600 dark:text-slate-400">

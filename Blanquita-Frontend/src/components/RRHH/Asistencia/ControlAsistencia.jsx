@@ -32,6 +32,7 @@ import ModalImportarBiometrico from "./ModalImportarBiometrico";
 import ModalEditarAsistencia from "./ModalEditarAsistencia";
 import { usePaginacion } from "@/hooks/usePaginacion";
 import { cache } from "@/lib/cacheService";
+import { SkeletonRows } from "@/components/common/LoadingStates";
 
 const AREAS_PLANTA = [
   "TODAS",
@@ -393,12 +394,7 @@ export default function ControlAsistencia({ usuario = null }) {
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {cargando ? (
-                <tr>
-                  <td colSpan={11} className="py-12 text-center text-slate-600 dark:text-slate-400">
-                    <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-[#1C96C5]" />
-                    Cargando registros de asistencia...
-                  </td>
-                </tr>
+                <SkeletonRows rows={5} cols={11} />
               ) : asistenciasFiltradas.length === 0 ? (
                 <tr>
                   <td colSpan={11} className="p-0">

@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import PageHeader from "@/components/common/PageHeader";
 import BranchFilter from "@/components/common/BranchFilter";
 import { usePaginaSucursal } from "@/stores/branchStore";
+import { SkeletonBlock, SkeletonList } from "@/components/common/LoadingStates";
 
 // Servicios
 import { ObtenerAdminDashboardResumen } from "@/services/Gerencia/gerenciaService";
@@ -162,7 +163,7 @@ export default function DashboardGerencial({ usuario = null }) {
             </div>
             <div>
               <div className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 font-mono tabular-nums">
-                {cargando ? "---" : `Bs. ${liquidezTotalBOB.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                {cargando ? <SkeletonBlock className="h-7 w-24" /> : `Bs. ${liquidezTotalBOB.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
               </div>
               <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1 font-mono tabular-nums">
                 <span>En Bancos: Bs. {totalBancosBOB.toLocaleString("es-BO", { maximumFractionDigits: 0 })}</span>
@@ -197,7 +198,7 @@ export default function DashboardGerencial({ usuario = null }) {
             </div>
             <div>
               <div className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 font-mono tabular-nums">
-                {cargando ? "---" : `Bs. ${totalCarteraPendiente.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                {cargando ? <SkeletonBlock className="h-7 w-24" /> : `Bs. ${totalCarteraPendiente.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
               </div>
               <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1 font-mono tabular-nums">
                 <span>{cartera?.TotalClientesConDeuda || 0} clientes</span>
@@ -230,7 +231,7 @@ export default function DashboardGerencial({ usuario = null }) {
             </div>
             <div>
               <div className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 font-mono tabular-nums">
-                {cargando ? "---" : `${asignacionesHoy} despachos`}
+                {cargando ? <SkeletonBlock className="h-7 w-24" /> : `${asignacionesHoy} despachos`}
               </div>
               <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1 font-mono tabular-nums">
                 <span>{repartidoresEnCalle} repartidores en ruta</span>
@@ -263,7 +264,7 @@ export default function DashboardGerencial({ usuario = null }) {
             </div>
             <div>
               <div className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 font-mono tabular-nums">
-                {cargando ? "---" : `${rrhh?.TotalEmpleadosActivos || 0} activos`}
+                {cargando ? <SkeletonBlock className="h-7 w-24" /> : `${rrhh?.TotalEmpleadosActivos || 0} activos`}
               </div>
               <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1 font-mono tabular-nums">
                 <span>{rrhh?.AsistenciasHoy || 0} marcaciones</span>
@@ -309,9 +310,13 @@ export default function DashboardGerencial({ usuario = null }) {
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              {bancos.length === 0 ? (
+              {cargando ? (
+                <div className="p-4">
+                  <SkeletonList rows={4} />
+                </div>
+              ) : bancos.length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">
-                  {cargando ? "Cargando cuentas..." : "No hay cuentas bancarias registradas."}
+                  No hay cuentas bancarias registradas.
                 </div>
               ) : (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -362,9 +367,13 @@ export default function DashboardGerencial({ usuario = null }) {
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              {asignaciones.length === 0 ? (
+              {cargando ? (
+                <div className="p-4">
+                  <SkeletonList rows={4} />
+                </div>
+              ) : asignaciones.length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">
-                  {cargando ? "Consultando despachos..." : "No se han programado despachos para la fecha."}
+                  No se han programado despachos para la fecha.
                 </div>
               ) : (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -485,9 +494,13 @@ export default function DashboardGerencial({ usuario = null }) {
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              {auditorias.length === 0 ? (
+              {cargando ? (
+                <div className="p-4">
+                  <SkeletonList rows={4} />
+                </div>
+              ) : auditorias.length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-600 dark:text-slate-400 font-mono">
-                  {cargando ? "Consultando bitácora..." : "No hay registros de auditoría recientes."}
+                  No hay registros de auditoría recientes.
                 </div>
               ) : (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800">

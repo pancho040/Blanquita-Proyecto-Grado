@@ -7,7 +7,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Printer, FileText, CheckCircle2, Truck, UserCheck, Package, Building2, Loader2 } from "lucide-react";
+import { Printer, FileText, CheckCircle2, Truck, UserCheck, Package, Building2 } from "lucide-react";
+import { SkeletonModal } from "@/components/common/LoadingStates";
 import { ObtenerSolicitudCarga, ListarSolicitudesCarga } from "@/services/Logistica/RutaService";
 import { ObtenerInventarioChofer } from "@/services/Logistica/InventarioComercialService";
 
@@ -146,10 +147,7 @@ export default function ModalActaDespachoCarga({
         </DialogHeader>
 
         {cargando ? (
-          <div className="py-20 flex flex-col justify-center items-center gap-2">
-            <Loader2 className="h-7 w-7 animate-spin text-[#1C96C5]" />
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Generando acta de despacho...</p>
-          </div>
+          <SkeletonModal rows={5} />
         ) : (
           <div className="space-y-4 pt-1 print:p-0">
             {/* MEMBRETE CORPORATIVO */}

@@ -17,6 +17,7 @@ import {
   FiltroEstadoPills,
   StatusBadge,
 } from "@/components/common";
+import { SkeletonRows } from "@/components/common/LoadingStates";
 import {
   Dialog,
   DialogContent,
@@ -472,11 +473,7 @@ export default function GestionCuentasPagar({ usuario }) {
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {cargando ? (
-                <tr>
-                  <td colSpan="9" className="py-8 text-center text-slate-600 dark:text-slate-400">
-                    Cargando cuentas por pagar a proveedores...
-                  </td>
-                </tr>
+                <SkeletonRows rows={5} cols={9} />
               ) : cuentas.length === 0 ? (
                 <tr>
                   <td colSpan="9" className="py-8 text-center text-slate-600 dark:text-slate-400">

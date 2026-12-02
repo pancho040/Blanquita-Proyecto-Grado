@@ -26,6 +26,7 @@ import ReporteHeaderFormal from "@/components/common/Reportes/ReporteHeaderForma
 import { usePaginacion } from "@/hooks/usePaginacion";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
 import TabPills from "@/components/common/TabPills";
+import { SkeletonTable } from "@/components/common/LoadingStates";
 import { exportarAExcelCSV } from "@/components/common/Reportes/exportarCsv";
 import PageHeader from "@/components/common/PageHeader";
 import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
@@ -480,10 +481,7 @@ export default function CentroReportesContabilidad({ usuario }) {
       {/* DOCUMENTO FORMAL IMPRESO & TABLA WEB */}
       <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden p-4 print:p-0 print:border-none">
         {loading ? (
-          <div className="py-16 text-center text-slate-400 dark:text-slate-500 flex flex-col items-center justify-center gap-2">
-            <RotateCw className="h-6 w-6 animate-spin text-[#1C96C5]" />
-            <p className="text-xs font-medium">Generando datos del reporte...</p>
-          </div>
+          <SkeletonTable rows={6} cols={6} />
         ) : !reporteData.data || !reporteData.data.length ? (
           <div className="py-16 text-center text-slate-400 dark:text-slate-500 font-medium text-xs">
             No se encontraron registros contables para los filtros seleccionados.

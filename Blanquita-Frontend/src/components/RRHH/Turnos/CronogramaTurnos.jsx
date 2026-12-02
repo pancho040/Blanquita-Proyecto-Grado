@@ -25,6 +25,7 @@ import ModalTurno from "./ModalTurno";
 import { cache } from "@/lib/cacheService";
 import { PageHeader, BranchFilter, SelectField } from "@/components/common";
 import { usePaginaSucursal } from "@/stores/branchStore";
+import { SkeletonTable } from "@/components/common/LoadingStates";
 
 const DIAS_SEMANA_NOMBRES = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const AREAS_DEF = ["Rebobinado", "Servilletas", "Rodela", "Empaque", "Logística"];
@@ -346,10 +347,7 @@ export default function CronogramaTurnos({ usuario = null }) {
         </div>
 
         {loading ? (
-          <div className="py-24 flex flex-col justify-center items-center gap-3 print:hidden">
-            <Loader2 className="h-8 w-8 animate-spin text-[#1C96C5]" />
-            <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">Cargando cronograma semanal...</p>
-          </div>
+          <SkeletonTable rows={6} cols={8} className="print:hidden" />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse border border-slate-300 dark:border-slate-700 print:border-black text-xs">

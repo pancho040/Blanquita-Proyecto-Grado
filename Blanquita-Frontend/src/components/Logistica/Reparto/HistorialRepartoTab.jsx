@@ -43,6 +43,7 @@ import {
   DialogHeader,
   DialogTitle
 } from "@/components/ui/dialog";
+import { SkeletonTable } from "@/components/common/LoadingStates";
 
 export default function HistorialRepartoTab({
   usuario = null,
@@ -824,10 +825,7 @@ export default function HistorialRepartoTab({
       {seccionActiva === "notas" && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
           {cargandoNotas && (
-            <div className="p-8 text-center text-slate-500 dark:text-slate-400 space-y-2">
-              <RefreshCw className="h-5 w-5 animate-spin mx-auto text-slate-400 dark:text-slate-500" />
-              <p className="text-xs font-medium">Cargando notas de venta emitidas en ruta...</p>
-            </div>
+            <SkeletonTable rows={5} cols={6} />
           )}
 
           {!cargandoNotas && errorNotas && (
@@ -1109,10 +1107,7 @@ export default function HistorialRepartoTab({
       {seccionActiva === "cierres" && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
           {cargandoTurnos && (
-            <div className="p-8 text-center text-slate-500 dark:text-slate-400 space-y-2">
-              <RefreshCw className="h-5 w-5 animate-spin mx-auto text-slate-400 dark:text-slate-500" />
-              <p className="text-xs font-medium">Consultando hojas de ruta y liquidaciones de chofer...</p>
-            </div>
+            <SkeletonTable rows={5} cols={6} />
           )}
 
           {!cargandoTurnos && asignacionesTurno.length === 0 && (

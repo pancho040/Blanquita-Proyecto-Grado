@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { StatusBadge } from "@/components/common";
+import { SkeletonModal } from "@/components/common/LoadingStates";
 import { toast } from "sonner";
 import { 
   ObtenerRepartidores, 
@@ -248,10 +249,7 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
           /* LISTA DE CHOFERES */
           <div className="space-y-4 pt-2">
             {loading ? (
-              <div className="py-20 flex flex-col justify-center items-center gap-3">
-                <Loader2 className="h-8 w-8 animate-spin text-[#1C96C5] dark:text-[#38BDF8]" />
-                <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">Cargando nómina de conductores...</p>
-              </div>
+              <SkeletonModal rows={4} showSummary={false} />
             ) : repartidores.length === 0 ? (
               <div className="text-center py-16 border border-dashed border-slate-200 dark:border-slate-800 rounded bg-slate-50 dark:bg-slate-800/60">
                 <Users className="h-10 w-10 text-slate-400 dark:text-slate-500 mx-auto mb-2" />

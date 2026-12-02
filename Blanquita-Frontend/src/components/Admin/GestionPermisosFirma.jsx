@@ -33,6 +33,7 @@ import {
   otorgarPermisoFirma,
   revocarPermisoFirma,
 } from "@/services/Firma/firmaService";
+import { SkeletonRows } from "@/components/common/LoadingStates";
 
 export default function GestionPermisosFirma() {
   const [permisos, setPermisos] = useState([]);
@@ -141,17 +142,7 @@ export default function GestionPermisosFirma() {
             </TableHeader>
             <TableBody>
               {cargando ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={7}
-                    className="text-center py-10 text-slate-600 dark:text-slate-400"
-                  >
-                    <div className="flex justify-center items-center gap-2">
-                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-[#1C96C5] border-t-transparent" />
-                      Cargando matriz de permisos...
-                    </div>
-                  </TableCell>
-                </TableRow>
+                <SkeletonRows rows={5} cols={7} />
               ) : permisos.length === 0 ? (
                 <TableRow className="hover:bg-transparent dark:hover:bg-transparent">
                   <TableCell colSpan={7} className="p-0">

@@ -2,7 +2,8 @@ import React, { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Boxes, Truck, Loader2, X, RefreshCw } from "lucide-react";
+import { Boxes, Truck, X, RefreshCw } from "lucide-react";
+import { SkeletonRows } from "@/components/common/LoadingStates";
 import { ListarInventarioChofer } from "@/services/Logistica/InventarioComercialService";
 
 export default function ModalStockCamion({
@@ -109,12 +110,7 @@ export default function ModalStockCamion({
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                   {cargando ? (
-                    <tr>
-                      <td colSpan={4} className="py-6 text-center text-slate-600 dark:text-slate-400">
-                        <Loader2 className="h-5 w-5 animate-spin mx-auto text-[#1C96C5] dark:text-[#38BDF8] mb-1" />
-                        Consultando inventario en camión...
-                      </td>
-                    </tr>
+                    <SkeletonRows rows={5} cols={4} />
                   ) : stock.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="py-4 text-center text-slate-600 dark:text-slate-400 italic">

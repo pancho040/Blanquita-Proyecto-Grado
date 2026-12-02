@@ -26,6 +26,7 @@ import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
 import { usePaginacion } from "@/hooks/usePaginacion";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
 import TabPills from "@/components/common/TabPills";
+import { SkeletonTable, SkeletonCards } from "@/components/common/LoadingStates";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { ObtenerAbonosPendientes, ResolverAbonoKevin } from "@/services/Contabilidad/cuentasCobrarService";
@@ -809,9 +810,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
           </div>
 
           {cargandoHistorial ? (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-8 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
-              Cargando historial de aprobaciones...
-            </div>
+            <SkeletonTable rows={5} cols={6} />
           ) : historialFiltrado.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-10 text-center">
               <Clock className="w-10 h-10 text-slate-400 mx-auto mb-2 opacity-70" />
@@ -951,9 +950,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
           </div>
 
           {cargandoRuta ? (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-8 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
-              Cargando operaciones en ruta...
-            </div>
+            <SkeletonCards count={3} />
           ) : operacionesFiltradas.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-10 text-center">
               <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
@@ -1105,9 +1102,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
           </div>
 
           {cargandoRuta ? (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-8 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
-              Cargando cobros en efectivo en ruta...
-            </div>
+            <SkeletonCards count={3} />
           ) : cobrosFiltrados.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-10 text-center">
               <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
@@ -1225,9 +1220,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
           </div>
 
           {cargandoQR ? (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-8 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
-              Cargando cobranzas pendientes...
-            </div>
+            <SkeletonCards count={3} />
           ) : abonosFiltrados.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-10 text-center">
               <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
@@ -1480,9 +1473,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
           </div>
 
           {cargandoCaja ? (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-8 text-center text-xs text-slate-500 dark:text-slate-400 font-mono">
-              Cargando vales de caja chica pendientes...
-            </div>
+            <SkeletonCards count={3} />
           ) : valesFiltrados.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-10 text-center">
               <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />

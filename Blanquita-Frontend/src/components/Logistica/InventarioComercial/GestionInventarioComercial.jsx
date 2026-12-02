@@ -29,6 +29,7 @@ import {
   CargarChofer
 } from "@/services/Logistica/InventarioComercialService";
 import { usePaginacion } from "@/hooks/usePaginacion";
+import { SkeletonRows } from "@/components/common/LoadingStates";
 
 export default function GestionInventarioComercial({ usuario = null, ocultarHeader = false }) {
   const { sucursal, setSucursal, sucursalesPermitidas, esMultisede, cargando: cargandoAlcance, listoParaConsultar } = usePaginaSucursal({
@@ -233,11 +234,7 @@ export default function GestionInventarioComercial({ usuario = null, ocultarHead
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                   {cargando ? (
-                    <tr>
-                      <td colSpan="7" className="py-12 text-center text-slate-600 dark:text-slate-400">
-                        Cargando existencias comerciales...
-                      </td>
-                    </tr>
+                    <SkeletonRows rows={5} cols={7} />
                   ) : itemsFiltrados.length === 0 ? (
                     <tr>
                       <td colSpan="7" className="py-12 text-center text-slate-600 dark:text-slate-400">

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import PageHeader from "@/components/common/PageHeader";
+import { SkeletonPage } from "@/components/common/LoadingStates";
 import { toast } from "sonner";
 import {
   Clock,
@@ -142,12 +143,7 @@ export default function ConfiguracionLaboral() {
   };
 
   if (cargando) {
-    return (
-      <div className="py-24 text-center text-slate-600 dark:text-slate-400">
-        <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2 text-[#1C96C5]" />
-        Cargando parámetros laborales...
-      </div>
-    );
+    return <SkeletonPage mode="form" rows={6} />;
   }
 
   return (

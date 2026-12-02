@@ -13,6 +13,7 @@ import {
   SelectField,
   FileUploadField,
 } from "@/components/common";
+import { SkeletonTable } from "@/components/common/LoadingStates";
 import AvisoAccesoCorporativo from "@/components/common/AvisoAccesoCorporativo";
 import {
   ObtenerPortalDistribuidores,
@@ -218,11 +219,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
       <TabPills tabs={tabs} activeTab={tabActiva} onChange={setTabActiva} />
 
       {cargando ? (
-        <SectionCard>
-          <div className="py-10 text-center text-xs text-slate-600 dark:text-slate-400">
-            Cargando datos mayoristas...
-          </div>
-        </SectionCard>
+        <SkeletonTable rows={5} cols={6} />
       ) : tabActiva === "pedidos" ? (
         <div className="space-y-3">
           {pedidos.length === 0 ? (

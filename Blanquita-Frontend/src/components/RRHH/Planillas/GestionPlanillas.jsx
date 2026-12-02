@@ -40,6 +40,7 @@ import {
 import ModalEditarDetallePlanilla from "./ModalEditarDetallePlanilla";
 import BoletaPagoModal from "./BoletaPagoModal";
 import { usePaginacion } from "@/hooks/usePaginacion";
+import { SkeletonTable } from "@/components/common/LoadingStates";
 
 export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas = [], embebido = false }) {
   const [periodos, setPeriodos] = useState([]);
@@ -602,10 +603,7 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
       {filtroRegimen === "RESUMEN" ? (
         <div className="space-y-4">
           {cargandoResumen ? (
-            <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 p-12 text-center text-slate-400 dark:text-slate-500">
-              <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-emerald-600" />
-              <span className="text-xs font-medium">Consolidando transferencias y cuentas bancarias...</span>
-            </div>
+            <SkeletonTable rows={4} cols={5} />
           ) : (
             <>
               {/* Tarjetas de Totales por Banco */}

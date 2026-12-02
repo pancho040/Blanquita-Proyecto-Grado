@@ -18,6 +18,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { PageHeader, FileUploadField } from "@/components/common";
+import { SkeletonPage } from "@/components/common/LoadingStates";
 import {
   PenTool,
   RotateCcw,
@@ -260,11 +261,7 @@ export default function RegistrarFirma({ usuario, embebido = false }) {
   }
 
   if (cargando) {
-    return (
-      <div className="flex justify-center items-center py-20">
-        <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#1C96C5] border-t-transparent" />
-      </div>
-    );
+    return <SkeletonPage mode="form" rows={4} />;
   }
 
   return (

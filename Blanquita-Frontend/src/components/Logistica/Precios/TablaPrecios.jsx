@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { PageHeader, KpiCard, StatusBadge, PaginacionTabla } from "@/components/common";
+import { SkeletonTable, SkeletonModal } from "@/components/common/LoadingStates";
 import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
 import { ObtenerPrecios, GuardarPrecio, ObtenerHistorialPrecios } from "@/services/Logistica/PrecioService";
 import { Button } from "@/components/ui/button";
@@ -264,9 +265,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
 
         <div>
           {loading ? (
-            <div className="flex justify-center items-center py-16">
-              <Loader2 className="h-7 w-7 animate-spin text-[#1C96C5] dark:text-[#38BDF8]" />
-            </div>
+            <SkeletonTable rows={6} cols={6} />
           ) : preciosFiltrados.length === 0 ? (
             <div className="text-center py-16 px-4">
               <Package className="mx-auto h-10 w-10 text-slate-400 dark:text-slate-500 mb-2" />
@@ -495,9 +494,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                 </div>
 
                 {cargandoHistorial ? (
-                  <div className="flex justify-center items-center py-10">
-                    <Loader2 className="h-6 w-6 animate-spin text-[#1C96C5] dark:text-[#38BDF8]" />
-                  </div>
+                  <SkeletonModal rows={4} showSummary={false} />
                 ) : historialItems.length === 0 ? (
                   <div className="p-6 text-center text-xs text-slate-600 dark:text-slate-400 border border-dashed border-slate-300 dark:border-slate-700 rounded">
                     No se registran cambios históricos de precio para este producto.
