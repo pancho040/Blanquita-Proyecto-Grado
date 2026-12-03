@@ -379,7 +379,7 @@ export default function GestionNotasVenta({ usuario }) {
         subtotal,
         total_neto: subtotal,
         monto_efectivo: formNota.condicion_venta === "Contado" && formNota.metodo_pago === "Efectivo" ? subtotal : 0,
-        monto_qr: formNota.condicion_venta === "Contado" && formNota.metodo_pago === "QR" ? subtotal : 0,
+        monto_qr: formNota.condicion_venta === "Contado" && (formNota.metodo_pago === "QR" || formNota.metodo_pago === "Transferencia") ? subtotal : 0,
         monto_credito: formNota.condicion_venta === "Crédito" ? subtotal : 0,
         observaciones: obsCompleta || null,
         detalles,
@@ -403,7 +403,7 @@ export default function GestionNotasVenta({ usuario }) {
     <div className="space-y-4">
       {/* Encabezado Operativo */}
       <PageHeader
-        title="Notas de Venta y Despachos"
+        title="Notas de Venta"
         branchFilter={
           <BranchFilter
             sucursal={sucursal}
@@ -442,27 +442,11 @@ export default function GestionNotasVenta({ usuario }) {
 
       {/* Alerta informativa en modo Todas */}
       {esModoTodas && (
-        <div className="bg-sky-50 dark:bg-sky-950/70 border border-sky-200 text-sky-800 dark:text-sky-300 text-xs px-3.5 py-2.5 rounded flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-sky-600 shrink-0" />
-            <span>
-              Visualizando notas de venta consolidadas de todas las sedes (Sucre y Potosí). Puedes emitir una nueva nota pulsando <strong>"Nueva Nota"</strong> y seleccionando la sucursal de emisión.
-            </span>
-          </div>
-          <Button
-            size="sm"
-            onClick={() => {
-              setFormNota((prev) => ({
-                ...prev,
-                id_sucursal: 1,
-              }));
-              setModalNuevaOpen(true);
-            }}
-            className="h-7 text-xs bg-[#1C96C5] hover:bg-[#157A9E] text-white shrink-0"
-          >
-            <PlusCircle className="h-3 w-3 mr-1" />
-            Nueva Nota
-          </Button>
+        <div className="bg-sky-50 dark:bg-sky-950/70 border border-sky-200 text-sky-800 dark:text-sky-300 text-xs px-3.5 py-2.5 rounded flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-sky-600 shrink-0" />
+          <span>
+            Visualizando notas de venta consolidadas de todas las sedes (Sucre y Potosí). Puedes emitir una nueva nota pulsando <strong>"Nueva Nota"</strong> y seleccionando la sucursal de emisión.
+          </span>
         </div>
       )}
 
@@ -526,21 +510,6 @@ export default function GestionNotasVenta({ usuario }) {
                 setPagina(1);
               }}
             />
-
-            <Button
-              onClick={() => {
-                setFormNota((prev) => ({
-                  ...prev,
-                  id_sucursal: sucursal !== "todas" && sucursal ? Number(sucursal) : (prev.id_sucursal || 1),
-                }));
-                setModalNuevaOpen(true);
-              }}
-              className="h-8 rounded bg-[#1C96C5] hover:bg-[#157A9E] text-white flex items-center gap-1.5 text-xs font-semibold px-3 shrink-0"
-              title="Registrar nueva nota de venta"
-            >
-              <PlusCircle className="h-3.5 w-3.5" />
-              <span>+ Nueva Nota</span>
-            </Button>
           </div>
         </div>
 

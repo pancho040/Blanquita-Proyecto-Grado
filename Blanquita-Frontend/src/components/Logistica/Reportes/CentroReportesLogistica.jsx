@@ -264,7 +264,7 @@ export default function CentroReportesLogistica({ usuario = null }) {
       {/* Header en pantalla con PageHeader y BranchFilter */}
       <div className="no-print">
         <PageHeader
-          title="Centro de Reportes de Logística y Distribución"
+          title="Reportes"
           branchFilter={
             <BranchFilter
               sucursal={sucursal}

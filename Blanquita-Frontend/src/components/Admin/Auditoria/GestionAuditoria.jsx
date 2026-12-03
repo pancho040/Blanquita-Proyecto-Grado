@@ -154,7 +154,7 @@ export default function GestionAuditoria({ usuario = null }) {
     <div className="space-y-4">
       {/* 1. CABECERA CON PAGEHEADER Y BRANCHFILTER */}
       <PageHeader
-        title="Historial de Modificaciones y Acciones"
+        title="Auditoría"
         branchFilter={
           <BranchFilter
             sucursal={sucursal}

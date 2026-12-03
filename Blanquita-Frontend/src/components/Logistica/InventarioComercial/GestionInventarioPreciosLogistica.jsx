@@ -6,7 +6,7 @@ export default function GestionInventarioPreciosLogistica({ usuario = null, vist
     <HubInventarioPrecios
       usuario={usuario}
       vistaInicial={vistaInicial}
-      title="Control de Stock & Precios"
+      title="Stock y Precios"
     />
   );
 }

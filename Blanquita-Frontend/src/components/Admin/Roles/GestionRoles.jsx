@@ -380,7 +380,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
   return (
     <div className="space-y-4">
       <PageHeader
-        titulo="Gestión de Usuarios y Roles"
+        titulo="Usuarios y Roles"
         icono={ShieldCheck}
         mostrarFiltro={false}
       >

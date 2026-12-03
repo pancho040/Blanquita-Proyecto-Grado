@@ -231,7 +231,7 @@ export default function GestionEnviosInventario({ usuario = null }) {
     <div className="space-y-4">
       {/* Header */}
       <PageHeader
-        title="Envíos y Remisiones de Inventario"
+        title="Envíos"
         branchFilter={
           <BranchFilter
             sucursal={sucursal}

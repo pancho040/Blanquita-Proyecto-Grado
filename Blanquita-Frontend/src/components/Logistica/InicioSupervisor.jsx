@@ -140,7 +140,7 @@ export default function InicioSupervisor({ usuario }) {
 
       {/* 1. ENCABEZADO INDUSTRIAL OPERATIVO */}
       <PageHeader
-        title="Operaciones de Logística"
+        title="Inicio"
         subtitle={fechaActual}
         branchFilter={
           <BranchFilter

@@ -14,6 +14,7 @@ import {
   ArrowUpRight,
   ArrowDownLeft,
   PlusCircle,
+  Plus,
   Lock,
   Unlock,
   History,
@@ -38,6 +39,7 @@ import { toast } from "sonner";
 import ArqueoCajaModal from "./ArqueoCajaModal";
 import ResumenCajaModal from "./ResumenCajaModal";
 import ModalImportarExcel from "./ModalImportarExcel";
+import ModalCuentasBancarias from "./ModalCuentasBancarias";
 import CierreTurnoChoferComponent from "@/components/Logistica/Reparto/CierreTurnoChofer";
 import { ImportarFlujoCaja } from "@/services/Contabilidad/importacionService";
 import { usePaginacion } from "@/hooks/usePaginacion";
@@ -68,6 +70,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
   const [modalArqueoOpen, setModalArqueoOpen] = useState(false);
   const [modalResumenOpen, setModalResumenOpen] = useState(false);
   const [modalImportarOpen, setModalImportarOpen] = useState(false);
+  const [modalBancosOpen, setModalBancosOpen] = useState(false);
 
   // Datos para formularios
   const [categorias, setCategorias] = useState([]);
@@ -90,6 +93,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
 
   // Filtros Libro Diario / Rendición
   const [filtroTipo, setFiltroTipo] = useState("TODOS");
+  const [filtroCuenta, setFiltroCuenta] = useState("TODOS");
   const [filtroBusqueda, setFiltroBusqueda] = useState("");
   const [vistaActiva, setVistaActiva] = useState(vistaInicial); // "diario", "historial" o "rendicion"
 
@@ -148,6 +152,15 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
       cargarDatos();
     }
   }, [sucursal, cargandoAlcance, cargarDatos]);
+
+  const recargarCuentasBancarias = useCallback(async () => {
+    try {
+      const bancosRes = await ObtenerCuentasBancarias(true);
+      setCuentasBancarias(Array.isArray(bancosRes) ? bancosRes : bancosRes?.items || []);
+    } catch {
+      // Mantener lista actual si falla el refresco
+    }
+  }, []);
 
   const cargarHistorialCajas = async () => {
     try {
@@ -236,26 +249,33 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
   const movimientosFiltrados = useMemo(() => {
     return movimientos.filter((m) => {
       if (filtroTipo !== "TODOS" && m.Tipo !== filtroTipo) return false;
+      if (filtroCuenta === "EFECTIVO") {
+        if (m.IdCuentaBancaria) return false;
+      } else if (filtroCuenta !== "TODOS") {
+        if (String(m.IdCuentaBancaria) !== String(filtroCuenta)) return false;
+      }
       if (filtroBusqueda.trim()) {
         const q = filtroBusqueda.toLowerCase();
         const coincideGlosa = m.Glosa?.toLowerCase().includes(q);
         const coincideBen = m.Beneficiario?.toLowerCase().includes(q);
         const coincideComp = m.NumeroComprobante?.toLowerCase().includes(q);
         const coincideCat = m.NombreCategoria?.toLowerCase().includes(q);
-        return coincideGlosa || coincideBen || coincideComp || coincideCat;
+        const coincideBanco = (m.NombreBanco || "").toLowerCase().includes(q);
+        return coincideGlosa || coincideBen || coincideComp || coincideCat || coincideBanco;
       }
       return true;
     });
-  }, [movimientos, filtroTipo, filtroBusqueda]);
+  }, [movimientos, filtroTipo, filtroCuenta, filtroBusqueda]);
 
   // Paginación optimizada
   const paginacion = usePaginacion(movimientosFiltrados, 10);
+  const paginacionHistorial = usePaginacion(cajasHistorial, 10);
 
   return (
     <div className="space-y-4">
       {/* Encabezado y Acciones Principales */}
       <PageHeader
-        title="Flujo de Caja y Libro Diario"
+        title="Caja"
         icono={Wallet}
         branchFilter={
           <BranchFilter
@@ -322,9 +342,9 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
       </PageHeader>
 
       {/* Tarjeta de Estado de Caja Actual */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Estado y Responsable */}
-        <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+        <div className="min-w-0 bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
           <div className="flex justify-between items-start">
             <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
               Estado de Jornada
@@ -353,7 +373,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
         </div>
 
         {/* Saldo Inicial */}
-        <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+        <div className="min-w-0 bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
           <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
             Saldo Inicial
           </span>
@@ -366,7 +386,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
         </div>
 
         {/* Ingresos vs Egresos del Día */}
-        <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+        <div className="min-w-0 bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
           <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
             Flujo del Turno
           </span>
@@ -391,7 +411,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
         </div>
 
         {/* Saldo Teórico Actual */}
-        <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+        <div className="min-w-0 bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
           <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
             Saldo Teórico en Caja
           </span>
@@ -409,9 +429,9 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
       {/* Tabs / Switcher entre Libro Diario e Historial */}
       <TabPills
         tabs={[
-          { id: "diario", label: "Libro Diario de Movimientos", icon: Wallet },
-          { id: "historial", label: "Historial de Turnos y Arqueos", icon: History },
-          { id: "rendicion", label: "Rendición y Liquidación de Choferes", icon: Clock },
+          { id: "diario", label: "Movimientos", icon: Wallet },
+          { id: "historial", label: "Turnos y Arqueos", icon: History },
+          { id: "rendicion", label: "Rendiciones", icon: Clock },
         ]}
         tabActiva={vistaActiva}
         alCambiarTab={(id) => {
@@ -427,7 +447,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
         <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
           {/* Filtros */}
           <div className="p-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <div className="relative flex-1 sm:w-72">
                 <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                 <Input
@@ -437,6 +457,29 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                   className="pl-8 h-8 bg-white dark:bg-slate-900 text-xs rounded border-slate-300 dark:border-slate-700"
                 />
               </div>
+              <select
+                aria-label="Filtrar por cuenta"
+                value={filtroCuenta}
+                onChange={(e) => setFiltroCuenta(e.target.value)}
+                className="h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-700 dark:text-slate-200 focus:border-[#1C96C5] focus:outline-none"
+              >
+                <option value="TODOS">Todas las cuentas</option>
+                <option value="EFECTIVO">Efectivo en Caja</option>
+                {cuentasBancarias.map((b) => (
+                  <option key={b.IdCuentaBancaria} value={String(b.IdCuentaBancaria)}>
+                    {b.NombreBanco} ({b.TipoMoneda})
+                  </option>
+                ))}
+              </select>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setModalBancosOpen(true)}
+                className="h-8 px-2.5 text-xs rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 font-medium shadow-none"
+              >
+                <Building2 className="h-3.5 w-3.5 text-[#1C96C5] dark:text-[#38BDF8]" />
+                <span>Cuentas Bancarias</span>
+              </Button>
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
@@ -566,8 +609,8 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
             </table>
           </div>
 
-          {/* Paginacion de movimientos de caja */}
-          <PaginacionTabla {...paginacion} />
+          {/* Paginacion de historial de turnos */}
+          <PaginacionTabla {...paginacionHistorial} />
         </div>
       )}
 
@@ -596,7 +639,7 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                     </td>
                   </tr>
                 ) : (
-                  cajasHistorial.map((c) => {
+                  paginacionHistorial.itemsPaginados.map((c) => {
                     const dif = c.Diferencia ?? 0;
                     return (
                       <tr key={c.IdAperturaCierre} className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
@@ -652,8 +695,8 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
             </table>
           </div>
 
-          {/* Paginacion de movimientos de caja */}
-          <PaginacionTabla {...paginacion} />
+          {/* Paginacion de historial de turnos */}
+          <PaginacionTabla {...paginacionHistorial} />
         </div>
       )}
 
@@ -814,19 +857,32 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
                     }))}
                 />
 
-                <SelectField
-                  etiqueta="Cuenta / Destino (Opcional)"
-                  value={idCuentaMov}
-                  onValueChange={setIdCuentaMov}
-                  selectClassName="h-8 text-xs"
-                >
-                  <option value="">Efectivo en Caja</option>
-                  {cuentasBancarias.map((b) => (
-                    <option key={b.IdCuentaBancaria} value={b.IdCuentaBancaria}>
-                      {b.NombreBanco} ({b.TipoMoneda})
-                    </option>
-                  ))}
-                </SelectField>
+                <div className="flex items-end gap-1.5">
+                  <SelectField
+                    etiqueta="Cuenta / Destino (Opcional)"
+                    value={idCuentaMov}
+                    onValueChange={setIdCuentaMov}
+                    selectClassName="h-8 text-xs"
+                    className="flex-1 min-w-0"
+                  >
+                    <option value="">Efectivo en Caja</option>
+                    {cuentasBancarias.map((b) => (
+                      <option key={b.IdCuentaBancaria} value={b.IdCuentaBancaria}>
+                        {b.NombreBanco} ({b.TipoMoneda})
+                      </option>
+                    ))}
+                  </SelectField>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setModalBancosOpen(true)}
+                    title="Agregar o editar cuenta bancaria"
+                    aria-label="Agregar o editar cuenta bancaria"
+                    className="h-8 w-8 px-0 shrink-0 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -950,6 +1006,13 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
           movimientos={movimientos}
         />
       )}
+
+      {/* MODAL CUENTAS BANCARIAS */}
+      <ModalCuentasBancarias
+        open={modalBancosOpen}
+        onOpenChange={setModalBancosOpen}
+        onActualizado={recargarCuentasBancarias}
+      />
     </div>
   );
 }

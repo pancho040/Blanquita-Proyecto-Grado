@@ -281,7 +281,7 @@ export default function CentroReportesContabilidad({ usuario }) {
       {/* Header en pantalla / Pestañas y Acciones */}
       <div className="no-print">
         <PageHeader
-          titulo="Centro de Reportes de Contabilidad y Finanzas"
+          titulo="Reportes"
           icono={Wallet}
           permiteTodas={true}
           sucursal={sucursal}

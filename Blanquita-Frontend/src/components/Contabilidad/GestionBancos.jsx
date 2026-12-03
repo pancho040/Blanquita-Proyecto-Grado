@@ -4,8 +4,10 @@ import {
   PlusCircle,
   Building2,
   Edit,
-  DollarSign,
+  ArrowDownLeft,
+  ArrowUpRight,
 } from "lucide-react";
+import { formatearMoneda } from "@/utils/moneda";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -202,20 +204,24 @@ export default function GestionBancos({ usuario }) {
     setModalEditarOpen(true);
   };
 
-  // Calcular saldo total en BOB y USD
-  const totalBOB = bancos
-    .filter((b) => b.TipoMoneda === "BOB")
-    .reduce((acc, b) => acc + (parseFloat(b.SaldoActual) || 0), 0);
+  // Totales reales de movimientos registrados en el ERP para la cuenta seleccionada
+  const esMovimientoIngreso = (m) =>
+    m.Tipo === "Ingreso" || m.TipoMovimiento === "Ingreso" || m.TipoMovimiento === "INGRESO";
 
-  const totalUSD = bancos
-    .filter((b) => b.TipoMoneda === "USD")
-    .reduce((acc, b) => acc + (parseFloat(b.SaldoActual) || 0), 0);
+  const ingresosCuenta = (movimientosBanco || [])
+    .filter(esMovimientoIngreso)
+    .reduce((acc, m) => acc + (parseFloat(m.Monto) || 0), 0);
+
+  const egresosCuenta = (movimientosBanco || [])
+    .filter((m) => !esMovimientoIngreso(m))
+    .reduce((acc, m) => acc + (parseFloat(m.Monto) || 0), 0);
+
+  const monedaSeleccionada = bancoSeleccionado?.TipoMoneda || "BOB";
 
   return (
     <div className="w-full space-y-4">
       <PageHeader
-        titulo="Cuentas Bancarias y Conciliación"
-        icono={Landmark}
+        titulo="Cuentas Bancarias"
         mostrarFiltro={false}
       >
         <Button
@@ -229,28 +235,28 @@ export default function GestionBancos({ usuario }) {
         </Button>
       </PageHeader>
 
-      {/* Resumen de Fondos */}
+      {/* Resumen real: catálogo de cuentas y movimientos registrados en el ERP */}
       <KpiGrid columnas={3}>
         <KpiCard
-          titulo="Disponibilidad en Bolivianos (BOB)"
-          valor={cargando ? <SkeletonBlock className="h-7 w-24" /> : `Bs. ${totalBOB.toLocaleString("es-BO", { minimumFractionDigits: 2 })}`}
-          icon={Landmark}
-          variant="brand"
-          subtexto="Consolidado en cuentas nacionales"
-        />
-        <KpiCard
-          titulo="Disponibilidad en Dólares (USD)"
-          valor={cargando ? <SkeletonBlock className="h-7 w-24" /> : `$us. ${totalUSD.toLocaleString("es-BO", { minimumFractionDigits: 2 })}`}
-          icon={DollarSign}
-          variant="emerald"
-          subtexto="Cuentas en moneda extranjera"
-        />
-        <KpiCard
-          titulo="Total Cuentas Activas"
-          valor={`${(bancos || []).filter((b) => b?.Activo).length} de ${(bancos || []).length}`}
+          titulo="Cuentas Registradas"
+          valor={cargando ? <SkeletonBlock className="h-7 w-20" /> : `${(bancos || []).filter((b) => b?.Activo).length} activas`}
           icon={Building2}
           variant="default"
-          subtexto="Banco Unión, BNB, BMSC y operativas"
+          subtexto={`${(bancos || []).length} en catálogo (referencia de pagos y depósitos)`}
+        />
+        <KpiCard
+          titulo="Ingresos Registrados (Vista Actual)"
+          valor={cargandoMovs ? <SkeletonBlock className="h-7 w-24" /> : formatearMoneda(ingresosCuenta, monedaSeleccionada)}
+          icon={ArrowDownLeft}
+          variant="emerald"
+          subtexto={bancoSeleccionado ? bancoSeleccionado.NombreBanco : "Seleccione una cuenta"}
+        />
+        <KpiCard
+          titulo="Egresos Registrados (Vista Actual)"
+          valor={cargandoMovs ? <SkeletonBlock className="h-7 w-24" /> : formatearMoneda(egresosCuenta, monedaSeleccionada)}
+          icon={ArrowUpRight}
+          variant="brand"
+          subtexto={bancoSeleccionado ? `${totalMovs} movimientos vinculados en ERP` : "Sin cuenta seleccionada"}
         />
       </KpiGrid>
 
@@ -300,20 +306,15 @@ export default function GestionBancos({ usuario }) {
                 </span>
               </div>
 
-              {/* Número de Cuenta y Titular */}
-              <div className="mt-3 text-xs font-mono font-medium text-slate-800 dark:text-slate-200 tracking-wide">
-                {b.NumeroCuenta}
-              </div>
-              <div className="text-[11px] text-slate-600 dark:text-slate-400 truncate mt-0.5">{b.Titular}</div>
-
-              {/* Saldo y Acción */}
-              <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex justify-between items-end">
-                <div>
-                  <span className="text-[10px] uppercase font-semibold text-slate-600 dark:text-slate-400 block">Saldo Actual</span>
-                  <span className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-                    {b.TipoMoneda === "USD" ? "$us. " : "Bs. "}
-                    {Number(b.SaldoActual || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
-                  </span>
+              {/* Número de Cuenta, Titular y Acción */}
+              <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] flex justify-between items-end gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-mono font-semibold text-[var(--text-primary)] tracking-wide truncate">
+                    {b.NumeroCuenta}
+                  </div>
+                  <div className="text-[11px] text-[var(--text-secondary)] truncate mt-0.5">
+                    {b.Titular}
+                  </div>
                 </div>
 
                 <Button
@@ -324,7 +325,7 @@ export default function GestionBancos({ usuario }) {
                     e.stopPropagation();
                     abrirEditar(b);
                   }}
-                  className="h-7 w-7 p-0 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded"
+                  className="h-7 w-7 p-0 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded shrink-0"
                   title="Editar cuenta"
                 >
                   <Edit className="h-3.5 w-3.5" />
@@ -490,35 +491,19 @@ export default function GestionBancos({ usuario }) {
                 opciones={[
                   { value: "Corriente", label: "Corriente" },
                   { value: "Ahorro", label: "Ahorro" },
-                  { value: "Efectivo", label: "Efectivo" },
                 ]}
               />
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Saldo Inicial
+                <label className="text-xs font-semibold text-[var(--text-primary)] block mb-1">
+                  Titular de la Cuenta
                 </label>
                 <Input
-                  type="number"
-                  step="0.01"
-                  value={formBanco.saldo_actual}
-                  onChange={(e) => setFormBanco({ ...formBanco, saldo_actual: e.target.value })}
-                  placeholder="0.00"
-                  className="h-8 font-mono tabular-nums text-right text-xs rounded border-slate-300 dark:border-slate-700"
+                  value={formBanco.titular}
+                  onChange={(e) => setFormBanco({ ...formBanco, titular: e.target.value })}
+                  placeholder="Shema Asociados S.R.L."
                 />
               </div>
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                Titular de la Cuenta
-              </label>
-              <Input
-                value={formBanco.titular}
-                onChange={(e) => setFormBanco({ ...formBanco, titular: e.target.value })}
-                placeholder="Shema Asociados S.R.L."
-                className="h-8 text-xs rounded border-slate-300 dark:border-slate-700"
-              />
             </div>
 
             <DialogFooter className="gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
@@ -568,39 +553,36 @@ export default function GestionBancos({ usuario }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                <label className="text-xs font-semibold text-[var(--text-primary)] block mb-1">
                   N° de Cuenta *
                 </label>
                 <Input
                   required
                   value={formBanco.numero_cuenta}
                   onChange={(e) => setFormBanco({ ...formBanco, numero_cuenta: e.target.value })}
-                  className="h-8 text-xs rounded border-slate-300 dark:border-slate-700 font-mono"
+                  className="font-mono"
                 />
               </div>
 
-              <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Saldo Actual
-                </label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={formBanco.saldo_actual}
-                  onChange={(e) => setFormBanco({ ...formBanco, saldo_actual: e.target.value })}
-                  className="h-8 font-mono tabular-nums text-right text-xs rounded border-slate-300 dark:border-slate-700"
-                />
-              </div>
+              <SelectField
+                etiqueta="Tipo de Cuenta"
+                value={formBanco.tipo_cuenta}
+                onValueChange={(val) => setFormBanco({ ...formBanco, tipo_cuenta: val })}
+                selectClassName="h-8 text-xs"
+                opciones={[
+                  { value: "Corriente", label: "Corriente" },
+                  { value: "Ahorro", label: "Ahorro" },
+                ]}
+              />
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+              <label className="text-xs font-semibold text-[var(--text-primary)] block mb-1">
                 Titular
               </label>
               <Input
                 value={formBanco.titular}
                 onChange={(e) => setFormBanco({ ...formBanco, titular: e.target.value })}
-                className="h-8 text-xs rounded border-slate-300 dark:border-slate-700"
               />
             </div>
 

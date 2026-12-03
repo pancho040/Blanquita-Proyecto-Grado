@@ -113,7 +113,7 @@ export default function GestionPermisosFirma() {
   return (
     <div className="space-y-4">
       <PageHeader
-        titulo="Permisos Granulares de Firma Digital"
+        titulo="Permisos Firma"
         icono={UserCheck}
         mostrarFiltro={false}
       >

@@ -131,7 +131,7 @@ export default function CentroReportesAuditoria({ usuario = null }) {
       {/* Header en pantalla / Acciones con PageHeader y BranchFilter */}
       <div className="no-print">
         <PageHeader
-          title="Centro de Reportes de Auditoría y Seguridad"
+          title="Reportes"
           branchFilter={
             <BranchFilter
               sucursal={sucursal}

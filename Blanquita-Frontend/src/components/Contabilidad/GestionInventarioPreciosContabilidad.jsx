@@ -6,7 +6,7 @@ export default function GestionInventarioPreciosContabilidad({ usuario = null, v
     <HubInventarioPrecios
       usuario={usuario}
       vistaInicial={vistaInicial}
-      title="Inventario & Precios"
+      title="Stock y Precios"
       subtitle=""
     />
   );

@@ -149,7 +149,7 @@ export default function ConfiguracionLaboral() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Configuración Laboral y Fórmulas de Planilla"
+        title="Configuración"
       >
         <Button
           type="button"

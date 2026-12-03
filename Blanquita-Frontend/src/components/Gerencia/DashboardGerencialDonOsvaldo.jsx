@@ -778,13 +778,8 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
 
       {/* 1. CABECERA EJECUTIVA */}
       <PageHeader
-        titulo="Panel de Gerencia General"
+        titulo="Gerencia"
         icono={ShieldCheck}
-        badge={
-          <Badge variant="brand" className="rounded text-xs font-semibold">
-            DIRECCIÓN GENERAL
-          </Badge>
-        }
         permiteTodas={true}
         sucursal={sucursal}
         setSucursal={setSucursal}
@@ -897,7 +892,7 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
           }}
           tabs={[
             { id: "resumen", label: "Resumen Ejecutivo" },
-            { id: "bancos", label: "Bancos & Tesorería", count: dashboard.bancos.length },
+            { id: "bancos", label: "Cuentas Bancarias", count: dashboard.bancos.length },
             { id: "planta", label: "Consolidado Planta" },
             { id: "firmas", label: "Firmas & Gobierno", count: firmasMostradas.length },
           ]}
@@ -943,19 +938,15 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                 }
               />
 
-              {/* 3. Liquidez Total */}
+              {/* 3. Efectivo en Caja Física (saldo real arqueado, sin saldos bancarios manuales) */}
               <KpiCard
-                titulo="Liquidez Total"
-                valor={formatearMoneda(dashboard.liquidez.totalBob)}
+                titulo="Efectivo en Caja Física"
+                valor={formatearMoneda(dashboard.liquidez.cajaBob)}
                 icon={Wallet}
                 variant="emerald"
                 subtexto={
                   <span className="font-mono tabular-nums">
-                    Bancos {formatearMoneda(dashboard.liquidez.bancosBob)} · Caja{" "}
-                    {formatearMoneda(dashboard.liquidez.cajaBob)}
-                    {dashboard.liquidez.bancosUsd > 0
-                      ? ` · ${formatearMoneda(dashboard.liquidez.bancosUsd, "USD")}`
-                      : ""}
+                    {dashboard.bancos.length} cuentas bancarias registradas
                   </span>
                 }
               />
@@ -1188,27 +1179,27 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
       {/* 4. SECCIÓN: BANCOS & TESORERÍA (0 LLAMADAS EXTRA) */}
       {seccion === "bancos" && (
         <div className="space-y-4">
-          <div className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div className="bg-[var(--surface-card)] p-4 rounded-[var(--radius-card)] border border-[var(--border-default)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
-              <h2 className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                Conciliación y Control de Cuentas Bancarias
+              <h2 className="font-bold text-[length:var(--fs-section-title)] text-[var(--text-primary)]">
+                Catálogo de Cuentas Bancarias
               </h2>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                Cuentas referenciales y conciliación manual contra extracto bancario (BOB / USD)
+              <p className="text-[length:var(--fs-helper)] text-[var(--text-secondary)]">
+                Cuentas habilitadas para registrar depósitos de caja, cobranzas y pagos a proveedores
               </p>
             </div>
             <RefreshButton
               cargando={refrescando}
-              label="Actualizar Saldos"
+              label="Actualizar"
               onClick={() => cargarDashboard(true)}
             />
           </div>
 
           {dashboard.bancos.length === 0 ? (
             <EstadoVacio
-              icono={<Landmark className="h-7 w-7 text-slate-500 dark:text-slate-400 stroke-[1.5]" />}
+              icono={<Landmark className="h-7 w-7 text-[var(--text-muted)] stroke-[1.5]" />}
               titulo="Sin cuentas bancarias disponibles"
-              descripcion="No se encontraron cuentas referenciales activas para la sucursal seleccionada."
+              descripcion="No se encontraron cuentas activas para la sucursal seleccionada."
             />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -1217,65 +1208,37 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                 return (
                   <div
                     key={b.id_cuenta}
-                    className="bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 space-y-3"
+                    className="bg-[var(--surface-card)] p-4 rounded-[var(--radius-card)] border border-[var(--border-default)] space-y-2.5"
                   >
-                    <div className="flex justify-between items-start border-b border-slate-200 dark:border-slate-800 pb-2.5">
+                    <div className="flex justify-between items-start border-b border-[var(--border-default)] pb-2.5">
                       <div>
-                        <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                        <h3 className="font-bold text-[length:var(--fs-section-title)] text-[var(--text-primary)]">
                           {b.nombre_banco}
                         </h3>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
+                        <p className="text-[length:var(--fs-control)] text-[var(--text-secondary)] font-mono tabular-nums">
                           {b.numero_cuenta}
                         </p>
                       </div>
                       <div className="flex items-center gap-1">
-                        <Badge variant="outline" className="rounded text-xs font-mono font-bold">
+                        <Badge variant="outline" className="rounded text-[length:var(--fs-badge)] font-mono font-bold">
                           {moneda}
                         </Badge>
                         {b.sigla && (
-                          <Badge variant="outline" className="rounded text-xs font-bold">
+                          <Badge variant="outline" className="rounded text-[length:var(--fs-badge)] font-bold">
                             {b.sigla}
                           </Badge>
                         )}
                       </div>
                     </div>
 
-                    <div className="space-y-1.5 text-xs">
+                    <div className="space-y-1 text-[length:var(--fs-control)]">
                       <div className="flex justify-between">
-                        <span className="text-slate-600 dark:text-slate-400">Propósito Operativo:</span>
-                        <span className="font-semibold text-slate-900 dark:text-slate-100">
+                        <span className="text-[var(--text-secondary)]">Propósito:</span>
+                        <span className="font-semibold text-[var(--text-primary)]">
                           {String(b.proposito || "GENERAL").replace(/_/g, " ")}
                         </span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-600 dark:text-slate-400">Saldo en Sistema:</span>
-                        <span className="font-mono tabular-nums font-medium text-slate-800 dark:text-slate-200">
-                          {formatearMoneda(b.saldo_actual, moneda)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 pt-1.5 border-t border-slate-200 dark:border-slate-800">
-                        <span>Saldo Conciliado:</span>
-                        <span>{formatearMoneda(b.saldo_conciliado, moneda)}</span>
-                      </div>
-                      <div className="text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums text-right">
-                        Última conciliación:{" "}
-                        {b.fecha_ultima_conciliacion
-                          ? String(b.fecha_ultima_conciliacion).split("T")[0]
-                          : "Pendiente"}
-                      </div>
                     </div>
-
-                    <Button
-                      type="button"
-                      onClick={() => {
-                        setBancoParaConciliar(b);
-                        setNuevoSaldoConciliado(String(b.saldo_conciliado || b.saldo_actual || ""));
-                        setModalConciliarOpen(true);
-                      }}
-                      className="w-full h-8 bg-[#1C96C5] hover:bg-[#157A9E] text-white font-medium text-xs rounded border border-transparent"
-                    >
-                      Conciliar Saldo
-                    </Button>
                   </div>
                 );
               })}
@@ -1669,61 +1632,6 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
         </DialogContent>
       </Dialog>
 
-      {/* MODAL CONCILIACIÓN REFERENCIAL DE BANCO */}
-      <Dialog open={modalConciliarOpen} onOpenChange={setModalConciliarOpen}>
-        <DialogContent className="w-full sm:max-w-md p-5 bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800">
-          <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3">
-            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Landmark className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
-              Conciliar {bancoParaConciliar?.nombre_banco}
-            </DialogTitle>
-          </DialogHeader>
-
-          <form onSubmit={handleConciliarBanco} className="space-y-4 text-xs pt-1">
-            <div>
-              <label
-                htmlFor="saldo-extracto"
-                className="font-semibold text-slate-700 dark:text-slate-300 block mb-1"
-              >
-                Saldo Real según Extracto Bancario:
-              </label>
-              <Input
-                id="saldo-extracto"
-                type="number"
-                step="0.01"
-                value={nuevoSaldoConciliado}
-                onChange={(e) => setNuevoSaldoConciliado(e.target.value)}
-                required
-                className="text-xs h-8 font-mono tabular-nums font-bold rounded"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="obs-conciliacion"
-                className="font-semibold text-slate-700 dark:text-slate-300 block mb-1"
-              >
-                Observación / Referencia Extracto:
-              </label>
-              <Input
-                id="obs-conciliacion"
-                placeholder="Extracto oficial emitido a fin de mes"
-                value={obsConciliacion}
-                onChange={(e) => setObsConciliacion(e.target.value)}
-                className="text-xs h-8 rounded"
-              />
-            </div>
-
-            <Button
-              type="submit"
-              disabled={conciliando}
-              className="w-full h-9 bg-[#1C96C5] hover:bg-[#157A9E] text-white font-semibold text-xs rounded"
-            >
-              {conciliando ? "Guardando..." : "Asentar Conciliación"}
-            </Button>
-          </form>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

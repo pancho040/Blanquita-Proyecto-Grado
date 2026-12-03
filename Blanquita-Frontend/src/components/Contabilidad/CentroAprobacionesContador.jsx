@@ -66,7 +66,6 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
   const [entregasIncidencias, setEntregasIncidencias] = useState([]);
   const [rendicionesChoferes, setRendicionesChoferes] = useState([]);
   const [reintegrosStock, setReintegrosStock] = useState([]);
-  const [salidasStockCamion, setSalidasStockCamion] = useState([]);
   const [abonosQR, setAbonosQR] = useState([]);
   const [valesCaja, setValesCaja] = useState([]);
   const [historialAprobaciones, setHistorialAprobaciones] = useState([]);
@@ -136,7 +135,6 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
       setEntregasIncidencias(res?.entregas_pendientes || []);
       setRendicionesChoferes(res?.rendiciones_pendientes || []);
       setReintegrosStock(res?.reintegros_pendientes || []);
-      setSalidasStockCamion(res?.salidas_stock || []);
       setUltimaActualizacion(new Date());
     } catch (err) {
       if (manual) toast.error("Error al cargar operaciones en ruta: " + err.message);
@@ -1646,70 +1644,6 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                   ))}
                 </tbody>
               </table>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* SECCIÓN SALIDAS DE STOCK A CAMIÓN (SOLO LECTURA DESDE LOGÍSTICA)          */}
-      {/* ========================================================================= */}
-      {tabActiva === "salidas_stock" && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
-          <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Salidas de Stock a Camión Aprobadas por Logística (Solo Lectura)
-            </span>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-              {salidasStockCamion.length} despachos
-            </span>
-          </div>
-          {salidasStockCamion.length === 0 ? (
-            <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400">
-              No hay salidas de stock aprobadas registradas.
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-200 dark:divide-slate-800">
-              {salidasStockCamion.map((s) => (
-                <div key={s.id_solicitud} className="p-4 space-y-2 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <span className="font-bold text-slate-900 dark:text-slate-100">Despacho #{s.id_solicitud} · {s.chofer}</span>
-                      <span className="ml-2 text-slate-500 dark:text-slate-400">{s.ruta_nombre}</span>
-                    </div>
-                    <div className="flex items-center gap-3 font-mono">
-                      <span className="text-slate-500 dark:text-slate-400">{s.fecha_hora}</span>
-                      <span className="font-bold text-emerald-700">
-                        Valor Salida: Bs. {Number(s.valor_total_salida || 0).toFixed(2)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs border border-slate-200 dark:border-slate-800 rounded">
-                      <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                        <tr>
-                          <th className="px-3 py-2">Producto</th>
-                          <th className="px-3 py-2">Unidad</th>
-                          <th className="px-3 py-2 text-right">Cantidad</th>
-                          <th className="px-3 py-2 text-right">Precio Salida</th>
-                          <th className="px-3 py-2 text-right">Subtotal</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                        {(s.items || []).map((it, idx) => (
-                          <tr key={idx}>
-                            <td className="px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200">{it.nombre_producto}</td>
-                            <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400">{it.unidad}</td>
-                            <td className="px-3 py-2 text-xs text-right font-mono">{it.cantidad}</td>
-                            <td className="px-3 py-2 text-xs text-right font-mono">Bs. {Number(it.precio_salida || 0).toFixed(2)}</td>
-                            <td className="px-3 py-2 text-xs text-right font-mono font-semibold">Bs. {Number(it.subtotal || 0).toFixed(2)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              ))}
             </div>
           )}
         </div>

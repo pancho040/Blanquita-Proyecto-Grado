@@ -13,8 +13,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SkeletonBlock, SkeletonList } from "@/components/common/LoadingStates";
-import { formatearMoneda } from "@/utils/moneda";
 import { toast } from "sonner";
+import ModalCuentasBancarias from "./ModalCuentasBancarias";
 
 import {
   ObtenerInicioContableResumen,
@@ -34,6 +34,7 @@ export default function InicioContador({ usuario }) {
   const [cartera, setCartera] = useState(null);
   const [cxp, setCxp] = useState(null);
   const [fechaActual, setFechaActual] = useState("");
+  const [modalBancosOpen, setModalBancosOpen] = useState(false);
 
   const cargarDashboard = useCallback(async (forzar = false) => {
     if (forzar) {
@@ -83,14 +84,6 @@ export default function InicioContador({ usuario }) {
     }
   }, [sucursal, cargandoAlcance, cargarDashboard]);
 
-  const totalBancosBOB = bancos
-    .filter((b) => (b.Moneda || b.TipoMoneda || "BOB") === "BOB")
-    .reduce((acc, b) => acc + (parseFloat(b.SaldoActual) || 0), 0);
-
-  const totalBancosUSD = bancos
-    .filter((b) => (b.Moneda || b.TipoMoneda) === "USD")
-    .reduce((acc, b) => acc + (parseFloat(b.SaldoActual) || 0), 0);
-
   const totalCaja = parseFloat(
     cajaActual?.SaldoActual ?? cajaActual?.Detalle?.SaldoTeorico ?? cajaActual?.TotalEfectivoActual ?? 0
   );
@@ -103,7 +96,7 @@ export default function InicioContador({ usuario }) {
     <div className="space-y-4">
       {/* 1. ENCABEZADO INDUSTRIAL CONTABLE */}
       <PageHeader
-        title="Posición Financiera"
+        title="Inicio"
         subtitle={fechaActual}
         icono={Landmark}
         branchFilter={
@@ -137,11 +130,11 @@ export default function InicioContador({ usuario }) {
 
       {/* 2. MATRIZ DE KPIS DE TESORERÍA */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {/* Total Bancos */}
+        {/* Cuentas Bancarias (catálogo de referencia sin saldo ficticio) */}
         <div className="border border-slate-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900 p-4">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-              Disponibilidad Bancaria
+              Cuentas Bancarias
             </span>
             <div className="p-1.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
               <Landmark className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
@@ -149,22 +142,24 @@ export default function InicioContador({ usuario }) {
           </div>
           <div className="mt-2">
             <div className="text-xl font-bold font-mono tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
-              {cargando ? <SkeletonBlock className="h-7 w-24" /> : `Bs. ${totalBancosBOB.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              {cargando ? <SkeletonBlock className="h-7 w-24" /> : `${bancos.length} activas`}
             </div>
             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1">
-              <span>{bancos.length} cuentas activas</span>
-              {totalBancosUSD > 0 && (
-                <span className="tabular-nums font-mono text-[#15803D] dark:text-[#4ADE80] font-semibold">
-                  {formatearMoneda(totalBancosUSD, "USD")}
-                </span>
-              )}
+              <span>
+                {bancos.filter((b) => (b.Moneda || b.TipoMoneda || "BOB") === "BOB").length} BOB ·{" "}
+                {bancos.filter((b) => (b.Moneda || b.TipoMoneda) === "USD").length} USD
+              </span>
             </div>
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-            <span className="text-[11px] text-slate-600 dark:text-slate-400">Fondos en cuenta corriente</span>
-            <a href="/contabilidad/bancos" className="text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#157A9E] dark:hover:text-[#38BDF8] flex items-center">
-              Bancos <ChevronRight className="h-3 w-3 ml-0.5" />
-            </a>
+            <span className="text-[11px] text-slate-600 dark:text-slate-400">Catálogo para pagos y depósitos</span>
+            <button
+              type="button"
+              onClick={() => setModalBancosOpen(true)}
+              className="text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#157A9E] dark:hover:text-[#38BDF8] flex items-center cursor-pointer"
+            >
+              Ver cuentas <ChevronRight className="h-3 w-3 ml-0.5" />
+            </button>
           </div>
         </div>
 
@@ -265,11 +260,15 @@ export default function InicioContador({ usuario }) {
               <Landmark className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
               Cuentas Bancarias Registradas
             </div>
-            <a href="/contabilidad/bancos">
-              <Button type="button" variant="ghost" size="sm" className="h-7 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded">
-                Conciliación
-              </Button>
-            </a>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setModalBancosOpen(true)}
+              className="h-7 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded"
+            >
+              Administrar
+            </Button>
           </div>
           <div>
             {cargando && bancos.length === 0 ? (
@@ -296,12 +295,11 @@ export default function InicioContador({ usuario }) {
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-                        {(b.Moneda || b.TipoMoneda) === "USD" ? "$us " : "Bs. "}
-                        {parseFloat(b.SaldoActual || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </div>
-                      <span className="text-[10px] text-slate-600 dark:text-slate-400">
+                      <span className="text-[11px] font-medium text-slate-700 dark:text-slate-300 block">
                         {b.Titular || "Papelera Blanquita"}
+                      </span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                        Cuenta de referencia
                       </span>
                     </div>
                   </div>
@@ -336,7 +334,7 @@ export default function InicioContador({ usuario }) {
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {movimientosRecientes.map((m, idx) => {
-                  const esIngreso = m.TipoMovimiento === "Ingreso";
+                  const esIngreso = m.Tipo === "Ingreso" || m.TipoMovimiento === "Ingreso" || m.TipoMovimiento === "INGRESO";
                   return (
                     <div key={m.IdMovimientoCaja || idx} className="p-3 sm:px-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
                       <div className="space-y-0.5 min-w-0 pr-3">
@@ -368,7 +366,7 @@ export default function InicioContador({ usuario }) {
       </div>
 
       {/* 4. ATRIBUTOS Y ACCESOS RÁPIDOS CONTABLES */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
         <a
           href="/contabilidad/caja-chica"
           className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
@@ -392,17 +390,6 @@ export default function InicioContador({ usuario }) {
         </a>
 
         <a
-          href="/contabilidad/importacion"
-          className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
-        >
-          <div className="space-y-0.5">
-            <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 group-hover:text-[#157A9E] dark:group-hover:text-[#38BDF8] transition-colors">Importación Extractos</div>
-            <div className="text-[11px] text-slate-600 dark:text-slate-400">Conciliación Excel / CSV</div>
-          </div>
-          <ChevronRight className="h-4 w-4 text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 transition-colors" />
-        </a>
-
-        <a
           href="/contabilidad/reportes"
           className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between group"
         >
@@ -413,6 +400,12 @@ export default function InicioContador({ usuario }) {
           <ChevronRight className="h-4 w-4 text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 transition-colors" />
         </a>
       </div>
+
+      <ModalCuentasBancarias
+        open={modalBancosOpen}
+        onOpenChange={setModalBancosOpen}
+        onActualizado={() => cargarDashboard(true)}
+      />
     </div>
   );
 }

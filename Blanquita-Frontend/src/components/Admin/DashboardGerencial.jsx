@@ -124,7 +124,7 @@ export default function DashboardGerencial({ usuario = null }) {
     <div className="space-y-4">
       {/* 1. HEADER GERENCIAL CON PAGEHEADER Y BRANCHFILTER */}
       <PageHeader
-        title="Panel Gerencial"
+        title="Panel General"
         subtitle={fechaActual}
         branchFilter={
           <BranchFilter
@@ -156,7 +156,7 @@ export default function DashboardGerencial({ usuario = null }) {
           <CardContent className="p-4 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                Liquidez Inmediata
+                Efectivo en Caja Física
               </span>
               <div className="p-1.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
                 <Wallet className="h-4 w-4" />
@@ -164,20 +164,16 @@ export default function DashboardGerencial({ usuario = null }) {
             </div>
             <div>
               <div className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 font-mono tabular-nums">
-                {cargando ? <SkeletonBlock className="h-7 w-24" /> : `Bs. ${liquidezTotalBOB.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                {cargando ? <SkeletonBlock className="h-7 w-24" /> : formatearMoneda(totalCajaFisica)}
               </div>
               <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1 font-mono tabular-nums">
-                <span>En Bancos: Bs. {totalBancosBOB.toLocaleString("es-BO", { maximumFractionDigits: 0 })}</span>
-                {totalBancosUSD > 0 && (
-                  <span className="text-[#15803D] dark:text-[#4ADE80] font-semibold">
-                    {formatearMoneda(totalBancosUSD, "USD")}
-                  </span>
-                )}
+                <span>Caja {caja?.Cerrado ? "Cerrada" : "Abierta"}</span>
+                <span>{bancos.length} cuentas bancarias</span>
               </div>
             </div>
             <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <span className="text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
-                Caja {caja?.Cerrado ? "Cerrada" : "Abierta"}: Bs. {totalCajaFisica.toFixed(2)}
+                Arqueo operativo diario
               </span>
               <a href="/contabilidad/inicio" className="text-xs font-medium text-[#157A9E] dark:text-[#38BDF8] hover:underline flex items-center">
                 Tesorería <ChevronRight className="h-3 w-3 ml-0.5" />
@@ -297,10 +293,10 @@ export default function DashboardGerencial({ usuario = null }) {
                 <div>
                   <CardTitle className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2 uppercase tracking-wide">
                     <Landmark className="h-4 w-4 text-slate-600 dark:text-slate-400" />
-                    Posición Bancaria
+                    Cuentas Bancarias
                   </CardTitle>
                   <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                    Cuentas operativas de la empresa
+                    Catálogo de cuentas para pagos y depósitos
                   </p>
                 </div>
                 <a href="/contabilidad/bancos">
@@ -332,13 +328,12 @@ export default function DashboardGerencial({ usuario = null }) {
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-                          {(b.Moneda || b.TipoMoneda) === "USD" ? "$us " : "Bs. "}
-                          {parseFloat(b.SaldoActual || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </div>
-                        <span className="text-xs font-mono text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 uppercase">
                           {b.Moneda || b.TipoMoneda || "BOB"}
                         </span>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          {b.Titular || "Papelera Blanquita"}
+                        </div>
                       </div>
                     </div>
                   ))}

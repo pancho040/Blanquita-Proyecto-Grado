@@ -285,7 +285,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
     <div className="w-full space-y-4">
       {/* Encabezado con PageHeader y BranchFilter Unificado */}
       <PageHeader
-        title="Personal y Planillas"
+        title="Planillas"
         branchFilter={
           <BranchFilter
             sucursal={sucursal}
@@ -423,7 +423,7 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
       {/* ========================================================================= */}
       {pestañaActiva === "planillas" && (
         <div className="space-y-4">
-          <GestionPlanillas sucursal={sucursal} sucursalesPermitidas={sucursalesPermitidas} embebido={true} />
+          <GestionPlanillas sucursal={sucursal} sucursalesPermitidas={sucursalesPermitidas} embebido={true} ocultarHeader={true} />
         </div>
       )}
 

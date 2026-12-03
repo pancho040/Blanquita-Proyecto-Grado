@@ -155,7 +155,7 @@ export default function TablaClientes({ usuario = null }) {
     <div className="space-y-4">
       {/* 1. Header con métricas y botón crear */}
       <PageHeader
-        title="Directorio de Clientes"
+        title="Clientes"
         branchFilter={
           <BranchFilter
             sucursal={sucursal}

@@ -202,7 +202,7 @@ export default function GestionDistribuidoresMayoristas({ usuario }) {
     <div className="w-full space-y-4">
       <PageHeader
         icon={Factory}
-        title="Portal de Distribuidores Externos"
+        title="Distribuidores"
         actions={
           <ActionButton
             variant="outline"

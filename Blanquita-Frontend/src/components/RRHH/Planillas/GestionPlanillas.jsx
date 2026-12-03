@@ -42,7 +42,7 @@ import BoletaPagoModal from "./BoletaPagoModal";
 import { usePaginacion } from "@/hooks/usePaginacion";
 import { SkeletonTable } from "@/components/common/LoadingStates";
 
-export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas = [], embebido = false }) {
+export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas = [], embebido = false, ocultarHeader = false }) {
   const [periodos, setPeriodos] = useState([]);
   const [periodoSeleccionado, setPeriodoSeleccionado] = useState(null);
   const [planillaData, setPlanillaData] = useState(null);
@@ -424,13 +424,15 @@ export default function GestionPlanillas({ sucursal = null, sucursalesPermitidas
       <div className="space-y-4 print:hidden">
       {/* Cabecera y Acciones Globales */}
       {!embebido ? (
-        <PageHeader
-          titulo="Planillas"
-          icono={DollarSign}
-          mostrarFiltro={false}
-        >
-          {accionesCabecera}
-        </PageHeader>
+        !ocultarHeader && (
+          <PageHeader
+            titulo="Planillas"
+            icono={DollarSign}
+            mostrarFiltro={false}
+          >
+            {accionesCabecera}
+          </PageHeader>
+        )
       ) : (
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2.5">

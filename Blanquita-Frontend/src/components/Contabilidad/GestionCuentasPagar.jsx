@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import {
   Layers,
+  Plus,
   PlusCircle,
   Search,
   CreditCard,
@@ -37,6 +38,7 @@ import {
 } from "@/services/Contabilidad/cuentasPagarService";
 import { ObtenerCuentasBancarias } from "@/services/Contabilidad/tesoreriaService";
 import ModalImportarExcel from "./ModalImportarExcel";
+import ModalCuentasBancarias from "./ModalCuentasBancarias";
 import { ImportarProveedores } from "@/services/Contabilidad/importacionService";
 import { cache, invalidateContabilidad } from "@/lib/cacheService";
 import { esUsuarioGeneral } from "@/lib/sucursalContext";
@@ -74,6 +76,7 @@ export default function GestionCuentasPagar({ usuario }) {
   const [modalDevolucionOpen, setModalDevolucionOpen] = useState(false);
   const [modalDetalleOpen, setModalDetalleOpen] = useState(false);
   const [modalImportarOpen, setModalImportarOpen] = useState(false);
+  const [modalBancosOpen, setModalBancosOpen] = useState(false);
   const [cuentaSeleccionada, setCuentaSeleccionada] = useState(null);
   const [detalleCuenta, setDetalleCuenta] = useState(null);
 
@@ -774,19 +777,31 @@ export default function GestionCuentasPagar({ usuario }) {
                 <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
                   Banco Emisor *
                 </label>
-                <select
-                  required
-                  value={formPago.id_cuenta_bancaria}
-                  onChange={(e) => setFormPago({ ...formPago, id_cuenta_bancaria: e.target.value })}
-                  className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
-                >
-                  <option value="">Seleccione Cuenta...</option>
-                  {bancos.map((b) => (
-                    <option key={b.IdCuentaBancaria} value={b.IdCuentaBancaria}>
-                      {b.NombreBanco} ({b.TipoMoneda})
-                    </option>
-                  ))}
-                </select>
+                <div className="flex items-center gap-1.5">
+                  <select
+                    required
+                    value={formPago.id_cuenta_bancaria}
+                    onChange={(e) => setFormPago({ ...formPago, id_cuenta_bancaria: e.target.value })}
+                    className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
+                  >
+                    <option value="">Seleccione Cuenta...</option>
+                    {bancos.map((b) => (
+                      <option key={b.IdCuentaBancaria} value={b.IdCuentaBancaria}>
+                        {b.NombreBanco} ({b.TipoMoneda})
+                      </option>
+                    ))}
+                  </select>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8 shrink-0"
+                    onClick={() => setModalBancosOpen(true)}
+                    title="Administrar cuentas bancarias"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </div>
             </div>
 
@@ -1006,6 +1021,17 @@ export default function GestionCuentasPagar({ usuario }) {
         </DialogContent>
       </Dialog>
       )}
+
+      <ModalCuentasBancarias
+        open={modalBancosOpen}
+        onOpenChange={setModalBancosOpen}
+        onActualizado={async () => {
+          const res = await ObtenerCuentasBancarias(true).catch(() => []);
+          const lista = Array.isArray(res) ? res : res?.items || [];
+          setBancos(lista);
+          cache.set("contabilidad:cuentasBancarias", lista, 300);
+        }}
+      />
     </div>
   );
 }

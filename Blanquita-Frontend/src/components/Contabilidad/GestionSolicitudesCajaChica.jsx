@@ -231,7 +231,7 @@ export default function GestionSolicitudesCajaChica() {
   return (
     <div className="space-y-4">
       <PageHeader
-        titulo="Solicitudes de Caja Chica (Vales SC)"
+        titulo="Caja Chica"
         subtitulo="Solicitudes de gastos menores, autorizaciones y rendición de descargos"
         icono={Receipt}
         mostrarFiltro={false}

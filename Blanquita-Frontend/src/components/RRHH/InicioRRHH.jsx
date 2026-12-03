@@ -156,7 +156,7 @@ export default function InicioRRHH({ usuario = null }) {
     <div className="space-y-4">
       {/* 1. ENCABEZADO INDUSTRIAL RRHH CON PAGEHEADER Y BRANCHFILTER */}
       <PageHeader
-        title="Dashboard de Personal"
+        title="Inicio"
         subtitle={fechaActual}
         branchFilter={
           <BranchFilter
