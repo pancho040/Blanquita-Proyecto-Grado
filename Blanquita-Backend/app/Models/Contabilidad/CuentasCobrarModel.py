@@ -7,9 +7,9 @@ class DetalleNotaVentaItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     IdPresentacion: Optional[int] = None
     NombreProducto: str # 'MEGA 12R', 'Economico', 'LUX 6R', 'SERV 500X6', etc.
-    Cantidad: float = Field(..., gt=0)
-    PrecioUnitario: float = Field(0.0, ge=0)
-    Subtotal: float = Field(0.0, ge=0)
+    Cantidad: float = Field(..., gt=0, le=1_000_000)
+    PrecioUnitario: float = Field(0.0, ge=0, le=10_000_000)
+    Subtotal: float = Field(0.0, ge=0, le=100_000_000)
     EsBonificacionBandeo: bool = False
 
 class DetalleNotaVentaResponse(DetalleNotaVentaItem):
@@ -28,18 +28,18 @@ class NotaVentaCrear(BaseModel):
     IdChofer: Optional[int] = None
     Chofer: Optional[str] = None
     PlacaCamion: Optional[str] = None
-    CantidadCamiones: float = 1.0
-    TotalVentaBruto: float = Field(..., ge=0)
-    DescuentoBonificacion: float = Field(0.0, ge=0)
-    Promocion: float = Field(0.0, ge=0)
-    ImporteNeto: Optional[float] = None # Si es None se calcula TotalVentaBruto - Descuento - Promocion
-    SaldoAnterior: float = 0.0
+    CantidadCamiones: float = Field(1.0, ge=0, le=1_000)
+    TotalVentaBruto: float = Field(..., ge=0, le=100_000_000)
+    DescuentoBonificacion: float = Field(0.0, ge=0, le=100_000_000)
+    Promocion: float = Field(0.0, ge=0, le=100_000_000)
+    ImporteNeto: Optional[float] = Field(default=None, ge=0, le=100_000_000) # Si es None se calcula TotalVentaBruto - Descuento - Promocion
+    SaldoAnterior: float = Field(0.0, ge=0, le=100_000_000)
     EsCredito: bool = False
     IdSucursal: int = 1
     MetodoPago: str = "Efectivo" # 'Efectivo', 'QR', 'Credito', 'Mixto'
-    MontoEfectivo: float = Field(0.0, ge=0)
-    MontoQR: float = Field(0.0, ge=0)
-    MontoCredito: float = Field(0.0, ge=0)
+    MontoEfectivo: float = Field(0.0, ge=0, le=100_000_000)
+    MontoQR: float = Field(0.0, ge=0, le=100_000_000)
+    MontoCredito: float = Field(0.0, ge=0, le=100_000_000)
     ComprobanteQRArchivoId: Optional[int] = None
     FirmaDigitalUrl: Optional[str] = None
     FirmaNombre: Optional[str] = None
@@ -49,9 +49,9 @@ class NotaVentaCrear(BaseModel):
 
 class NotaVentaAjustarKevin(BaseModel):
     ObservacionAjuste: str
-    NuevoImporteNeto: Optional[float] = None
-    NuevoTotalCancelado: Optional[float] = None
-    NuevoSaldoPendiente: Optional[float] = None
+    NuevoImporteNeto: Optional[float] = Field(default=None, ge=0, le=100_000_000)
+    NuevoTotalCancelado: Optional[float] = Field(default=None, ge=0, le=100_000_000)
+    NuevoSaldoPendiente: Optional[float] = Field(default=None, ge=0, le=100_000_000)
 
 class NotaVentaResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)

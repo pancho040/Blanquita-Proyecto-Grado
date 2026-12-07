@@ -339,6 +339,11 @@ def ActualizarPermisosDeUsuario(
             detail="Operación restringida: únicamente el Gerente General puede modificar permisos.",
         )
     admin_id = int(usuario_actual.get("IdUsuario") or usuario_actual.get("id") or 0)
+    if id_usuario == admin_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No puedes modificar tus propios permisos personalizados.",
+        )
     personalizado = bool(payload.get("personalizado", False))
     permisos = payload.get("permisos") or {}
     return guardar_permisos_usuario(id_usuario, personalizado, permisos, admin_id, db)

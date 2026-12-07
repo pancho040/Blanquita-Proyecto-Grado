@@ -37,7 +37,7 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
     ApellidoPaterno: "",
     ApellidoMaterno: "",
     Celular: "",
-    Clave: "Blanquita123!"
+    Clave: ""
   });
 
   const cargarChoferes = async () => {
@@ -82,7 +82,7 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
         ApellidoPaterno: "",
         ApellidoMaterno: "",
         Celular: "",
-        Clave: "Blanquita123!"
+        Clave: ""
       });
       setMostrandoFormulario(false);
       await cargarChoferes();
@@ -213,10 +213,10 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
                 <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Contraseña de Acceso al Sistema</Label>
                 <Input
                   name="Clave"
-                  type="text"
+                  type="password"
                   value={nuevoChofer.Clave}
                   onChange={handleChange}
-                  placeholder="Blanquita123!"
+                  placeholder="Mínimo 8 caracteres"
                   className="mt-1 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-sm max-w-xs"
                 />
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">

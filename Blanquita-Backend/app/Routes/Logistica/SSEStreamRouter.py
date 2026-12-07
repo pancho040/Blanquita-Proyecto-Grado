@@ -298,8 +298,11 @@ def _resolver_alcance_sse_corto(id_usuario: int, sucursal_header: Optional[str],
             db.invalidate()
         except Exception:
             pass
-        logger.warning(f"[SSE] Error resolviendo alcance sucursal, usando fallback: {exc}")
-        return sucursal_query
+        logger.warning(f"[SSE] Error resolviendo alcance sucursal (fail-closed): {exc}")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="No se pudo verificar el alcance de sucursal en este momento."
+        )
     finally:
         db.close()
 

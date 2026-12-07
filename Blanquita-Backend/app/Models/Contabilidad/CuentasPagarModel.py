@@ -6,10 +6,10 @@ from datetime import datetime, date
 class DetalleInsumoItem(BaseModel):
     DescripcionInsumo: str # ej: '48 x 64 /40 - Mega. 2ª', 'Laminado LAM-950', 'Pegamento Colilla R200'
     MedidaOFormato: Optional[str] = None # ej: '47x77cm', 'Turril 200KG'
-    Cantidad: float = 0.0
-    PesoKgr: float = 0.0
-    PrecioUnitario: float = 0.0
-    Subtotal: float = 0.0
+    Cantidad: float = Field(0.0, ge=0, le=1_000_000)
+    PesoKgr: float = Field(0.0, ge=0, le=1_000_000)
+    PrecioUnitario: float = Field(0.0, ge=0, le=10_000_000)
+    Subtotal: float = Field(0.0, ge=0, le=100_000_000)
 
 class DetalleInsumoResponse(DetalleInsumoItem):
     IdDetalleInsumo: int
@@ -57,11 +57,11 @@ class CuentaPagarCrear(BaseModel):
     NumeroNota: Optional[str] = None # N° nota de entrega del proveedor
     NumeroFactura: Optional[str] = None # N° factura fiscal
     ConceptoMaterial: str # 'Material Bolsas', 'Pegamento', 'Bobinas Papel', 'Rodellas'
-    PesoTotalKgr: float = 0.0
-    CantidadUnidades: float = 0.0
-    PrecioUnitario: float = 0.0
-    Descuento: float = 0.0
-    PrecioFacturado: float = Field(..., ge=0) # Total a pagar
+    PesoTotalKgr: float = Field(0.0, ge=0, le=1_000_000)
+    CantidadUnidades: float = Field(0.0, ge=0, le=1_000_000)
+    PrecioUnitario: float = Field(0.0, ge=0, le=10_000_000)
+    Descuento: float = Field(0.0, ge=0, le=100_000_000)
+    PrecioFacturado: float = Field(..., ge=0, le=100_000_000) # Total a pagar
     BancoPago: Optional[str] = None
     Observacion: Optional[str] = None
     DetallesInsumos: List[DetalleInsumoItem] = []
@@ -100,8 +100,8 @@ class DevolucionProveedorCrear(BaseModel):
     FechaDevolucion: date = Field(default_factory=date.today)
     ProductoMaterial: str # ej: 'Bolsas de Megarollo - Defectuoso'
     Motivo: Optional[str] = None
-    TotalPesoKgr: float = 0.0
-    TotalPaquetes: int = 0
+    TotalPesoKgr: float = Field(0.0, ge=0, le=1_000_000)
+    TotalPaquetes: int = Field(0, ge=0, le=1_000_000)
     Observacion: Optional[str] = None
 
 class DevolucionProveedorResponse(DevolucionProveedorCrear):

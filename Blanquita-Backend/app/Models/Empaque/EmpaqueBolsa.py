@@ -1,16 +1,16 @@
 from datetime import date
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class EmpaqueBolsaItem(BaseModel):
-    IdTipoEmpaqueBolsa: int
-    CantidadMovimiento: int
+    IdTipoEmpaqueBolsa: int = Field(..., gt=0)
+    CantidadMovimiento: int = Field(..., gt=0, le=1_000_000)
     Observacion: str | None = None
 
 
 class IngresoEmpaqueBolsaRequest(BaseModel):
-    IdProveedor: int
-    CantidadToneladasPedida: float | None = None
+    IdProveedor: int = Field(..., gt=0)
+    CantidadToneladasPedida: float | None = Field(default=None, ge=0, le=100_000)
     EmpaquesBolsa: list[EmpaqueBolsaItem]
 
 
@@ -24,8 +24,8 @@ class IngresoEmpaqueBolsaResponse(BaseModel):
 
 
 class DescontarEmpaqueBolsaItem(BaseModel):
-    IdTipoEmpaqueBolsa: int
-    CantidadMovimiento: int
+    IdTipoEmpaqueBolsa: int = Field(..., gt=0)
+    CantidadMovimiento: int = Field(..., gt=0, le=1_000_000)
     Observacion: str | None = None
 
 
@@ -42,8 +42,8 @@ class DescontarEmpaqueBolsaResponse(BaseModel):
 
 
 class ReingresarEmpaqueBolsaRequest(BaseModel):
-    IdTipoEmpaqueBolsa: int
-    CantidadMovimiento: int
+    IdTipoEmpaqueBolsa: int = Field(..., gt=0)
+    CantidadMovimiento: int = Field(..., gt=0, le=1_000_000)
     Observacion: str | None = None
 
 

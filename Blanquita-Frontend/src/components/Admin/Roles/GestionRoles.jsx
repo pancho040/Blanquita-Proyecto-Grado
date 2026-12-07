@@ -50,7 +50,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
     idRol: 5,
     idSucursal: 1,
     esAsegurado: true,
-    clave: "Blanquita123!"
+    clave: ""
   });
 
   // Estado de roles y usuarios con persistencia local
@@ -261,7 +261,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
             PrimerNombre: nuevoUsuario.nombre.split(" ")[0] || "Usuario",
             ApellidoPaterno: nuevoUsuario.nombre.split(" ")[1] || "Blanquita",
             Celular: usuarioCreado.celular,
-            Clave: nuevoUsuario.clave || "Blanquita123!",
+            Clave: nuevoUsuario.clave,
             IdSucursal: sid,
             IsAdmin: Number(nuevoUsuario.idRol) === 3,
           }),
@@ -298,7 +298,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
         idRol: 5,
         idSucursal: 1,
         esAsegurado: true,
-        clave: "Blanquita123!",
+        clave: "",
       });
     } catch (err) {
       toast.error("Error al registrar colaborador: " + err.message);
@@ -803,7 +803,7 @@ export default function GestionRoles({ usuario: usuarioActual }) {
                 </label>
                 <Input
                   type="password"
-                  placeholder="Blanquita123!"
+                  placeholder="Mínimo 8 caracteres"
                   value={nuevoUsuario.clave}
                   onChange={(e) =>
                     setNuevoUsuario({ ...nuevoUsuario, clave: e.target.value })

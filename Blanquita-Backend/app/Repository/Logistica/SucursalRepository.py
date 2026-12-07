@@ -60,13 +60,17 @@ class SucursalRepository:
         self.db.commit()
         return res
 
+    COLUMNAS_SUCURSAL_PERMITIDAS = frozenset({"nombre", "ciudad", "direccion", "telefono", "activa"})
+
     def actualizar_sucursal(self, id_sucursal: int, datos: dict) -> Optional[Dict[str, Any]]:
         memory_cache.invalidate_prefix("sucursales:")
         campos = []
         params = {"id": id_sucursal}
         for k, v in datos.items():
             if v is not None:
-                campos.append(f"{k} = :{k}")
+                if k not in self.COLUMNAS_SUCURSAL_PERMITIDAS:
+                    raise ValueError(f"Columna no permitida en actualización de sucursal: {k}")
+                campos.append(f'"{k}" = :{k}')
                 params[k] = v
 
         if not campos:

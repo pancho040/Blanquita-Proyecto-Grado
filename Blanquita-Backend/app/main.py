@@ -81,7 +81,9 @@ app = FastAPI(
     title="Backend Blanquita",
     version="1.0.0",
     redirect_slashes=True,
-    docs_url="/documentacion",
+    docs_url="/documentacion" if DEBUG_ACTIVO else None,
+    redoc_url="/redoc" if DEBUG_ACTIVO else None,
+    openapi_url="/openapi.json" if DEBUG_ACTIVO else None,
 )
 cors_env = os.getenv("CORS_ALLOWED_ORIGINS", "").strip()
 
@@ -135,6 +137,10 @@ VERSION_MINIMA_CLIENTE = os.getenv("VERSION_MINIMA_CLIENTE", "1.0.0")
 async def agregar_cabeceras_control_cliente(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Minimum-Client-Version"] = VERSION_MINIMA_CLIENTE
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    if not DEBUG_ACTIVO:
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     return response
 
 app.state.limiter = limiter

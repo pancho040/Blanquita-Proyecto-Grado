@@ -44,9 +44,8 @@ export function calcularWsUrl(baseHttp, token = null, ticket = null) {
   }
 
   const params = [];
-  if (token) {
-    params.push(`token=${encodeURIComponent(token)}`);
-  }
+  // Nunca enviar JWT en query string (?token=) para evitar exposición en logs de proxies/servidores;
+  // la autenticación se realiza vía header Authorization y/o ticket efímero de un solo uso.
   if (ticket) {
     params.push(`ticket=${encodeURIComponent(ticket)}`);
   }

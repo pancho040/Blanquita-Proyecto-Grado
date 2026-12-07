@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.Config.supabase import get_db
-from app.Auth.Dependencies import require_role
+from app.Auth.Dependencies import get_current_user, require_role
 from app.Constants.Roles import ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR
 from app.Services.Logistica.SucursalService import SucursalService
 from app.Models.Logistica.SucursalModel import (
@@ -22,7 +22,8 @@ PERMISOS_GERENCIALES = [ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR]
 @SucursalRouter.get("", response_model=List[SucursalResponse])
 def listar_sucursales(
     solo_activas: bool = False,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(get_current_user),
 ):
     """Consulta la lista de sedes/sucursales comerciales registradas."""
     return SucursalService(db).listar_sucursales(solo_activas)
@@ -31,7 +32,8 @@ def listar_sucursales(
 @SucursalRouter.get("/{id_sucursal}", response_model=SucursalResponse)
 def obtener_sucursal(
     id_sucursal: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(get_current_user),
 ):
     sucursal = SucursalService(db).obtener_sucursal(id_sucursal)
     if not sucursal:
@@ -64,7 +66,8 @@ def actualizar_sucursal(
 
 @PlantaRouter.get("", response_model=List[PlantaResponse])
 def listar_plantas(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(get_current_user),
 ):
     """Consulta el catálogo de plantas de producción y su proveedor de inventario."""
     return SucursalService(db).listar_plantas()
