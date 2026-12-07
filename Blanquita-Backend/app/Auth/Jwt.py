@@ -1,4 +1,5 @@
 import os
+import secrets
 import time
 from typing import Optional
 
@@ -7,9 +8,26 @@ from fastapi import HTTPException, status
 from jwt import PyJWKClient
 from dotenv import load_dotenv
 load_dotenv()
+
+ENTORNO = (os.getenv("ENTORNO") or os.getenv("ENVIRONMENT") or "desarrollo").strip().lower()
+ES_PRODUCCION = ENTORNO in ("produccion", "production")
+
 SUPABASE_URL = (os.getenv("SUPABASE_URL") or "https://blanquita.supabase.co").rstrip("/")
-SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY") or "blanquita_service_secret_key_safe"
-JWT_SECRET_LOCAL = os.getenv("JWT_SECRET") or SUPABASE_SERVICE_ROLE_KEY
+_supabase_service_key = (os.getenv("SUPABASE_SERVICE_ROLE_KEY") or "").strip()
+_jwt_secret_env = (os.getenv("JWT_SECRET") or "").strip()
+
+if ES_PRODUCCION:
+    if not _jwt_secret_env or len(_jwt_secret_env) < 32:
+        raise RuntimeError(
+            "JWT_SECRET es obligatorio en producción y debe tener al menos 32 caracteres."
+        )
+    if _supabase_service_key and _jwt_secret_env == _supabase_service_key:
+        raise RuntimeError(
+            "JWT_SECRET no debe reutilizar SUPABASE_SERVICE_ROLE_KEY en producción."
+        )
+    JWT_SECRET_LOCAL = _jwt_secret_env
+else:
+    JWT_SECRET_LOCAL = _jwt_secret_env if len(_jwt_secret_env) >= 16 else secrets.token_hex(32)
 
 JWKS_URL = f"{SUPABASE_URL}/auth/v1/.well-known/jwks.json"
 ISSUER = f"{SUPABASE_URL}/auth/v1"

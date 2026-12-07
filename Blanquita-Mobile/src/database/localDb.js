@@ -11,11 +11,11 @@ export const LocalDB = {
   // -------------------------------------------------------------
   // SESIÓN DEL CHOFER
   // -------------------------------------------------------------
-  async guardarSesion(usuario, tokens) {
+  async guardarSesion(usuario) {
     try {
+      // Nunca persistir tokens JWT en AsyncStorage (texto plano); los tokens viven exclusivamente en SecureStorage
       const data = {
         usuario,
-        tokens,
         fechaGuardado: new Date().toISOString(),
       };
       await AsyncStorage.setItem(CONFIG.SYNC.CLAVE_STORAGE_SESION, JSON.stringify(data));

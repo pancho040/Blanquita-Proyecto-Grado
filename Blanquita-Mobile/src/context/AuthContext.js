@@ -46,14 +46,17 @@ export function AuthProvider({ children }) {
         const refreshSeguro = await SecureStorage.obtenerRefreshToken();
 
         if (sesionGuardada && sesionGuardada.usuario) {
-          const actToken = tokenSeguro || sesionGuardada.tokens?.AccessToken;
           setUsuario(sesionGuardada.usuario);
-          setTokens({
-            AccessToken: actToken,
-            RefreshToken: refreshSeguro || sesionGuardada.tokens?.RefreshToken,
-          });
-          if (actToken) {
-            setTokenEnMemoria(actToken);
+          setTokens(
+            tokenSeguro || refreshSeguro
+              ? {
+                  AccessToken: tokenSeguro || null,
+                  RefreshToken: refreshSeguro || null,
+                }
+              : null
+          );
+          if (tokenSeguro) {
+            setTokenEnMemoria(tokenSeguro);
           }
         }
       } catch (e) {
@@ -102,8 +105,8 @@ export function AuthProvider({ children }) {
         await SecureStorage.guardarToken(respLogin.access_token);
         await SecureStorage.guardarRefreshToken(respLogin.refresh_token);
 
-        // Guardar sesión en local para acceso offline (HU-27)
-        await LocalDB.guardarSesion(usuarioPerfil, tokenPayload);
+        // Guardar solo perfil del usuario en local para acceso offline (tokens exclusivamente en SecureStorage)
+        await LocalDB.guardarSesion(usuarioPerfil);
 
         setUsuario(usuarioPerfil);
         setTokens(tokenPayload);
@@ -113,9 +116,12 @@ export function AuthProvider({ children }) {
       } else {
         // 2. Login Offline (HU-27: CA-27.1 y CA-27.2)
         const sesionPrevia = await LocalDB.obtenerSesion();
-        if (sesionPrevia && sesionPrevia.usuario && sesionPrevia.usuario.Ci === ci.trim()) {
+        const tokenSeguro = await SecureStorage.obtenerToken();
+        const refreshSeguro = await SecureStorage.obtenerRefreshToken();
+        if (sesionPrevia && sesionPrevia.usuario && sesionPrevia.usuario.Ci === ci.trim() && (tokenSeguro || refreshSeguro)) {
           setUsuario(sesionPrevia.usuario);
-          setTokens(sesionPrevia.tokens);
+          setTokens({ AccessToken: tokenSeguro || null, RefreshToken: refreshSeguro || null });
+          if (tokenSeguro) setTokenEnMemoria(tokenSeguro);
           setSesionExpirada(false);
           return { exito: true, usuario: sesionPrevia.usuario, offline: true };
         } else {

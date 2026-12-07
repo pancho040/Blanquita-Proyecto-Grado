@@ -101,20 +101,10 @@ export async function renovarTokenSingleFlight() {
       // 1. Actualizar memoria y cabeceras por defecto de Axios ANTES de resolver peticiones
       setTokenEnMemoria(nuevoAccessToken);
 
-      // 2. Persistir en almacenamiento seguro y en LocalDB
+      // 2. Persistir tokens EXCLUSIVAMENTE en almacenamiento seguro (nunca en AsyncStorage/LocalDB)
       await SecureStorage.guardarToken(nuevoAccessToken);
       if (nuevoRefreshToken) {
         await SecureStorage.guardarRefreshToken(nuevoRefreshToken);
-      }
-
-      const sesionActual = await LocalDB.obtenerSesion();
-      if (sesionActual) {
-        sesionActual.tokens = {
-          ...sesionActual.tokens,
-          AccessToken: nuevoAccessToken,
-          RefreshToken: nuevoRefreshToken,
-        };
-        await LocalDB.guardarSesion(sesionActual.usuario, sesionActual.tokens);
       }
 
       // 3. Notificar a listeners (ej. AuthContext)

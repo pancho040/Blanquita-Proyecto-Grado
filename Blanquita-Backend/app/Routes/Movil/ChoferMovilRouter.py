@@ -788,12 +788,13 @@ def _sincronizar_o_crear_nota_venta_entrega(
     cliente_nombre = ped_row[3] or recibido_por or "Cliente"
 
     if datos_cobro:
-        total_venta = float(datos_cobro.get("monto_total") or monto_total_ped)
-        total_cancelado = float(datos_cobro.get("monto_pagado") or 0.0)
-        saldo_pendiente = float(datos_cobro.get("saldo_credito") or 0.0)
+        # Priorizar el MontoTotal del Pedido calculado en servidor; nunca permitir que el cliente reduzca el total
+        total_venta = monto_total_ped if monto_total_ped > 0 else float(datos_cobro.get("monto_total") or 0.0)
         tramos = datos_cobro.get("tramos") or []
-        monto_ef = sum(t["monto"] for t in tramos if t["metodo"] == "EFECTIVO")
-        monto_qr = sum(t["monto"] for t in tramos if t["metodo"] in ("QR", "TRANSFERENCIA"))
+        monto_ef = sum(max(float(t.get("monto") or 0.0), 0.0) for t in tramos if t.get("metodo") == "EFECTIVO")
+        monto_qr = sum(max(float(t.get("monto") or 0.0), 0.0) for t in tramos if t.get("metodo") in ("QR", "TRANSFERENCIA"))
+        total_cancelado = round(monto_ef + monto_qr, 2)
+        saldo_pendiente = round(max(total_venta - total_cancelado, 0.0), 2)
         monto_cr = saldo_pendiente
         comp_id = next((t.get("id_comprobante_archivo") for t in tramos if t.get("id_comprobante_archivo")), None)
 
@@ -2069,7 +2070,7 @@ async def registrar_entrega_movil(
         if dto.cobro.credito and dto.cobro.credito.saldo > 0:
             cxc_service = CuentasCobrarService(db)
             ped_info = db.execute(text("""
-                SELECT p."IdCliente", c."IdSucursal", p."NumeroPedido"
+                SELECT p."IdCliente", c."IdSucursal", p."NumeroPedido", COALESCE(p."MontoTotal", 0)
                 FROM public."Pedido" p
                 JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
                 WHERE p."IdPedido" = :id_ped;
@@ -2078,6 +2079,10 @@ async def registrar_entrega_movil(
             if ped_info:
                 id_cli = ped_info[0]
                 suc_ped = ped_info[1] or sucursal_id
+                monto_ped_bd = float(ped_info[3] or 0.0)
+                pagado_ahora = sum(max(float(p.monto or 0.0), 0.0) for p in (dto.cobro.pagos or []))
+                monto_total_srv = monto_ped_bd if monto_ped_bd > 0 else float(dto.cobro.monto_total or 0.0)
+                saldo_servidor = round(max(monto_total_srv - pagado_ahora, 0.0), 2)
                 plazo = dto.cobro.credito.plazo_dias or 15
                 vencimiento = fecha_actual_bolivia() + timedelta(days=plazo)
 
@@ -2092,7 +2097,7 @@ async def registrar_entrega_movil(
                         SET "SaldoPendiente" = :saldo,
                             "FechaVencimiento" = :venc
                         WHERE "IdCuentaCobrar" = :id;
-                    """), {"saldo": dto.cobro.credito.saldo, "venc": vencimiento, "id": id_cxc_cred})
+                    """), {"saldo": saldo_servidor, "venc": vencimiento, "id": id_cxc_cred})
                 else:
                     nueva_cxc = cxc_service.repo.CrearCuentaCobrar({
                         "IdCliente": id_cli,
@@ -2103,8 +2108,8 @@ async def registrar_entrega_movil(
                         "FechaDespacho": fecha_actual_bolivia(),
                         "DiasMora": 0,
                         "IdEstadoCuentaCobrar": 1,
-                        "MontoTotal": dto.cobro.monto_total,
-                        "SaldoPendiente": dto.cobro.credito.saldo,
+                        "MontoTotal": monto_total_srv,
+                        "SaldoPendiente": saldo_servidor,
                         "FechaEmision": fecha_actual_bolivia(),
                         "FechaVencimiento": vencimiento,
                         "IdUsuarioRegistro": uid,
@@ -2235,12 +2240,26 @@ async def registrar_cobro_movil(
     # 1. Validar pertenencia del pedido
     _validar_pertenencia_pedido_chofer(db, dto.id_pedido, usuario, alcance)
 
-    # 2. Validar suma de tramos contra monto total
+    # 2. Validar suma de tramos contra monto total y contra el MontoTotal del Pedido en BD
+    if dto.monto_total <= 0 or any(p.monto <= 0 for p in dto.pagos):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Los montos de cobro deben ser mayores a 0."
+        )
     suma_tramos = sum(p.monto for p in dto.pagos)
     if abs(suma_tramos - dto.monto_total) > 0.01:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"La suma de los tramos de pago ({suma_tramos:.2f}) no coincide con el total declarado ({dto.monto_total:.2f})."
+        )
+    monto_pedido_bd = db.execute(
+        text('SELECT COALESCE("MontoTotal", 0) FROM public."Pedido" WHERE "IdPedido" = :pid;'),
+        {"pid": dto.id_pedido},
+    ).scalar()
+    if monto_pedido_bd is not None and float(monto_pedido_bd) > 0 and dto.monto_total > float(monto_pedido_bd) + 0.01:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"El monto cobrado ({dto.monto_total:.2f}) excede el total registrado del pedido ({float(monto_pedido_bd):.2f})."
         )
 
     # 3. Procesar cada tramo de pago

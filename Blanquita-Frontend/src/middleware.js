@@ -194,51 +194,37 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return crearRespuesta403("No tienes un rol habilitado para la bandeja de documentos firmables.", pathname, sesion.IdRol, acceptHeader);
   }
 
-  // Hidratar permisos dinámicos del usuario desde Cookie, BD (/Usuario/mis-permisos) o configuración inicial ANTES de validar prefijos
-  const cookiePermisos = context.cookies.get(`${CLAVE_COOKIE_PERMISOS}_${sesion.IdUsuario}`)?.value;
-  if (cookiePermisos) {
+  // Hidratar permisos dinámicos del usuario EXCLUSIVAMENTE desde servidor (/Usuario/mis-permisos)
+  // usando la cookie HttpOnly "token" (nunca confiar en cookies editables por el cliente para RBAC).
+  let hidratadoDesdeBd = false;
+  const accessToken = context.cookies.get("token")?.value;
+  if (accessToken) {
     try {
-      const parsed = JSON.parse(decodeURIComponent(cookiePermisos));
-      if (parsed?.personalizado && parsed?.permisos) {
-        sesion.personalizado = true;
-        sesion.permisosPersonalizados = parsed.permisos;
+      const backendUrl = (
+        import.meta.env?.BACKEND_INTERNAL_URL ||
+        import.meta.env?.BACKEND_URL ||
+        import.meta.env?.PUBLIC_API_URL ||
+        "http://127.0.0.1:8000"
+      ).replace(/\/+$/, "");
+      const respPerm = await fetch(`${backendUrl}/Usuario/mis-permisos`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(1500),
+      });
+      if (respPerm.ok) {
+        const permBd = await respPerm.json();
+        hidratadoDesdeBd = true;
+        if (permBd?.personalizado && permBd?.permisos) {
+          sesion.personalizado = true;
+          sesion.permisosPersonalizados = permBd.permisos;
+        }
       }
     } catch {}
-  } else {
-    let hidratadoDesdeBd = false;
-    const accessToken = context.cookies.get("access_token")?.value;
-    if (accessToken) {
-      try {
-        const backendUrl = (import.meta.env?.BACKEND_INTERNAL_URL || import.meta.env?.PUBLIC_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
-        const respPerm = await fetch(`${backendUrl}/Usuario/mis-permisos`, {
-          headers: { Authorization: `Bearer ${accessToken}` },
-          signal: AbortSignal.timeout(1500),
-        });
-        if (respPerm.ok) {
-          const permBd = await respPerm.json();
-          hidratadoDesdeBd = true;
-          if (permBd?.personalizado && permBd?.permisos) {
-            sesion.personalizado = true;
-            sesion.permisosPersonalizados = permBd.permisos;
-          }
-          context.cookies.set(
-            `${CLAVE_COOKIE_PERMISOS}_${sesion.IdUsuario}`,
-            encodeURIComponent(JSON.stringify({
-              usuarioId: sesion.IdUsuario,
-              personalizado: Boolean(permBd?.personalizado),
-              permisos: permBd?.permisos || {},
-            })),
-            { path: "/", maxAge: 300, sameSite: "lax" }
-          );
-        }
-      } catch {}
-    }
-    if (!hidratadoDesdeBd) {
-      const matchInicial = USUARIOS_INICIALES.find((u) => u.id === sesion.IdUsuario);
-      if (matchInicial?.personalizado && matchInicial?.permisosPersonalizados) {
-        sesion.personalizado = true;
-        sesion.permisosPersonalizados = matchInicial.permisosPersonalizados;
-      }
+  }
+  if (!hidratadoDesdeBd) {
+    const matchInicial = USUARIOS_INICIALES.find((u) => u.id === sesion.IdUsuario);
+    if (matchInicial?.personalizado && matchInicial?.permisosPersonalizados) {
+      sesion.personalizado = true;
+      sesion.permisosPersonalizados = matchInicial.permisosPersonalizados;
     }
   }
 

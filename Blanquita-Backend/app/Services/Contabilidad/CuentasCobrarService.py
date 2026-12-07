@@ -50,13 +50,37 @@ class CuentasCobrarService:
                 detail=f"Ya existe una nota de venta con el número {dto.NumeroNotaVenta}"
             )
 
-        # 1. Motor de Promociones de Bandeo (Subagente A):
+        # 1. Recalcular precios desde BD y aplicar Motor de Promociones de Bandeo (Subagente A):
         # Si un producto vendido tiene bandeo activo (ej. Megarrollo), se bonifica servilleta a precio 0.0
         detalles_finales = []
         bonificaciones_a_descontar = []
+        total_bruto_recalculado = 0.0
+        tiene_detalles_valorizados = False
 
         for d in dto.Detalles:
             d_dict = d.model_dump()
+            if d.IdPresentacion and not d.EsBonificacionBandeo:
+                precio_bd = self.db.execute(text("""
+                    SELECT pp."PrecioUnitario"
+                    FROM public."PrecioProducto" pp
+                    WHERE pp."IdPresentacion" = :pid
+                      AND (pp."IdSucursal" = :sid OR pp."IdSucursal" IS NULL)
+                      AND pp."Activo" = true
+                    ORDER BY (pp."IdSucursal" = :sid) DESC, pp."IdPrecioProducto" DESC
+                    LIMIT 1;
+                """), {"pid": d.IdPresentacion, "sid": dto.IdSucursal}).scalar()
+                if precio_bd is not None and float(precio_bd) > 0:
+                    pu_srv = float(precio_bd)
+                    d_dict["PrecioUnitario"] = pu_srv
+                    d_dict["Subtotal"] = round(pu_srv * float(d.Cantidad), 2)
+                else:
+                    d_dict["Subtotal"] = round(max(float(d.PrecioUnitario or 0.0), 0.0) * float(d.Cantidad), 2)
+                total_bruto_recalculado += float(d_dict["Subtotal"])
+                tiene_detalles_valorizados = True
+            elif not d.EsBonificacionBandeo:
+                d_dict["Subtotal"] = round(max(float(d.PrecioUnitario or 0.0), 0.0) * float(d.Cantidad), 2)
+                total_bruto_recalculado += float(d_dict["Subtotal"])
+                tiene_detalles_valorizados = True
             detalles_finales.append(d_dict)
 
             if d.IdPresentacion and not d.EsBonificacionBandeo:
@@ -95,17 +119,23 @@ class CuentasCobrarService:
                     cantidad=cant
                 )
 
-        # 3. Cálculo de importes y pagos mixtos (Efectivo, QR, Crédito)
-        importe_neto = dto.ImporteNeto if dto.ImporteNeto is not None else (
-            dto.TotalVentaBruto - dto.DescuentoBonificacion - dto.Promocion
+        # 3. Cálculo server-side de importes y pagos mixtos (Efectivo, QR, Crédito)
+        total_venta_bruto_srv = (
+            round(total_bruto_recalculado, 2)
+            if tiene_detalles_valorizados
+            else max(float(dto.TotalVentaBruto or 0.0), 0.0)
         )
-        importe_neto = max(importe_neto, 0.0)
+        descuento_bonif = max(float(dto.DescuentoBonificacion or 0.0), 0.0)
+        promocion = max(float(dto.Promocion or 0.0), 0.0)
+        descuento_total = min(descuento_bonif + promocion, total_venta_bruto_srv)
+        importe_neto = round(max(total_venta_bruto_srv - descuento_total, 0.0), 2)
 
-        total_pagado = dto.MontoEfectivo + dto.MontoQR
-        saldo_pendiente = max(importe_neto - total_pagado, 0.0)
+        total_pagado = round(max(float(dto.MontoEfectivo or 0.0), 0.0) + max(float(dto.MontoQR or 0.0), 0.0), 2)
+        saldo_pendiente = round(max(importe_neto - total_pagado, 0.0), 2)
         es_credito = dto.EsCredito or (saldo_pendiente > 0) or (dto.MontoCredito > 0)
 
         datos_nota = dto.model_dump(exclude={"Detalles", "EsCredito"})
+        datos_nota["TotalVentaBruto"] = total_venta_bruto_srv
         datos_nota["ImporteNeto"] = importe_neto
         datos_nota["TotalCancelado"] = total_pagado
         datos_nota["SaldoPendiente"] = saldo_pendiente
