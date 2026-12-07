@@ -67,11 +67,27 @@ class CloudinaryService:
             )
 
         tamano_bytes = len(contenido)
+        if tamano_bytes == 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="El archivo está vacío."
+            )
         if tamano_bytes > MAX_FILE_SIZE_BYTES:
             mb_actual = tamano_bytes / (1024 * 1024)
             raise HTTPException(
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
                 detail=f"El archivo supera el tamaño máximo permitido de 5 MB (actual: {mb_actual:.2f} MB)"
+            )
+        es_valido_magic = (
+            (extension in (".jpg", ".jpeg") and contenido.startswith(b"\xff\xd8\xff"))
+            or (extension == ".png" and contenido.startswith(b"\x89PNG\r\n\x1a\n"))
+            or (extension == ".webp" and len(contenido) >= 12 and contenido[:4] == b"RIFF" and contenido[8:12] == b"WEBP")
+            or (extension == ".pdf" and contenido.startswith(b"%PDF-"))
+        )
+        if not es_valido_magic:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"El contenido real del archivo no coincide con la extensión {extension}."
             )
         return extension
 
@@ -90,8 +106,8 @@ class CloudinaryService:
         para garantizar continuidad operativa mientras se configuran las credenciales.
         Registra el comprobante en la tabla ComprobanteArchivo y retorna su ID y URL pública.
         """
-        nombre_original = archivo.filename or "comprobante.jpg"
-        contenido = archivo.file.read()
+        nombre_original = Path(archivo.filename or "comprobante.jpg").name
+        contenido = archivo.file.read(MAX_FILE_SIZE_BYTES + 1)
         extension = cls.validar_archivo(nombre_original, contenido)
         tamano_bytes = len(contenido)
 
@@ -144,8 +160,13 @@ class CloudinaryService:
 
         # Fallback local si Cloudinary no está configurado o falló
         if provider != "cloudinary":
-            nombre_guardado = f"{uuid.uuid4().hex}_{nombre_original}"
-            ruta_local = LOCAL_UPLOAD_DIR / nombre_guardado
+            nombre_guardado = f"{uuid.uuid4().hex}{extension}"
+            ruta_local = (LOCAL_UPLOAD_DIR / nombre_guardado).resolve()
+            if not ruta_local.is_relative_to(LOCAL_UPLOAD_DIR.resolve()):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Ruta de almacenamiento local inválida."
+                )
             with open(ruta_local, "wb") as f:
                 f.write(contenido)
             url_archivo = f"/uploads/comprobantes/{nombre_guardado}"

@@ -1786,7 +1786,13 @@ async def verificar_pdf_subido(
     file: UploadFile = File(..., description="Documento PDF a validar")
 ):
     """Extrae las firmas con pyHanko y emite un dictamen completo de validez criptográfica."""
-    pdf_bytes = await file.read()
+    max_pdf_bytes = 15 * 1024 * 1024  # 15 MB
+    pdf_bytes = await file.read(max_pdf_bytes + 1)
+    if len(pdf_bytes) > max_pdf_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="El archivo PDF excede el tamaño máximo permitido de 15 MB."
+        )
     if not pdf_bytes.startswith(b"%PDF-"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -1795,10 +1801,10 @@ async def verificar_pdf_subido(
 
     try:
         reportes_firmas = PdfFirmaService.verificar_pdf(pdf_bytes)
-    except Exception as e:
+    except Exception:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Fallo analizando la estructura criptográfica del PDF: {str(e)}"
+            detail="No se pudo analizar la estructura criptográfica del PDF proporcionado."
         )
 
     total = len(reportes_firmas)

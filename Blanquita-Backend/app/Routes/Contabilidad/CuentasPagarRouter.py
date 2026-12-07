@@ -185,10 +185,12 @@ def listar_cuentas_pagar(
 def obtener_cuenta_pagar(
     id_cxp: int,
     db: Session = Depends(get_db),
-    usuario: dict = Depends(require_role(PERMISOS_CXP))
+    usuario: dict = Depends(require_role(PERMISOS_CXP)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal),
 ):
     c = CuentasPagarService(db).ObtenerCuentaPagarDetalle(id_cxp)
     if c:
+        alcance.validar_recurso(c.get("IdSucursal"), responder_404=True)
         c["Concepto"] = c.get("ConceptoMaterial", "Compra de Insumos")
         c["Proveedor"] = {"NombreEmpresa": c.get("NombreProveedor"), "NIT": "-"}
         for p in c.get("Pagos", []):

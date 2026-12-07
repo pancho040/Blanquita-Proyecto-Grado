@@ -538,23 +538,32 @@ export default function RastreoChoferesGPS({ usuario = null }) {
 
       const marker = L.marker([lat, lng], { icon: truckIcon }).addTo(layer);
 
+      const esc = (v) =>
+        String(v ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      const celularLimpio = String(ch.Celular || "").replace(/\D/g, "");
+
       const popupHtml = `
         <div style="font-family: inherit; font-size: 12px; min-width: 220px; padding: 2px;">
           <div style="font-weight: 700; font-size: 13px; color: #0f172a; margin-bottom: 2px;">
-            ${ch.NombreRepartidor}
+            ${esc(ch.NombreRepartidor)}
           </div>
           <div style="color: #64748b; font-size: 12px; margin-bottom: 8px;">
-            Ruta: <b>${ch.NombreRuta || "Sin Asignar"}</b> (${ch.NombreZona || "Sucre"})
+            Ruta: <b>${esc(ch.NombreRuta || "Sin Asignar")}</b> (${esc(ch.NombreZona || "Sucre")})
           </div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 12px; margin-bottom: 8px;">
-            <div>Velocidad: <b>${ch.Velocidad || 0} km/h</b></div>
-            <div>Batería: <b>${ch.Bateria || 100}%</b></div>
-            <div>Paradas: <b>${ch.ParadasCompletadas || 0} / ${ch.TotalParadas || 0}</b></div>
-            <div>Señal: <b>${frescura.texto}</b></div>
+            <div>Velocidad: <b>${Number(ch.Velocidad || 0)} km/h</b></div>
+            <div>Batería: <b>${Number(ch.Bateria || 100)}%</b></div>
+            <div>Paradas: <b>${Number(ch.ParadasCompletadas || 0)} / ${Number(ch.TotalParadas || 0)}</b></div>
+            <div>Señal: <b>${esc(frescura.texto)}</b></div>
           </div>
           ${
-            ch.Celular
-              ? `<a href="https://wa.me/591${ch.Celular}" target="_blank" style="display: block; text-align: center; background: #15803d; color: white; padding: 5px; border-radius: 4px; text-decoration: none; font-weight: 600; font-size: 12px;">Contactar WhatsApp</a>`
+            celularLimpio
+              ? `<a href="https://wa.me/591${celularLimpio}" target="_blank" rel="noopener noreferrer" style="display: block; text-align: center; background: #15803d; color: white; padding: 5px; border-radius: 4px; text-decoration: none; font-weight: 600; font-size: 12px;">Contactar WhatsApp</a>`
               : ""
           }
         </div>
@@ -611,12 +620,19 @@ export default function RastreoChoferesGPS({ usuario = null }) {
           popupAnchor: [0, -12]
         });
 
+        const escStop = (v) =>
+          String(v ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
         const stopMarker = L.marker([pLat, pLng], { icon: stopIcon }).addTo(layer);
         stopMarker.bindPopup(`
           <div style="font-size: 12px; min-width: 180px;">
-            <b>Parada ${p.OrdenVisita || idx + 1}: ${p.NombrePuntoVenta}</b><br/>
-            <span>Cliente: ${p.NombreCliente}</span><br/>
-            <span>Estado: <b>${p.EstadoEntrega}</b></span>
+            <b>Parada ${escStop(p.OrdenVisita || idx + 1)}: ${escStop(p.NombrePuntoVenta)}</b><br/>
+            <span>Cliente: ${escStop(p.NombreCliente)}</span><br/>
+            <span>Estado: <b>${escStop(p.EstadoEntrega)}</b></span>
             ${p.MontoPedido ? `<br/><span>Monto: Bs. ${parseFloat(p.MontoPedido).toFixed(2)}</span>` : ""}
           </div>
         `);

@@ -165,11 +165,25 @@ class DistribuidorService:
         self.db.commit()
         return self.ObtenerPedidoDetalle(pedido_id)
 
-    def AdjuntarBoletaPagoDistribuidor(self, pedido_id: int, dto: SubirBoletaPagoRequest, id_usuario: int) -> Dict:
+    def AdjuntarBoletaPagoDistribuidor(
+        self,
+        pedido_id: int,
+        dto: SubirBoletaPagoRequest,
+        id_usuario: int,
+        id_rol: Optional[int] = None,
+        es_admin: bool = False,
+    ) -> Dict:
         """El distribuidor sube el comprobante de pago de Banco Unión."""
+        from app.Constants.Roles import ROL_DISTRIBUIDOR
+
         pedido = self.repo.ObtenerPedidoPorId(pedido_id)
         if not pedido:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pedido no encontrado")
+
+        if not es_admin and id_rol == ROL_DISTRIBUIDOR:
+            dist = self.repo.ObtenerDistribuidorPorUsuarioId(id_usuario)
+            if not dist or int(pedido.get("distribuidor_id") or 0) != int(dist.get("id") or -1):
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pedido no encontrado")
 
         self.repo.ActualizarEstadoPedido(
             pedido_id=pedido_id,

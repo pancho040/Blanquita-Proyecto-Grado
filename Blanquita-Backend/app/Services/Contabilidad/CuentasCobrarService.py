@@ -485,7 +485,7 @@ class CuentasCobrarService:
         return self.repo.ListarAbonosPendientes(id_sucursal)
 
     def ResolverAbonoKevin(self, id_abono: int, aprobado: bool, id_kevin: int, observacion: str = "") -> dict:
-        sql = 'SELECT * FROM "AbonoCuentaCobrar" WHERE "IdAbonoCuentaCobrar" = :id;'
+        sql = 'SELECT * FROM "AbonoCuentaCobrar" WHERE "IdAbonoCuentaCobrar" = :id FOR UPDATE;'
         abono = self.db.execute(text(sql), {"id": id_abono}).mappings().fetchone()
         if not abono:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Abono no encontrado")

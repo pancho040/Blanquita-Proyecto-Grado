@@ -298,6 +298,14 @@ class InventarioComercialRepository:
         return {"chofer_inventario_id": res_ch[0], "nuevo_remanente": Decimal(str(res_ch[1]))}
 
     def descontar_stock_chofer(self, sucursal_id: int, chofer_id: int, presentacion_id: int, cantidad: float) -> None:
+        if cantidad <= 0:
+            return
+        # Bloquear fila antes de descontar para evitar condiciones de carrera concurrentes
+        self.db.execute(text("""
+            SELECT id FROM public.inventario_chofer
+            WHERE sucursal_id = :sid AND chofer_id = :cid AND presentacion_id = :pid
+            FOR UPDATE;
+        """), {"sid": sucursal_id, "cid": chofer_id, "pid": presentacion_id})
         stmt = text("""
             UPDATE public.inventario_chofer
             SET cantidad_remanente = GREATEST(cantidad_remanente - :cant, 0),

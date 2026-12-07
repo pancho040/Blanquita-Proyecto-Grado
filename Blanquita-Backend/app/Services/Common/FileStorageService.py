@@ -12,6 +12,7 @@ load_dotenv()
 import httpx
 from fastapi import UploadFile, HTTPException, status
 from sqlalchemy.orm import Session
+import re
 from sqlalchemy import text
 
 logger = logging.getLogger(__name__)
@@ -21,7 +22,13 @@ UPLOAD_DIR = Path(__file__).resolve().parent.parent.parent / "uploads" / "compro
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024  # 5 MB
-FORMATOS_PERMITIDOS = {".jpg", ".jpeg", ".png", ".pdf", ".svg"}
+FORMATOS_PERMITIDOS = {".jpg", ".jpeg", ".png", ".pdf"}
+MAGIC_BYTES_POR_EXT = {
+    ".jpg": (b"\xff\xd8\xff",),
+    ".jpeg": (b"\xff\xd8\xff",),
+    ".png": (b"\x89PNG\r\n\x1a\n",),
+    ".pdf": (b"%PDF-",),
+}
 
 # Configuración de Supabase Storage (Bucket privado)
 STORAGE_SUPABASE_ACTIVO = os.getenv("STORAGE_SUPABASE_ACTIVO", "true").lower() == "true"
@@ -53,10 +60,21 @@ class FileStorageService:
             )
 
         tamano_bytes = len(contenido)
+        if tamano_bytes == 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="El archivo está vacío."
+            )
         if tamano_bytes > MAX_FILE_SIZE_BYTES:
             raise HTTPException(
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
                 detail=f"El archivo supera el tamaño máximo permitido de 5MB ({tamano_bytes / (1024*1024):.2f}MB)"
+            )
+        firmas = MAGIC_BYTES_POR_EXT.get(extension, ())
+        if firmas and not any(contenido.startswith(sig) for sig in firmas):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"El contenido real del archivo no coincide con la extensión {extension}."
             )
         return extension
 
@@ -124,8 +142,8 @@ class FileStorageService:
         Si STORAGE_SUPABASE_ACTIVO=False o falla la subida -> Guarda en disco local efímero y marca ResubidaPendiente.
         Registra metadatos con retención de 60 días en ComprobanteArchivo.
         """
-        nombre_original = archivo.filename or "comprobante"
-        contenido = archivo.file.read()
+        nombre_original = Path(archivo.filename or "comprobante").name
+        contenido = archivo.file.read(MAX_FILE_SIZE_BYTES + 1)
         extension = cls.validar_archivo(nombre_original, contenido)
         tamano_bytes = len(contenido)
         sha256 = hashlib.sha256(contenido).hexdigest()
@@ -158,8 +176,14 @@ class FileStorageService:
         if not url_archivo:
             provider = "local"
             timestamp_str = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-            nombre_guardado = f"{entidad_origen.lower()}_{id_registro_origen}_{timestamp_str}_{sha256[:8]}{extension}"
-            ruta_archivo = UPLOAD_DIR / nombre_guardado
+            entidad_segura = re.sub(r"[^a-z0-9_]", "", (entidad_origen or "comprobante").lower())[:40] or "comprobante"
+            nombre_guardado = f"{entidad_segura}_{int(id_registro_origen)}_{timestamp_str}_{sha256[:8]}{extension}"
+            ruta_archivo = (UPLOAD_DIR / nombre_guardado).resolve()
+            if not ruta_archivo.is_relative_to(UPLOAD_DIR.resolve()):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Nombre de archivo o ruta de almacenamiento inválida."
+                )
             ruta_archivo.write_bytes(contenido)
             storage_path = str(ruta_archivo)
             url_archivo = f"/uploads/comprobantes/{nombre_guardado}"
@@ -276,8 +300,14 @@ class FileStorageService:
         if not url_archivo:
             provider = "local"
             timestamp_str = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-            nombre_guardado = f"{entidad_origen.lower()}_{id_registro_origen}_{timestamp_str}_{sha256[:8]}{extension}"
-            ruta_archivo = UPLOAD_DIR / nombre_guardado
+            entidad_segura = re.sub(r"[^a-z0-9_]", "", (entidad_origen or "comprobante").lower())[:40] or "comprobante"
+            nombre_guardado = f"{entidad_segura}_{int(id_registro_origen)}_{timestamp_str}_{sha256[:8]}{extension}"
+            ruta_archivo = (UPLOAD_DIR / nombre_guardado).resolve()
+            if not ruta_archivo.is_relative_to(UPLOAD_DIR.resolve()):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Nombre de archivo o ruta de almacenamiento inválida."
+                )
             ruta_archivo.write_bytes(contenido)
             storage_path = str(ruta_archivo)
             url_archivo = f"/uploads/comprobantes/{nombre_guardado}"

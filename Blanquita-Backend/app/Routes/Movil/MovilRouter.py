@@ -28,6 +28,7 @@ from app.Config.supabase import get_db
 from app.Auth.Dependencies import get_current_user
 from app.Auth.Limiter import limiter
 from app.Auth.AlcanceSucursal import resolver_alcance_usuario, DependenciaAlcanceSucursal, AlcanceUsuario
+from app.Constants.Roles import ROL_AGENTE_REPARTO
 from app.Auth.Jwt import crear_access_token_movil
 from app.Services.Firma.PinFirmaService import (
     PinFirmaService,
@@ -229,28 +230,29 @@ def login_movil_con_pin(
         LIMIT 1;
     ''')
     fila_user = db.execute(sql_user, {"ci": datos.ci.strip()}).fetchone()
-    if not fila_user:
+    if not fila_user or fila_user[9] != 1:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Credenciales inválidas"
-        )
-
-    if fila_user[9] != 1:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Usuario inactivo, no puede iniciar sesión móvil"
         )
 
     uid = fila_user[0]
     id_rol = fila_user[6]
     is_admin = bool(fila_user[10])
 
+    # Restringir login por PIN corto exclusivamente a roles operativos móviles (nunca cuentas admin)
+    if is_admin or id_rol not in (ROL_AGENTE_REPARTO, 6, 7):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Credenciales inválidas"
+        )
+
     try:
         PinFirmaService.verificar_pin(db, uid, datos.pin)
     except PinBloqueadoException as e:
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(e))
-    except (PinInvalidoException, PinNoConfiguradoException) as e:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
+    except (PinInvalidoException, PinNoConfiguradoException):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Credenciales inválidas")
 
     nombres = f"{fila_user[1]} {fila_user[2] or ''}".strip()
     apellidos = f"{fila_user[3]} {fila_user[4] or ''}".strip()

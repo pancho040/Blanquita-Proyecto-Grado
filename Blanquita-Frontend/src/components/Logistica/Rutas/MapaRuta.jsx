@@ -186,15 +186,23 @@ export default function MapaRuta({
 
       const marker = L.marker([lat, lng], { icon: customIcon });
 
+      const escapeHtml = (v) =>
+        String(v ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+
       const popupContent = `
         <div style="font-family: inherit; font-size: 13px; line-height: 1.4; min-width: 190px;">
           <div style="display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 2px; margin-bottom: 4px;">
-            PARADA #${p.OrdenVisita}
+            PARADA #${escapeHtml(p.OrdenVisita)}
           </div>
-          <div style="font-weight: 700; color: #0f172a; font-size: 14px;">${p.NombreCliente || "Cliente"}</div>
-          <div style="color: #334155; font-size: 12px; font-weight: 600; margin-top: 2px;">${p.NombrePuntoVenta || ""}</div>
-          <div style="color: #475569; font-size: 12px; margin-top: 3px;">Dirección: ${p.Direccion || "Sin dirección"}</div>
-          ${p.Referencia ? `<div style="color: #64748b; font-size: 12px; margin-top: 2px; font-style: italic;">Ref: ${p.Referencia}</div>` : ""}
+          <div style="font-weight: 700; color: #0f172a; font-size: 14px;">${escapeHtml(p.NombreCliente || "Cliente")}</div>
+          <div style="color: #334155; font-size: 12px; font-weight: 600; margin-top: 2px;">${escapeHtml(p.NombrePuntoVenta || "")}</div>
+          <div style="color: #475569; font-size: 12px; margin-top: 3px;">Dirección: ${escapeHtml(p.Direccion || "Sin dirección")}</div>
+          ${p.Referencia ? `<div style="color: #64748b; font-size: 12px; margin-top: 2px; font-style: italic;">Ref: ${escapeHtml(p.Referencia)}</div>` : ""}
         </div>
       `;
 
@@ -294,15 +302,22 @@ export default function MapaRuta({
 
           const marker = L.marker([lat, lng], { icon: grayIcon });
 
+          const esc = (v) =>
+            String(v ?? "")
+              .replace(/&/g, "&amp;")
+              .replace(/</g, "&lt;")
+              .replace(/>/g, "&gt;")
+              .replace(/"/g, "&quot;")
+              .replace(/'/g, "&#39;");
           const popupDiv = document.createElement("div");
           popupDiv.style.fontFamily = "inherit";
           popupDiv.style.fontSize = "13px";
           popupDiv.style.minWidth = "180px";
           popupDiv.innerHTML = `
             <div style="color: #475569; font-size: 12px; font-weight: 700;">COMERCIO DISPONIBLE</div>
-            <div style="font-weight: 700; color: #0f172a; font-size: 14px;">${pv.NombreCliente}</div>
-            <div style="color: #334155; font-size: 12px;">${pv.NombrePuntoVenta}</div>
-            <div style="color: #475569; font-size: 12px; margin-top: 2px;">Dirección: ${pv.Direccion}</div>
+            <div style="font-weight: 700; color: #0f172a; font-size: 14px;">${esc(pv.NombreCliente)}</div>
+            <div style="color: #334155; font-size: 12px;">${esc(pv.NombrePuntoVenta)}</div>
+            <div style="color: #475569; font-size: 12px; margin-top: 2px;">Dirección: ${esc(pv.Direccion)}</div>
           `;
 
           if (onAgregarPunto) {

@@ -647,12 +647,17 @@ def obtener_choferes_en_vivo(
 def obtener_tracking_asignacion(
     id_asignacion: int,
     db: Session = Depends(get_db),
-    usuario: dict = Depends(require_role([ROL_AGENTE_REPARTO, ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR]))
+    usuario: dict = Depends(require_role([ROL_AGENTE_REPARTO, ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR])),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal),
 ):
     """
     Devuelve la posición en vivo del camión, ruta completa y estado de cada parada/pedido asignado.
     """
-    return RutaService(db).ObtenerTrackingAsignacion(id_asignacion)
+    tracking = RutaService(db).ObtenerTrackingAsignacion(id_asignacion)
+    alcance.validar_recurso(tracking.get("IdSucursal"), responder_404=True)
+    if usuario.get("IdRol") == ROL_AGENTE_REPARTO and tracking.get("IdUsuarioRepartidor") != usuario.get("IdUsuario"):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Asignación de ruta no encontrada")
+    return tracking
 
 @RutaRouter.post("/telemetria/entrega", response_model=dict)
 def registrar_entrega_parada(

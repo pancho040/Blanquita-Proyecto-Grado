@@ -44,6 +44,18 @@ const RUTAS_SOLO_ADMIN = ["/administracion", "/administracion"];
 const RUTAS_PUBLICAS_EXENTAS = [];
 const RUTAS_PUBLICAS_AUTH = ["/"];
 
+function escaparHtml(valor) {
+  return String(valor ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+const CSP_HEADER_ERP =
+  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss: ws: http://127.0.0.1:8000 http://localhost:8000; frame-ancestors 'self'";
+
 function crearRespuesta403(motivo, ruta, idRol, acceptHeader = "") {
   const esJson = acceptHeader.includes("application/json") || ruta.startsWith("/api/");
   if (esJson) {
@@ -83,9 +95,9 @@ function crearRespuesta403(motivo, ruta, idRol, acceptHeader = "") {
 <body>
   <div class="card">
     <h1>403 - Acceso Denegado</h1>
-    <div class="motivo">${motivo || "No tienes permisos para acceder a esta ruta."}</div>
-    <p><strong>Ruta solicitada:</strong> ${ruta}</p>
-    <p><strong>Tu rol:</strong> ${idRol || "Desconocido"}</p>
+    <div class="motivo">${escaparHtml(motivo || "No tienes permisos para acceder a esta ruta.")}</div>
+    <p><strong>Ruta solicitada:</strong> ${escaparHtml(ruta)}</p>
+    <p><strong>Tu rol:</strong> ${escaparHtml(idRol || "Desconocido")}</p>
     <a href="/">Volver al Inicio</a>
   </div>
 </body>
@@ -95,7 +107,10 @@ function crearRespuesta403(motivo, ruta, idRol, acceptHeader = "") {
     status: 403,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "X-Error-Code": "ACCESO_DENEGADO"
+      "X-Error-Code": "ACCESO_DENEGADO",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "SAMEORIGIN",
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
     }
   });
 }
@@ -276,5 +291,18 @@ export const onRequest = defineMiddleware(async (context, next) => {
   context.locals.usuario = sesion;
   context.locals.rutaActual = pathname;
 
-  return next();
+  const response = await next();
+  if (!response.headers.has("X-Content-Type-Options")) {
+    response.headers.set("X-Content-Type-Options", "nosniff");
+  }
+  if (!response.headers.has("X-Frame-Options")) {
+    response.headers.set("X-Frame-Options", "SAMEORIGIN");
+  }
+  if (!response.headers.has("Referrer-Policy")) {
+    response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  }
+  if (!response.headers.has("Content-Security-Policy") && !pathname.startsWith("/api/")) {
+    response.headers.set("Content-Security-Policy", CSP_HEADER_ERP);
+  }
+  return response;
 });

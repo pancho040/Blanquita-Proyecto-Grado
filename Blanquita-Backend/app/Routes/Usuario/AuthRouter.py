@@ -98,7 +98,9 @@ class CambiarContrasenaRequest(BaseModel):
 
 
 @AuthRouter.post("/cambiar-contrasena")
+@limiter.limit("5/minute")
 def cambiar_contrasena(
+    request: Request,
     datos: CambiarContrasenaRequest,
     usuario_actual: dict = Depends(get_current_user),
 ):

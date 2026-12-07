@@ -100,10 +100,11 @@ export function AuthProvider({ children }) {
           SucursalDefecto: respLogin.usuario.sucursal_defecto,
         };
 
-        // Guardar tokens de forma segura y encriptada
+        // Guardar tokens y verificador offline (salted SHA-256) de forma segura y encriptada
         setTokenEnMemoria(respLogin.access_token);
         await SecureStorage.guardarToken(respLogin.access_token);
         await SecureStorage.guardarRefreshToken(respLogin.refresh_token);
+        await SecureStorage.guardarVerificadorOffline(ci.trim(), clave);
 
         // Guardar solo perfil del usuario en local para acceso offline (tokens exclusivamente en SecureStorage)
         await LocalDB.guardarSesion(usuarioPerfil);
@@ -114,11 +115,18 @@ export function AuthProvider({ children }) {
 
         return { exito: true, usuario: usuarioPerfil };
       } else {
-        // 2. Login Offline (HU-27: CA-27.1 y CA-27.2)
+        // 2. Login Offline (HU-27: CA-27.1 y CA-27.2) — exige verificación criptográfica de CI + clave
         const sesionPrevia = await LocalDB.obtenerSesion();
         const tokenSeguro = await SecureStorage.obtenerToken();
         const refreshSeguro = await SecureStorage.obtenerRefreshToken();
-        if (sesionPrevia && sesionPrevia.usuario && sesionPrevia.usuario.Ci === ci.trim() && (tokenSeguro || refreshSeguro)) {
+        const claveValida = await SecureStorage.verificarCredencialesOffline(ci.trim(), clave);
+        if (
+          sesionPrevia &&
+          sesionPrevia.usuario &&
+          sesionPrevia.usuario.Ci === ci.trim() &&
+          claveValida &&
+          (tokenSeguro || refreshSeguro)
+        ) {
           setUsuario(sesionPrevia.usuario);
           setTokens({ AccessToken: tokenSeguro || null, RefreshToken: refreshSeguro || null });
           if (tokenSeguro) setTokenEnMemoria(tokenSeguro);
@@ -126,7 +134,7 @@ export function AuthProvider({ children }) {
           return { exito: true, usuario: sesionPrevia.usuario, offline: true };
         } else {
           throw new Error(
-            "Sin conexión a internet. No se encontraron credenciales previas guardadas en este celular."
+            "Sin conexión a internet. Credenciales inválidas o sin sesión previa verificada en este dispositivo."
           );
         }
       }

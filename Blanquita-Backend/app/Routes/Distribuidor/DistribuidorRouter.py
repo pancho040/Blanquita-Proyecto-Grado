@@ -133,7 +133,13 @@ def subir_boleta_deposito(
     usuario: dict = Depends(require_role(PERMISOS_PORTAL))
 ):
     """El distribuidor adjunta la boleta de pago o transferencia bancaria."""
-    return DistribuidorService(db).AdjuntarBoletaPagoDistribuidor(pedido_id, dto, usuario["IdUsuario"])
+    return DistribuidorService(db).AdjuntarBoletaPagoDistribuidor(
+        pedido_id,
+        dto,
+        usuario["IdUsuario"],
+        id_rol=usuario.get("IdRol"),
+        es_admin=bool(usuario.get("IsAdmin")),
+    )
 
 @DistribuidorRouter.put("/pedidos/{pedido_id}/aprobar-despacho")
 def aprobar_despacho_kevin(
