@@ -6,15 +6,14 @@ import {
   ScrollView,
   Alert,
   TouchableOpacity,
-  KeyboardAvoidingView,
   Platform,
   TextInput,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemeColors } from '../../context/ThemeContext';
 import { useRuta } from '../../context/RutaContext';
 import { useLocation } from '../../context/LocationContext';
-import { Header } from '../../components/common/Header';
+import { useNetwork } from '../../context/NetworkContext';
+import { ScreenShell } from '../../components/common/ScreenShell';
 import { Card } from '../../components/common/Card';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
@@ -47,14 +46,11 @@ import {
   DollarSign,
   CreditCard,
   AlertTriangle,
-  Building,
   Plus,
   Minus,
   PlusCircle,
-  X,
   CheckCircle2,
   Clock,
-  Layers,
 } from 'lucide-react-native';
 
 export function normalizarProductoCamion(item) {
@@ -129,8 +125,9 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
     inventarioCamion: inventarioContext,
     cargarInventarioCamion,
     asignacionActiva,
-  } = useRuta();
-  const { location, getCurrentCoords } = useLocation();
+  } = useRuta() || {};
+  const { location, getCurrentCoords } = useLocation() || {};
+  const { isOnline = true } = useNetwork() || {};
 
   // Detección de Modo Corrección de Entrega Rechazada por 422/4xx (Fase 3 y 4)
   const modoCorreccion = Boolean(
@@ -151,6 +148,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
     return payloadRechazado?.incidencia || 'NORMAL';
   });
   const [situacionForzadaManual, setSituacionForzadaManual] = useState(false);
+  const [situacionExpandida, setSituacionExpandida] = useState(false);
 
   // Modal para agregar productos desde el inventario del camión
   const [modalAgregarCamionVisible, setModalAgregarCamionVisible] = useState(false);
@@ -613,6 +611,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
     }
     setSituacionForzadaManual(true);
     setSituacionVisita(clave);
+    setSituacionExpandida(false);
   };
 
   // Botones de acción rápida por ítem: fijar cantidad exacta
@@ -1136,98 +1135,84 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
     });
   }, [inventarioCamion]);
 
+  const situacionActualObj =
+    OPCIONES_SITUACION.find((o) => o.clave === situacionVisita) || OPCIONES_SITUACION[0];
+  const SituacionActualIcono = situacionActualObj.icono;
+
   return (
-    <SafeAreaView style={styles.container}>
-      <Header
-        title="Entrega y Cobro"
-        subtitle={parada?.cliente?.razon_social || parada?.NombreCliente || 'Punto de Venta'}
-        showBackButton
-      />
-
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    <ScreenShell
+      title="Entrega y Cobro"
+      subtitle={parada?.cliente?.razon_social || parada?.NombreCliente || 'Punto de Venta'}
+      headerProps={{ showBackButton: true }}
+      keyboardAvoiding
+    >
+      <ScrollView
+        scrollEnabled={scrollEnabled}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
       >
-        <ScrollView
-          scrollEnabled={scrollEnabled}
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-        >
-          {/* Banner de Modo Corrección de Error 422 del Servidor */}
-          {modoCorreccion && (
-            <View style={styles.bannerModoCorreccion}>
-              <AlertTriangle size={24} color={colors.danger} style={{ marginRight: 10 }} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.bannerModoCorreccionTitulo}>
-                  Corrección requerida por el servidor
-                </Text>
-                <Text style={styles.bannerModoCorreccionTexto}>
-                  {errorPrevioServidor ||
-                    'El monto cobrado excede el total efectivamente entregado. Corrija las cantidades o el cobro y vuelva a guardar.'}
-                </Text>
-              </View>
-            </View>
-          )}
-
-          {/* 1. Encabezado del Cliente y Ubicación */}
-          <Card title="Datos de la Parada" icon={Building} style={styles.cardSection}>
-            <Text style={styles.clienteNombre}>
-              {parada?.cliente?.razon_social || parada?.NombreCliente || 'Cliente Blanquita'}
-            </Text>
-            <Text style={styles.clientePunto}>
-              {parada?.cliente?.nombre_comercial || parada?.NombrePuntoVenta || 'Tienda / Almacén'}
-            </Text>
-            <Text style={styles.clienteDireccion}>
-              {parada?.cliente?.direccion || parada?.Direccion || 'Sucre, Bolivia'}
-            </Text>
-            <View style={styles.saldoPrevioRow}>
-              <Text style={styles.saldoPrevioLabel}>Deuda anterior:</Text>
-              <Text style={styles.saldoPrevioNum}>
-                Bs. {Number(parada?.cliente?.saldo_pendiente || parada?.SaldoDeudor || 0).toFixed(2)}
+        {/* Banner de Modo Corrección de Error 422 del Servidor */}
+        {modoCorreccion && (
+          <View style={styles.bannerModoCorreccion}>
+            <AlertTriangle size={20} color={colors.danger} style={{ marginRight: 10 }} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.bannerModoCorreccionTitulo}>
+                Corrección requerida por el servidor
+              </Text>
+              <Text style={styles.bannerModoCorreccionTexto}>
+                {errorPrevioServidor ||
+                  'El monto cobrado excede el total efectivamente entregado. Corrija las cantidades o el cobro y vuelva a guardar.'}
               </Text>
             </View>
-          </Card>
+          </View>
+        )}
 
-          {/* Ubicación GPS */}
-          <Card title="Ubicación GPS" icon={MapPin} style={styles.gpsCard}>
-            <View style={styles.gpsRow}>
-              <View style={styles.gpsInfo}>
-                <Text style={styles.gpsCoords}>
-                  {location
-                    ? `Lat: ${location.latitude.toFixed(5)}, Lng: ${location.longitude.toFixed(5)}`
-                    : 'Obteniendo señal satelital...'}
-                </Text>
-                <Text style={styles.gpsSub}>
-                  {location
-                    ? `Precisión: ±${Math.round(location.accuracy || 10)}m`
-                    : 'Asegúrese de tener encendida la ubicación del teléfono'}
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={styles.refreshGpsBtn}
-                onPress={handleRefrescarGps}
-                disabled={gettingGps}
-                accessibilityRole="button"
-                accessibilityLabel="Refrescar ubicación GPS"
-              >
-                <RotateCw size={18} color={colors.primaryText} />
-              </TouchableOpacity>
+        {/* Fila compacta de estado GPS (1 línea) */}
+        <View
+          style={[
+            styles.gpsInlineRow,
+            !location && styles.gpsInlineRowAlert,
+          ]}
+        >
+          <MapPin
+            size={15}
+            color={location ? colors.success : colors.warning}
+          />
+          <Text
+            style={[
+              styles.gpsInlineText,
+              { color: location ? colors.textSecondary : colors.warning },
+            ]}
+            numberOfLines={1}
+          >
+            {location ? 'GPS listo' : 'Sin señal GPS'}
+          </Text>
+          <TouchableOpacity
+            style={styles.gpsInlineRefreshBtn}
+            onPress={handleRefrescarGps}
+            disabled={gettingGps}
+            accessibilityRole="button"
+            accessibilityLabel="Refrescar ubicación GPS"
+          >
+            <RotateCw size={14} color={location ? colors.textMuted : colors.warning} />
+            {!location && (
+              <Text style={[styles.gpsInlineRetryText, { color: colors.warning }]}>
+                Reintentar
+              </Text>
+            )}
+          </TouchableOpacity>
+        </View>
+
+        {/* PASO 1 — Productos y Cantidades 100% Editables */}
+        <Card title="Productos a Entregar" icon={PackageCheck} style={styles.cardSection}>
+          {items.length === 0 ? (
+            <View style={styles.modalSinStockCaja}>
+              <Text style={styles.modalSinStockTexto}>
+                Este cliente no tiene productos pedidos. Agrega productos desde el stock del camión.
+              </Text>
             </View>
-          </Card>
-
-          {/* PASO 1 — Productos y Cantidades 100% Editables */}
-          <Card title="Productos a Entregar" icon={PackageCheck} style={styles.cardSection}>
-            <Text style={styles.seccionSubtitulo}>
-              Ajuste las cantidades entregadas en el acto. Puede escribir el número directamente o usar los botones.
-            </Text>
-
-            {items.length === 0 ? (
-              <View style={styles.modalSinStockCaja}>
-                <Text style={styles.modalSinStockTexto}>
-                  Este cliente no tiene productos registrados/pedidos. Agrega los productos desde el stock del camión.
-                </Text>
-              </View>
-            ) : items.map((item, index) => {
+          ) : (
+            items.map((item, index) => {
               const itemCamion = inventarioCamion.find(
                 (s) => (s.presentacion_id || s.IdPresentacion || s.id) === item.presentacion_id
               );
@@ -1237,10 +1222,6 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
               const subtotalItem = item.es_bandeo ? 0 : item.cantidadAEntregar * item.precio_unitario;
 
               const cantEsperada = item.cantidadEsperada ?? item.cantidadPedida ?? 0;
-              const esCompleta =
-                !item.es_agregado_camion &&
-                cantEsperada > 0 &&
-                item.cantidadAEntregar === cantEsperada;
               const esPidioMas =
                 !item.es_agregado_camion &&
                 cantEsperada > 0 &&
@@ -1249,71 +1230,60 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                 !item.es_agregado_camion &&
                 cantEsperada > 0 &&
                 item.cantidadAEntregar < cantEsperada;
+              const topeTodo = Math.min(
+                item.cantidadPedida > 0 ? item.cantidadPedida : saldoCamion,
+                saldoCamion
+              );
+              const etiquetaPedido =
+                cantEsperada > 0
+                  ? `${cantEsperada} ${item.unidad || 'paq.'}`
+                  : item.etiquetaEsperada || 'Sin pedido';
 
               return (
                 <View key={item.id} style={styles.itemBox}>
+                  {/* Fila 1: Nombre + Precio + Pill compacto solo si modificado */}
                   <View style={styles.itemHeader}>
-                    <Text style={styles.itemTitle}>{item.producto_nombre}</Text>
+                    <View style={styles.itemTitleWrap}>
+                      <Text style={styles.itemTitle} numberOfLines={2}>
+                        {item.producto_nombre}
+                      </Text>
+                      {item.es_agregado_camion && (
+                        <View style={styles.badgeAgregadoCamion}>
+                          <Text style={styles.badgeAgregadoCamionText}>Camión</Text>
+                        </View>
+                      )}
+                      {esPidioMas && (
+                        <View style={styles.badgePidioMas}>
+                          <Text style={styles.badgePidioMasText}>Pidió más</Text>
+                        </View>
+                      )}
+                      {esPidioMenos && (
+                        <View style={styles.badgePidioMenos}>
+                          <Text style={styles.badgePidioMenosText}>Parcial</Text>
+                        </View>
+                      )}
+                    </View>
                     <Text style={styles.itemPrice}>
-                      Bs. {item.precio_unitario.toFixed(2)} c/u
+                      Bs. {item.precio_unitario.toFixed(2)}
                     </Text>
                   </View>
 
-                  <View style={styles.badgesProductoRow}>
-                    {item.es_agregado_camion && (
-                      <View style={styles.badgeAgregadoCamion}>
-                        <Layers size={12} color={colors.primaryText} style={{ marginRight: 4 }} />
-                        <Text style={styles.badgeAgregadoCamionText}>Agregado del camión</Text>
-                      </View>
-                    )}
-                    {esCompleta && (
-                      <View style={styles.badgeEntregaCompleta}>
-                        <CheckCircle2 size={12} color={colors.success} style={{ marginRight: 4 }} />
-                        <Text style={styles.badgeEntregaCompletaText}>Entrega completa</Text>
-                      </View>
-                    )}
-                    {esPidioMas && (
-                      <View style={styles.badgePidioMas}>
-                        <PlusCircle size={12} color={colors.info} style={{ marginRight: 4 }} />
-                        <Text style={styles.badgePidioMasText}>Pidió más</Text>
-                      </View>
-                    )}
-                    {esPidioMenos && (
-                      <View style={styles.badgePidioMenos}>
-                        <AlertTriangle size={12} color={colors.warning} style={{ marginRight: 4 }} />
-                        <Text style={styles.badgePidioMenosText}>Entrega parcial / Pidió menos</Text>
-                      </View>
-                    )}
-                  </View>
-
-                  <View style={styles.cantidadesInfoRow}>
-                    {!item.es_agregado_camion && (
-                      <View style={styles.infoPill}>
-                        <Text style={styles.infoPillLabel}>Pedido:</Text>
-                        <Text style={styles.infoPillValor}>
-                          {cantEsperada > 0 ? `${cantEsperada} paq.` : (item.etiquetaEsperada || 'Sin pedido previo')}
-                        </Text>
-                      </View>
-                    )}
-                    <View style={styles.infoPillStock}>
-                      <Truck size={13} color={colors.text} style={{ marginRight: 4 }} />
-                      <Text style={styles.infoPillLabelStock}>Stock camión (tope):</Text>
-                      <Text style={styles.infoPillValorStock}>{saldoCamion} disp.</Text>
-                    </View>
-                  </View>
+                  {/* Fila 2: Metadatos compactos + nota bandeo opcional */}
+                  <Text style={styles.itemMetaLine} numberOfLines={1}>
+                    {!item.es_agregado_camion ? `Pedido: ${etiquetaPedido} · ` : ''}
+                    Stock: {saldoCamion}
+                    {item.codigo_presentacion ? ` · ${item.codigo_presentacion}` : ''}
+                  </Text>
 
                   {(item.es_bandeo || item.valor_bandeo > 0) && (
                     <View style={styles.bandeoBadge}>
-                      <Gift size={13} color={colors.warning} />
-                      <Text style={styles.bandeoText}>
-                        Promo Bandeo: Cortesía a costo Bs. 0.00
-                      </Text>
+                      <Gift size={12} color={colors.warning} />
+                      <Text style={styles.bandeoText}>Cortesía bandeo (Bs. 0.00)</Text>
                     </View>
                   )}
 
-                  <View style={styles.controlCantidadContenedor}>
-                    <Text style={styles.controlCantidadLabel}>A entregar ahora:</Text>
-
+                  {/* Fila 3: Stepper a la izquierda, 0/Todo + Subtotal a la derecha */}
+                  <View style={styles.itemControlsRow}>
                     <View style={styles.stepperDirectoRow}>
                       <TouchableOpacity
                         style={styles.stepperBotonMenos}
@@ -1323,7 +1293,10 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                         accessibilityRole="button"
                         accessibilityLabel="Disminuir cantidad"
                       >
-                        <Minus size={22} color={item.cantidadAEntregar <= 0 ? colors.textMuted : colors.text} />
+                        <Minus
+                          size={18}
+                          color={item.cantidadAEntregar <= 0 ? colors.textMuted : colors.text}
+                        />
                       </TouchableOpacity>
 
                       <TextInput
@@ -1343,80 +1316,111 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                         accessibilityRole="button"
                         accessibilityLabel="Aumentar cantidad"
                       >
-                        <Plus size={22} color={item.cantidadAEntregar >= saldoCamion ? colors.textMuted : colors.text} />
+                        <Plus
+                          size={18}
+                          color={
+                            item.cantidadAEntregar >= saldoCamion ? colors.textMuted : colors.text
+                          }
+                        />
                       </TouchableOpacity>
                     </View>
-                  </View>
 
-                  <View style={styles.botonesAccionRapidaRow}>
-                    <TouchableOpacity
-                      style={styles.btnAccionRapida}
-                      onPress={() =>
-                        handleFijarCantidad(
-                          index,
-                          Math.min(item.cantidadPedida > 0 ? item.cantidadPedida : saldoCamion, saldoCamion)
-                        )
-                      }
-                      activeOpacity={0.7}
-                      accessibilityRole="button"
-                    >
-                      <CheckCircle2 size={13} color={colors.success} style={{ marginRight: 4 }} />
-                      <Text style={styles.btnAccionRapidaTexto}>
-                        Entregar todo ({Math.min(item.cantidadPedida > 0 ? item.cantidadPedida : saldoCamion, saldoCamion)})
-                      </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={[styles.btnAccionRapida, styles.btnAccionRapidaCero]}
-                      onPress={() => handleFijarCantidad(index, 0)}
-                      activeOpacity={0.7}
-                      accessibilityRole="button"
-                    >
-                      <X size={13} color={colors.textMuted} style={{ marginRight: 4 }} />
-                      <Text style={[styles.btnAccionRapidaTexto, styles.btnAccionRapidaCeroTexto]}>
-                        No entregué (0)
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  <View style={styles.subtotalRow}>
-                    <Text style={styles.subtotalLabel}>Subtotal producto:</Text>
-                    <Text style={styles.subtotalNum}>Bs. {subtotalItem.toFixed(2)}</Text>
+                    <View style={styles.itemRightControls}>
+                      <View style={styles.quickToggleGroup}>
+                        <TouchableOpacity
+                          style={[styles.quickBtn, item.cantidadAEntregar === 0 && styles.quickBtnActive]}
+                          onPress={() => handleFijarCantidad(index, 0)}
+                          activeOpacity={0.7}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Poner en cero ${item.producto_nombre}`}
+                        >
+                          <Text
+                            style={[
+                              styles.quickBtnText,
+                              item.cantidadAEntregar === 0 && styles.quickBtnTextActive,
+                            ]}
+                          >
+                            0
+                          </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[
+                            styles.quickBtn,
+                            topeTodo > 0 &&
+                              item.cantidadAEntregar === topeTodo &&
+                              styles.quickBtnActive,
+                          ]}
+                          onPress={() => handleFijarCantidad(index, topeTodo)}
+                          activeOpacity={0.7}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Entregar todo ${item.producto_nombre}`}
+                        >
+                          <Text
+                            style={[
+                              styles.quickBtnText,
+                              topeTodo > 0 &&
+                                item.cantidadAEntregar === topeTodo &&
+                                styles.quickBtnTextActive,
+                            ]}
+                          >
+                            Todo
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                      <Text style={styles.subtotalNum}>Bs. {subtotalItem.toFixed(2)}</Text>
+                    </View>
                   </View>
                 </View>
               );
-            })}
+            })
+          )}
 
+          <TouchableOpacity
+            style={styles.btnAgregarProductoCamion}
+            onPress={handleAbrirModalAgregarCamion}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+          >
+            <PlusCircle size={18} color={colors.primaryText} style={{ marginRight: 8 }} />
+            <Text style={styles.btnAgregarProductoCamionTexto}>
+              Agregar producto del camión
+            </Text>
+          </TouchableOpacity>
+
+          <View style={styles.totalBox}>
+            <View>
+              <Text style={styles.totalBoxLabel}>Bultos a entregar</Text>
+              <Text style={styles.totalBoxBultos}>{totalBultosAEntregar} paquetes</Text>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={styles.totalBoxLabel}>Total entrega</Text>
+              <Text style={styles.totalBoxAmount}>Bs. {totalMontoEntrega.toFixed(2)}</Text>
+            </View>
+          </View>
+        </Card>
+
+        {/* PASO 2 — Situación de la Visita (compacta por defecto, expandible con "Cambiar") */}
+        <Card style={styles.cardSection}>
+          <View style={styles.situacionCompactRow}>
+            <SituacionActualIcono size={16} color={colors.primaryText} />
+            <View style={styles.situacionCompactInfo}>
+              <Text style={styles.situacionCompactLabel}>Situación de la visita</Text>
+              <Text style={styles.situacionCompactValue}>{situacionActualObj.etiqueta}</Text>
+            </View>
             <TouchableOpacity
-              style={styles.btnAgregarProductoCamion}
-              onPress={handleAbrirModalAgregarCamion}
-              activeOpacity={0.8}
+              style={styles.btnCambiarSituacion}
+              onPress={() => setSituacionExpandida((prev) => !prev)}
+              activeOpacity={0.75}
               accessibilityRole="button"
+              accessibilityState={{ expanded: situacionExpandida }}
             >
-              <PlusCircle size={20} color={colors.primaryText} style={{ marginRight: 8 }} />
-              <Text style={styles.btnAgregarProductoCamionTexto}>
-                + Agregar otro producto del camión
+              <Text style={styles.btnCambiarSituacionText}>
+                {situacionExpandida ? 'Cerrar' : 'Cambiar'}
               </Text>
             </TouchableOpacity>
+          </View>
 
-            <View style={styles.totalBox}>
-              <View>
-                <Text style={styles.totalBoxLabel}>Bultos a entregar:</Text>
-                <Text style={styles.totalBoxBultos}>{totalBultosAEntregar} paquetes</Text>
-              </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={styles.totalBoxLabel}>Subtotal de salida:</Text>
-                <Text style={styles.totalBoxAmount}>Bs. {totalMontoEntrega.toFixed(2)}</Text>
-              </View>
-            </View>
-          </Card>
-
-          {/* PASO 2 — Situación de la Visita */}
-          <Card title="Situación de la Visita" icon={AlertTriangle} style={styles.cardSection}>
-            <Text style={styles.seccionSubtitulo}>
-              Indique cómo se desarrolló la parada o reporte una contingencia:
-            </Text>
-
+          {situacionExpandida && (
             <View style={styles.chipsSituacionGrid}>
               {OPCIONES_SITUACION.map((opc) => {
                 const IconoOpc = opc.icono;
@@ -1437,7 +1441,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                     accessibilityState={{ selected: activo }}
                   >
                     <IconoOpc
-                      size={18}
+                      size={16}
                       color={
                         activo
                           ? '#FFFFFF'
@@ -1460,7 +1464,8 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                 );
               })}
             </View>
-          </Card>
+          )}
+        </Card>
 
           {/* PASO 3 — Condición de Pago */}
           <Card title="Condición y Método de Pago" icon={DollarSign} style={styles.cardSection}>
@@ -1668,21 +1673,14 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
 
             <View style={styles.resumenFinancieroCaja}>
               <View style={styles.resumenFinancieroFila}>
-                <Text style={styles.resumenFinancieroEtiqueta}>Subtotal Entrega:</Text>
-                <Text style={styles.resumenFinancieroMonto}>
-                  Bs. {totalMontoEntrega.toFixed(2)}
-                </Text>
-              </View>
-
-              <View style={styles.resumenFinancieroFila}>
-                <Text style={styles.resumenFinancieroEtiqueta}>Monto Pagado Ahora:</Text>
+                <Text style={styles.resumenFinancieroEtiqueta}>Pagado ahora:</Text>
                 <Text style={[styles.resumenFinancieroMonto, { color: colors.success }]}>
                   Bs. {totalPagadoAhora.toFixed(2)}
                 </Text>
               </View>
 
               <View style={[styles.resumenFinancieroFila, styles.resumenFinancieroFilaFinal]}>
-                <Text style={styles.resumenFinancieroEtiquetaTotal}>Saldo Pendiente / Crédito:</Text>
+                <Text style={styles.resumenFinancieroEtiquetaTotal}>Saldo pendiente / crédito:</Text>
                 <Text
                   style={[
                     styles.resumenFinancieroMontoTotal,
@@ -1807,7 +1805,6 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                 secureTextEntry
                 maxLength={6}
               />
-              <Text style={styles.hintPin}>Step-up de seguridad procesado estrictamente en memoria volátil.</Text>
             </View>
           </Card>
 
@@ -1863,13 +1860,12 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
               </>
             )}
           </Card>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </ScrollView>
 
       {/* BOTÓN FIJO INFERIOR SEGURO (DESIGN.md - Touch target >= 48px, Radio 4px) */}
       <View style={styles.bottomFixedBar}>
         <Button
-          title={loading ? "Procesando Entrega..." : "Confirmar Entrega y Cobro"}
+          title={loading ? 'Procesando Entrega...' : 'Confirmar Entrega y Cobro'}
           icon={PackageCheck}
           variant="primary"
           size="large"
@@ -1879,7 +1875,9 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
           style={styles.btnConfirmarFijo}
         />
         <Text style={styles.offlineFirstAviso}>
-          Guardado en el teléfono, pendiente de enviar
+          {!isOnline
+            ? 'Se guardará en el teléfono para enviar luego'
+            : `Total a registrar: Bs. ${totalMontoEntrega.toFixed(2)}`}
         </Text>
       </View>
 
@@ -2029,17 +2027,13 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
         comprobante={comprobanteActual || comprobanteLocal}
         onClose={handleCerrarComprobanteYVolver}
       />
-    </SafeAreaView>
+    </ScreenShell>
   );
 };
 
 const createStyles = (colors) => {
   const activeBg = colors.isDark ? colors.primary : colors.primaryDark;
   return StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
     content: {
       padding: 14,
       paddingBottom: 110,
@@ -2048,217 +2042,111 @@ const createStyles = (colors) => {
       marginBottom: 14,
       borderRadius: 4,
     },
-    seccionSubtitulo: {
-      fontSize: 12.5,
-      color: colors.textMuted,
+    gpsInlineRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
       marginBottom: 12,
-      lineHeight: 18,
-    },
-    clienteNombre: {
-      fontSize: 15,
-      fontWeight: '700',
-      color: colors.text,
-    },
-    clientePunto: {
-      fontSize: 13,
-      color: colors.textSecondary,
-      marginTop: 2,
-    },
-    clienteDireccion: {
-      fontSize: 12,
-      color: colors.textMuted,
-      marginTop: 2,
-    },
-    saldoPrevioRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginTop: 8,
-      paddingTop: 8,
-      borderTopWidth: 1,
-      borderTopColor: colors.border,
-    },
-    saldoPrevioLabel: {
-      fontSize: 12,
-      color: colors.textSecondary,
-    },
-    saldoPrevioNum: {
-      fontSize: 13,
-      fontWeight: '700',
-      color: colors.danger,
-      fontVariant: ['tabular-nums'],
-    },
-    gpsCard: {
-      marginBottom: 14,
-      borderLeftWidth: 4,
-      borderLeftColor: colors.primary,
-      borderRadius: 4,
-    },
-    gpsRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    gpsInfo: {
-      flex: 1,
-    },
-    gpsCoords: {
-      fontSize: 13,
-      fontWeight: '600',
-      color: colors.text,
-      fontVariant: ['tabular-nums'],
-    },
-    gpsSub: {
-      fontSize: 11.5,
-      color: colors.textMuted,
-      marginTop: 2,
-    },
-    refreshGpsBtn: {
-      padding: 8,
       borderRadius: 4,
       borderWidth: 1,
-      borderColor: colors.borderStrong,
+      borderColor: colors.border,
       backgroundColor: colors.surfaceSubtle,
-      minWidth: 48,
-      minHeight: 48,
+    },
+    gpsInlineRowAlert: {
+      backgroundColor: colors.warningLight,
+      borderColor: colors.warningBorder,
+    },
+    gpsInlineText: {
+      flex: 1,
+      fontSize: 12,
+      fontWeight: '600',
+    },
+    gpsInlineRefreshBtn: {
+      flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
+      gap: 4,
+      paddingHorizontal: 6,
+      paddingVertical: 4,
+      borderRadius: 4,
+    },
+    gpsInlineRetryText: {
+      fontSize: 11.5,
+      fontWeight: '700',
     },
     itemBox: {
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
-      paddingVertical: 14,
+      paddingVertical: 12,
     },
     itemHeader: {
       flexDirection: 'row',
       justifyContent: 'space-between',
-      alignItems: 'center',
+      alignItems: 'flex-start',
+      gap: 8,
     },
-    itemTitle: {
-      fontSize: 14.5,
-      fontWeight: '700',
-      color: colors.text,
+    itemTitleWrap: {
       flex: 1,
-      paddingRight: 8,
-    },
-    itemPrice: {
-      fontSize: 13.5,
-      fontWeight: '700',
-      color: colors.text,
-      fontVariant: ['tabular-nums'],
-    },
-    badgesProductoRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
+      alignItems: 'center',
       gap: 6,
-      marginTop: 6,
+    },
+    itemTitle: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    itemPrice: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: colors.textSecondary,
+      fontVariant: ['tabular-nums'],
     },
     badgeAgregadoCamion: {
-      flexDirection: 'row',
-      alignItems: 'center',
       backgroundColor: colors.primaryLight,
       borderWidth: 1,
       borderColor: colors.primaryBorder,
       paddingHorizontal: 6,
-      paddingVertical: 3,
+      paddingVertical: 2,
       borderRadius: 4,
     },
     badgeAgregadoCamionText: {
-      fontSize: 11,
+      fontSize: 10.5,
       fontWeight: '700',
       color: colors.primaryText,
     },
-    badgeEntregaCompleta: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: colors.successLight,
-      borderWidth: 1,
-      borderColor: colors.successBorder,
-      paddingHorizontal: 6,
-      paddingVertical: 3,
-      borderRadius: 4,
-    },
-    badgeEntregaCompletaText: {
-      fontSize: 11,
-      fontWeight: '700',
-      color: colors.success,
-    },
     badgePidioMas: {
-      flexDirection: 'row',
-      alignItems: 'center',
       backgroundColor: colors.infoLight,
       borderWidth: 1,
       borderColor: colors.infoBorder,
       paddingHorizontal: 6,
-      paddingVertical: 3,
+      paddingVertical: 2,
       borderRadius: 4,
     },
     badgePidioMasText: {
-      fontSize: 11,
+      fontSize: 10.5,
       fontWeight: '700',
       color: colors.info,
     },
     badgePidioMenos: {
-      flexDirection: 'row',
-      alignItems: 'center',
       backgroundColor: colors.warningLight,
       borderWidth: 1,
       borderColor: colors.warningBorder,
       paddingHorizontal: 6,
-      paddingVertical: 3,
+      paddingVertical: 2,
       borderRadius: 4,
     },
     badgePidioMenosText: {
-      fontSize: 11,
+      fontSize: 10.5,
       fontWeight: '700',
       color: colors.warning,
     },
-    cantidadesInfoRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 8,
-      marginTop: 8,
-    },
-    infoPill: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: colors.surfaceSubtle,
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      borderRadius: 4,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    infoPillLabel: {
+    itemMetaLine: {
       fontSize: 11.5,
       color: colors.textMuted,
-      marginRight: 4,
-    },
-    infoPillValor: {
-      fontSize: 11.5,
-      fontWeight: '700',
-      color: colors.text,
-      fontVariant: ['tabular-nums'],
-    },
-    infoPillStock: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: colors.surfaceSubtle,
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      borderRadius: 4,
-      borderWidth: 1,
-      borderColor: colors.borderStrong,
-    },
-    infoPillLabelStock: {
-      fontSize: 11.5,
-      color: colors.textMuted,
-      marginRight: 4,
-    },
-    infoPillValorStock: {
-      fontSize: 11.5,
-      fontWeight: '700',
-      color: colors.text,
+      marginTop: 4,
       fontVariant: ['tabular-nums'],
     },
     bandeoBadge: {
@@ -2267,36 +2155,33 @@ const createStyles = (colors) => {
       backgroundColor: colors.warningLight,
       borderColor: colors.warningBorder,
       borderWidth: 1,
-      paddingVertical: 4,
+      paddingVertical: 3,
       paddingHorizontal: 8,
       borderRadius: 4,
       marginTop: 6,
       gap: 6,
+      alignSelf: 'flex-start',
     },
     bandeoText: {
-      fontSize: 11.5,
+      fontSize: 11,
       fontWeight: '600',
       color: colors.warning,
     },
-    controlCantidadContenedor: {
+    itemControlsRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      marginTop: 12,
-    },
-    controlCantidadLabel: {
-      fontSize: 13,
-      fontWeight: '700',
-      color: colors.textSecondary,
+      marginTop: 10,
+      gap: 8,
     },
     stepperDirectoRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
+      gap: 4,
     },
     stepperBotonMenos: {
-      minWidth: 48,
-      minHeight: 48,
+      minWidth: 40,
+      minHeight: 40,
       borderRadius: 4,
       borderWidth: 1,
       borderColor: colors.borderStrong,
@@ -2305,22 +2190,22 @@ const createStyles = (colors) => {
       justifyContent: 'center',
     },
     stepperInputNumerico: {
-      minWidth: 72,
-      minHeight: 48,
+      minWidth: 54,
+      minHeight: 40,
       borderWidth: 1,
       borderColor: colors.borderStrong,
       borderRadius: 4,
       backgroundColor: colors.inputBg,
       textAlign: 'center',
-      fontSize: 18,
+      fontSize: 16,
       fontWeight: '800',
       color: colors.text,
       fontVariant: ['tabular-nums'],
-      paddingHorizontal: 6,
+      paddingHorizontal: 4,
     },
     stepperBotonMas: {
-      minWidth: 48,
-      minHeight: 48,
+      minWidth: 40,
+      minHeight: 40,
       borderRadius: 4,
       borderWidth: 1,
       borderColor: colors.borderStrong,
@@ -2328,20 +2213,39 @@ const createStyles = (colors) => {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    subtotalRow: {
-      flexDirection: 'row',
-      justifyContent: 'flex-end',
-      alignItems: 'center',
-      marginTop: 8,
-      gap: 6,
+    itemRightControls: {
+      alignItems: 'flex-end',
+      gap: 4,
     },
-    subtotalLabel: {
-      fontSize: 12,
-      color: colors.textMuted,
+    quickToggleGroup: {
+      flexDirection: 'row',
+      gap: 4,
+    },
+    quickBtn: {
+      paddingHorizontal: 8,
+      minHeight: 28,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surfaceSubtle,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    quickBtnActive: {
+      backgroundColor: colors.primaryLight,
+      borderColor: colors.primaryBorder,
+    },
+    quickBtnText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.textSecondary,
+    },
+    quickBtnTextActive: {
+      color: colors.primaryText,
     },
     subtotalNum: {
       fontSize: 13.5,
-      fontWeight: '700',
+      fontWeight: '800',
       color: colors.text,
       fontVariant: ['tabular-nums'],
     },
@@ -2349,21 +2253,21 @@ const createStyles = (colors) => {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      minHeight: 48,
+      minHeight: 44,
       backgroundColor: colors.primaryLight,
       borderWidth: 1,
       borderColor: colors.primaryBorder,
       borderRadius: 4,
-      marginTop: 14,
-      paddingHorizontal: 16,
+      marginTop: 12,
+      paddingHorizontal: 14,
     },
     btnAgregarProductoCamionTexto: {
-      fontSize: 13.5,
+      fontSize: 13,
       fontWeight: '700',
       color: colors.primaryText,
     },
     totalBox: {
-      marginTop: 16,
+      marginTop: 14,
       paddingTop: 12,
       borderTopWidth: 1.5,
       borderTopColor: colors.borderStrong,
@@ -2372,23 +2276,61 @@ const createStyles = (colors) => {
       alignItems: 'center',
     },
     totalBoxLabel: {
-      fontSize: 12,
+      fontSize: 11.5,
       color: colors.textMuted,
     },
     totalBoxBultos: {
-      fontSize: 15,
+      fontSize: 14.5,
       fontWeight: '700',
       color: colors.text,
       fontVariant: ['tabular-nums'],
     },
     totalBoxAmount: {
-      fontSize: 20,
+      fontSize: 19,
       fontWeight: '800',
       color: colors.primaryText,
       fontVariant: ['tabular-nums'],
     },
+    situacionCompactRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+    },
+    situacionCompactInfo: {
+      flex: 1,
+    },
+    situacionCompactLabel: {
+      fontSize: 11,
+      color: colors.textMuted,
+      fontWeight: '600',
+    },
+    situacionCompactValue: {
+      fontSize: 13.5,
+      fontWeight: '700',
+      color: colors.text,
+      marginTop: 1,
+    },
+    btnCambiarSituacion: {
+      paddingHorizontal: 10,
+      minHeight: 34,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+      backgroundColor: colors.surfaceSubtle,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    btnCambiarSituacionText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.primaryText,
+    },
     chipsSituacionGrid: {
       gap: 8,
+      marginTop: 12,
+      paddingTop: 12,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
     },
     chipSituacion: {
       flexDirection: 'row',
@@ -2708,34 +2650,6 @@ const createStyles = (colors) => {
       color: colors.textSecondary,
       lineHeight: 18,
     },
-    botonesAccionRapidaRow: {
-      flexDirection: 'row',
-      gap: 8,
-      marginTop: 8,
-      marginBottom: 4,
-    },
-    btnAccionRapida: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: colors.successLight,
-      borderWidth: 1,
-      borderColor: colors.successBorder,
-      borderRadius: 4,
-      minHeight: 40,
-      paddingHorizontal: 10,
-    },
-    btnAccionRapidaTexto: {
-      fontSize: 11.5,
-      fontWeight: '700',
-      color: colors.success,
-    },
-    btnAccionRapidaCero: {
-      backgroundColor: colors.surfaceSubtle,
-      borderColor: colors.border,
-    },
-    btnAccionRapidaCeroTexto: {
-      color: colors.textSecondary,
-    },
     alertaExcedenteCard: {
       marginTop: 14,
       backgroundColor: colors.dangerLight,
@@ -2834,11 +2748,6 @@ const createStyles = (colors) => {
       fontSize: 16,
       letterSpacing: 4,
       color: colors.text,
-    },
-    hintPin: {
-      fontSize: 11,
-      color: colors.textMuted,
-      marginTop: 4,
     },
     toggleNegativaRow: {
       flexDirection: 'row',

@@ -75,10 +75,9 @@ export const BandejaAvisosScreen = ({ navigation }) => {
         style={[
           styles.card,
           {
-            backgroundColor: colors.surface,
-            borderColor: item.leido ? colors.border : colors.primary,
+            backgroundColor: item.leido ? colors.surface : colors.primaryLight,
+            borderColor: item.leido ? colors.border : colors.primaryBorder,
           },
-          !item.leido && styles.cardNoLeida,
         ]}
         onPress={() => manejarPresionarAviso(item, navigation)}
         activeOpacity={0.75}
@@ -87,34 +86,23 @@ export const BandejaAvisosScreen = ({ navigation }) => {
       >
         <View style={styles.cardHeader}>
           <Badge text={meta.etiqueta} variant={meta.variant} icon={meta.icono} />
-          <Text style={[styles.fecha, { color: colors.textMuted }]}>
-            {item.fecha_creacion
-              ? new Date(item.fecha_creacion).toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })
-              : ""}
-          </Text>
+          <View style={styles.metaRight}>
+            {!item.leido && (
+              <View style={[styles.unreadDot, { backgroundColor: colors.primary }]} />
+            )}
+            <Text style={[styles.fecha, { color: colors.textMuted }]}>
+              {item.fecha_creacion
+                ? new Date(item.fecha_creacion).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })
+                : ""}
+            </Text>
+          </View>
         </View>
 
         <Text style={[styles.titulo, { color: colors.text }]}>{item.titulo}</Text>
         <Text style={[styles.mensaje, { color: colors.textSecondary }]}>{item.mensaje}</Text>
-
-        {!item.leido && (
-          <View
-            style={[
-              styles.badgePendiente,
-              {
-                backgroundColor: colors.primaryLight,
-                borderColor: colors.primaryBorder,
-              },
-            ]}
-          >
-            <Text style={[styles.badgePendienteText, { color: colors.primaryText }]}>
-              NUEVO - TOCAR PARA VER
-            </Text>
-          </View>
-        )}
       </TouchableOpacity>
     );
   };
@@ -129,7 +117,7 @@ export const BandejaAvisosScreen = ({ navigation }) => {
       }
       showOfflineBanner={false}
     >
-      {notificaciones.length > 0 && (
+      {conteoNoLeidas > 0 && (
         <View
           style={[
             styles.barraAcciones,
@@ -140,35 +128,24 @@ export const BandejaAvisosScreen = ({ navigation }) => {
           ]}
         >
           <Text style={[styles.contadorTexto, { color: colors.textMuted }]}>
-            {notificaciones.length}{" "}
-            {notificaciones.length === 1 ? "aviso registrado" : "avisos registrados"}
+            {conteoNoLeidas} sin leer
           </Text>
           <TouchableOpacity
             style={[
               styles.botonMarcarTodas,
               {
-                backgroundColor:
-                  conteoNoLeidas > 0 ? colors.primaryLight : colors.surfaceSubtle,
-                borderColor: conteoNoLeidas > 0 ? colors.primaryBorder : colors.border,
+                backgroundColor: colors.primaryLight,
+                borderColor: colors.primaryBorder,
               },
             ]}
             onPress={marcarTodasComoLeidas}
-            disabled={conteoNoLeidas === 0}
             activeOpacity={0.75}
             accessibilityRole="button"
             accessibilityLabel="Marcar todas como leídas"
           >
-            <CheckCheck
-              size={15}
-              color={conteoNoLeidas > 0 ? colors.primaryText : colors.textMuted}
-            />
-            <Text
-              style={[
-                styles.botonMarcarTodasTexto,
-                { color: conteoNoLeidas > 0 ? colors.primaryText : colors.textMuted },
-              ]}
-            >
-              Marcar todas como leídas
+            <CheckCheck size={15} color={colors.primaryText} />
+            <Text style={[styles.botonMarcarTodasTexto, { color: colors.primaryText }]}>
+              Marcar leídas
             </Text>
           </TouchableOpacity>
         </View>
@@ -237,8 +214,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     minHeight: 48,
   },
-  cardNoLeida: {
-    borderLeftWidth: 4,
+  metaRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexShrink: 0,
+  },
+  unreadDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   cardHeader: {
     flexDirection: "row",
@@ -260,19 +245,6 @@ const styles = StyleSheet.create({
   mensaje: {
     fontSize: 13,
     lineHeight: 18,
-  },
-  badgePendiente: {
-    alignSelf: "flex-start",
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    marginTop: 10,
-    borderWidth: 1,
-  },
-  badgePendienteText: {
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.5,
   },
 });
 

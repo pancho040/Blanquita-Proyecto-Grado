@@ -17,15 +17,11 @@ import {
   AlertCircle,
   AlertTriangle,
   Gift,
-  DollarSign,
   CheckCircle2,
-  Clock,
 } from 'lucide-react-native';
 import { useThemeColors } from '../../context/ThemeContext';
 import { ScreenShell } from '../../components/common/ScreenShell';
 import { Card } from '../../components/common/Card';
-import { Badge } from '../../components/common/Badge';
-import { KpiStrip } from '../../components/common/KpiStrip';
 import { EmptyState } from '../../components/common/EmptyState';
 import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorState } from '../../components/common/ErrorState';
@@ -143,53 +139,40 @@ export const MiInventarioScreen = () => {
 
     return (
       <Card style={styles.cardItem}>
-        {/* Cabecera del Producto */}
+        {/* Fila principal: Producto + En camión & P. Vigente */}
         <View style={styles.cardHeader}>
-          <View style={styles.iconProducto}>
-            <Package size={18} color={colors.primaryText} />
-          </View>
-          <View style={{ flex: 1 }}>
+          <View style={styles.productoInfoCol}>
             <Text style={styles.nombreProducto} numberOfLines={2}>
               {item.nombre_producto}
             </Text>
-            <Text style={styles.subProducto}>
+            <Text style={styles.subProducto} numberOfLines={1}>
               {item.codigo_presentacion} • {item.tipo_contenedor || 'Paquete'}
             </Text>
           </View>
-          <View style={styles.badgeSaldo}>
-            <Text style={styles.badgeSaldoNumero}>{remanente}</Text>
-            <Text style={styles.badgeSaldoLabel}>En camión</Text>
-          </View>
-        </View>
-
-        {/* Desglose de Cantidades */}
-        <View style={styles.metricasRow}>
-          <View style={styles.metricaMini}>
-            <Text style={styles.metricaMiniLabel}>Cargados</Text>
-            <Text style={styles.metricaMiniValor}>{cargado}</Text>
-          </View>
-          <View style={styles.metricaMini}>
-            <Text style={styles.metricaMiniLabel}>Entregados</Text>
-            <Text style={styles.metricaMiniValor}>{entregado}</Text>
-          </View>
-          <View style={styles.metricaMini}>
-            <Text style={styles.metricaMiniLabel}>P. Salida</Text>
-            <Text style={styles.metricaMiniValor}>Bs. {precioCarga.toFixed(2)}</Text>
-          </View>
-          <View style={styles.metricaMini}>
-            <Text style={styles.metricaMiniLabel}>P. Vigente</Text>
+          <View style={styles.saldoPrecioCol}>
+            <Text style={styles.saldoPrincipal}>
+              {remanente} <Text style={styles.saldoPrincipalUnidad}>en camión</Text>
+            </Text>
             <Text
               style={[
-                styles.metricaMiniValor,
+                styles.precioVigente,
                 difUnit !== 0 && { color: difUnit > 0 ? colors.success : colors.danger },
               ]}
             >
-              Bs. {precioActual.toFixed(2)}
+              Bs. {precioActual.toFixed(2)} c/u
             </Text>
           </View>
         </View>
 
-        {/* Banner de Bandeo */}
+        {/* Línea secundaria compacta */}
+        <Text style={styles.metaSecundaria} numberOfLines={2}>
+          Cargados: {cargado} · Entregados: {entregado} · P. Salida: Bs. {precioCarga.toFixed(2)} · Remanente: Bs. {valorRemReval.toFixed(2)}
+          {difUnit !== 0
+            ? ` (${difUnit > 0 ? '+' : ''}${(difUnit * remanente).toFixed(2)} reval.)`
+            : ''}
+        </Text>
+
+        {/* Banner de Bandeo (solo si aplica) */}
         {item.es_bandeo && item.valor_bandeo > 0 && (
           <View style={styles.bandeoBanner}>
             <Gift size={13} color={colors.success} />
@@ -198,25 +181,6 @@ export const MiInventarioScreen = () => {
             </Text>
           </View>
         )}
-
-        {/* Valorización del Remanente */}
-        <View style={styles.cardFooter}>
-          <Text style={styles.footerLabel}>Rendición remanente:</Text>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={styles.footerMonto}>Bs. {valorRemReval.toFixed(2)}</Text>
-            {difUnit !== 0 && (
-              <Text
-                style={[
-                  styles.footerDif,
-                  { color: difUnit > 0 ? colors.success : colors.danger },
-                ]}
-              >
-                {difUnit > 0 ? '+' : ''}
-                {(difUnit * remanente).toFixed(2)} Bs. reval.
-              </Text>
-            )}
-          </View>
-        </View>
       </Card>
     );
   };
@@ -278,53 +242,43 @@ export const MiInventarioScreen = () => {
           ListHeaderComponent={
             inventario ? (
               <View style={styles.headerKpis}>
-                {/* Tarjeta Total a Rendir */}
-                <Card style={styles.kpiTotalRendirCard}>
-                  <View style={styles.kpiTotalRendirHeader}>
-                    <DollarSign size={16} color={colors.primaryText} />
-                    <Text style={styles.kpiTotalRendirTitulo}>TOTAL A RENDIR</Text>
-                  </View>
-                  <Text style={styles.kpiTotalRendirMonto}>
-                    Bs. {totalUnicoRendir.toFixed(2)}
-                  </Text>
-                  <View style={styles.desgloseRendirBox}>
-                    <View style={styles.desgloseRendirRow}>
-                      <Text style={styles.desgloseRendirLabel}>Ventas en ruta:</Text>
-                      <Text style={styles.desgloseRendirValor}>
-                        Bs. {totalVentasSalida.toFixed(2)}
+                {/* Tarjeta única de Resumen */}
+                <Card style={styles.resumenTopCard}>
+                  <View style={styles.resumenTopHeader}>
+                    <View>
+                      <Text style={styles.kpiTotalRendirTitulo}>TOTAL A RENDIR</Text>
+                      <Text style={styles.kpiTotalRendirMonto}>
+                        Bs. {totalUnicoRendir.toFixed(2)}
                       </Text>
                     </View>
-                    <View style={styles.desgloseRendirRow}>
-                      <Text style={styles.desgloseRendirLabel}>Sobrante (vigente):</Text>
-                      <Text style={styles.desgloseRendirValor}>Bs. {valorReval.toFixed(2)}</Text>
+                  </View>
+                  <Text style={styles.desgloseInline}>
+                    Ventas: Bs. {totalVentasSalida.toFixed(2)} · Sobrante: Bs. {valorReval.toFixed(2)}
+                  </Text>
+
+                  <View style={styles.inlineMetricsRow}>
+                    <View style={styles.inlineMetricItem}>
+                      <Text style={styles.inlineMetricLabel}>Productos</Text>
+                      <Text style={styles.inlineMetricValue}>{items.length}</Text>
+                    </View>
+                    <View style={styles.inlineMetricDivider} />
+                    <View style={styles.inlineMetricItem}>
+                      <Text style={styles.inlineMetricLabel}>En camión</Text>
+                      <Text style={[styles.inlineMetricValue, { color: colors.primaryText }]}>
+                        {Number(inventario.total_saldo_camion || 0).toFixed(0)}
+                      </Text>
+                    </View>
+                    <View style={styles.inlineMetricDivider} />
+                    <View style={styles.inlineMetricItem}>
+                      <Text style={styles.inlineMetricLabel}>Entregados</Text>
+                      <Text style={[styles.inlineMetricValue, { color: colors.success }]}>
+                        {Number(inventario.total_bultos_entregados || 0).toFixed(0)}
+                      </Text>
                     </View>
                   </View>
                 </Card>
 
-                {/* Franja KPI de Cantidades */}
-                <KpiStrip
-                  items={[
-                    {
-                      key: 'cargados',
-                      label: 'Cargados',
-                      value: Number(inventario.total_bultos_cargados || 0).toFixed(0),
-                    },
-                    {
-                      key: 'entregados',
-                      label: 'Entregados',
-                      value: Number(inventario.total_bultos_entregados || 0).toFixed(0),
-                      tone: 'success',
-                    },
-                    {
-                      key: 'saldo',
-                      label: 'Saldo Físico',
-                      value: Number(inventario.total_saldo_camion || 0).toFixed(0),
-                      tone: 'primary',
-                    },
-                  ]}
-                />
-
-                {/* Revalorización */}
+                {/* Revalorización (solo si existe ajuste) */}
                 {ajusteReval !== 0 && (
                   <View
                     style={[
@@ -332,21 +286,17 @@ export const MiInventarioScreen = () => {
                       ajusteReval > 0 ? styles.revalCardUp : styles.revalCardDown,
                     ]}
                   >
-                    <View style={styles.revalIconWrapper}>
-                      {ajusteReval > 0 ? (
-                        <TrendingUp size={18} color={colors.success} />
-                      ) : (
-                        <TrendingDown size={18} color={colors.danger} />
-                      )}
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.revalTitle}>
-                        {ajusteReval > 0 ? 'Sobrante Revalorizado' : 'Ajuste de Precios'}
+                    {ajusteReval > 0 ? (
+                      <TrendingUp size={16} color={colors.success} />
+                    ) : (
+                      <TrendingDown size={16} color={colors.danger} />
+                    )}
+                    <Text style={styles.revalDesc}>
+                      {ajusteReval > 0 ? 'Sobrante revalorizado' : 'Ajuste de precios'}:{' '}
+                      <Text style={{ fontWeight: '800' }}>
+                        {ajusteReval > 0 ? '+' : ''}Bs. {ajusteReval.toFixed(2)}
                       </Text>
-                      <Text style={styles.revalDesc}>
-                        Ajuste de {ajusteReval > 0 ? '+' : ''}Bs. {ajusteReval.toFixed(2)} sobre el sobrante
-                      </Text>
-                    </View>
+                    </Text>
                   </View>
                 )}
 
@@ -356,55 +306,27 @@ export const MiInventarioScreen = () => {
                     <View style={styles.badgeSolicitudEnviadaInv}>
                       <CheckCircle2 size={16} color={colors.success} />
                       <Text style={styles.badgeSolicitudTextoInv}>
-                        Solicitud enviada - Esperando aprobación en Web
+                        Carga solicitada · Esperando aprobación
                       </Text>
                     </View>
 
-                    <View style={styles.solicitudInfoFilaInv}>
-                      <Clock size={13} color={colors.textMuted} />
-                      <Text style={styles.solicitudSubInv}>
-                        Hora de envío:{' '}
-                        {selloCarga?.fecha_solicitud
-                          ? new Date(selloCarga.fecha_solicitud).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })
-                          : 'Reciente'}
+                    {selloCarga?.usar_remanente && (
+                      <Text style={styles.resumenItemTextoInv}>
+                        • Salida con remanente en camión
                       </Text>
-                    </View>
-
-                    <View style={styles.resumenItemsInv}>
-                      <Text style={styles.resumenItemsTituloInv}>Stock solicitado:</Text>
-                      {selloCarga?.usar_remanente && (
-                        <Text style={styles.resumenItemTextoInv}>
-                          • Salida con stock remanente en camión confirmada
-                        </Text>
-                      )}
-                      {selloCarga?.items_solicitados && selloCarga.items_solicitados.length > 0 ? (
-                        selloCarga.items_solicitados.map((it, idx) => (
+                    )}
+                    {selloCarga?.items_solicitados && selloCarga.items_solicitados.length > 0 && (
+                      <View style={styles.resumenItemsInv}>
+                        {selloCarga.items_solicitados.map((it, idx) => (
                           <Text key={it.presentacion_id || idx} style={styles.resumenItemTextoInv}>
                             • {it.nombre_producto || `Item #${it.presentacion_id}`}:{' '}
-                            <Text style={{ fontWeight: '800', color: colors.text }}>
-                              {it.cantidad_solicitada || it.cantidad || 0} bultos
+                            <Text style={{ fontWeight: '700', color: colors.text }}>
+                              {it.cantidad_solicitada || it.cantidad || 0} u.
                             </Text>
                           </Text>
-                        ))
-                      ) : !selloCarga?.usar_remanente ? (
-                        <Text style={styles.resumenItemTextoInv}>
-                          • Carga estándar programada para el camión
-                        </Text>
-                      ) : null}
-                      {selloCarga?.observacion ? (
-                        <Text
-                          style={[
-                            styles.resumenItemTextoInv,
-                            { fontStyle: 'italic', color: colors.textMuted, marginTop: 2 },
-                          ]}
-                        >
-                          Nota: &quot;{selloCarga.observacion}&quot;
-                        </Text>
-                      ) : null}
-                    </View>
+                        ))}
+                      </View>
+                    )}
 
                     <TouchableOpacity
                       style={styles.btnActualizarEstadoPequeno}
@@ -424,21 +346,15 @@ export const MiInventarioScreen = () => {
                   <View style={styles.bannerObservadaInv}>
                     <View style={styles.badgeObservadaInv}>
                       <AlertTriangle size={16} color={colors.warning} />
-                      <Text style={styles.badgeObservadaTextoInv}>
-                        Solicitud Observada por Almacén
-                      </Text>
+                      <Text style={styles.badgeObservadaTextoInv}>Carga observada</Text>
                     </View>
-
                     <Text style={styles.motivoObservadaTextoInv}>
-                      &quot;
                       {motivoObservacionCarga ||
                         asignacionActiva?.motivo_observacion ||
-                        'La solicitud presenta observaciones en las cantidades.'}
-                      &quot;
+                        'Revise las cantidades solicitadas.'}
                     </Text>
-
                     <Button
-                      title="Corregir y Reenviar Solicitud de Carga"
+                      title="Corregir carga"
                       icon={Package}
                       variant="primary"
                       size="md"
@@ -450,21 +366,15 @@ export const MiInventarioScreen = () => {
                   <View style={styles.bannerRechazadaInv}>
                     <View style={styles.badgeRechazadaInv}>
                       <AlertCircle size={16} color={colors.danger} />
-                      <Text style={styles.badgeRechazadaTextoInv}>
-                        Solicitud de Carga Rechazada
-                      </Text>
+                      <Text style={styles.badgeRechazadaTextoInv}>Carga rechazada</Text>
                     </View>
-
                     <Text style={styles.motivoRechazadaTextoInv}>
-                      &quot;
                       {motivoRechazoCarga ||
                         asignacionActiva?.motivo_rechazo ||
-                        'La solicitud fue rechazada por el supervisor de almacén.'}
-                      &quot;
+                        'La solicitud fue rechazada por almacén.'}
                     </Text>
-
                     <Button
-                      title="Nueva Solicitud de Carga"
+                      title="Nueva solicitud de carga"
                       icon={Package}
                       variant="primary"
                       size="md"
@@ -476,18 +386,16 @@ export const MiInventarioScreen = () => {
                   <View style={styles.bannerRutaAprobadaInv}>
                     <ShieldCheck size={16} color={colors.success} />
                     <Text style={styles.bannerRutaAprobadaTexto}>
-                      Inventario habilitado para repartos y cobranzas
+                      Carga aprobada para ruta
                     </Text>
-                    <Badge text="APROBADO" variant="APROBADO" />
                   </View>
                 ) : (
                   <Button
-                    title="Solicitar Carga / Stock a Almacén"
+                    title="Solicitar carga"
                     icon={Package}
                     variant="outline"
                     size="md"
                     onPress={() => setModalCargaVisible(true)}
-                    style={{ marginTop: 4 }}
                   />
                 )}
               </View>
@@ -540,22 +448,19 @@ const crearEstilos = (theme) =>
       marginBottom: 14,
       gap: 10,
     },
-    kpiTotalRendirCard: {
+    resumenTopCard: {
       padding: 14,
-      borderWidth: 1.5,
-      borderColor: theme.primary,
       marginBottom: 0,
     },
-    kpiTotalRendirHeader: {
+    resumenTopHeader: {
       flexDirection: 'row',
+      justifyContent: 'space-between',
       alignItems: 'center',
-      gap: 6,
-      marginBottom: 4,
     },
     kpiTotalRendirTitulo: {
-      color: theme.primaryText,
-      fontSize: 12,
-      fontWeight: '800',
+      color: theme.textMuted,
+      fontSize: 11,
+      fontWeight: '700',
       letterSpacing: 0.5,
     },
     kpiTotalRendirMonto: {
@@ -563,38 +468,51 @@ const crearEstilos = (theme) =>
       fontSize: 24,
       fontWeight: '900',
       fontVariant: ['tabular-nums'],
-      marginVertical: 4,
+      marginTop: 2,
     },
-    desgloseRendirBox: {
-      marginTop: 8,
-      paddingTop: 8,
-      borderTopWidth: 1,
-      borderTopColor: theme.border,
-      gap: 4,
-    },
-    desgloseRendirRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-    },
-    desgloseRendirLabel: {
-      color: theme.textMuted,
-      fontSize: 11.5,
-      fontWeight: '500',
-    },
-    desgloseRendirValor: {
+    desgloseInline: {
       color: theme.textSecondary,
       fontSize: 12,
-      fontWeight: '700',
+      marginTop: 4,
       fontVariant: ['tabular-nums'],
+    },
+    inlineMetricsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 12,
+      paddingTop: 10,
+      borderTopWidth: 1,
+      borderTopColor: theme.border,
+    },
+    inlineMetricItem: {
+      flex: 1,
+      alignItems: 'center',
+    },
+    inlineMetricDivider: {
+      width: 1,
+      height: 24,
+      backgroundColor: theme.border,
+    },
+    inlineMetricLabel: {
+      color: theme.textMuted,
+      fontSize: 11,
+      fontWeight: '600',
+    },
+    inlineMetricValue: {
+      color: theme.text,
+      fontSize: 16,
+      fontWeight: '800',
+      fontVariant: ['tabular-nums'],
+      marginTop: 2,
     },
     revalCard: {
       flexDirection: 'row',
       alignItems: 'center',
       borderRadius: 4,
-      padding: 12,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
       borderWidth: 1,
-      gap: 10,
+      gap: 8,
     },
     revalCardUp: {
       backgroundColor: theme.successLight,
@@ -604,39 +522,24 @@ const crearEstilos = (theme) =>
       backgroundColor: theme.dangerLight,
       borderColor: theme.dangerBorder,
     },
-    revalIconWrapper: {
-      padding: 6,
-      borderRadius: 4,
-      backgroundColor: theme.surface,
-      borderWidth: 1,
-      borderColor: theme.border,
-    },
-    revalTitle: {
-      color: theme.text,
-      fontSize: 13,
-      fontWeight: '700',
-    },
     revalDesc: {
-      color: theme.textSecondary,
-      fontSize: 11.5,
-      marginTop: 2,
-      lineHeight: 16,
+      color: theme.text,
+      fontSize: 12,
+      flex: 1,
+      fontVariant: ['tabular-nums'],
     },
     cardItem: {
-      padding: 14,
+      padding: 12,
       marginBottom: 10,
     },
     cardHeader: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
       gap: 10,
     },
-    iconProducto: {
-      backgroundColor: theme.primaryLight,
-      borderWidth: 1,
-      borderColor: theme.primaryBorder,
-      padding: 8,
-      borderRadius: 4,
+    productoInfoCol: {
+      flex: 1,
     },
     nombreProducto: {
       color: theme.text,
@@ -645,61 +548,46 @@ const crearEstilos = (theme) =>
     },
     subProducto: {
       color: theme.textMuted,
-      fontSize: 11,
+      fontSize: 11.5,
       marginTop: 2,
     },
-    badgeSaldo: {
-      backgroundColor: theme.infoLight,
-      paddingHorizontal: 10,
-      paddingVertical: 4,
-      borderRadius: 4,
-      alignItems: 'center',
-      borderWidth: 1,
-      borderColor: theme.infoBorder,
+    saldoPrecioCol: {
+      alignItems: 'flex-end',
     },
-    badgeSaldoNumero: {
+    saldoPrincipal: {
       color: theme.primaryText,
       fontSize: 16,
       fontWeight: '800',
       fontVariant: ['tabular-nums'],
     },
-    badgeSaldoLabel: {
-      color: theme.info,
-      fontSize: 9.5,
-      fontWeight: '700',
-    },
-    metricasRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      backgroundColor: theme.surfaceSubtle,
-      borderRadius: 4,
-      padding: 8,
-      marginTop: 10,
-      borderWidth: 1,
-      borderColor: theme.border,
-    },
-    metricaMini: {
-      alignItems: 'center',
-      flex: 1,
-    },
-    metricaMiniLabel: {
+    saldoPrincipalUnidad: {
       color: theme.textMuted,
-      fontSize: 10,
+      fontSize: 11,
       fontWeight: '600',
     },
-    metricaMiniValor: {
-      color: theme.text,
+    precioVigente: {
+      color: theme.textSecondary,
       fontSize: 12,
       fontWeight: '700',
       fontVariant: ['tabular-nums'],
       marginTop: 2,
     },
+    metaSecundaria: {
+      color: theme.textMuted,
+      fontSize: 11.5,
+      marginTop: 8,
+      paddingTop: 8,
+      borderTopWidth: 1,
+      borderTopColor: theme.border,
+      fontVariant: ['tabular-nums'],
+      lineHeight: 16,
+    },
     bandeoBanner: {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: theme.successLight,
-      paddingHorizontal: 10,
-      paddingVertical: 6,
+      paddingHorizontal: 8,
+      paddingVertical: 5,
       borderRadius: 4,
       marginTop: 8,
       gap: 6,
@@ -712,30 +600,6 @@ const crearEstilos = (theme) =>
       fontWeight: '600',
       flex: 1,
     },
-    cardFooter: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginTop: 10,
-      paddingTop: 8,
-      borderTopWidth: 1,
-      borderTopColor: theme.border,
-    },
-    footerLabel: {
-      color: theme.textMuted,
-      fontSize: 12,
-    },
-    footerMonto: {
-      color: theme.primaryText,
-      fontSize: 14,
-      fontWeight: '800',
-      fontVariant: ['tabular-nums'],
-    },
-    footerDif: {
-      fontSize: 10.5,
-      fontWeight: '600',
-      fontVariant: ['tabular-nums'],
-    },
     bannerSolicitudEnviadaInv: {
       padding: 12,
       borderColor: theme.successBorder,
@@ -746,7 +610,7 @@ const crearEstilos = (theme) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
-      marginBottom: 6,
+      marginBottom: 8,
     },
     badgeSolicitudTextoInv: {
       color: theme.success,
@@ -754,32 +618,9 @@ const crearEstilos = (theme) =>
       fontWeight: '800',
       flex: 1,
     },
-    solicitudInfoFilaInv: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-      marginBottom: 8,
-    },
-    solicitudSubInv: {
-      color: theme.textMuted,
-      fontSize: 11.5,
-      fontWeight: '500',
-    },
     resumenItemsInv: {
-      backgroundColor: theme.surfaceSubtle,
-      borderRadius: 4,
-      borderWidth: 1,
-      borderColor: theme.border,
-      padding: 10,
-      gap: 4,
+      gap: 3,
       marginBottom: 10,
-    },
-    resumenItemsTituloInv: {
-      color: theme.textSecondary,
-      fontSize: 11,
-      fontWeight: '800',
-      textTransform: 'uppercase',
-      marginBottom: 2,
     },
     resumenItemTextoInv: {
       color: theme.textSecondary,

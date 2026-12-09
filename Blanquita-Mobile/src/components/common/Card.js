@@ -20,10 +20,10 @@ export const Card = ({
   const content = (
     <>
       {(title || IconComponent) && (
-        <View style={[styles.header, { borderBottomColor: colors.border }]}>
+        <View style={styles.header}>
           {IconComponent && (
             <View style={styles.iconBox}>
-              <IconComponent size={18} color={colors.primaryText} />
+              <IconComponent size={16} color={colors.primaryText} />
             </View>
           )}
           {title ? <Text style={[styles.title, { color: colors.text }]}>{title}</Text> : null}
@@ -52,7 +52,7 @@ export const Card = ({
 const styles = StyleSheet.create({
   card: {
     borderRadius: 4, // DESIGN.md: Máximo 4px de radio
-    padding: 16,
+    padding: 14,
     borderWidth: 1,
     shadowOpacity: 0,
     elevation: 0,
@@ -61,9 +61,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 12,
-    borderBottomWidth: 1,
-    paddingBottom: 8,
+    marginBottom: 10,
   },
   iconBox: {
     marginRight: 8,

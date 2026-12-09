@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   RefreshControl,
 } from "react-native";
-import { useThemeColors } from "../../context/ThemeContext";
+import { useTheme } from "../../context/ThemeContext";
 import { useNetwork } from "../../context/NetworkContext";
 import { useAuth } from "../../context/AuthContext";
 import { SyncQueue } from "../../database/syncQueue";
@@ -17,25 +17,24 @@ import { ScreenShell } from "../../components/common/ScreenShell";
 import { Card } from "../../components/common/Card";
 import { Button } from "../../components/common/Button";
 import { Badge } from "../../components/common/Badge";
-import { KpiStrip } from "../../components/common/KpiStrip";
 import { EmptyState } from "../../components/common/EmptyState";
 import {
   Wifi,
   WifiOff,
   RotateCw,
   Database,
-  Server,
   FileText,
   CheckCircle2,
   AlertTriangle,
   Lock,
   User,
-  Clock,
   LogOut,
+  Sun,
+  Moon,
 } from "lucide-react-native";
 
 export const SincronizacionScreen = () => {
-  const colors = useThemeColors();
+  const { isDark, colors, toggleTema } = useTheme();
   const { isOnline, connectionType, forzarSincronizacion, syncInProgress, pendientes } = useNetwork();
   const { usuario, sesionExpirada, cerrarSesion, cerrarSesionConConfirmacion } = useAuth();
 
@@ -202,7 +201,7 @@ export const SincronizacionScreen = () => {
   return (
     <ScreenShell
       title="Conexión y Sincronización"
-      subtitle="Monitor de transmisiones y almacenamiento local"
+      subtitle={isOnline ? "En línea" : "Sin conexión"}
       showOfflineBanner={false}
     >
       <ScrollView
@@ -228,103 +227,50 @@ export const SincronizacionScreen = () => {
           </View>
         )}
 
-        {/* Estado del Enlace de Datos */}
-        <Card title="Estado del Enlace de Datos" icon={Server} style={styles.cardSection}>
+        {/* Almacén Local y Sincronización (acción principal arriba) */}
+        <Card title="Almacén Local de Operaciones" icon={Database} style={styles.cardSection}>
           <View style={styles.statusRow}>
             <View
               style={[
                 styles.statusIconBox,
                 {
-                  backgroundColor: colors.surfaceSubtle,
-                  borderColor: colors.border,
+                  backgroundColor: isOnline ? colors.successLight : colors.dangerLight,
+                  borderColor: isOnline ? colors.successBorder : colors.dangerBorder,
                 },
               ]}
             >
               {isOnline ? (
-                <Wifi size={22} color={colors.success} />
+                <Wifi size={20} color={colors.success} />
               ) : (
-                <WifiOff size={22} color={colors.danger} />
+                <WifiOff size={20} color={colors.danger} />
               )}
             </View>
             <View style={styles.statusInfo}>
               <Text style={[styles.statusTitle, { color: colors.text }]}>
-                {isOnline ? "Conexión Activa" : "Modo Offline Autónomo"}
+                {itemsCola.length === 0
+                  ? "Todo sincronizado"
+                  : `${itemsCola.length} operación(es) por enviar`}
               </Text>
               <Text style={[styles.statusSub, { color: colors.textSecondary }]}>
                 {isOnline
-                  ? `Canal: ${String(connectionType).toUpperCase()} • Enlace disponible`
-                  : "Guardado en el teléfono, pendiente de enviar"}
+                  ? `${String(connectionType || "Red").toUpperCase()} · Último envío: ${formatearFechaHora(ultimaSync)}`
+                  : "Guardado en el teléfono hasta recuperar señal"}
               </Text>
             </View>
-            <Badge
-              text={isOnline ? "ONLINE" : "OFFLINE"}
-              variant={isOnline ? "success" : "danger"}
-            />
           </View>
 
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-          <View style={styles.sessionInfoRow}>
-            <User size={16} color={colors.textSecondary} />
-            <Text style={[styles.sessionInfoText, { color: colors.textSecondary }]}>
-              Chofer:{" "}
-              <Text style={[styles.bold, { color: colors.text }]}>
-                {usuario?.NombreCompleto || usuario?.nombre || "Repartidor"}
-              </Text>
-            </Text>
-            <Badge
-              text={sesionExpirada ? "RENOVAR SESIÓN" : "SESIÓN VIGENTE"}
-              variant={sesionExpirada ? "warning" : "success"}
-            />
-          </View>
-
-          <View style={styles.lastSyncRow}>
-            <Clock size={15} color={colors.textMuted} />
-            <Text style={[styles.lastSyncText, { color: colors.textMuted }]}>
-              Último envío exitoso: {formatearFechaHora(ultimaSync)}
-            </Text>
-          </View>
-
-          <View style={[styles.logoutBtnBox, { borderTopColor: colors.border }]}>
-            <Button
-              title="Cerrar sesión"
-              icon={LogOut}
-              variant="danger"
-              size="md"
-              onPress={handleCerrarSesion}
-            />
-          </View>
-        </Card>
-
-        {/* Resumen de Cola */}
-        <Card title="Almacén Local de Operaciones" icon={Database} style={styles.cardSection}>
-          <KpiStrip
-            items={[
-              {
-                key: "pendientes",
-                label: "Pendientes de Enviar",
-                value: String(itemsCola.length),
-                tone: itemsCola.length > 0 ? "warning" : "success",
-              },
-              {
-                key: "estado",
-                label: "Estado Local",
-                value: "Protegido",
-                tone: "primary",
-              },
-            ]}
-          />
-
-          <View style={styles.syncBtnContainer}>
-            <Button
-              title={syncInProgress ? "Transmitiendo datos..." : "Sincronizar ahora"}
-              icon={RotateCw}
-              variant="primary"
-              loading={syncInProgress}
-              disabled={!isOnline || itemsCola.length === 0 || sesionExpirada}
-              onPress={handleSincronizar}
-            />
-          </View>
+          {itemsCola.length > 0 && (
+            <View style={styles.syncBtnContainer}>
+              <Button
+                title={syncInProgress ? "Transmitiendo datos..." : "Sincronizar ahora"}
+                icon={RotateCw}
+                variant="primary"
+                loading={syncInProgress}
+                disabled={!isOnline || sesionExpirada}
+                onPress={handleSincronizar}
+              />
+            </View>
+          )}
         </Card>
 
         {/* Detalle de Elementos en Cola */}
@@ -337,7 +283,7 @@ export const SincronizacionScreen = () => {
             <EmptyState
               icon={CheckCircle2}
               titulo="Bandeja al Día"
-              mensaje="Todas las entregas, cobros y cierres han sido transmitidos al servidor central."
+              mensaje="No hay operaciones pendientes de envío."
               style={styles.inlineEmpty}
             />
           ) : (
@@ -413,6 +359,50 @@ export const SincronizacionScreen = () => {
               );
             })
           )}
+        </Card>
+
+        {/* Cuenta y Preferencias (tema + cierre de sesión en un solo lugar limpio) */}
+        <Card title="Cuenta y Preferencias" icon={User} style={styles.cardSection}>
+          <View style={styles.sessionInfoRow}>
+            <Text style={[styles.sessionInfoText, { color: colors.textSecondary, marginLeft: 0 }]}>
+              Chofer:{" "}
+              <Text style={[styles.bold, { color: colors.text }]}>
+                {usuario?.NombreCompleto || usuario?.nombre || "Repartidor"}
+              </Text>
+            </Text>
+            <TouchableOpacity
+              onPress={toggleTema}
+              activeOpacity={0.75}
+              style={[
+                styles.themeChip,
+                {
+                  backgroundColor: colors.surfaceSubtle,
+                  borderColor: colors.border,
+                },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+            >
+              {isDark ? (
+                <Sun size={15} color={colors.warning} />
+              ) : (
+                <Moon size={15} color={colors.textSecondary} />
+              )}
+              <Text style={[styles.themeChipText, { color: colors.text }]}>
+                {isDark ? "Claro" : "Oscuro"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={[styles.logoutBtnBox, { borderTopColor: colors.border }]}>
+            <Button
+              title="Cerrar sesión"
+              icon={LogOut}
+              variant="danger"
+              size="md"
+              onPress={handleCerrarSesion}
+            />
+          </View>
         </Card>
       </ScrollView>
     </ScreenShell>
@@ -557,6 +547,19 @@ const styles = StyleSheet.create({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
+  },
+  themeChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    minHeight: 36,
+    borderRadius: 4,
+    borderWidth: 1,
+  },
+  themeChipText: {
+    fontSize: 12,
+    fontWeight: "700",
   },
 });
 

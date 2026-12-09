@@ -17,7 +17,7 @@ import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { Badge } from '../../components/common/Badge';
 import { Card } from '../../components/common/Card';
-import { Truck, Wifi, WifiOff, Lock, User, Eye, EyeOff, Sun, Moon } from 'lucide-react-native';
+import { Truck, WifiOff, Lock, User, Eye, EyeOff, Sun, Moon } from 'lucide-react-native';
 
 const IS_DEV = typeof __DEV__ !== 'undefined' && Boolean(__DEV__);
 
@@ -58,13 +58,13 @@ export const LoginScreen = () => {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Barra superior de estado y tema */}
+          {/* Barra superior: solo muestra alerta si no hay señal + toggle de tema */}
           <View style={styles.statusBar}>
-            <Badge
-              text={isOnline ? 'Conectado' : 'Sin Señal'}
-              variant={isOnline ? 'success' : 'danger'}
-              icon={isOnline ? Wifi : WifiOff}
-            />
+            {!isOnline ? (
+              <Badge text="Sin Señal" variant="danger" icon={WifiOff} />
+            ) : (
+              <View />
+            )}
             <TouchableOpacity
               onPress={toggleTema}
               style={[

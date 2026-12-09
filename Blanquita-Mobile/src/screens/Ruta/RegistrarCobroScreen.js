@@ -21,8 +21,6 @@ import {
   DollarSign,
   Receipt,
   Clock,
-  Layers,
-  AlertTriangle,
 } from 'lucide-react-native';
 
 export const RegistrarCobroScreen = ({ route, navigation }) => {
@@ -200,7 +198,7 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
         : (parseFloat(montoQr) || 0) > 0 || (parseFloat(montoTransferencia) || 0) > 0;
 
       const mensajeAviso = tieneDigital
-        ? 'Cobro registrado. El tramo QR/Transferencia quedó como PENDIENTE_APROBACION para validación de tesorería.'
+        ? 'Cobro registrado. El tramo QR/Transferencia quedó pendiente de aprobación contable.'
         : 'Cobro en efectivo confirmado correctamente.';
 
       Alert.alert('Cobro Procesado', mensajeAviso, [
@@ -224,8 +222,8 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Resumen de Montos */}
-        <Card title="Montos del Pedido" icon={DollarSign} style={styles.cardSection}>
+        {/* Cobro y Modalidad */}
+        <Card title="Cobro y Modalidad" icon={DollarSign} style={styles.cardSection}>
           <View style={styles.montosRow}>
             <TouchableOpacity
               style={[
@@ -240,7 +238,7 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
               accessibilityLabel={`Aplicar monto del pedido Bs. ${totalPedido.toFixed(2)}`}
             >
               <Text style={[styles.chipLabel, { color: colors.textMuted }]}>
-                Monto de este Pedido
+                Pedido actual
               </Text>
               <Text style={[styles.chipVal, { color: colors.text }]}>
                 Bs. {totalPedido.toFixed(2)}
@@ -259,7 +257,7 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
               accessibilityRole="button"
               accessibilityLabel={`Aplicar saldo anterior Bs. ${saldoPendiente.toFixed(2)}`}
             >
-              <Text style={[styles.chipLabel, { color: colors.textMuted }]}>Saldo Anterior</Text>
+              <Text style={[styles.chipLabel, { color: colors.textMuted }]}>Saldo anterior</Text>
               <Text
                 style={[
                   styles.chipVal,
@@ -270,10 +268,7 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
               </Text>
             </TouchableOpacity>
           </View>
-        </Card>
 
-        {/* Modalidad */}
-        <Card title="Modalidad de Cobro" icon={Layers} style={styles.cardSection}>
           <View style={styles.modalidadRow}>
             <TouchableOpacity
               style={[
@@ -293,7 +288,7 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
                   { color: !esMixto ? '#FFFFFF' : colors.textSecondary },
                 ]}
               >
-                Cobro Simple (1 Método)
+                Cobro Simple
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -314,189 +309,185 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
                   { color: esMixto ? '#FFFFFF' : colors.textSecondary },
                 ]}
               >
-                Cobro Mixto (Varios Métodos)
+                Cobro Mixto
               </Text>
             </TouchableOpacity>
           </View>
         </Card>
 
-        {!esMixto ? (
-          <Card title="Datos del Pago" icon={Receipt} style={styles.cardSection}>
-            <PaymentSelector
-              selectedMethod={metodoSimple}
-              onSelectMethod={(m) => setMetodoSimple(m)}
-            />
-
-            <View style={{ marginTop: 12 }}>
-              <Input
-                label="Importe Cobrado (Bs.) *"
-                placeholder="0.00"
-                value={montoSimple}
-                onChangeText={setMontoSimple}
-                keyboardType="numeric"
-                isNumeric
+        {/* Datos del Pago + Observaciones */}
+        <Card
+          title={!esMixto ? 'Datos del Pago' : 'Desglose de Pago Mixto'}
+          icon={Receipt}
+          style={styles.cardSection}
+        >
+          {!esMixto ? (
+            <>
+              <PaymentSelector
+                selectedMethod={metodoSimple}
+                onSelectMethod={(m) => setMetodoSimple(m)}
               />
-            </View>
 
-            {(metodoSimple === 'QR' || metodoSimple === 'TRANSFERENCIA') && (
-              <View style={[styles.qrSection, { borderTopColor: colors.border }]}>
-                <View
-                  style={[
-                    styles.avisoPendienteBox,
-                    {
-                      backgroundColor: colors.warningLight,
-                      borderColor: colors.warningBorder,
-                    },
-                  ]}
-                >
-                  <Clock size={16} color={colors.warning} />
-                  <Text style={[styles.avisoPendienteText, { color: colors.warning }]}>
-                    El pago por {metodoSimple} nacerá en estado PENDIENTE_APROBACION y será conciliado por tesorería.
-                  </Text>
-                </View>
-
+              <View style={{ marginTop: 12 }}>
                 <Input
-                  label="Número de Referencia Bancaria (Opcional)"
-                  placeholder="Ej: BNB-QR-992812"
-                  value={referenciaSimple}
-                  onChangeText={setReferenciaSimple}
-                />
-
-                <PhotoCapture
-                  photoUri={fotoSimpleUri}
-                  onPhotoTaken={(uri) => setFotoSimpleUri(uri)}
-                  onPhotoRemoved={() => setFotoSimpleUri(null)}
-                  label="Foto del Comprobante Digital *"
-                  required={true}
-                />
-              </View>
-            )}
-          </Card>
-        ) : (
-          <Card title="Desglose de Pago Mixto" icon={Receipt} style={styles.cardSection}>
-            <Text style={[styles.subtext, { color: colors.textSecondary }]}>
-              Ingrese los importes correspondientes a cada método aplicado:
-            </Text>
-
-            <View style={[styles.tramoBox, { borderBottomColor: colors.border }]}>
-              <Text style={[styles.tramoTitulo, { color: colors.text }]}>
-                1. Tramo en Efectivo
-              </Text>
-              <Input
-                label="Monto Efectivo (Bs.)"
-                placeholder="0.00"
-                value={montoEfectivo}
-                onChangeText={setMontoEfectivo}
-                keyboardType="numeric"
-                isNumeric
-              />
-            </View>
-
-            <View style={[styles.tramoBox, { borderBottomColor: colors.border }]}>
-              <Text style={[styles.tramoTitulo, { color: colors.text }]}>
-                2. Tramo QR (Banca Móvil)
-              </Text>
-              <Input
-                label="Monto QR (Bs.)"
-                placeholder="0.00"
-                value={montoQr}
-                onChangeText={setMontoQr}
-                keyboardType="numeric"
-                isNumeric
-              />
-              {parseFloat(montoQr) > 0 && (
-                <View style={{ marginTop: 8 }}>
-                  <Input
-                    label="Referencia QR"
-                    placeholder="Ej: QR-48291"
-                    value={referenciaQr}
-                    onChangeText={setReferenciaQr}
-                  />
-                  <PhotoCapture
-                    photoUri={fotoQrUri}
-                    onPhotoTaken={(uri) => setFotoQrUri(uri)}
-                    onPhotoRemoved={() => setFotoQrUri(null)}
-                    label="Foto Comprobante QR *"
-                    required={true}
-                  />
-                </View>
-              )}
-            </View>
-
-            <View style={[styles.tramoBox, { borderBottomColor: colors.border }]}>
-              <Text style={[styles.tramoTitulo, { color: colors.text }]}>
-                3. Tramo Transferencia Bancaria
-              </Text>
-              <Input
-                label="Monto Transferencia (Bs.)"
-                placeholder="0.00"
-                value={montoTransferencia}
-                onChangeText={setMontoTransferencia}
-                keyboardType="numeric"
-                isNumeric
-              />
-              {parseFloat(montoTransferencia) > 0 && (
-                <View style={{ marginTop: 8 }}>
-                  <Input
-                    label="Referencia Transferencia"
-                    placeholder="Ej: TRANSF-8812"
-                    value={referenciaTransf}
-                    onChangeText={setReferenciaTransf}
-                  />
-                  <PhotoCapture
-                    photoUri={fotoTransfUri}
-                    onPhotoTaken={(uri) => setFotoTransfUri(uri)}
-                    onPhotoRemoved={() => setFotoTransfUri(null)}
-                    label="Foto Comprobante Transferencia *"
-                    required={true}
-                  />
-                </View>
-              )}
-            </View>
-
-            <View style={[styles.tramoBox, { borderBottomColor: colors.border }]}>
-              <Text style={[styles.tramoTitulo, { color: colors.text }]}>
-                4. Tramo a Crédito / Saldo Deudor
-              </Text>
-              <Input
-                label="Monto a Crédito (Bs.)"
-                placeholder="0.00"
-                value={montoCredito}
-                onChangeText={setMontoCredito}
-                keyboardType="numeric"
-                isNumeric
-              />
-              {parseFloat(montoCredito) > 0 && (
-                <Input
-                  label="Plazo en días"
-                  placeholder="15"
-                  value={diasCredito}
-                  onChangeText={setDiasCredito}
+                  label="Importe Cobrado (Bs.) *"
+                  placeholder="0.00"
+                  value={montoSimple}
+                  onChangeText={setMontoSimple}
                   keyboardType="numeric"
                   isNumeric
                 />
+              </View>
+
+              {(metodoSimple === 'QR' || metodoSimple === 'TRANSFERENCIA') && (
+                <View style={[styles.qrSection, { borderTopColor: colors.border }]}>
+                  <View
+                    style={[
+                      styles.avisoPendienteBox,
+                      {
+                        backgroundColor: colors.warningLight,
+                        borderColor: colors.warningBorder,
+                      },
+                    ]}
+                  >
+                    <Clock size={16} color={colors.warning} />
+                    <Text style={[styles.avisoPendienteText, { color: colors.warning }]}>
+                      Pendiente de aprobación contable al registrar por {metodoSimple}.
+                    </Text>
+                  </View>
+
+                  <Input
+                    label="Referencia Bancaria (Opcional)"
+                    placeholder="Ej: BNB-QR-992812"
+                    value={referenciaSimple}
+                    onChangeText={setReferenciaSimple}
+                  />
+
+                  <PhotoCapture
+                    photoUri={fotoSimpleUri}
+                    onPhotoTaken={(uri) => setFotoSimpleUri(uri)}
+                    onPhotoRemoved={() => setFotoSimpleUri(null)}
+                    label="Foto del Comprobante Digital *"
+                    required={true}
+                  />
+                </View>
               )}
-            </View>
+            </>
+          ) : (
+            <>
+              <View style={[styles.tramoBox, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.tramoTitulo, { color: colors.text }]}>Efectivo</Text>
+                <Input
+                  label="Monto Efectivo (Bs.)"
+                  placeholder="0.00"
+                  value={montoEfectivo}
+                  onChangeText={setMontoEfectivo}
+                  keyboardType="numeric"
+                  isNumeric
+                />
+              </View>
 
-            <View style={[styles.totalMixtoBox, { borderTopColor: colors.borderStrong }]}>
-              <Text style={[styles.totalMixtoLabel, { color: colors.text }]}>
-                Total Cobro Mixto:
-              </Text>
-              <Text style={[styles.totalMixtoMonto, { color: colors.primaryText }]}>
-                Bs. {calcularTotalMixto().toFixed(2)}
-              </Text>
-            </View>
-          </Card>
-        )}
+              <View style={[styles.tramoBox, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.tramoTitulo, { color: colors.text }]}>QR</Text>
+                <Input
+                  label="Monto QR (Bs.)"
+                  placeholder="0.00"
+                  value={montoQr}
+                  onChangeText={setMontoQr}
+                  keyboardType="numeric"
+                  isNumeric
+                />
+                {parseFloat(montoQr) > 0 && (
+                  <View style={{ marginTop: 8 }}>
+                    <Input
+                      label="Referencia QR"
+                      placeholder="Ej: QR-48291"
+                      value={referenciaQr}
+                      onChangeText={setReferenciaQr}
+                    />
+                    <PhotoCapture
+                      photoUri={fotoQrUri}
+                      onPhotoTaken={(uri) => setFotoQrUri(uri)}
+                      onPhotoRemoved={() => setFotoQrUri(null)}
+                      label="Foto Comprobante QR *"
+                      required={true}
+                    />
+                  </View>
+                )}
+              </View>
 
-        <Card title="Observaciones" style={styles.cardSection}>
-          <Input
-            placeholder="Ej: Pago parcial, saldo el viernes"
-            value={observaciones}
-            onChangeText={setObservaciones}
-            multiline
-            numberOfLines={2}
-          />
+              <View style={[styles.tramoBox, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.tramoTitulo, { color: colors.text }]}>Transferencia</Text>
+                <Input
+                  label="Monto Transferencia (Bs.)"
+                  placeholder="0.00"
+                  value={montoTransferencia}
+                  onChangeText={setMontoTransferencia}
+                  keyboardType="numeric"
+                  isNumeric
+                />
+                {parseFloat(montoTransferencia) > 0 && (
+                  <View style={{ marginTop: 8 }}>
+                    <Input
+                      label="Referencia Transferencia"
+                      placeholder="Ej: TRANSF-8812"
+                      value={referenciaTransf}
+                      onChangeText={setReferenciaTransf}
+                    />
+                    <PhotoCapture
+                      photoUri={fotoTransfUri}
+                      onPhotoTaken={(uri) => setFotoTransfUri(uri)}
+                      onPhotoRemoved={() => setFotoTransfUri(null)}
+                      label="Foto Comprobante Transferencia *"
+                      required={true}
+                    />
+                  </View>
+                )}
+              </View>
+
+              <View style={[styles.tramoBox, { borderBottomColor: colors.border }]}>
+                <Text style={[styles.tramoTitulo, { color: colors.text }]}>Crédito</Text>
+                <Input
+                  label="Monto a Crédito (Bs.)"
+                  placeholder="0.00"
+                  value={montoCredito}
+                  onChangeText={setMontoCredito}
+                  keyboardType="numeric"
+                  isNumeric
+                />
+                {parseFloat(montoCredito) > 0 && (
+                  <Input
+                    label="Plazo en días"
+                    placeholder="15"
+                    value={diasCredito}
+                    onChangeText={setDiasCredito}
+                    keyboardType="numeric"
+                    isNumeric
+                  />
+                )}
+              </View>
+
+              <View style={[styles.totalMixtoBox, { borderTopColor: colors.borderStrong }]}>
+                <Text style={[styles.totalMixtoLabel, { color: colors.text }]}>
+                  Total Cobro Mixto:
+                </Text>
+                <Text style={[styles.totalMixtoMonto, { color: colors.primaryText }]}>
+                  Bs. {calcularTotalMixto().toFixed(2)}
+                </Text>
+              </View>
+            </>
+          )}
+
+          <View style={[styles.observacionesSection, { borderTopColor: colors.border }]}>
+            <Input
+              label="Observaciones (Opcional)"
+              placeholder="Ej: Pago parcial, saldo el viernes"
+              value={observaciones}
+              onChangeText={setObservaciones}
+              multiline
+              numberOfLines={2}
+            />
+          </View>
         </Card>
 
         <View style={styles.submitContainer}>
@@ -509,22 +500,6 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
             disabled={loading || fotoRequeridaFalta}
             onPress={handleConfirmarCobro}
           />
-          {fotoRequeridaFalta && (
-            <View
-              style={[
-                styles.avisoFotoBox,
-                {
-                  backgroundColor: colors.warningLight,
-                  borderColor: colors.warningBorder,
-                },
-              ]}
-            >
-              <AlertTriangle size={14} color={colors.warning} />
-              <Text style={[styles.avisoFotoFaltante, { color: colors.warning }]}>
-                Debe capturar o adjuntar el comprobante fotográfico del pago QR/Transferencia para habilitar la confirmación.
-              </Text>
-            </View>
-          )}
         </View>
       </ScrollView>
     </ScreenShell>
@@ -563,6 +538,7 @@ const styles = StyleSheet.create({
   modalidadRow: {
     flexDirection: 'row',
     gap: 8,
+    marginTop: 10,
   },
   modalidadBtn: {
     flex: 1,
@@ -599,9 +575,10 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     fontWeight: '600',
   },
-  subtext: {
-    fontSize: 12,
-    marginBottom: 12,
+  observacionesSection: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
   },
   tramoBox: {
     borderBottomWidth: 1,
@@ -633,21 +610,6 @@ const styles = StyleSheet.create({
   submitContainer: {
     marginTop: 4,
     marginBottom: 32,
-  },
-  avisoFotoBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderRadius: 4,
-    padding: 10,
-    marginTop: 8,
-  },
-  avisoFotoFaltante: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    flex: 1,
-    lineHeight: 16,
   },
 });
 

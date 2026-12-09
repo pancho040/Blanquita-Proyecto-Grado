@@ -11,18 +11,18 @@ import { useThemeColors } from '../../context/ThemeContext';
 import { useRuta, ESTADOS_RUTA } from '../../context/RutaContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLocation } from '../../context/LocationContext';
+import { useNetwork } from '../../context/NetworkContext';
 import { ScreenShell } from '../../components/common/ScreenShell';
 import { Card } from '../../components/common/Card';
-import { KpiStrip } from '../../components/common/KpiStrip';
 import { EmptyState } from '../../components/common/EmptyState';
 import { FrescuraIndicador } from '../../components/common/FrescuraIndicador';
+import { formatearFrescura } from '../../utils/frescuraHelper';
 import { ParadaCard } from '../../components/ruta/ParadaCard';
 import { MapaRutaSvg } from '../../components/ruta/MapaRutaSvg';
 import { Button } from '../../components/common/Button';
 import { LogisticaApi } from '../../api/logisticaApi';
 import { SolicitarCargaModal } from '../Inventario/SolicitarCargaModal';
 import {
-  RotateCw,
   AlertCircle,
   AlertTriangle,
   List,
@@ -38,7 +38,8 @@ import {
 export const HojaRutaScreen = ({ navigation }) => {
   const colors = useThemeColors();
   const { user } = useAuth();
-  const { permisoConcedido, gpsActivo, enviandoGps, solicitarPermisos } = useLocation();
+  const { isOnline } = useNetwork();
+  const { permisoConcedido, gpsActivo, solicitarPermisos } = useLocation();
   const {
     hojaRuta,
     metricas,
@@ -103,12 +104,17 @@ export const HojaRutaScreen = ({ navigation }) => {
     return asignacionActiva?.paradas || asignacionActiva?.Paradas || [];
   }, [hojaRuta, asignacionActiva]);
 
-  const totalFacturadoRuta = useMemo(() => {
-    return paradasList.reduce((sum, p) => sum + Number(p.pedido?.monto_total || 0), 0);
-  }, [paradasList]);
-
   const totalRecaudado = Number(metricas?.total_recaudado || 0);
-  const saldoPorCobrarRuta = Math.max(0, totalFacturadoRuta - totalRecaudado);
+  const totalParadas = Number(metricas?.total_paradas || paradasList.length || 0);
+  const entregadasCount = Number(metricas?.entregados || 0);
+  const pendientesCount = Math.max(0, totalParadas - entregadasCount);
+
+  const mostrarFrescura = useMemo(() => {
+    if (!isOnline) return true;
+    return formatearFrescura(ultimaSincronizacion).desactualizado;
+  }, [isOnline, ultimaSincronizacion]);
+
+  const gpsSaludable = Boolean(permisoConcedido && gpsActivo);
 
   const paradasRequierenCorreccion = useMemo(() => {
     return paradasList.filter((p) => {
@@ -141,13 +147,15 @@ export const HojaRutaScreen = ({ navigation }) => {
     <ScreenShell
       title="Reparto Blanquita"
       subtitle={user?.NombreCompleto || user?.nombre || 'Chofer'}
-      headerProps={{ showSyncButton: true, onActualizarPress: onRefresh }}
+      headerProps={{ onActualizarPress: onRefresh }}
     >
-      <FrescuraIndicador
-        ultimaSincronizacion={ultimaSincronizacion}
-        onActualizar={onRefresh}
-        cargando={refreshing}
-      />
+      {mostrarFrescura && (
+        <FrescuraIndicador
+          ultimaSincronizacion={ultimaSincronizacion}
+          onActualizar={onRefresh}
+          cargando={refreshing}
+        />
+      )}
 
       {/* Banner de Entregas que Requieren Corrección */}
       {paradasRequierenCorreccion.length > 0 && (
@@ -180,14 +188,14 @@ export const HojaRutaScreen = ({ navigation }) => {
                 : `${paradasRequierenCorreccion.length} entregas requieren corrección`}
             </Text>
             <Text style={[styles.bannerCorreccionSub, { color: colors.textSecondary }]}>
-              Toca aquí para revisar cantidades y montos rechazados por el servidor.
+              Toca para corregir cantidades o montos rechazados.
             </Text>
           </View>
         </TouchableOpacity>
       )}
 
-      {/* Indicador de Transmisión Satelital GPS */}
-      {estadoActual === (ESTADOS_RUTA?.APROBADA_EN_RUTA || 'APROBADA_EN_RUTA') && (
+      {/* Alerta GPS solo cuando está inactivo o sin permisos */}
+      {estadoActual === (ESTADOS_RUTA?.APROBADA_EN_RUTA || 'APROBADA_EN_RUTA') && !gpsSaludable && (
         <View
           style={[
             styles.gpsStatusBar,
@@ -197,32 +205,23 @@ export const HojaRutaScreen = ({ navigation }) => {
             },
           ]}
         >
-          {permisoConcedido && gpsActivo ? (
-            <View style={styles.gpsRow}>
-              <View style={[styles.gpsDotActive, { backgroundColor: colors.success }]} />
-              <Text style={[styles.gpsLabel, { color: colors.success }]}>
-                GPS en vivo {enviandoGps ? '· transmitiendo señal' : '· activo'}
-              </Text>
-            </View>
-          ) : (
-            <TouchableOpacity
-              style={[
-                styles.gpsRowWarning,
-                {
-                  backgroundColor: colors.warningLight,
-                  borderColor: colors.warningBorder,
-                },
-              ]}
-              onPress={solicitarPermisos}
-              accessibilityRole="button"
-              accessibilityLabel="Activar permisos de GPS"
-            >
-              <AlertTriangle size={14} color={colors.warning} />
-              <Text style={[styles.gpsLabelWarning, { color: colors.warning }]}>
-                GPS sin señal o permisos. Toque aquí para activar.
-              </Text>
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity
+            style={[
+              styles.gpsRowWarning,
+              {
+                backgroundColor: colors.warningLight,
+                borderColor: colors.warningBorder,
+              },
+            ]}
+            onPress={solicitarPermisos}
+            accessibilityRole="button"
+            accessibilityLabel="Activar permisos de GPS"
+          >
+            <AlertTriangle size={14} color={colors.warning} />
+            <Text style={[styles.gpsLabelWarning, { color: colors.warning }]}>
+              GPS inactivo o sin permisos. Toca para activar.
+            </Text>
+          </TouchableOpacity>
         </View>
       )}
 
@@ -231,8 +230,8 @@ export const HojaRutaScreen = ({ navigation }) => {
         <View style={styles.stateContainerPadding}>
           <EmptyState
             icon={Truck}
-            titulo="Esperando asignación de ruta para hoy"
-            mensaje="No tienes una ruta activa asignada por el centro de distribución en este momento. Presiona actualizar para verificar nuevamente."
+            titulo="Sin ruta asignada hoy"
+            mensaje="Cuando el centro de distribución asigne tu ruta, aparecerá aquí."
             textoBoton="Actualizar"
             onPressBoton={onRefresh}
           />
@@ -257,7 +256,7 @@ export const HojaRutaScreen = ({ navigation }) => {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.bannerPendienteTitulo, { color: colors.text }]}>
-                  Ruta Asignada: Carga Pendiente
+                  Carga Pendiente
                 </Text>
                 <Text style={[styles.bannerPendienteSub, { color: colors.textMuted }]}>
                   {asignacionActiva?.NombreRuta || hojaRuta?.nombre_ruta || 'Ruta del Día'} • Placa{' '}
@@ -276,36 +275,26 @@ export const HojaRutaScreen = ({ navigation }) => {
               ]}
             >
               <View style={styles.remanenteHeaderRow}>
-                <Boxes size={18} color={colors.primaryText} />
+                <Boxes size={16} color={colors.primaryText} />
                 <Text style={[styles.remanenteResumenLabel, { color: colors.textSecondary }]}>
-                  Stock remanente actual a bordo:
+                  Stock remanente a bordo
                 </Text>
               </View>
               <Text style={[styles.remanenteResumenValor, { color: colors.primaryText }]}>
                 {totalRemanenteBultos} bultos
               </Text>
               <Text style={[styles.remanenteResumenNota, { color: colors.textMuted }]}>
-                Antes de acceder a las paradas y registrar entregas, solicita la carga adicional a Almacén o confirma tu salida con el stock remanente.
+                Solicita carga adicional o confirma salida con el stock a bordo.
               </Text>
             </View>
 
             <Button
-              title="Solicitar Carga a Almacén/Web"
+              title="Solicitar Carga"
               icon={Package}
               variant="primary"
               size="lg"
               onPress={() => setModalCargaVisible(true)}
               style={{ marginTop: 14 }}
-            />
-
-            <Button
-              title="Actualizar Estado"
-              icon={RotateCw}
-              variant="outline"
-              size="sm"
-              onPress={onRefresh}
-              loading={refreshing}
-              style={{ marginTop: 10 }}
             />
           </Card>
         </View>
@@ -324,9 +313,9 @@ export const HojaRutaScreen = ({ navigation }) => {
                 },
               ]}
             >
-              <CheckCircle2 size={18} color={colors.success} />
+              <CheckCircle2 size={16} color={colors.success} />
               <Text style={[styles.statusStripText, { color: colors.success }]}>
-                Solicitud enviada - Esperando aprobación en Web
+                Solicitud enviada · Esperando aprobación
               </Text>
             </View>
 
@@ -340,14 +329,14 @@ export const HojaRutaScreen = ({ navigation }) => {
                   },
                 ]}
               >
-                <Clock size={22} color={colors.primaryText} />
+                <Clock size={20} color={colors.primaryText} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.bannerPendienteTitulo, { color: colors.text }]}>
                   {asignacionActiva?.NombreRuta || hojaRuta?.nombre_ruta || 'Ruta del Día'}
                 </Text>
                 <Text style={[styles.bannerPendienteSub, { color: colors.textMuted }]}>
-                  Placa {asignacionActiva?.Vehiculo?.Placa || '2458-BLQ'} • Enviado a las{' '}
+                  Placa {asignacionActiva?.Vehiculo?.Placa || '2458-BLQ'} •{' '}
                   {selloCarga?.fecha_solicitud
                     ? new Date(selloCarga.fecha_solicitud).toLocaleTimeString([], {
                         hour: '2-digit',
@@ -370,13 +359,13 @@ export const HojaRutaScreen = ({ navigation }) => {
               <View style={styles.remanenteHeaderRow}>
                 <Package size={15} color={colors.primaryText} />
                 <Text style={[styles.remanenteResumenLabel, { color: colors.textSecondary }]}>
-                  Resumen de stock solicitado:
+                  Stock solicitado
                 </Text>
               </View>
 
               {selloCarga?.usar_remanente && (
                 <Text style={[styles.resumenItemTexto, { color: colors.textSecondary }]}>
-                  • Salida con stock remanente en camión confirmada
+                  • Salida con stock remanente confirmada
                 </Text>
               )}
 
@@ -395,30 +384,20 @@ export const HojaRutaScreen = ({ navigation }) => {
                 ))
               ) : !selloCarga?.usar_remanente ? (
                 <Text style={[styles.resumenItemTexto, { color: colors.textSecondary }]}>
-                  • Carga estándar programada para el camión
+                  • Carga estándar programada
                 </Text>
               ) : null}
 
               {selloCarga?.observacion ? (
                 <Text style={[styles.resumenItemObs, { color: colors.textMuted }]}>
-                  Nota chofer: &quot;{selloCarga.observacion}&quot;
+                  Nota: &quot;{selloCarga.observacion}&quot;
                 </Text>
               ) : null}
             </View>
 
             <Text style={[styles.solicitudEnviadaNota, { color: colors.textMuted }]}>
-              Pendiente de autorización en almacén. Las paradas se activarán al autorizar la salida.
+              Las paradas se habilitarán al autorizarse la salida en almacén.
             </Text>
-
-            <Button
-              title="Actualizar"
-              icon={RotateCw}
-              variant="outline"
-              size="sm"
-              onPress={onRefresh}
-              loading={refreshing}
-              style={{ marginTop: 12 }}
-            />
           </Card>
         </View>
       )}
@@ -436,7 +415,7 @@ export const HojaRutaScreen = ({ navigation }) => {
                 },
               ]}
             >
-              <AlertTriangle size={18} color={colors.warning} />
+              <AlertTriangle size={16} color={colors.warning} />
               <Text style={[styles.statusStripText, { color: colors.warning }]}>
                 Carga Observada
               </Text>
@@ -452,7 +431,7 @@ export const HojaRutaScreen = ({ navigation }) => {
               ]}
             >
               <Text style={[styles.motivoTitulo, { color: colors.warning }]}>
-                Observación del Supervisor:
+                Observación del supervisor
               </Text>
               <Text style={[styles.motivoTexto, { color: colors.text }]}>
                 &quot;
@@ -463,10 +442,6 @@ export const HojaRutaScreen = ({ navigation }) => {
               </Text>
             </View>
 
-            <Text style={[styles.solicitudEnviadaNota, { color: colors.textSecondary }]}>
-              Ajusta las cantidades solicitadas y reenvía para aprobación.
-            </Text>
-
             <Button
               title="Corregir Solicitud"
               icon={Package}
@@ -474,16 +449,6 @@ export const HojaRutaScreen = ({ navigation }) => {
               size="lg"
               onPress={() => setModalCargaVisible(true)}
               style={{ marginTop: 14 }}
-            />
-
-            <Button
-              title="Actualizar"
-              icon={RotateCw}
-              variant="outline"
-              size="sm"
-              onPress={onRefresh}
-              loading={refreshing}
-              style={{ marginTop: 10 }}
             />
           </Card>
         </View>
@@ -502,7 +467,7 @@ export const HojaRutaScreen = ({ navigation }) => {
                 },
               ]}
             >
-              <AlertCircle size={18} color={colors.danger} />
+              <AlertCircle size={16} color={colors.danger} />
               <Text style={[styles.statusStripText, { color: colors.danger }]}>
                 Carga Rechazada
               </Text>
@@ -518,7 +483,7 @@ export const HojaRutaScreen = ({ navigation }) => {
               ]}
             >
               <Text style={[styles.motivoTitulo, { color: colors.danger }]}>
-                Motivo del Rechazo:
+                Motivo del rechazo
               </Text>
               <Text style={[styles.motivoTexto, { color: colors.text }]}>
                 &quot;
@@ -529,10 +494,6 @@ export const HojaRutaScreen = ({ navigation }) => {
               </Text>
             </View>
 
-            <Text style={[styles.solicitudEnviadaNota, { color: colors.textSecondary }]}>
-              Genera una nueva solicitud de carga para iniciar la ruta.
-            </Text>
-
             <Button
               title="Nueva Solicitud"
               icon={Package}
@@ -540,16 +501,6 @@ export const HojaRutaScreen = ({ navigation }) => {
               size="lg"
               onPress={() => setModalCargaVisible(true)}
               style={{ marginTop: 14 }}
-            />
-
-            <Button
-              title="Actualizar"
-              icon={RotateCw}
-              variant="outline"
-              size="sm"
-              onPress={onRefresh}
-              loading={refreshing}
-              style={{ marginTop: 10 }}
             />
           </Card>
         </View>
@@ -567,27 +518,20 @@ export const HojaRutaScreen = ({ navigation }) => {
               },
             ]}
           >
-            <KpiStrip
-              items={[
-                {
-                  key: 'entregas',
-                  label: 'Entregas',
-                  value: `${metricas?.entregados || 0}/${metricas?.total_paradas || paradasList.length}`,
-                },
-                {
-                  key: 'recaudado',
-                  label: 'Recaudado',
-                  value: `Bs. ${totalRecaudado.toFixed(2)}`,
-                  tone: 'success',
-                },
-                {
-                  key: 'porCobrar',
-                  label: 'Por Cobrar',
-                  value: `Bs. ${saldoPorCobrarRuta.toFixed(2)}`,
-                  tone: 'warning',
-                },
-              ]}
-            />
+            <View style={styles.metricsSummaryRow}>
+              <Text
+                style={[styles.metricsSummaryText, { color: colors.textSecondary }]}
+                numberOfLines={1}
+              >
+                <Text style={[styles.metricsHighlight, { color: colors.text }]}>
+                  {entregadasCount}/{totalParadas}
+                </Text>{' '}
+                entregadas · {pendientesCount} pendientes
+              </Text>
+              <Text style={[styles.metricsAmount, { color: colors.success }]}>
+                Bs. {totalRecaudado.toFixed(2)}
+              </Text>
+            </View>
 
             <View style={styles.accionesRow}>
               <View
@@ -637,43 +581,45 @@ export const HojaRutaScreen = ({ navigation }) => {
                       { color: vista === 'lista' ? '#FFFFFF' : colors.textSecondary },
                     ]}
                   >
-                    Lista ({paradasList.length})
+                    Lista
                   </Text>
                 </TouchableOpacity>
               </View>
 
-              <TouchableOpacity
-                style={[
-                  styles.btnNuevoCliente,
-                  { backgroundColor: colors.isDark ? colors.primary : '#0F172A' },
-                ]}
-                onPress={() => navigation.navigate('NuevoCliente')}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel="Agregar nuevo cliente"
-              >
-                <UserPlus size={14} color="#FFFFFF" />
-                <Text style={styles.btnNuevoClienteText}>+ Cliente</Text>
-              </TouchableOpacity>
+              <View style={styles.accionesRight}>
+                <TouchableOpacity
+                  style={[
+                    styles.btnNuevoCliente,
+                    { backgroundColor: colors.isDark ? colors.primary : '#0F172A' },
+                  ]}
+                  onPress={() => navigation.navigate('NuevoCliente')}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Agregar nuevo cliente"
+                >
+                  <UserPlus size={14} color="#FFFFFF" />
+                  <Text style={styles.btnNuevoClienteText}>+ Cliente</Text>
+                </TouchableOpacity>
 
-              <TouchableOpacity
-                style={[
-                  styles.btnHistorial,
-                  {
-                    backgroundColor: colors.primaryLight,
-                    borderColor: colors.primaryBorder,
-                  },
-                ]}
-                onPress={() => navigation.navigate('HistorialRuta')}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel="Ver historial de ruta"
-              >
-                <Clock size={14} color={colors.primaryText} />
-                <Text style={[styles.btnHistorialText, { color: colors.primaryText }]}>
-                  Historial
-                </Text>
-              </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.btnHistorial,
+                    {
+                      backgroundColor: colors.primaryLight,
+                      borderColor: colors.primaryBorder,
+                    },
+                  ]}
+                  onPress={() => navigation.navigate('HistorialRuta')}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ver historial de ruta"
+                >
+                  <Clock size={14} color={colors.primaryText} />
+                  <Text style={[styles.btnHistorialText, { color: colors.primaryText }]}>
+                    Historial
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
 
@@ -752,20 +698,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderBottomWidth: 1,
-  },
-  gpsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  gpsDotActive: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  gpsLabel: {
-    fontSize: 11.5,
-    fontWeight: '700',
   },
   gpsRowWarning: {
     flexDirection: 'row',
@@ -880,10 +812,31 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     gap: 8,
   },
+  metricsSummaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  metricsSummaryText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    flex: 1,
+    fontVariant: ['tabular-nums'],
+  },
+  metricsHighlight: {
+    fontWeight: '800',
+  },
+  metricsAmount: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
   accionesRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'space-between',
+    gap: 10,
   },
   tabToggle: {
     flex: 1,
@@ -906,6 +859,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
+  accionesRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   btnNuevoCliente: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -916,7 +874,7 @@ const styles = StyleSheet.create({
   },
   btnNuevoClienteText: {
     color: '#FFFFFF',
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '700',
   },
   btnHistorial: {
@@ -929,7 +887,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   btnHistorialText: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '700',
   },
   mapContainer: {

@@ -28,7 +28,6 @@ import {
   Clock,
   CheckCircle2,
   AlertTriangle,
-  RotateCw,
   WifiOff,
   FileText,
   XCircle,
@@ -293,6 +292,16 @@ export const HistorialRutaScreen = () => {
     if (filtroSeleccionado === "APROBADO") {
       return operaciones.filter((o) => o.estado_revision_web === "APROBADO");
     }
+    if (filtroSeleccionado === "EN_REVISION") {
+      return operaciones.filter(
+        (o) =>
+          o.estado_revision_web === "PENDIENTE" ||
+          o.estado_revision_web === "PENDIENTE_REVISION_WEB"
+      );
+    }
+    if (filtroSeleccionado === "EN_COLA") {
+      return operaciones.filter((o) => o.estado_revision_web === "PENDIENTE_ENVIAR");
+    }
     if (filtroSeleccionado === "PENDIENTE") {
       return operaciones.filter(
         (o) =>
@@ -312,18 +321,18 @@ export const HistorialRutaScreen = () => {
   const renderBadgeEstado = (estado) => {
     switch (estado) {
       case "PENDIENTE_ENVIAR":
-        return <Badge text="PENDIENTE DE ENVIAR" variant="warning" icon={WifiOff} />;
+        return <Badge text="En cola" variant="warning" icon={WifiOff} />;
       case "PENDIENTE":
       case "PENDIENTE_REVISION_WEB":
-        return <Badge text="PENDIENTE REVISIÓN WEB" variant="info" icon={Clock} />;
+        return <Badge text="En revisión" variant="info" icon={Clock} />;
       case "APROBADO":
-        return <Badge text="APROBADO" variant="APROBADO" icon={CheckCircle2} />;
+        return <Badge text="Aprobado" variant="APROBADO" icon={CheckCircle2} />;
       case "OBSERVADO":
-        return <Badge text="OBSERVADO" variant="OBSERVADO" icon={AlertTriangle} />;
+        return <Badge text="Observado" variant="OBSERVADO" icon={AlertTriangle} />;
       case "RECHAZADO":
-        return <Badge text="RECHAZADO" variant="RECHAZADO" icon={XCircle} />;
+        return <Badge text="Rechazado" variant="RECHAZADO" icon={XCircle} />;
       default:
-        return <Badge text="EN REVISIÓN" variant="info" icon={Clock} />;
+        return <Badge text="En revisión" variant="info" icon={Clock} />;
     }
   };
 
@@ -341,7 +350,6 @@ export const HistorialRutaScreen = () => {
           styles.cardItem,
           esObservadoORechazado && {
             borderColor: colors.danger,
-            borderLeftWidth: 3,
           },
         ]}
       >
@@ -562,51 +570,25 @@ export const HistorialRutaScreen = () => {
             ]}
           >
             <View style={styles.metricaTotalRow}>
-              <View>
-                <Text style={[styles.metricaTotalLabel, { color: colors.textMuted }]}>
-                  Total Registrado Hoy
-                </Text>
-                <Text style={[styles.metricaTotalMonto, { color: colors.primaryText }]}>
-                  Bs. {metricas.totalRecaudado.toFixed(2)}
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={[
-                  styles.refreshBtn,
-                  {
-                    backgroundColor: colors.primaryLight,
-                    borderColor: colors.primaryBorder,
-                  },
-                ]}
-                onPress={cargarHistorial}
-                disabled={cargando}
-                activeOpacity={0.75}
-                accessibilityRole="button"
-                accessibilityLabel="Actualizar historial"
-              >
-                <RotateCw size={15} color={colors.primaryText} />
-                <Text style={[styles.refreshBtnText, { color: colors.primaryText }]}>
-                  Actualizar
-                </Text>
-              </TouchableOpacity>
+              <Text style={[styles.metricaTotalLabel, { color: colors.textMuted }]}>
+                Total registrado hoy
+              </Text>
+              <Text style={[styles.metricaTotalMonto, { color: colors.primaryText }]}>
+                Bs. {metricas.totalRecaudado.toFixed(2)}
+              </Text>
             </View>
 
-            <KpiStrip
-              items={[
-                { key: "apr", label: "Aprobadas", value: String(metricas.aprobadas), tone: "success" },
-                { key: "rev", label: "En Revisión", value: String(metricas.pendientesWeb), tone: "info" },
-                { key: "col", label: "En Cola", value: String(metricas.pendientesEnviar), tone: "warning" },
-                { key: "obs", label: "Observadas", value: String(metricas.observadas), tone: "danger" },
-              ]}
-              style={{ marginBottom: 10 }}
-            />
-
-            <View style={styles.filtrosRow}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filtrosRow}
+            >
               {[
-                { id: "TODOS", label: "Todas" },
-                { id: "APROBADO", label: "Aprobadas" },
-                { id: "PENDIENTE", label: "Pendientes" },
-                { id: "OBSERVADO", label: "Observadas" },
+                { id: "TODOS", label: `Todas (${metricas.totalOperaciones})` },
+                { id: "APROBADO", label: `Aprobadas (${metricas.aprobadas})` },
+                { id: "EN_REVISION", label: `En revisión (${metricas.pendientesWeb})` },
+                { id: "EN_COLA", label: `En cola (${metricas.pendientesEnviar})` },
+                { id: "OBSERVADO", label: `Observadas (${metricas.observadas})` },
               ].map((f) => {
                 const activo = filtroSeleccionado === f.id;
                 return (
@@ -634,7 +616,7 @@ export const HistorialRutaScreen = () => {
                   </TouchableOpacity>
                 );
               })}
-            </View>
+            </ScrollView>
           </View>
 
           <FlatList
@@ -802,54 +784,42 @@ const styles = StyleSheet.create({
   },
   metricasPanel: {
     paddingHorizontal: 14,
-    paddingTop: 12,
+    paddingTop: 10,
     paddingBottom: 10,
     borderBottomWidth: 1,
+    gap: 8,
   },
   metricaTotalRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 10,
   },
   metricaTotalLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
   },
   metricaTotalMonto: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: "800",
     fontVariant: ["tabular-nums"],
   },
-  refreshBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    minHeight: 40,
-    borderRadius: 4,
-    borderWidth: 1,
-  },
-  refreshBtnText: {
-    fontSize: 12,
-    fontWeight: "700",
-  },
   filtrosRow: {
     flexDirection: "row",
-    gap: 6,
+    gap: 8,
+    paddingRight: 4,
   },
   filtroBtn: {
-    flex: 1,
-    minHeight: 38,
+    minHeight: 36,
     borderRadius: 4,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 4,
+    paddingHorizontal: 12,
   },
   filtroBtnText: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: "700",
+    fontVariant: ["tabular-nums"],
   },
   listContent: {
     padding: 14,

@@ -285,43 +285,21 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
       headerProps={{ showBackButton: true }}
     >
       <ScrollView contentContainerStyle={styles.content}>
-        {/* Tarjeta del Cliente */}
+        {/* Strip compacto de dirección, estado y contacto */}
         <Card style={styles.sectionCard}>
-          <View style={styles.cardTopRow}>
-            <View
-              style={[
-                styles.badgeOrdenVisual,
-                {
-                  backgroundColor: colors.primaryLight,
-                  borderColor: colors.primaryBorder,
-                },
-              ]}
-            >
-              <Text style={[styles.badgeOrdenVisualText, { color: colors.primaryText }]}>
-                #{numeroOrden}
+          <View style={styles.statusAddressRow}>
+            <View style={styles.direccionFila}>
+              <MapPin size={15} color={colors.primaryText} style={{ marginRight: 6 }} />
+              <Text style={[styles.direccionTexto, { color: colors.textSecondary }]}>
+                {parada.cliente?.direccion || parada.Direccion || 'Sucre, Bolivia'}
               </Text>
             </View>
-
             <View style={styles.badgesEstadoRow}>
               {Boolean(parada.EsNuevoEnCampo) && (
-                <Badge text="NUEVO EN RUTA" variant="warning" />
+                <Badge text="NUEVO" variant="warning" />
               )}
               <Badge text={estadoParada} variant={estadoParada} />
             </View>
-          </View>
-
-          <Text style={[styles.clienteNombre, { color: colors.text }]}>
-            {parada.cliente?.nombre_comercial ||
-              parada.NombrePuntoVenta ||
-              parada.cliente?.razon_social ||
-              parada.NombreCliente}
-          </Text>
-
-          <View style={styles.direccionFila}>
-            <MapPin size={16} color={colors.primaryText} style={{ marginRight: 6 }} />
-            <Text style={[styles.direccionTexto, { color: colors.textSecondary }]}>
-              {parada.cliente?.direccion || parada.Direccion || 'Sucre, Bolivia'}
-            </Text>
           </View>
 
           <View style={styles.accionesFila}>
@@ -332,7 +310,7 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
               accessibilityRole="button"
               accessibilityLabel="Abrir navegación GPS"
             >
-              <Navigation size={16} color="#FFFFFF" />
+              <Navigation size={15} color="#FFFFFF" />
               <Text style={styles.btnAccionTexto}>GPS</Text>
             </TouchableOpacity>
 
@@ -347,8 +325,8 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
                 accessibilityRole="button"
                 accessibilityLabel="Llamar al cliente"
               >
-                <Phone size={16} color="#FFFFFF" />
-                <Text style={styles.btnAccionTexto}>LLAMAR</Text>
+                <Phone size={15} color="#FFFFFF" />
+                <Text style={styles.btnAccionTexto}>Llamar</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -411,85 +389,106 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
         {/* Botones de Operación */}
         <View style={styles.footerBotones}>
           {!yaEntregado ? (
-            <Button
-              title="REGISTRAR ENTREGA"
-              icon={PackageCheck}
-              variant="primary"
-              size="large"
-              onPress={() =>
-                navigation.navigate('RegistrarEntrega', {
-                  parada: {
-                    ...parada,
-                    orden: numeroOrden,
-                    secuencia: numeroOrden,
-                    OrdenVisita: numeroOrden,
-                  },
-                  pedido,
-                  esNuevoClienteEnRuta: Boolean(parada?.EsNuevoEnCampo),
-                })
-              }
-              style={{ marginBottom: 10 }}
-            />
+            <>
+              <Button
+                title="Registrar Entrega"
+                icon={PackageCheck}
+                variant="primary"
+                size="large"
+                onPress={() =>
+                  navigation.navigate('RegistrarEntrega', {
+                    parada: {
+                      ...parada,
+                      orden: numeroOrden,
+                      secuencia: numeroOrden,
+                      OrdenVisita: numeroOrden,
+                    },
+                    pedido,
+                    esNuevoClienteEnRuta: Boolean(parada?.EsNuevoEnCampo),
+                  })
+                }
+                style={{ marginBottom: 10 }}
+              />
+
+              <View style={styles.secondaryActionsRow}>
+                {!esNoEntregado && (
+                  <Button
+                    title="Reportar incidencia"
+                    icon={AlertTriangle}
+                    variant="outline"
+                    size="md"
+                    onPress={handleAbrirModalIncidencia}
+                    style={[styles.secondaryActionBtn, { borderColor: colors.danger }]}
+                    textStyle={{ color: colors.danger, fontWeight: '700' }}
+                  />
+                )}
+                <Button
+                  title="Solo cobro"
+                  icon={CreditCard}
+                  variant="outline"
+                  size="md"
+                  onPress={() =>
+                    navigation.navigate('RegistrarCobro', {
+                      parada: {
+                        ...parada,
+                        orden: numeroOrden,
+                        secuencia: numeroOrden,
+                        OrdenVisita: numeroOrden,
+                      },
+                      cliente: parada.cliente,
+                      pedido,
+                    })
+                  }
+                  style={styles.secondaryActionBtn}
+                />
+              </View>
+            </>
           ) : (
-            <View style={{ gap: 10, marginBottom: 10 }}>
-              <View
+            <View style={{ gap: 10 }}>
+              <Card
                 style={[
-                  styles.bannerEntregado,
-                  {
-                    backgroundColor: colors.successLight,
-                    borderColor: colors.successBorder,
-                  },
+                  styles.resumenCard,
+                  { borderColor: colors.successBorder },
                 ]}
               >
-                <FileCheck size={20} color={colors.success} />
-                <Text style={[styles.bannerEntregadoTexto, { color: colors.success }]}>
-                  Entrega registrada y confirmada.
-                </Text>
-              </View>
-
-              <Card style={styles.resumenCard}>
-                <Text style={[styles.resumenTitulo, { color: colors.text }]}>
-                  Qué se realizó en esta parada
-                </Text>
-                {(parada.NumeroPedido || pedido.numero_pedido) && (
-                  <Text style={[styles.resumenLine, { color: colors.textSecondary }]}>
-                    Pedido:{' '}
-                    <Text style={{ fontWeight: '700', color: colors.text }}>
-                      {parada.NumeroPedido || pedido.numero_pedido}
-                    </Text>
-                  </Text>
-                )}
-                {(parada.FechaEntrega || pedido.fecha_entrega) && (
-                  <Text style={[styles.resumenLine, { color: colors.textSecondary }]}>
-                    Fecha/Hora:{' '}
-                    <Text style={{ fontWeight: '700', color: colors.text }}>
-                      {new Date(parada.FechaEntrega || pedido.fecha_entrega).toLocaleString(
-                        'es-BO',
-                        { timeZone: 'America/La_Paz' }
-                      )}
-                    </Text>
-                  </Text>
-                )}
-                <View style={styles.resumenSplit}>
-                  <Text style={[styles.resumenLine, { color: colors.textSecondary }]}>
-                    Total pedido:
-                  </Text>
-                  <Text style={[styles.resumenVal, { color: colors.text }]}>
-                    Bs. {totalMonto.toFixed(2)}
+                <View style={styles.resumenHeaderRow}>
+                  <FileCheck size={18} color={colors.success} />
+                  <Text style={[styles.bannerEntregadoTexto, { color: colors.success }]}>
+                    Entrega confirmada
                   </Text>
                 </View>
+
+                {(parada.NumeroPedido || pedido.numero_pedido || parada.FechaEntrega || pedido.fecha_entrega) && (
+                  <Text style={[styles.resumenLine, { color: colors.textMuted }]}>
+                    {[
+                      parada.NumeroPedido || pedido.numero_pedido
+                        ? `Pedido ${parada.NumeroPedido || pedido.numero_pedido}`
+                        : null,
+                      parada.FechaEntrega || pedido.fecha_entrega
+                        ? new Date(parada.FechaEntrega || pedido.fecha_entrega).toLocaleString(
+                            'es-BO',
+                            { timeZone: 'America/La_Paz' }
+                          )
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                )}
+
                 <View style={styles.resumenSplit}>
                   <Text style={[styles.resumenLine, { color: colors.textSecondary }]}>
-                    Monto cobrado:
+                    Monto cobrado
                   </Text>
                   <Text style={[styles.resumenVal, { color: colors.success }]}>
                     Bs. {Number(parada.MontoCobrado || parada.monto_cobrado || 0).toFixed(2)}
                   </Text>
                 </View>
+
                 {totalMonto - Number(parada.MontoCobrado || parada.monto_cobrado || 0) > 0.01 && (
                   <View style={styles.resumenSplit}>
                     <Text style={[styles.resumenLine, { color: colors.warning }]}>
-                      Saldo / Crédito:
+                      Saldo / Crédito
                     </Text>
                     <Text style={[styles.resumenVal, { color: colors.warning }]}>
                       Bs.{' '}
@@ -500,80 +499,68 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
                     </Text>
                   </View>
                 )}
+
                 {parada.tipo_incidencia || parada.estado_visita ? (
                   <Text style={[styles.resumenLine, { color: colors.textMuted, marginTop: 2 }]}>
                     Observación: {parada.tipo_incidencia || parada.estado_visita}
                   </Text>
                 ) : null}
+
+                {ventasRealizadasParada.length > 0 && (
+                  <View style={styles.opsSection}>
+                    <Text style={[styles.resumenTitulo, { color: colors.textSecondary }]}>
+                      Operaciones registradas
+                    </Text>
+                    {ventasRealizadasParada.map((v) => (
+                      <View
+                        key={v.id}
+                        style={[styles.opRow, { borderTopColor: colors.border }]}
+                      >
+                        <View style={styles.resumenSplit}>
+                          <Text style={[styles.opTipo, { color: colors.primaryText }]}>
+                            {v.tipo} · {v.metodo}
+                          </Text>
+                          <Text style={[styles.opMonto, { color: colors.success }]}>
+                            Bs. {Number(v.monto || 0).toFixed(2)}
+                          </Text>
+                        </View>
+                        {Array.isArray(v.items) &&
+                          v.items.length > 0 &&
+                          v.items.map((it, iIdx) => (
+                            <Text
+                              key={iIdx}
+                              style={[styles.opItemSub, { color: colors.textSecondary }]}
+                            >
+                              • {it.producto_nombre || it.nombre_producto || `Item #${it.presentacion_id}`}
+                              : {it.cantidad || it.cantidadAEntregar || 0} u.
+                            </Text>
+                          ))}
+                      </View>
+                    ))}
+                  </View>
+                )}
               </Card>
 
-              {ventasRealizadasParada.length > 0 && (
-                <Card style={styles.resumenCard}>
-                  <Text style={[styles.resumenTitulo, { color: colors.text }]}>
-                    Operaciones y Cobros Registrados
-                  </Text>
-                  {ventasRealizadasParada.map((v) => (
-                    <View
-                      key={v.id}
-                      style={[styles.opRow, { borderTopColor: colors.border }]}
-                    >
-                      <View style={styles.resumenSplit}>
-                        <Text style={[styles.opTipo, { color: colors.primaryText }]}>
-                          {v.tipo} · {v.metodo}
-                        </Text>
-                        <Text style={[styles.opMonto, { color: colors.success }]}>
-                          Bs. {Number(v.monto || 0).toFixed(2)}
-                        </Text>
-                      </View>
-                      {Array.isArray(v.items) &&
-                        v.items.length > 0 &&
-                        v.items.map((it, iIdx) => (
-                          <Text
-                            key={iIdx}
-                            style={[styles.opItemSub, { color: colors.textSecondary }]}
-                          >
-                            • {it.producto_nombre || it.nombre_producto || `Item #${it.presentacion_id}`}
-                            : {it.cantidad || it.cantidadAEntregar || 0} u.
-                          </Text>
-                        ))}
-                    </View>
-                  ))}
-                </Card>
-              )}
+              <Button
+                title="Registrar otro cobro"
+                icon={CreditCard}
+                variant="outline"
+                size="md"
+                onPress={() =>
+                  navigation.navigate('RegistrarCobro', {
+                    parada: {
+                      ...parada,
+                      orden: numeroOrden,
+                      secuencia: numeroOrden,
+                      OrdenVisita: numeroOrden,
+                    },
+                    cliente: parada.cliente,
+                    pedido,
+                  })
+                }
+              />
             </View>
           )}
-
-          {!yaEntregado && !esNoEntregado && (
-            <Button
-              title="REPORTAR INCIDENCIA"
-              icon={AlertTriangle}
-              variant="outline"
-              size="large"
-              onPress={handleAbrirModalIncidencia}
-              style={{ marginBottom: 10, borderColor: colors.danger }}
-              textStyle={{ color: colors.danger, fontWeight: '800' }}
-            />
-          )}
-
-          <Button
-            title={yaEntregado ? 'REGISTRAR OTRO COBRO' : 'REGISTRAR SOLO COBRO'}
-            icon={CreditCard}
-            variant="outline"
-            size="large"
-            onPress={() =>
-              navigation.navigate('RegistrarCobro', {
-                parada: {
-                  ...parada,
-                  orden: numeroOrden,
-                  secuencia: numeroOrden,
-                  OrdenVisita: numeroOrden,
-                },
-                cliente: parada.cliente,
-                pedido,
-              })
-            }
-            style={{ marginBottom: 10 }}
-          />
         </View>
       </ScrollView>
 
@@ -706,37 +693,22 @@ const styles = StyleSheet.create({
   sectionCard: {
     marginBottom: 12,
   },
-  cardTopRow: {
+  statusAddressRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  badgeOrdenVisual: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 4,
-    borderWidth: 1,
-  },
-  badgeOrdenVisualText: {
-    fontSize: 13,
-    fontWeight: '900',
-    fontVariant: ['tabular-nums'],
+    gap: 8,
+    marginBottom: 10,
   },
   badgesEstadoRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  clienteNombre: {
-    fontSize: 18,
-    fontWeight: '900',
-    marginBottom: 4,
-  },
   direccionFila: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 14,
   },
   direccionTexto: {
     fontSize: 13,
@@ -751,14 +723,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 46,
+    minHeight: 44,
     borderRadius: 4,
     gap: 6,
   },
   btnAccionTexto: {
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   productoItem: {
     flexDirection: 'row',
@@ -818,23 +790,32 @@ const styles = StyleSheet.create({
   footerBotones: {
     marginTop: 4,
   },
-  bannerEntregado: {
+  secondaryActionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  secondaryActionBtn: {
+    flex: 1,
+  },
+  resumenHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    padding: 12,
-    borderRadius: 4,
-    borderWidth: 1,
+    gap: 6,
+    marginBottom: 2,
   },
   bannerEntregadoTexto: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 13.5,
+    fontWeight: '800',
     flex: 1,
   },
   resumenCard: {
     padding: 12,
     gap: 6,
     marginBottom: 0,
+  },
+  opsSection: {
+    marginTop: 4,
+    gap: 6,
   },
   resumenTitulo: {
     fontSize: 12,

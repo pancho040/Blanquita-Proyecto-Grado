@@ -20,13 +20,11 @@ import Svg, {
 import {
   Navigation,
   ChevronRight,
-  Package,
   Plus,
   Minus,
   Crosshair,
 } from 'lucide-react-native';
 import { useThemeColors } from '../../context/ThemeContext';
-import { Badge } from '../common/Badge';
 
 const { width: WINDOW_WIDTH, height: WINDOW_HEIGHT } = Dimensions.get('window');
 
@@ -546,7 +544,7 @@ export const MapaRutaSvg = ({
         </View>
       </View>
 
-      {/* Tarjeta inferior de parada activa */}
+      {/* Tarjeta inferior compacta de parada activa */}
       {paradaActiva && (
         <View
           style={[
@@ -562,69 +560,52 @@ export const MapaRutaSvg = ({
             onPress={() => {
               if (onIrADetalle) onIrADetalle(paradaActiva);
             }}
+            style={styles.cardHeaderRow}
           >
-            <View style={styles.cardHeaderRow}>
-              <View
+            <View
+              style={[
+                styles.ordenBadge,
+                paradaActiva.esEntregado
+                  ? { backgroundColor: colors.successLight, borderColor: colors.successBorder }
+                  : { backgroundColor: colors.primaryLight, borderColor: colors.primaryBorder },
+              ]}
+            >
+              <Text
                 style={[
-                  styles.ordenBadge,
+                  styles.ordenBadgeText,
                   paradaActiva.esEntregado
-                    ? { backgroundColor: colors.successLight, borderColor: colors.successBorder }
-                    : { backgroundColor: colors.primaryLight, borderColor: colors.primaryBorder },
+                    ? { color: colors.success }
+                    : { color: colors.primaryText },
                 ]}
               >
-                <Text
-                  style={[
-                    styles.ordenBadgeText,
-                    paradaActiva.esEntregado
-                      ? { color: colors.success }
-                      : { color: colors.primaryText },
-                  ]}
-                >
-                  #{paradaActiva.secuencia || paradaActiva.OrdenVisita}
-                </Text>
-              </View>
+                #{paradaActiva.secuencia || paradaActiva.OrdenVisita}
+              </Text>
+            </View>
 
-              <View style={styles.cardHeaderInfo}>
+            <View style={styles.cardHeaderInfo}>
+              <View style={styles.titleAmountRow}>
                 <Text style={[styles.clienteTitulo, { color: colors.text }]} numberOfLines={1}>
                   {paradaActiva.cliente?.nombre_comercial ||
                     paradaActiva.NombrePuntoVenta ||
                     paradaActiva.cliente?.razon_social ||
                     paradaActiva.NombreCliente}
                 </Text>
-                <Text
-                  style={[styles.clienteDireccion, { color: colors.textMuted }]}
-                  numberOfLines={1}
-                >
-                  {paradaActiva.cliente?.direccion ||
-                    paradaActiva.Direccion ||
-                    'Sucre, Bolivia'}
+                <Text style={[styles.resumenTotal, { color: colors.success }]}>
+                  Bs.{' '}
+                  {paradaActiva.esEntregado &&
+                  Number(paradaActiva.MontoCobrado || paradaActiva.monto_cobrado || 0) > 0
+                    ? Number(paradaActiva.MontoCobrado || paradaActiva.monto_cobrado || 0).toFixed(2)
+                    : Number(
+                        paradaActiva.pedido?.monto_total || paradaActiva.MontoPedido || 0
+                      ).toFixed(2)}
                 </Text>
               </View>
-
-              <Badge
-                text={paradaActiva.esEntregado ? 'Entregado' : 'Pendiente'}
-                variant={paradaActiva.esEntregado ? 'success' : 'primary'}
-              />
-            </View>
-
-            <View style={[styles.resumenRow, { borderTopColor: colors.border }]}>
-              <View style={styles.resumenItem}>
-                <Package size={14} color={colors.textMuted} />
-                <Text style={[styles.resumenTexto, { color: colors.textSecondary }]}>
-                  {calcularPaquetesTotales(paradaActiva)} paq.
-                </Text>
-              </View>
-              <Text style={[styles.resumenTotal, { color: colors.success }]}>
-                {paradaActiva.esEntregado &&
-                Number(paradaActiva.MontoCobrado || paradaActiva.monto_cobrado || 0) > 0
-                  ? `Cobrado: Bs. ${Number(
-                      paradaActiva.MontoCobrado || paradaActiva.monto_cobrado || 0
-                    ).toFixed(2)}`
-                  : `Bs. ${Number(
-                      paradaActiva.pedido?.monto_total ||
-                        paradaActiva.MontoPedido ||
-                        0
-                    ).toFixed(2)}`}
+              <Text
+                style={[styles.clienteDireccion, { color: colors.textMuted }]}
+                numberOfLines={1}
+              >
+                {paradaActiva.cliente?.direccion || paradaActiva.Direccion || 'Sucre, Bolivia'} ·{' '}
+                {calcularPaquetesTotales(paradaActiva)} paq.
               </Text>
             </View>
           </TouchableOpacity>
@@ -640,8 +621,8 @@ export const MapaRutaSvg = ({
               accessibilityRole="button"
               accessibilityLabel="Abrir navegación GPS"
             >
-              <Navigation size={16} color="#FFFFFF" />
-              <Text style={styles.btnNavegarTexto}>GPS MAPS</Text>
+              <Navigation size={15} color="#FFFFFF" />
+              <Text style={styles.btnNavegarTexto}>GPS</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -663,9 +644,9 @@ export const MapaRutaSvg = ({
               accessibilityLabel={paradaActiva.esEntregado ? 'Ver detalle de entrega' : 'Entregar pedido'}
             >
               <Text style={styles.btnEntregarTexto}>
-                {paradaActiva.esEntregado ? 'VER QUÉ SE HIZO' : 'ENTREGAR'}
+                {paradaActiva.esEntregado ? 'Ver detalle' : 'Entregar'}
               </Text>
-              <ChevronRight size={16} color="#FFFFFF" />
+              <ChevronRight size={15} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
         </View>
@@ -729,11 +710,11 @@ const styles = StyleSheet.create({
   },
   bottomCard: {
     position: 'absolute',
-    bottom: 12,
-    left: 12,
-    right: 12,
-    borderRadius: 6,
-    padding: 14,
+    bottom: 10,
+    left: 10,
+    right: 10,
+    borderRadius: 4,
+    padding: 10,
     borderWidth: 1,
     zIndex: 30,
   },
@@ -743,52 +724,40 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   ordenBadge: {
-    minWidth: 34,
-    height: 34,
+    minWidth: 32,
+    height: 32,
     paddingHorizontal: 6,
     borderRadius: 4,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 10,
+    marginRight: 8,
   },
   ordenBadgeText: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
   cardHeaderInfo: {
     flex: 1,
-    marginRight: 8,
+  },
+  titleAmountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   clienteTitulo: {
-    fontSize: 15,
+    flex: 1,
+    fontSize: 14,
     fontWeight: '800',
   },
   clienteDireccion: {
-    fontSize: 12,
-    marginTop: 1,
-  },
-  resumenRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 6,
-    borderTopWidth: 1,
-    marginBottom: 8,
-  },
-  resumenItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  resumenTexto: {
-    fontSize: 12.5,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
+    fontSize: 11.5,
+    marginTop: 2,
   },
   resumenTotal: {
-    fontSize: 15,
+    fontSize: 13.5,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },

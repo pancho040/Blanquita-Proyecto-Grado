@@ -14,13 +14,14 @@ export const Header = ({
   onPerfilPress,
   showBackButton = false,
   onBackPress = null,
-  showSyncButton = true,
-  showActualizarButton = true,
-  showLogoutButton = true,
-  showThemeToggle = true,
+  showSyncButton = false,
+  showActualizarButton = undefined,
+  showLogoutButton = false,
+  showThemeToggle = false,
   onActualizarPress = null,
   onLogoutPress = null,
-  showLogo = true,
+  showLogo = undefined,
+  rightElement = null,
 }) => {
   const navigation = useNavigation();
   const { isDark, colors, toggleTema } = useTheme();
@@ -35,6 +36,9 @@ export const Header = ({
 
   const textoTitulo = title || titulo || "Blanquita";
   const textoSubtitulo = subtitle || subtitulo;
+  const effectiveShowLogo = showLogo !== undefined ? showLogo : !showBackButton;
+  const effectiveShowActualizar =
+    showActualizarButton !== undefined ? showActualizarButton : !showBackButton;
 
   const handleBack = () => {
     if (onBackPress) {
@@ -103,7 +107,7 @@ export const Header = ({
           </TouchableOpacity>
         )}
 
-        {showLogo && (
+        {effectiveShowLogo && (
           <Image
             source={require("../../../assets/LogoBlanquita.webp")}
             style={[
@@ -130,6 +134,8 @@ export const Header = ({
       </View>
 
       <View style={styles.actionsRow}>
+        {rightElement}
+
         {showThemeToggle && (
           <TouchableOpacity
             onPress={toggleTema}
@@ -153,7 +159,7 @@ export const Header = ({
           </TouchableOpacity>
         )}
 
-        {showActualizarButton && estaAutenticado && (
+        {effectiveShowActualizar && estaAutenticado && (
           <TouchableOpacity
             onPress={handleActualizar}
             activeOpacity={0.7}
@@ -162,8 +168,8 @@ export const Header = ({
             style={[
               styles.actionIconBtn,
               {
-                backgroundColor: colors.primaryLight,
-                borderColor: colors.primaryBorder,
+                backgroundColor: colors.surfaceSubtle,
+                borderColor: "transparent",
               },
             ]}
             accessibilityLabel="Actualizar datos del servidor"
@@ -172,7 +178,7 @@ export const Header = ({
             {actualizandoDatos ? (
               <ActivityIndicator size="small" color={colors.primaryText} />
             ) : (
-              <RefreshCw size={16} color={colors.primaryText} />
+              <RefreshCw size={16} color={colors.textSecondary} />
             )}
           </TouchableOpacity>
         )}
@@ -276,8 +282,8 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   logo: {
-    width: 32,
-    height: 32,
+    width: 28,
+    height: 28,
     borderRadius: 4,
     borderWidth: 1,
     marginRight: 10,
