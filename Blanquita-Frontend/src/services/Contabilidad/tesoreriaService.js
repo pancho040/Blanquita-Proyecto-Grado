@@ -73,8 +73,13 @@ export async function ObtenerCategoriasCaja(tipo = null) {
 // ==========================================
 // APERTURA, CIERRE Y ARQUEO DE CAJA
 // ==========================================
-export async function ObtenerCajas(limit = 20, offset = 0) {
-  const res = await fetchConCache(`/api/tesoreria/cajas?limit=${limit}&offset=${offset}`, {}, 30000);
+export async function ObtenerCajas(limit = 20, offset = 0, idSucursal = null) {
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  if (idSucursal && idSucursal !== "todas") {
+    params.append("id_sucursal", String(idSucursal));
+    params.append("sucursal", String(idSucursal));
+  }
+  const res = await fetchConCache(`/api/tesoreria/cajas?${params.toString()}`, {}, 30000);
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }

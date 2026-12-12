@@ -11,6 +11,7 @@ import {
   CrearRepartidor, 
   CambiarEstadoRepartidor 
 } from "@/services/Logistica/RutaService";
+import { useBranch } from "@/stores/branchStore";
 import { 
   Users, 
   UserPlus, 
@@ -23,8 +24,14 @@ import {
   IdCard
 } from "lucide-react";
 
-export default function GestionChoferesModal({ abierto, onCerrar, onActualizado }) {
-  if (!abierto) return null;
+export default function GestionChoferesModal({ abierto, onCerrar, onActualizado, sucursal = null }) {
+  const { sucursalActiva } = useBranch();
+  const sucursalEfectiva = sucursal ?? sucursalActiva;
+  const sidFiltro =
+    sucursalEfectiva && sucursalEfectiva !== "todas"
+      ? Number(sucursalEfectiva) || null
+      : null;
+
   const [repartidores, setRepartidores] = useState([]);
   const [loading, setLoading] = useState(true);
   const [mostrandoFormulario, setMostrandoFormulario] = useState(false);
@@ -43,7 +50,7 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
   const cargarChoferes = async () => {
     try {
       setLoading(true);
-      const data = await ObtenerRepartidores();
+      const data = await ObtenerRepartidores(sidFiltro);
       setRepartidores(data);
     } catch (err) {
       toast.error(err.message || "Error al cargar conductores");
@@ -57,7 +64,9 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado 
       cargarChoferes();
       setMostrandoFormulario(false);
     }
-  }, [abierto]);
+  }, [abierto, sidFiltro]);
+
+  if (!abierto) return null;
 
   const handleChange = (e) => {
     const { name, value } = e.target;

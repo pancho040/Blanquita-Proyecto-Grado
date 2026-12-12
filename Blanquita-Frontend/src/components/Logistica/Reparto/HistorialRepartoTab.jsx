@@ -46,13 +46,21 @@ import {
 import { SkeletonTable } from "@/components/common/LoadingStates";
 import { usePaginacion } from "@/hooks/usePaginacion";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
+import { useBranch } from "@/stores/branchStore";
 
 export default function HistorialRepartoTab({
   usuario = null,
+  sucursalProp = null,
   choferPreseleccionado = null,
   fechaInicial = null,
   alActualizar = null
 }) {
+  const { sucursalActiva } = useBranch();
+  const sucursalEfectiva = sucursalProp ?? sucursalActiva;
+  const sidFiltro =
+    sucursalEfectiva && sucursalEfectiva !== "todas"
+      ? Number(sucursalEfectiva) || null
+      : (usuario?.IsAdmin ? null : (usuario?.IdSucursal || null));
   // Pestaña activa dentro del historial
   const [seccionActiva, setSeccionActiva] = useState("notas"); // 'notas' | 'cierres'
 
@@ -156,24 +164,30 @@ export default function HistorialRepartoTab({
     }
   };
 
-  // 1. Carga inicial de choferes
+  // 1. Carga inicial de choferes (reactivo a la sucursal activa)
   useEffect(() => {
     let montado = true;
     async function cargarChoferes() {
       try {
         setCargandoChoferes(true);
-        const lista = await ObtenerRepartidores().catch(() => []);
+        const lista = await ObtenerRepartidores(sidFiltro).catch(() => []);
         if (!montado) return;
-        setRepartidores(lista || []);
+        const listaLimpia = Array.isArray(lista) ? lista : [];
+        setRepartidores(listaLimpia);
 
         if (esChofer && usuario?.IdUsuario) {
           setFiltroChoferId(String(usuario.IdUsuario));
-        } else if (choferPreseleccionado) {
+        } else if (choferPreseleccionado && listaLimpia.some((r) => String(r.IdUsuario) === String(choferPreseleccionado))) {
           setFiltroChoferId(String(choferPreseleccionado));
+        } else {
+          setFiltroChoferId((prev) => {
+            if (prev === "TODOS") return prev;
+            return listaLimpia.some((r) => String(r.IdUsuario) === String(prev)) ? prev : "TODOS";
+          });
         }
       } catch (err) {
         if (montado) {
-          toast.error("Error al cargar lista de choferes.");
+          toast.error("No se pudo cargar la lista de choferes.");
         }
       } finally {
         if (montado) {
@@ -186,7 +200,7 @@ export default function HistorialRepartoTab({
     return () => {
       montado = false;
     };
-  }, [choferPreseleccionado, esChofer, usuario?.IdUsuario]);
+  }, [choferPreseleccionado, esChofer, usuario?.IdUsuario, sidFiltro]);
 
   // 2. Consulta de Notas de Venta en ruta
   const consultarNotas = useCallback(async (manual = false) => {
@@ -200,7 +214,8 @@ export default function HistorialRepartoTab({
         fechaDesde,
         fechaHasta,
         busqueda: busqueda.trim(),
-        limit: 150
+        limit: 150,
+        idSucursal: sidFiltro
       };
 
       const res = await ObtenerNotasVenta(params);
@@ -215,7 +230,7 @@ export default function HistorialRepartoTab({
       cargandoNotasRef.current = false;
       setCargandoNotas(false);
     }
-  }, [fechaDesde, fechaHasta, busqueda]);
+  }, [fechaDesde, fechaHasta, busqueda, sidFiltro]);
 
   // 3. Consulta de Cierres / Asignaciones
   const consultarTurnos = useCallback(async () => {
@@ -224,7 +239,7 @@ export default function HistorialRepartoTab({
       cargandoTurnosRef.current = true;
       setCargandoTurnos(true);
       const idRep = filtroChoferId !== "TODOS" ? Number(filtroChoferId) : null;
-      const data = await ObtenerAsignaciones(fechaDesde, idRep).catch(() => []);
+      const data = await ObtenerAsignaciones(fechaDesde, idRep, sidFiltro).catch(() => []);
       setAsignacionesTurno(Array.isArray(data) ? data : []);
       setUltimaActualizacion(new Date());
     } catch {
@@ -233,7 +248,7 @@ export default function HistorialRepartoTab({
       cargandoTurnosRef.current = false;
       setCargandoTurnos(false);
     }
-  }, [fechaDesde, filtroChoferId]);
+  }, [fechaDesde, filtroChoferId, sidFiltro]);
 
   useEffect(() => {
     consultarNotas();
@@ -765,7 +780,7 @@ export default function HistorialRepartoTab({
             <span className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
               {kpis.totalNotas}
             </span>
-            <span className="text-[10px] text-emerald-700 font-medium">
+            <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">
               {kpis.notasConFirma} firmadas
             </span>
           </div>
@@ -791,7 +806,7 @@ export default function HistorialRepartoTab({
             <Banknote className="h-4 w-4 text-emerald-600" strokeWidth={1.75} />
           </div>
           <div className="mt-1">
-            <span className="text-lg font-bold font-mono tabular-nums text-emerald-700">
+            <span className="text-lg font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
               Bs. {formatearBs(kpis.totalEfectivo)}
             </span>
           </div>
@@ -986,7 +1001,7 @@ export default function HistorialRepartoTab({
                               className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 hover:bg-emerald-100 transition-colors cursor-pointer"
                               title={`Firmado por: ${n.FirmaNombre || "Cliente receptor"}`}
                             >
-                              <PenTool className="h-3 w-3 text-emerald-700" />
+                              <PenTool className="h-3 w-3 text-emerald-700 dark:text-emerald-400" />
                               <span>Firmado</span>
                             </button>
                           ) : (
@@ -1390,7 +1405,7 @@ export default function HistorialRepartoTab({
             <>
               <DialogHeader className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60">
                 <DialogTitle className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-slate-100 uppercase">
-                  <QrCode className="h-4 w-4 text-sky-700" />
+                  <QrCode className="h-4 w-4 text-sky-700 dark:text-sky-300" />
                   <span>Comprobante QR — {fotoModal.numeroNota}</span>
                 </DialogTitle>
               </DialogHeader>

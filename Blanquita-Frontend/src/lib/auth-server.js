@@ -39,8 +39,8 @@ export async function verificarAccessToken(token) {
     clockTolerance: 60
   });
 
-  const expTokenMs = (payload.exp ? payload.exp * 1000 : ahora + 60000);
-  const cacheExp = Math.min(expTokenMs - 10000, ahora + 60000);
+  const expTokenMs = (payload.exp ? payload.exp * 1000 : ahora + 300000);
+  const cacheExp = Math.min(expTokenMs - 10000, ahora + 300000);
   if (cacheExp > ahora) {
     if (tokenVerificationCache.size > 200) tokenVerificationCache.clear();
     tokenVerificationCache.set(token, { payload, exp: cacheExp });

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { Truck, ArrowRight, Boxes, Building2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { ListarSolicitudesCarga } from "@/services/Logistica/RutaService";
 import BandejaSolicitudCargaModal from "./BandejaSolicitudCargaModal";
 import { useLogisticaEventos } from "@/services/Logistica/LogisticaSSEClient";
@@ -146,49 +145,46 @@ export default function AlertaSolicitudesCargaBanner({ sucursal = null, onAproba
 
   return (
     <>
-      <div className="bg-amber-50 dark:bg-amber-950/70 border border-amber-300 dark:border-amber-800 rounded p-3 text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors duration-150">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="p-2 bg-amber-600 text-white rounded shrink-0">
-            <Truck className="h-4 w-4 shrink-0" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-semibold text-amber-950 dark:text-amber-100">
-                Solicitud de carga pendiente
+      <div
+        role="status"
+        className="bg-amber-50 dark:bg-amber-950/60 border border-amber-400 dark:border-amber-500/70 rounded px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-colors duration-150"
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span
+            className="h-2.5 w-2.5 rounded-full bg-amber-500 dark:bg-amber-400 shrink-0"
+            aria-hidden="true"
+          />
+          <div className="min-w-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
+            <span className="font-semibold text-amber-950 dark:text-amber-100">
+              Solicitud de carga pendiente
+            </span>
+            <span className="text-amber-500 dark:text-amber-400" aria-hidden="true">·</span>
+            <span className="font-medium text-amber-800 dark:text-amber-200">
+              {sedeTexto}
+            </span>
+            <span className="text-amber-500 dark:text-amber-400" aria-hidden="true">·</span>
+            <span className="text-amber-900 dark:text-amber-100/90 truncate">
+              <strong className="font-semibold text-amber-950 dark:text-white">{nombreChofer}</strong>
+              {" — "}
+              {nombreRuta}
+            </span>
+            {totalPendientes > 1 && (
+              <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                (+{totalPendientes - 1} más)
               </span>
-              <Badge
-                variant="outline"
-                className={`text-[10px] font-medium px-1.5 py-0 border ${
-                  esPotosi
-                    ? "border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800"
-                    : "border-sky-300 dark:border-sky-800 text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/70"
-                }`}
-              >
-                <Building2 className="h-3 w-3 mr-1 shrink-0 inline" />
-                {sedeTexto}
-              </Badge>
-              {totalPendientes > 1 && (
-                <span className="text-xs text-amber-800 dark:text-amber-300 font-medium">
-                  (+{totalPendientes - 1} pendientes más)
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-amber-900 dark:text-amber-200 truncate mt-0.5">
-              <strong className="font-semibold text-amber-950 dark:text-amber-100">{nombreChofer}</strong> solicitó carga para la ruta <strong className="font-semibold text-slate-900 dark:text-slate-100">{nombreRuta}</strong>.
-            </p>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center shrink-0">
           <Button
             type="button"
             size="sm"
             onClick={() => handleAbrirRevision(solicitudPrincipal)}
-            className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium px-3 py-1.5 h-8 gap-1.5 rounded"
+            className="h-8 px-3 text-xs font-semibold bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 border-0 rounded gap-1.5 cursor-pointer"
           >
-            <Boxes className="h-3.5 w-3.5 shrink-0" />
             <span>Revisar carga</span>
-            <ArrowRight className="h-3 w-3 shrink-0" />
+            <ArrowRight className="h-3.5 w-3.5 shrink-0" />
           </Button>
         </div>
       </div>

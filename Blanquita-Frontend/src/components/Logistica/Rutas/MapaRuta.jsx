@@ -393,7 +393,7 @@ export default function MapaRuta({
             <span className="text-slate-600 dark:text-slate-400 font-medium">Sin paradas en la ruta</span>
           ) : (
             <div className="flex items-center gap-2 text-slate-900 dark:text-slate-100 font-semibold font-mono tabular-nums">
-              <span className="text-[#0369A1]">{puntosRuta.length} paradas</span>
+              <span className="text-[#0369A1] dark:text-sky-300">{puntosRuta.length} paradas</span>
               {cargandoRutaVial ? (
                 <span className="text-slate-500 dark:text-slate-400 font-normal">Calculando...</span>
               ) : metricasRuta ? (

@@ -9,10 +9,10 @@ export default function AvisoAccesoCorporativo({ modulo = "este módulo" }) {
         <ShieldAlert className="w-5 h-5" />
       </div>
       <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-1.5">
-        Acceso restringido
+        Sin permiso de acceso
       </h2>
       <p className="text-slate-600 dark:text-slate-400 text-xs mb-5 leading-relaxed">
-        El acceso a <strong className="text-slate-800 dark:text-slate-200">{modulo}</strong> requiere alcance multisede autorizado.
+        Tu usuario no tiene permiso para ingresar a <strong className="text-slate-800 dark:text-slate-200">{modulo}</strong>.
       </p>
       <Button
         variant="outline"

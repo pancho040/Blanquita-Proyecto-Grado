@@ -138,9 +138,9 @@ export default function AprobacionCobrosQR({ usuario }) {
             {esMultisede && (
               <BranchFilter
                 sucursal={sucursal}
-                setSucursal={setSucursal}
+                onChange={setSucursal}
                 sucursales={sucursales}
-                cargando={cargandoSucursal}
+                esMultisede={esMultisede}
                 permiteTodas={true}
               />
             )}

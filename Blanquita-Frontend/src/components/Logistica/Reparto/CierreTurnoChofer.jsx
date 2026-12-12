@@ -22,14 +22,22 @@ import { toast } from "sonner";
 import { ListarInventarioChofer } from "@/services/Logistica/InventarioComercialService";
 import { CierreTurnoChofer } from "@/services/Contabilidad/cuentasCobrarService";
 import { ObtenerRepartidores } from "@/services/Logistica/RutaService";
+import { useBranch } from "@/stores/branchStore";
 
 export default function CierreTurnoChoferComponent({ 
   usuario, 
+  sucursalProp = null,
   choferPreseleccionado = null,
   enModal = false,
   alCompletar = null,
   onCerrar = null
 }) {
+  const { sucursalActiva } = useBranch();
+  const sucursalEfectiva = sucursalProp ?? sucursalActiva;
+  const sidFiltro =
+    sucursalEfectiva && sucursalEfectiva !== "todas"
+      ? Number(sucursalEfectiva) || null
+      : (usuario?.IsAdmin ? null : (usuario?.IdSucursal || null));
   const [stockCamion, setStockCamion] = useState([]);
   const [repartidores, setRepartidores] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -47,35 +55,48 @@ export default function CierreTurnoChoferComponent({
     return null;
   });
 
-  const sucursalId = 1;
+  const choferSeleccionadoObj = useMemo(
+    () => repartidores.find((r) => Number(r.IdUsuario) === Number(choferId)) || null,
+    [repartidores, choferId]
+  );
+  const sucursalId =
+    Number(choferSeleccionadoObj?.IdSucursal) ||
+    sidFiltro ||
+    Number(usuario?.IdSucursal) ||
+    1;
 
   useEffect(() => {
     cargarCatalogosYChoferes();
-  }, []);
+  }, [sidFiltro, choferPreseleccionado]);
 
   const cargarCatalogosYChoferes = async () => {
     try {
       setCargando(true);
-      const reps = await ObtenerRepartidores().catch(() => []);
-      setRepartidores(reps || []);
+      const reps = await ObtenerRepartidores(sidFiltro).catch(() => []);
+      const listaLimpia = Array.isArray(reps) ? reps : [];
+      setRepartidores(listaLimpia);
 
-      let idInicial = choferPreseleccionado ? Number(choferPreseleccionado) : null;
+      let idInicial =
+        choferPreseleccionado && listaLimpia.some((r) => Number(r.IdUsuario) === Number(choferPreseleccionado))
+          ? Number(choferPreseleccionado)
+          : null;
       if (!idInicial && esChofer && usuario?.IdUsuario) {
         idInicial = Number(usuario.IdUsuario);
       }
-      if (!idInicial && reps && reps.length > 0) {
-        idInicial = Number(reps[0].IdUsuario);
-      }
-      if (!idInicial) {
-        idInicial = 9;
+      if (!idInicial && listaLimpia.length > 0) {
+        idInicial = Number(listaLimpia[0].IdUsuario);
       }
       setChoferId(idInicial);
+      setResultadoCierre(null);
 
       if (idInicial) {
         await cargarStock(idInicial);
+      } else {
+        setStockCamion([]);
+        setDevolucionFisica({});
       }
     } catch (err) {
-      toast.error("Error al cargar lista de repartidores");
+      toast.error("No se pudo cargar la lista de repartidores. Intenta nuevamente o contacta a soporte.");
     } finally {
       setCargando(false);
     }

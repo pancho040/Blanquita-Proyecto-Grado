@@ -611,40 +611,49 @@ export default function SideBar({
 
   useEffect(() => {
     let cancelado = false;
-    fetchConCache("/api/documentos-firmables?solo_pendientes_mi_firma=true", {}, 120000)
-      .then((r) => (r.ok ? r.json() : []))
-      .then((d) => {
-        if (cancelado) return;
-        const lista = Array.isArray(d) ? d : d?.documentos || [];
-        setPendientesFirma(lista.length);
-      })
-      .catch(() => {});
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetchConCache(
+        "/api/documentos-firmables?solo_pendientes_mi_firma=true",
+        { signal: controller.signal },
+        180000
+      )
+        .then((r) => (r.ok ? r.json() : []))
+        .then((d) => {
+          if (cancelado) return;
+          const lista = Array.isArray(d) ? d : d?.documentos || [];
+          setPendientesFirma(lista.length);
+        })
+        .catch(() => {});
+    }, 1200);
     return () => {
       cancelado = true;
+      clearTimeout(timer);
+      controller.abort();
     };
   }, []);
 
   return (
     <aside
       aria-label="Menú lateral"
-      className="fixed inset-y-0 left-0 z-40 flex flex-col border-t-2 border-t-[#1C96C5] border-r border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-[#131E32] text-slate-800 dark:text-slate-100 shadow-xs select-none overflow-hidden transition-colors duration-150"
+      className="fixed inset-y-0 left-0 z-40 flex flex-col border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A] text-slate-800 dark:text-slate-100 select-none overflow-hidden transition-colors duration-150"
       style={{
         width: anchoSidebar,
         transition: animarAncho ? "width 0.15s cubic-bezier(0.4, 0, 0.2, 1)" : "none",
       }}
     >
-      {/* Encabezado: Logo con acento institucional #1C96C5 + Botón contraer/expandir */}
-      <div className="h-16 flex items-center border-b border-slate-300/80 dark:border-slate-700/80 shrink-0 overflow-hidden px-3">
+      {/* Encabezado: Logo y botón contraer/expandir */}
+      <div className="h-16 flex items-center border-b border-slate-200 dark:border-slate-800 shrink-0 overflow-hidden px-3">
         {abierto ? (
           <div className="flex items-center justify-between w-full gap-2">
             <a
               href={`/${basePath}/inicio`}
-              className="flex items-center gap-2 hover:opacity-90 transition-opacity min-w-0"
+              className="flex items-center gap-2.5 hover:opacity-90 transition-opacity min-w-0"
             >
               <img
                 src="/LogoBlanquita.webp"
-                alt="Papel Blanquita"
-                className="h-8 w-auto object-contain"
+                alt="Papelera Blanquita"
+                className="h-11 w-auto object-contain"
               />
             </a>
             <button

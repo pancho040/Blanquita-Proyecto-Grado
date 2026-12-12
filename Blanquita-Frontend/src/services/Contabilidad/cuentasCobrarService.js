@@ -120,10 +120,10 @@ export async function RegistrarAbonoChofer(datos) {
   return await res.json();
 }
 
-export async function ObtenerAbonosPendientes(idSucursal = null) {
+export async function ObtenerAbonosPendientes(idSucursal = null, { forceRefresh = false } = {}) {
   const url = idSucursal && idSucursal !== "todas" ? `/api/cxc/abonos/pendientes?id_sucursal=${idSucursal}` : "/api/cxc/abonos/pendientes";
-  const res = await fetchConCache(url, {}, 45000);
-  if (!res.ok) await manejarErrorBackend(res);
+  const res = await fetchConCache(url, { forceRefresh }, 20000);
+  if (!res.ok) await manejarErrorBackend(res, "cargar");
   return await res.json();
 }
 

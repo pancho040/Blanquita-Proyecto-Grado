@@ -704,7 +704,7 @@ export default function GestionCuentasCobrar({ usuario }) {
                   </div>
                 )}
                 {sucursal === "todas" && (
-                  <span className="text-[10px] text-[#B45309] font-medium block mt-1">
+                  <span className="text-[10px] text-[#B45309] dark:text-amber-300 font-medium block mt-1">
                     Nota: El filtro general está en consolidado. Indique expresamente a qué sede pertenece este registro.
                   </span>
                 )}

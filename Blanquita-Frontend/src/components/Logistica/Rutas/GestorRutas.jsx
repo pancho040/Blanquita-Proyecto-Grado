@@ -1322,7 +1322,7 @@ export default function GestorRutas({ usuario = null }) {
                                 </div>
                                 <div className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded">
                                   <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium block">Total Recaudado en Ruta:</span>
-                                  <span className="text-xs font-bold text-emerald-700 font-mono mt-0.5 block">
+                                  <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 font-mono mt-0.5 block">
                                     Bs. {Number(asigRuta.TotalCobrado || asigRuta.MontoCobrado || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
                                   </span>
                                 </div>

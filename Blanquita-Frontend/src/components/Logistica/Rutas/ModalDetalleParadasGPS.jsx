@@ -109,7 +109,7 @@ export default function ModalDetalleParadasGPS({
 
               <div>
                 <span className="text-slate-600 dark:text-slate-400 block font-medium">Recaudación en Ruta:</span>
-                <span className="font-bold font-mono tabular-nums text-emerald-700 text-sm mt-0.5 block">
+                <span className="font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400 text-sm mt-0.5 block">
                   {formatearMonto(data.TotalRecaudado)}
                 </span>
               </div>

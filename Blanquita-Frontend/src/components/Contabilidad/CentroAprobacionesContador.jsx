@@ -29,6 +29,7 @@ import TabPills from "@/components/common/TabPills";
 import { SkeletonTable, SkeletonCards } from "@/components/common/LoadingStates";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { notificarError } from "@/utils/validators";
 import { ObtenerAbonosPendientes, ResolverAbonoKevin } from "@/services/Contabilidad/cuentasCobrarService";
 import { ListarPendientesGerencia, ResolverAprobacionGerencial } from "@/services/Contabilidad/tesoreriaService";
 import { ListarOperacionesPendientesGlobales, ListarHistorialAprobaciones, RevisarOperacionRuta } from "@/services/Logistica/RutaService";
@@ -38,7 +39,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
     sucursal,
     setSucursal,
     sucursales,
-    cargando: cargandoSucursal,
+    sucursalesPermitidas,
     esMultisede,
   } = usePaginaSucursal({
     usuario,
@@ -162,13 +163,13 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
     }
     try {
       if (manual) setCargandoQR(true);
-      const res = await ObtenerAbonosPendientes(sucursal);
+      const res = await ObtenerAbonosPendientes(sucursal, { forceRefresh: manual });
       setAbonosQR(Array.isArray(res) ? res : res?.items || []);
       setUltimaActualizacion(new Date());
     } catch (err) {
       const msg = String(err?.message || "").toLowerCase();
       if (manual && !msg.includes("403") && !msg.includes("denegado") && !msg.includes("restringido") && !msg.includes("permiso")) {
-        toast.error("Error al cargar cobros QR: " + err.message);
+        notificarError(err, "cargar");
       }
     } finally {
       setCargandoQR(false);
@@ -221,6 +222,11 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
       await cargarHistorial(manual);
     }
   }, [cargarOperacionesRuta, cargarAbonosQR, cargarValesCaja, cargarHistorial, tabActiva]);
+
+  useEffect(() => {
+    setFiltroChoferOp("TODOS");
+    setFiltroChoferHist("TODOS");
+  }, [sucursal]);
 
   useEffect(() => {
     cargarTodo(true);
@@ -548,8 +554,8 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
           <BranchFilter
             sucursal={sucursal}
             onChange={setSucursal}
-            sucursales={sucursales}
-            cargando={cargandoSucursal}
+            sucursales={sucursalesPermitidas || sucursales}
+            esMultisede={esMultisede}
             permiteTodas={true}
           />
         }
@@ -951,7 +957,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
             <SkeletonCards count={3} />
           ) : operacionesFiltradas.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-10 text-center">
-              <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
+              <CheckCircle2 className="w-10 h-10 text-[#15803D] dark:text-emerald-400 mx-auto mb-2 opacity-80" />
               <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                 No hay operaciones pendientes con estos filtros
               </p>
@@ -1103,7 +1109,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
             <SkeletonCards count={3} />
           ) : cobrosFiltrados.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-10 text-center">
-              <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
+              <CheckCircle2 className="w-10 h-10 text-[#15803D] dark:text-emerald-400 mx-auto mb-2 opacity-80" />
               <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                 {busquedaCobros.trim() ? "No se encontraron cobros coincidentes" : "No hay cobros en efectivo pendientes de aprobación"}
               </p>
@@ -1122,7 +1128,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">{cobro.cliente}</span>
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium border bg-[#F0FDF4] border-[#BBF7D0] text-[#15803D]">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium border bg-[#F0FDF4] border-[#BBF7D0] text-[#15803D] dark:text-emerald-400">
                           {cobro.metodo_pago || "Efectivo"}
                         </span>
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#FEF08A] text-[#854D0E]">
@@ -1144,7 +1150,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                     <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
                       <div className="text-right">
                         <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-medium tracking-wide block">Monto Cobrado</span>
-                        <p className="text-base font-bold text-[#15803D] font-mono tabular-nums">
+                        <p className="text-base font-bold text-[#15803D] dark:text-emerald-400 font-mono tabular-nums">
                           Bs. {Number(cobro.monto).toFixed(2)}
                         </p>
                       </div>
@@ -1221,7 +1227,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
             <SkeletonCards count={3} />
           ) : abonosFiltrados.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-10 text-center">
-              <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
+              <CheckCircle2 className="w-10 h-10 text-[#15803D] dark:text-emerald-400 mx-auto mb-2 opacity-80" />
               <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                 {busquedaQR.trim() ? "No se encontraron cobros que coincidan con la búsqueda" : "No hay cobros QR pendientes de validación"}
               </p>
@@ -1240,7 +1246,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">{abono.ClienteNombre}</span>
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium border bg-[#F0F9FF] border-[#BAE6FD] text-[#0369A1]">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium border bg-[#F0F9FF] border-[#BAE6FD] text-[#0369A1] dark:text-sky-300">
                           {abono.NumeroNotaVenta || `Cuenta #${abono.IdCuentaCobrar}`}
                         </span>
                       </div>
@@ -1250,6 +1256,24 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                         Ref: <span className="font-mono text-slate-700 dark:text-slate-300">{abono.NumeroReferencia || "S/Ref"}</span>
                       </p>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Fecha y hora:{" "}
+                        <span className="font-mono tabular-nums font-medium text-slate-700 dark:text-slate-300">
+                          {(() => {
+                            const raw = abono.FechaSubidaComprobante || abono.FechaAbono;
+                            if (!raw) return "Sin fecha";
+                            const d = new Date(raw);
+                            if (Number.isNaN(d.getTime())) return String(raw).slice(0, 16);
+                            return d.toLocaleString("es-BO", {
+                              day: "2-digit",
+                              month: "2-digit",
+                              year: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            });
+                          })()}
+                        </span>
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         Saldo deudor actual: <span className="font-mono tabular-nums font-medium text-slate-700 dark:text-slate-300">Bs. {Number(abono.SaldoPendiente || 0).toFixed(2)}</span>
                       </p>
                     </div>
@@ -1257,16 +1281,21 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                     <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
                       <div className="text-right">
                         <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-medium tracking-wide block">Monto Cobrado</span>
-                        <p className="text-base font-bold text-[#15803D] font-mono tabular-nums">
+                        <p className="text-base font-bold text-[#15803D] dark:text-emerald-400 font-mono tabular-nums">
                           Bs. {Number(abono.MontoAbonado).toFixed(2)}
                         </p>
                       </div>
 
-                      {abono.UrlComprobante ? (
+                      {(abono.IdComprobanteArchivo || abono.UrlComprobante) ? (
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => setFotoModal(abono.UrlComprobante)}
+                          onClick={() => {
+                            const url = abono.IdComprobanteArchivo
+                              ? `/api/cxc/comprobantes/${abono.IdComprobanteArchivo}/imagen`
+                              : abono.UrlComprobante;
+                            setFotoModal(url);
+                          }}
                           className="h-8 gap-1.5 text-xs text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
                         >
                           <ZoomIn className="w-3.5 h-3.5 text-[#1C96C5]" /> Ver Comprobante
@@ -1334,7 +1363,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
 
           {entregasFiltradas.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-10 text-center">
-              <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
+              <CheckCircle2 className="w-10 h-10 text-[#15803D] dark:text-emerald-400 mx-auto mb-2 opacity-80" />
               <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                 No hay entregas con incidencias pendientes de revisión
               </p>
@@ -1409,7 +1438,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
 
           {rendicionesFiltradas.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-10 text-center">
-              <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
+              <CheckCircle2 className="w-10 h-10 text-[#15803D] dark:text-emerald-400 mx-auto mb-2 opacity-80" />
               <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                 No hay rendiciones de choferes pendientes de consolidación
               </p>
@@ -1480,7 +1509,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
             <SkeletonCards count={3} />
           ) : valesFiltrados.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-10 text-center">
-              <CheckCircle2 className="w-10 h-10 text-[#15803D] mx-auto mb-2 opacity-80" />
+              <CheckCircle2 className="w-10 h-10 text-[#15803D] dark:text-emerald-400 mx-auto mb-2 opacity-80" />
               <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                 {busquedaCaja.trim() ? "No se encontraron vales que coincidan con la búsqueda" : "No hay vales de caja chica pendientes de aprobación"}
               </p>
@@ -1506,7 +1535,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                             {sol.NombreSolicitante} • {sol.DepartamentoSolicitante || "Contabilidad"}
                           </span>
                         </div>
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border bg-[#FFFBEB] dark:bg-amber-950/70 text-[#B45309] dark:text-amber-200 border-[#FDE68A] dark:border-amber-700/70">
                           Rendido / Pendiente
                         </span>
                       </div>
@@ -1523,15 +1552,15 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                             Bs. {Number(sol.MontoEntregado || 0).toFixed(2)}
                           </span>
                         </div>
-                        <div className="p-1.5 bg-sky-50 dark:bg-sky-950/70 rounded border border-sky-100">
-                          <span className="text-[10px] text-sky-700 block uppercase">Gasto Real</span>
-                          <span className="font-mono font-bold text-[#0369A1]">
+                        <div className="p-1.5 bg-sky-50 dark:bg-sky-950/70 rounded border border-sky-200 dark:border-sky-800">
+                          <span className="text-[10px] text-sky-700 dark:text-sky-300 block uppercase">Gasto Real</span>
+                          <span className="font-mono font-bold text-[#0369A1] dark:text-sky-200">
                             Bs. {Number(sol.MontoGastoReal || 0).toFixed(2)}
                           </span>
                         </div>
-                        <div className="p-1.5 bg-emerald-50 dark:bg-emerald-950/70 rounded border border-emerald-100">
-                          <span className="text-[10px] text-emerald-700 block uppercase">Reintegro</span>
-                          <span className="font-mono font-bold text-[#15803D]">
+                        <div className="p-1.5 bg-emerald-50 dark:bg-emerald-950/70 rounded border border-emerald-200 dark:border-emerald-800">
+                          <span className="text-[10px] text-emerald-700 dark:text-emerald-300 block uppercase">Reintegro</span>
+                          <span className="font-mono font-bold text-[#15803D] dark:text-emerald-300">
                             Bs. {Number(sol.MontoReintegro || 0).toFixed(2)}
                           </span>
                         </div>
@@ -1543,7 +1572,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                             href={sol.UrlComprobante}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-xs text-[#0369A1] hover:underline font-semibold bg-sky-50/60 dark:bg-sky-950/70 p-1.5 rounded border border-sky-200 w-full justify-center"
+                            className="inline-flex items-center gap-1.5 text-xs text-[#0369A1] dark:text-sky-200 hover:underline font-semibold bg-sky-50/60 dark:bg-sky-950/70 p-1.5 rounded border border-sky-200 dark:border-sky-800 w-full justify-center"
                           >
                             <FileText className="h-3.5 w-3.5" />
                             <span>Ver Comprobante Digital</span>
@@ -1555,12 +1584,13 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                     <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
                       <Button
                         size="sm"
+                        variant="brand"
                         onClick={() => {
                           setSolicitudSeleccionada(sol);
                           setObservacionGerencia("Aprobado y verificado conforme por Contabilidad");
                           setModalGerenciaOpen(true);
                         }}
-                        className="w-full bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs font-medium h-8 rounded border-0 flex items-center justify-center gap-1.5"
+                        className="w-full text-xs font-medium h-8 rounded flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <ShieldCheck className="h-3.5 w-3.5" />
                         <span>Revisar y Autorizar</span>
@@ -1610,7 +1640,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                       </td>
                       <td className="px-3 py-2 text-xs font-mono text-slate-600 dark:text-slate-400">{r.fecha_hora || "—"}</td>
                       <td className="px-3 py-2 text-xs text-right font-mono">Bs. {Number(r.monto_cobrado || 0).toFixed(2)}</td>
-                      <td className="px-3 py-2 text-xs text-right font-mono font-bold text-amber-700">
+                      <td className="px-3 py-2 text-xs text-right font-mono font-bold text-amber-700 dark:text-amber-300">
                         Bs. {Number(r.diferencia || 0).toFixed(2)}
                       </td>
                       <td className="px-3 py-2 text-xs"><StatusBadge status={r.estado_revision_web || "PENDIENTE"} /></td>
@@ -1654,7 +1684,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
         <DialogContent className="w-full sm:max-w-md p-5 bg-white dark:bg-slate-900 rounded border border-slate-300 dark:border-slate-700">
           <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
             <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <DollarSign className="h-4 w-4 text-[#15803D]" />
+              <DollarSign className="h-4 w-4 text-[#15803D] dark:text-emerald-400" />
               Detalle de Cobro Registrado en Ruta
             </DialogTitle>
           </DialogHeader>
@@ -1672,13 +1702,13 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-[11px] text-slate-500 dark:text-slate-400 uppercase font-semibold">Método de Pago</span>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-[#F0FDF4] text-[#15803D] border border-[#BBF7D0]">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-[#F0FDF4] text-[#15803D] dark:text-emerald-400 border border-[#BBF7D0]">
                     {cobroSeleccionado.metodo_pago}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-[11px] text-slate-500 dark:text-slate-400 uppercase font-semibold">Monto Total Cobrado</span>
-                  <span className="font-mono font-bold text-base text-[#15803D]">
+                  <span className="font-mono font-bold text-base text-[#15803D] dark:text-emerald-400">
                     Bs. {Number(cobroSeleccionado.monto).toFixed(2)}
                   </span>
                 </div>
@@ -1771,7 +1801,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
               <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded space-y-1">
                 <div className="flex justify-between font-bold text-slate-900 dark:text-slate-100">
                   <span>{solicitudSeleccionada.CodigoSolicitud}</span>
-                  <span className="text-[#0369A1]">
+                  <span className="text-[#0369A1] dark:text-sky-300">
                     Gasto: Bs. {Number(solicitudSeleccionada.MontoGastoReal || 0).toFixed(2)}
                   </span>
                 </div>
@@ -1807,7 +1837,7 @@ export default function CentroAprobacionesContador({ usuario, tabInicial = "oper
                   variant="outline"
                   onClick={() => handleResolverCaja(false)}
                   disabled={resolviendoCaja}
-                  className="text-xs font-medium text-[#B91C1C] border-[#FCA5A5] hover:bg-[#FEF2F2] h-8 px-3 rounded"
+                  className="text-xs font-medium text-[#B91C1C] dark:text-red-400 border-[#FCA5A5] hover:bg-[#FEF2F2] h-8 px-3 rounded"
                 >
                   Rechazar
                 </Button>

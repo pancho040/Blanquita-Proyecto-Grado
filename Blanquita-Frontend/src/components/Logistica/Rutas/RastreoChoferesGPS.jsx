@@ -875,7 +875,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                     <div className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
                       <div>
                         <span className="text-xs text-slate-500 dark:text-slate-400 block">Cobrado en Ruta:</span>
-                        <span className="text-xs font-semibold font-mono tabular-nums text-emerald-700">
+                        <span className="text-xs font-semibold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
                           {formatearMonto(ch.MontoCobradoTotal)}
                         </span>
                       </div>

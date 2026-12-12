@@ -105,3 +105,34 @@ export async function ObtenerReporteConsolidadoPlanta({ forceRefresh = false } =
   if (!res.ok) await manejarErrorBackend(res);
   return await res.json();
 }
+
+
+// ==========================================
+// ANALITICA GERENCIAL CONSOLIDADA (VISTAS SQL)
+// ==========================================
+
+function _buildAnaliticaParams({ fechaInicio, fechaFin, idSucursal, forceRefresh = false } = {}) {
+  const params = new URLSearchParams();
+  if (fechaInicio) params.append("fecha_inicio", fechaInicio);
+  if (fechaFin) params.append("fecha_fin", fechaFin);
+  if (idSucursal && idSucursal !== "todas") params.append("id_sucursal", String(idSucursal));
+  if (forceRefresh) params.append("force_refresh", "true");
+  return params.toString();
+}
+
+export async function ObtenerAnaliticaTab(tab, filtros = {}) {
+  const qs = _buildAnaliticaParams(filtros);
+  const url = `/api/gerencia/analitica/${tab}${qs ? `?${qs}` : ""}`;
+  const res = await fetchConCache(url, { forceRefresh: Boolean(filtros.forceRefresh) }, 60000);
+  if (!res.ok) await manejarErrorBackend(res);
+  return await res.json();
+}
+
+export function ConstruirUrlExportarAnalitica(tipo, { fechaInicio, fechaFin, idSucursal } = {}) {
+  const params = new URLSearchParams();
+  params.append("tipo", tipo);
+  if (fechaInicio) params.append("fecha_inicio", fechaInicio);
+  if (fechaFin) params.append("fecha_fin", fechaFin);
+  if (idSucursal && idSucursal !== "todas") params.append("id_sucursal", String(idSucursal));
+  return `/api/gerencia/analitica/exportar?${params.toString()}`;
+}

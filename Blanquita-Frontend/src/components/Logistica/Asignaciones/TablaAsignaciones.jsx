@@ -1543,7 +1543,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                   placeholder="Ej. 45248.0"
                   value={kmFinal}
                   onChange={(e) => setKmFinal(e.target.value)}
-                  className="mt-1 h-8 text-xs bg-white dark:bg-slate-900 font-bold text-emerald-700"
+                  className="mt-1 h-8 text-xs bg-white dark:bg-slate-900 font-bold text-emerald-700 dark:text-emerald-400"
                 />
               </div>
               <div className="flex flex-col justify-center bg-white dark:bg-slate-900 p-2.5 rounded border border-slate-200 dark:border-slate-800">

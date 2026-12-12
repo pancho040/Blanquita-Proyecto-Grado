@@ -4,17 +4,17 @@ import { useState, useEffect, useRef, useCallback } from "react";
  * useDebounceSearch - Hook reutilizable de alto rendimiento para búsquedas.
  *
  * Características:
- * - Debounce por defecto de 250 ms.
+ * - Debounce por defecto de 400 ms para no saturar el servidor mientras el usuario escribe.
  * - Gestión automática de AbortController para cancelar peticiones anteriores en vuelo (cero race conditions).
  * - Soporte para búsquedas asíncronas con señal de cancelación (`signal`).
  * - Soporte para filtrado síncrono en cliente (vía `debouncedTermino`).
  * - Limpieza garantizada al desmontar componentes.
  *
  * @param {Function} [onSearch] - Callback async opcional: `(termino, { signal }) => Promise<any>`
- * @param {number} [delay=250] - Retardo de debounce en ms (default 250ms).
+ * @param {number} [delay=400] - Retardo de debounce en ms (default 400ms).
  * @param {string} [valorInicial=""] - Valor inicial.
  */
-export function useDebounceSearch(onSearch = null, delay = 250, valorInicial = "") {
+export function useDebounceSearch(onSearch = null, delay = 400, valorInicial = "") {
   const [termino, setTermino] = useState(valorInicial);
   const [debouncedTermino, setDebouncedTermino] = useState(valorInicial);
   const [cargando, setCargando] = useState(false);

@@ -67,7 +67,7 @@ export default function HubInventarioPrecios({
       )}
 
       {vistaActiva === "camiones" && (
-        <InventarioCamionTab usuario={usuario} />
+        <InventarioCamionTab usuario={usuario} sucursalProp={sucursal} />
       )}
 
       {vistaActiva === "precios" && (

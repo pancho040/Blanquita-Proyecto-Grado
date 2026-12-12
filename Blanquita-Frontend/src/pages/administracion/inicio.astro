@@ -1,9 +1,9 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 const { usuario } = Astro.locals;
-import DashboardGerencial from "@/components/Admin/DashboardGerencial";
+import PanelGerencialUnificado from "@/components/Gerencia/PanelGerencialUnificado";
 ---
 
-<Layout title="Administración & Seguridad | Papelera Blanquita">
-  <DashboardGerencial client:only="react" usuario={usuario} />
+<Layout title="Panel Gerencial | Papelera Blanquita">
+  <PanelGerencialUnificado client:only="react" usuario={usuario} />
 </Layout>

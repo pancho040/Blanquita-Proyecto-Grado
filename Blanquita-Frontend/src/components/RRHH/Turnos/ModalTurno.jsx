@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import SelectField from "@/components/common/SelectField";
 import { toast } from "sonner";
+import { notificarError } from "@/utils/validators";
 import { CrearTurno, ActualizarTurno } from "@/services/RRHH/RRHHService";
 import { Clock, Loader2, Palette } from "lucide-react";
 
@@ -73,7 +74,7 @@ export default function ModalTurno({ turno, abierto, onCerrar, onGuardado }) {
       if (onGuardado) onGuardado();
       onCerrar();
     } catch (err) {
-      toast.error(err.message || "Error al guardar turno");
+      notificarError(err, turno ? "actualizar" : "crear");
     } finally {
       setLoading(false);
     }

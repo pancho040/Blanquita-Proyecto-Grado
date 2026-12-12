@@ -26,6 +26,15 @@ import { cache } from "@/lib/cacheService";
 import { PageHeader, BranchFilter, SelectField } from "@/components/common";
 import { usePaginaSucursal } from "@/stores/branchStore";
 import { SkeletonTable } from "@/components/common/LoadingStates";
+import { notificarError } from "@/utils/validators";
+
+const ROL_CONDUCTOR = 6;
+const esConductorORepartidor = (emp) => {
+  if (!emp) return false;
+  if (Number(emp.IdRol) === ROL_CONDUCTOR) return true;
+  const texto = `${emp.NombreRol || ""} ${emp.Cargo || ""} ${emp.Area || ""}`.toLowerCase();
+  return /\b(chofer|conductor|repartidor|reparto)\b/.test(texto);
+};
 
 const DIAS_SEMANA_NOMBRES = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const AREAS_DEF = ["Rebobinado", "Servilletas", "Rodela", "Empaque", "Logística"];
@@ -481,12 +490,17 @@ export default function CronogramaTurnos({ usuario = null }) {
                 value={empleadoSeleccionado}
                 onValueChange={setEmpleadoSeleccionado}
                 required
+                buscable
+                placeholderBusqueda="Buscar empleado por nombre, área o cargo..."
                 placeholder="-- Seleccionar Empleado --"
                 selectClassName="h-8 text-xs"
-                opciones={empleados.map((emp) => ({
-                  value: emp.IdUsuario,
-                  label: `${emp.NombreCompleto} (${emp.Area || "General"} - ${emp.Cargo})`,
-                }))}
+                ayuda="Solo se muestra personal de fábrica y oficina (los conductores no tienen turno en planta)."
+                opciones={empleados
+                  .filter((emp) => !esConductorORepartidor(emp))
+                  .map((emp) => ({
+                    value: emp.IdUsuario,
+                    label: `${emp.NombreCompleto} (${emp.Area || "General"} - ${emp.Cargo})`,
+                  }))}
               />
 
               <SelectField

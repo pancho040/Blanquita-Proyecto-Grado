@@ -186,7 +186,7 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
                 <span className="text-base font-bold font-mono tabular-nums text-emerald-800 mt-0.5 block">
                   {formatearMonto(data.TotalCobradoEfectivo)}
                 </span>
-                <span className="text-[11px] text-emerald-700 mt-0.5 block">Físico a caja</span>
+                <span className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5 block">Físico a caja</span>
               </div>
 
               <div className="p-3 bg-sky-50 dark:bg-sky-950/70 border border-sky-200 rounded">
@@ -194,7 +194,7 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
                 <span className="text-base font-bold font-mono tabular-nums text-sky-800 mt-0.5 block">
                   {formatearMonto(data.TotalCobradoTransferenciaQr)}
                 </span>
-                <span className="text-[11px] text-sky-700 mt-0.5 block">Comprobante</span>
+                <span className="text-[11px] text-sky-700 dark:text-sky-300 mt-0.5 block">Comprobante</span>
               </div>
 
               <div className="p-3 bg-amber-50 dark:bg-amber-950/70 border border-amber-200 rounded">
@@ -202,7 +202,7 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
                 <span className="text-base font-bold font-mono tabular-nums text-amber-800 mt-0.5 block">
                   {formatearMonto(data.SaldoPendiente)}
                 </span>
-                <span className="text-[11px] text-amber-700 mt-0.5 block">Por cobrar</span>
+                <span className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5 block">Por cobrar</span>
               </div>
             </div>
 
@@ -295,9 +295,9 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
               >
                 <div className="flex items-center gap-2">
                   {Math.abs(diferencia) < 0.01 ? (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0" />
+                    <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
                   ) : (
-                    <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0" />
+                    <AlertTriangle className="h-4 w-4 text-amber-700 dark:text-amber-300 shrink-0" />
                   )}
                   <div>
                     <span className="text-xs font-bold block">

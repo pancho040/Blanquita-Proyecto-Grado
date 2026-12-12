@@ -85,12 +85,23 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
       }
 
       const id = datosToast.id || `toast-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`;
+      const fechaRealRaw =
+        datosToast.creadoEn ||
+        datosToast.payload?.fecha_solicitud ||
+        datosToast.payload?.fecha_creacion ||
+        datosToast.payload?.fecha_hora ||
+        datosToast.payload?.fecha ||
+        datosToast.payload?.created_at ||
+        datosToast.payload?.timestamp;
+      const fechaRealMs = fechaRealRaw ? Date.parse(String(fechaRealRaw)) : NaN;
+      const creadoEnValido = Number.isFinite(fechaRealMs) ? new Date(fechaRealMs).toISOString() : new Date().toISOString();
+
       const nuevo = {
         id,
         hora: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
-        creadoEn: Date.now(),
         idSucursal: sedeEvento,
         ...datosToast,
+        creadoEn: creadoEnValido,
       };
 
       reproducirChimeNotificacion();
@@ -239,11 +250,11 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
 
         agregarToastRef.current({
           tipo: "carga_aprobada",
-          titulo: "Carga de Camión Aprobada",
+          titulo: "Carga aprobada",
           nombreChofer: `${rutaCorta} · ${chofer}`,
-          detalle: datos.mensaje || `Carga aprobada · ${rutaCorta} · ${chofer} habilitado para salir a reparto.`,
+          detalle: "Lista para salir a reparto.",
           accionUrl: `${rutaBase}?${queryParams.toString()}`,
-          accionTexto: "Ver Ruta",
+          accionTexto: "Ver ruta",
           color: "emerald",
           icono: CheckCircle2,
           payload: datos,
@@ -261,11 +272,11 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
 
         agregarToastRef.current({
           tipo: "ruta_finalizada",
-          titulo: "Ruta Finalizada y Chofer Liberado",
+          titulo: "Ruta finalizada",
           nombreChofer: `${rutaCorta} · ${chofer}`,
-          detalle: datos.mensaje || `Ruta ${rutaCorta} cerrada exitosamente. Chofer disponible para nuevo viaje.`,
+          detalle: "Cierre registrado y chofer disponible.",
           accionUrl: `${rutaBase}?${queryParams.toString()}`,
-          accionTexto: "Ver Cierre",
+          accionTexto: "Ver cierre",
           color: "slate",
           icono: Clock,
           payload: datos,
@@ -276,11 +287,11 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
       case "cobro_qr_registrado": {
         agregarToastRef.current({
           tipo: "cobro_qr",
-          titulo: "Nuevo Pago QR Pendiente",
-          nombreChofer: datos.nombre_chofer || "Reparto / Clientes",
-          detalle: datos.mensaje || `Comprobante QR por Bs. ${datos.monto || "0.00"} pendiente de validación contable.`,
+          titulo: "Pago QR pendiente",
+          nombreChofer: datos.nombre_chofer || "Reparto",
+          detalle: `Comprobante por Bs. ${datos.monto || "0.00"} pendiente de revisión.`,
           accionUrl: "/contabilidad/aprobacion-qr",
-          accionTexto: "Aprobar QR",
+          accionTexto: "Revisar QR",
           color: "blue",
           icono: QrCode,
           payload: datos,
@@ -389,9 +400,8 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
                 </div>
 
                 {toast.nombreChofer && (
-                  <p className="mt-0.5 text-[11px] font-semibold opacity-90 truncate flex items-center gap-1">
-                    <User size={12} className="shrink-0 opacity-75" />
-                    <span>{toast.nombreChofer}</span>
+                  <p className="mt-0.5 text-[11px] font-medium opacity-85 truncate">
+                    {toast.nombreChofer}
                   </p>
                 )}
 
@@ -430,15 +440,6 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
                   </div>
                 )}
               </div>
-
-              <button
-                type="button"
-                onClick={() => removerToast(toast.id)}
-                aria-label="Cerrar notificación"
-                className="shrink-0 p-1 rounded opacity-70 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 transition-colors duration-150 cursor-pointer"
-              >
-                <X size={15} />
-              </button>
             </div>
           </div>
         );

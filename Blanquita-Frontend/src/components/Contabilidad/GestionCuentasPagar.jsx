@@ -721,7 +721,7 @@ export default function GestionCuentasPagar({ usuario }) {
         <DialogContent className="w-full sm:max-w-2xl p-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-slate-900 dark:text-slate-100 text-base font-semibold">
-              <CreditCard className="h-4 w-4 text-[#15803D]" />
+              <CreditCard className="h-4 w-4 text-[#15803D] dark:text-emerald-400" />
               Registrar Pago a Proveedor
             </DialogTitle>
           </DialogHeader>
@@ -866,7 +866,7 @@ export default function GestionCuentasPagar({ usuario }) {
         <DialogContent className="w-full sm:max-w-2xl p-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-slate-900 dark:text-slate-100 text-base font-semibold">
-              <CornerDownLeft className="h-4 w-4 text-[#B45309]" />
+              <CornerDownLeft className="h-4 w-4 text-[#B45309] dark:text-amber-300" />
               Devolución de Material / Compensación
             </DialogTitle>
           </DialogHeader>

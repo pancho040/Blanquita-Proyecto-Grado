@@ -23,10 +23,11 @@ export default function GestionCierreRuta({ usuario }) {
         icono={ShieldCheck}
         branchFilter={
           <BranchFilter
-            sucursalSeleccionada={sucursal}
-            alCambiarSucursal={setSucursal}
-            sucursalesPermitidas={sucursalesPermitidas}
+            sucursal={sucursal}
+            onChange={setSucursal}
+            sucursales={sucursalesPermitidas}
             esMultisede={esMultisede}
+            permiteTodas={true}
           />
         }
       />
@@ -48,7 +49,7 @@ export default function GestionCierreRuta({ usuario }) {
           </div>
         </div>
 
-        <CierreTurnoChoferComponent usuario={usuario} />
+        <CierreTurnoChoferComponent usuario={usuario} sucursalProp={sucursal} />
       </div>
     </div>
   );

@@ -410,12 +410,17 @@ export async function RegistrarNoVenta(datos) {
   return await response.json();
 }
 
-export async function ListarNoVenta(mes = null, anio = null) {
+export async function ListarNoVenta(mes = null, anio = null, idSucursal = null) {
   let url = "/api/rrhh/no-venta";
-  const params = [];
-  if (mes) params.push(`mes=${mes}`);
-  if (anio) params.push(`anio=${anio}`);
-  if (params.length) url += `?${params.join("&")}`;
+  const params = new URLSearchParams();
+  if (mes) params.append("mes", String(mes));
+  if (anio) params.append("anio", String(anio));
+  if (idSucursal && idSucursal !== "todas") {
+    params.append("id_sucursal", String(idSucursal));
+    params.append("sucursal", String(idSucursal));
+  }
+  const qs = params.toString();
+  if (qs) url += `?${qs}`;
   const response = await fetchConCache(url, {}, 15000);
   if (!response.ok) await manejarErrorBackend(response);
   return await response.json();

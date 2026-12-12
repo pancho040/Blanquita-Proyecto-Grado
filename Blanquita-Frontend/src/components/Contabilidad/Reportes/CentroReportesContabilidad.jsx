@@ -603,11 +603,11 @@ export default function CentroReportesContabilidad({ usuario }) {
                       <td className="px-3 py-2 text-xs whitespace-nowrap font-mono">{item.fecha_vencimiento || "-"}</td>
                       <td className="px-3 py-2 text-xs text-center font-mono">
                         {item.dias_mora > 0 ? (
-                          <span className={item.dias_mora > 15 ? "text-[#B91C1C] font-bold" : "text-[#B45309]"}>
+                          <span className={item.dias_mora > 15 ? "text-[#B91C1C] dark:text-red-400 font-bold" : "text-[#B45309] dark:text-amber-300"}>
                             {item.dias_mora} d
                           </span>
                         ) : (
-                          <span className="text-[#15803D]">0 d</span>
+                          <span className="text-[#15803D] dark:text-emerald-400">0 d</span>
                         )}
                       </td>
                       <td className="px-3 py-2 text-xs text-center">
@@ -626,8 +626,8 @@ export default function CentroReportesContabilidad({ usuario }) {
                         </span>
                       </td>
                       <td className="px-3 py-2 text-xs text-right font-mono tabular-nums">{formatCurrency(item.monto_total)}</td>
-                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-[#15803D]">{formatCurrency(item.total_abonado)}</td>
-                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-[#B91C1C]">{formatCurrency(item.saldo_pendiente)}</td>
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-[#15803D] dark:text-emerald-400">{formatCurrency(item.total_abonado)}</td>
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-[#B91C1C] dark:text-red-400">{formatCurrency(item.saldo_pendiente)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -656,8 +656,8 @@ export default function CentroReportesContabilidad({ usuario }) {
                       TOTAL CARTERA POR COBRAR:
                     </td>
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums print:border print:border-black">{formatCurrency(reporteData.metricas?.total_cartera_bs)}</td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#15803D] print:text-black print:border print:border-black">{formatCurrency(reporteData.metricas?.total_abonado_bs)}</td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-[#B91C1C] print:text-black print:border print:border-black">{formatCurrency(reporteData.metricas?.total_pendiente_bs)}</td>
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#15803D] dark:text-emerald-400 print:text-black print:border print:border-black">{formatCurrency(reporteData.metricas?.total_abonado_bs)}</td>
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-[#B91C1C] dark:text-red-400 print:text-black print:border print:border-black">{formatCurrency(reporteData.metricas?.total_pendiente_bs)}</td>
                   </tr>
                 </tfoot>
               </table>
@@ -705,7 +705,7 @@ export default function CentroReportesContabilidad({ usuario }) {
                           {item.urgencia}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-[#B91C1C]">
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-[#B91C1C] dark:text-red-400">
                         {formatCurrency(item.saldo_pendiente_bs)}
                       </td>
                     </tr>
@@ -733,7 +733,7 @@ export default function CentroReportesContabilidad({ usuario }) {
                     <td colSpan={9} className="py-2.5 px-3 text-right uppercase print:border print:border-black text-[11px]">
                       TOTAL DEUDA PROVEEDORES:
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-[#B91C1C] print:text-black print:border print:border-black">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-[#B91C1C] dark:text-red-400 print:text-black print:border print:border-black">
                       {formatCurrency(reporteData.metricas?.deuda_total_acumulada_bs)}
                     </td>
                   </tr>
@@ -770,14 +770,14 @@ export default function CentroReportesContabilidad({ usuario }) {
                       <td className="px-3 py-2 text-xs">{item.ciudad_destino}</td>
                       <td className="px-3 py-2 text-xs font-mono">{item.chofer} ({item.placa})</td>
                       <td className="px-3 py-2 text-xs text-center">
-                        <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-medium border ${item.condicion_venta === "Contado" ? "border-[#86EFAC] bg-[#F0FDF4] text-[#15803D]" : "border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1]"}`}>
+                        <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-medium border ${item.condicion_venta === "Contado" ? "border-[#86EFAC] bg-[#F0FDF4] text-[#15803D] dark:text-emerald-400" : "border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1] dark:text-sky-300"}`}>
                           {item.condicion_venta}
                         </span>
                       </td>
                       <td className="px-3 py-2 text-xs text-right font-mono tabular-nums">{formatCurrency(item.total_bruto)}</td>
                       <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-slate-500 dark:text-slate-400">{formatCurrency(item.descuento)}</td>
                       <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">{formatCurrency(item.importe_neto)}</td>
-                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-[#B91C1C]">{formatCurrency(item.saldo_pendiente)}</td>
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-[#B91C1C] dark:text-red-400">{formatCurrency(item.saldo_pendiente)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -805,7 +805,7 @@ export default function CentroReportesContabilidad({ usuario }) {
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums print:border print:border-black">{formatCurrency(reporteData.metricas?.total_bruto_bs)}</td>
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-500 dark:text-slate-400 print:border print:border-black">{formatCurrency(reporteData.metricas?.total_descuentos_bs)}</td>
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 print:border print:border-black">{formatCurrency(reporteData.metricas?.total_neto_bs)}</td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-[#B91C1C] print:text-black print:border print:border-black">{formatCurrency(reporteData.metricas?.total_saldo_pendiente_bs)}</td>
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-[#B91C1C] dark:text-red-400 print:text-black print:border print:border-black">{formatCurrency(reporteData.metricas?.total_saldo_pendiente_bs)}</td>
                   </tr>
                 </tfoot>
               </table>

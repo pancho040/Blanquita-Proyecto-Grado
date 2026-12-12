@@ -421,7 +421,7 @@ export default function GestionNotasVenta({ usuario }) {
           className="h-8 rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 text-xs font-medium"
           title="Importar control de notas de venta y despachos en camión desde Excel"
         >
-          <FileSpreadsheet className="h-3.5 w-3.5 text-[#15803D]" />
+          <FileSpreadsheet className="h-3.5 w-3.5 text-[#15803D] dark:text-emerald-400" />
           <span>Importar Excel</span>
         </Button>
         <Button
@@ -459,24 +459,24 @@ export default function GestionNotasVenta({ usuario }) {
         </div>
         <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
           <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Contado</span>
-          <div className="text-xl font-bold font-mono tabular-nums text-[#15803D] mt-2">
+          <div className="text-xl font-bold font-mono tabular-nums text-[#15803D] dark:text-emerald-400 mt-2">
             {(notas || []).filter((n) => n.CondicionVenta === "Contado").length}
           </div>
-          <span className="text-[11px] text-[#15803D] font-medium mt-0.5 block">Cobro inmediato</span>
+          <span className="text-[11px] text-[#15803D] dark:text-emerald-400 font-medium mt-0.5 block">Cobro inmediato</span>
         </div>
         <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
           <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Crédito</span>
-          <div className="text-xl font-bold font-mono tabular-nums text-[#0369A1] mt-2">
+          <div className="text-xl font-bold font-mono tabular-nums text-[#0369A1] dark:text-sky-300 mt-2">
             {(notas || []).filter((n) => n.CondicionVenta === "Crédito").length}
           </div>
-          <span className="text-[11px] text-[#0369A1] font-medium mt-0.5 block">Plazo de 15 días</span>
+          <span className="text-[11px] text-[#0369A1] dark:text-sky-300 font-medium mt-0.5 block">Plazo de 15 días</span>
         </div>
         <div className="bg-[#FFFBEB] p-3.5 rounded border border-[#FDE68A] flex flex-col justify-between">
-          <span className="text-[11px] font-semibold text-[#B45309] uppercase tracking-wider">Por Cobrar</span>
-          <div className="text-xl font-bold font-mono tabular-nums text-[#B45309] mt-2">
+          <span className="text-[11px] font-semibold text-[#B45309] dark:text-amber-300 uppercase tracking-wider">Por Cobrar</span>
+          <div className="text-xl font-bold font-mono tabular-nums text-[#B45309] dark:text-amber-300 mt-2">
             {(notas || []).filter((n) => n.EstadoPago === "Pendiente" || n.EstadoPago === "Parcial").length}
           </div>
-          <span className="text-[11px] text-[#B45309] font-medium mt-0.5 block">En seguimiento CxC</span>
+          <span className="text-[11px] text-[#B45309] dark:text-amber-300 font-medium mt-0.5 block">En seguimiento CxC</span>
         </div>
       </div>
 
@@ -682,7 +682,7 @@ export default function GestionNotasVenta({ usuario }) {
                 </div>
               )}
               {sucursal === "todas" && (
-                <span className="text-[10px] text-[#B45309] font-medium block mt-1">
+                <span className="text-[10px] text-[#B45309] dark:text-amber-300 font-medium block mt-1">
                   Nota: El filtro general está en consolidado. Indique expresamente a qué sede pertenece este despacho.
                 </span>
               )}
@@ -1041,7 +1041,7 @@ export default function GestionNotasVenta({ usuario }) {
                     Total Paquetes: <strong className="text-slate-900 dark:text-slate-100 font-mono">{calculosNota.totalPaquetes}</strong>
                   </span>
                   {calculosNota.totalBonificacion > 0 && (
-                    <span className="text-emerald-700">
+                    <span className="text-emerald-700 dark:text-emerald-400">
                       Bonificación: <strong className="font-mono">{calculosNota.totalBonificacion} paq.</strong>
                     </span>
                   )}

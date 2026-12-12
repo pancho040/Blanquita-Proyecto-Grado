@@ -121,6 +121,8 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
   useEffect(() => {
     if (listoParaConsultar) {
       cargarPersonal();
+      cargarFiniquitos();
+      cargarNoVenta();
     }
   }, [subPestañaPersonal, sucursal, listoParaConsultar]);
 
@@ -192,7 +194,9 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
   const cargarFiniquitos = async () => {
     try {
       setCargandoFiniquitos(true);
-      const data = await ListarFiniquitos();
+      const sid = sucursal && sucursal !== "todas" ? Number(sucursal) || null : null;
+      const params = sid ? { id_sucursal: sid, sucursal: sid } : {};
+      const data = await ListarFiniquitos(params);
       setFiniquitosList(Array.isArray(data) ? data : (data.items || []));
     } catch (err) {
       console.error(err);
@@ -236,7 +240,8 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
   // No Venta
   const cargarNoVenta = async () => {
     try {
-      const data = await ListarNoVenta();
+      const sid = sucursal && sucursal !== "todas" ? Number(sucursal) || null : null;
+      const data = await ListarNoVenta(null, null, sid);
       setDeudasNoVenta(Array.isArray(data) ? data : (data.items || []));
     } catch (err) {
       console.error(err);

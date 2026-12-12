@@ -23,16 +23,17 @@ export default function GestionStockRepartidores({ usuario }) {
         icono={Truck}
         branchFilter={
           <BranchFilter
-            sucursalSeleccionada={sucursal}
-            alCambiarSucursal={setSucursal}
-            sucursalesPermitidas={sucursalesPermitidas}
+            sucursal={sucursal}
+            onChange={setSucursal}
+            sucursales={sucursalesPermitidas}
             esMultisede={esMultisede}
+            permiteTodas={true}
           />
         }
       />
 
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4">
-        <InventarioCamionTab usuario={usuario} />
+        <InventarioCamionTab usuario={usuario} sucursalProp={sucursal} />
       </div>
     </div>
   );

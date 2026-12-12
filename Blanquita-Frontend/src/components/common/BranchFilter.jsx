@@ -18,9 +18,13 @@ export default function BranchFilter({
   permiteTodas = true,
   sucursalControlada = null,
   sucursal = null,
+  sucursalSeleccionada = null,
   setSucursalControlada = null,
+  setSucursal = null,
+  alCambiarSucursal = null,
   esMultisede = null,
   sucursales = null,
+  sucursalesPermitidas = null,
   etiqueta = "Sucursal:",
   tamaño = "sm",
   onCambio = null,
@@ -35,19 +39,25 @@ export default function BranchFilter({
   }, []);
 
   const multisedeEfectivo = esMultisede !== null ? Boolean(esMultisede) : store.esMultisede;
-  const listaSucursales = Array.isArray(sucursales) && sucursales.length > 0 ? sucursales : (store.sucursalesPermitidas || []);
+  const sucursalesProp = Array.isArray(sucursales) && sucursales.length > 0
+    ? sucursales
+    : (Array.isArray(sucursalesPermitidas) && sucursalesPermitidas.length > 0 ? sucursalesPermitidas : null);
+  const listaSucursales = sucursalesProp || (store.sucursalesPermitidas || []);
 
   if (!mounted || !multisedeEfectivo) {
     return null;
   }
 
-  const sucursalProp = sucursalControlada !== null ? sucursalControlada : sucursal;
+  const sucursalProp = sucursalControlada !== null
+    ? sucursalControlada
+    : (sucursal !== null ? sucursal : sucursalSeleccionada);
   const sucursalActual = sucursalProp !== null ? String(sucursalProp) : String(store.sucursalActiva);
 
   const handleChange = (e) => {
     const val = e.target.value;
-    if (setSucursalControlada) {
-      setSucursalControlada(val);
+    const handler = setSucursalControlada || setSucursal || alCambiarSucursal;
+    if (handler) {
+      handler(val);
     } else if (!onChange && !onCambio) {
       store.cambiarSucursal(val);
     }

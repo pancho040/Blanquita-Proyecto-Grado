@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Lock, Eye, EyeOff, ShieldCheck, ArrowRight, Loader2 } from 'lucide-react';
+import ThemeToggle from '@/components/layout/ThemeToggle';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 
 export default function Login() {
   const [ci, setCi] = useState('');
@@ -79,39 +80,44 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center p-4 bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans selection:bg-[#1C96C5]/20 selection:text-[#157A9E] relative">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center p-5 bg-[#F8FAFC] dark:bg-[#020617] text-slate-900 dark:text-slate-100 font-sans selection:bg-[#1C96C5]/20 selection:text-[#157A9E] relative">
+      {/* Selector de tema claro / oscuro */}
+      <div className="fixed top-4 right-4 z-20">
+        <ThemeToggle />
+      </div>
+
       {/* Contenedor Central */}
-      <div className="w-full max-w-[380px] flex flex-col gap-5 relative z-10">
-        
-        {/* Identidad de Marca y Logo Oficial */}
+      <div className="w-full max-w-[380px] flex flex-col gap-6 relative z-10">
+        {/* Identidad y Logo */}
         <div className="flex flex-col items-center text-center">
-          <div className="p-2.5 bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 mb-3">
-            <img 
-              src="/LogoBlanquita.webp" 
-              alt="Papel Blanquita" 
-              className="h-12 w-auto object-contain"
-              loading="eager"
-            />
-          </div>
-          <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <img
+            src="/LogoBlanquita.webp"
+            alt="Papelera Blanquita"
+            className="h-24 w-auto object-contain mb-3"
+            loading="eager"
+          />
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
             Papelera Blanquita
           </h1>
-          <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-0.5">
-            Sistema de Gestión y Control ERP
-          </p>
         </div>
 
         {/* Tarjeta de Inicio de Sesión */}
-        <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 p-6 shadow-xs relative">
+        <div className="bg-white dark:bg-[#0F172A] rounded border border-slate-200 dark:border-slate-800 p-6">
           <form onSubmit={handleIngresar} className="flex flex-col gap-4">
-            
+            {/* Alerta de Error */}
+            {error && (
+              <div className="p-2.5 text-xs font-medium text-[#B91C1C] dark:text-[#F87171] bg-[#FEF2F2] dark:bg-[#450A0A] rounded border border-[#FCA5A5] dark:border-[#991B1B] text-center">
+                {error}
+              </div>
+            )}
+
             {/* Campo CI */}
             <div className="space-y-1.5">
-              <Label 
-                htmlFor="ci" 
-                className="text-xs font-semibold tracking-wider uppercase text-slate-600 dark:text-slate-400"
+              <Label
+                htmlFor="ci"
+                className="text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
-                Carnet de Identidad (CI)
+                Carnet de Identidad
               </Label>
               <Input
                 id="ci"
@@ -123,20 +129,18 @@ export default function Login() {
                 autoComplete="username"
                 placeholder="Ej. 10000001"
                 disabled={cargando}
-                className="h-9 text-xs font-medium rounded border-slate-300 dark:border-slate-700 focus-visible:ring-1 focus-visible:ring-[#1C96C5] focus-visible:border-[#1C96C5]"
+                className="h-10 text-sm rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1E293B] focus-visible:ring-1 focus-visible:ring-[#1C96C5] focus-visible:border-[#1C96C5]"
               />
             </div>
 
             {/* Campo Contraseña */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label 
-                  htmlFor="clave" 
-                  className="text-xs font-semibold tracking-wider uppercase text-slate-600 dark:text-slate-400"
-                >
-                  Contraseña
-                </Label>
-              </div>
+              <Label
+                htmlFor="clave"
+                className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Contraseña
+              </Label>
               <div className={`relative ${shake ? 'animate-shake' : ''}`}>
                 <Input
                   id="clave"
@@ -147,13 +151,14 @@ export default function Login() {
                   maxLength={30}
                   autoComplete="current-password"
                   disabled={cargando}
-                  placeholder="••••••••••••"
-                  className="h-9 pr-9 text-xs font-medium rounded border-slate-300 dark:border-slate-700 focus-visible:ring-1 focus-visible:ring-[#1C96C5] focus-visible:border-[#1C96C5]"
+                  placeholder="Ingresa tu contraseña"
+                  className="h-10 pr-10 text-sm rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1E293B] focus-visible:ring-1 focus-visible:ring-[#1C96C5] focus-visible:border-[#1C96C5]"
                 />
                 <button
                   type="button"
                   tabIndex={-1}
                   onClick={() => setMostrarClave(!mostrarClave)}
+                  aria-label={mostrarClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
                 >
                   {mostrarClave ? (
@@ -165,45 +170,24 @@ export default function Login() {
               </div>
             </div>
 
-            {/* Alerta de Error Minimalista */}
-            {error && (
-              <div className="p-2.5 text-xs font-medium text-[#B91C1C] dark:text-[#F87171] bg-[#FEF2F2] dark:bg-[#450A0A] rounded border border-[#FCA5A5] dark:border-[#991B1B] text-center">
-                {error}
-              </div>
-            )}
-
-            {/* Botón de Ingreso con el Azul Corporativo Oficial (#1C96C5) */}
+            {/* Botón Principal Azul Blanquita */}
             <Button
               type="submit"
+              variant="brand"
               disabled={cargando}
-              className="h-9 mt-1 bg-[#1C96C5] hover:bg-[#157A9E] active:bg-[#126b8b] text-white text-xs font-semibold rounded transition-colors flex items-center justify-center gap-2 cursor-pointer border border-transparent shadow-none"
+              className="h-10 mt-2 w-full text-sm font-semibold rounded cursor-pointer"
             >
               {cargando ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin text-white" />
-                  <span>Validando credenciales...</span>
+                  <span>Ingresando...</span>
                 </>
               ) : (
-                <>
-                  <span>Iniciar Sesión</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </>
+                <span>Iniciar Sesión</span>
               )}
             </Button>
           </form>
         </div>
-
-        {/* Footer Corporativo Sobrio */}
-        <div className="flex flex-col items-center gap-1 text-center">
-          <div className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#1C96C5]" />
-            <span>Shema Asociados S.R.L. · Acceso Restringido</span>
-          </div>
-          <span className="text-[11px] text-slate-400 dark:text-slate-500 font-mono">
-            Versión 2.0 Enterprise
-          </span>
-        </div>
-
       </div>
     </div>
   );

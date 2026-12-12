@@ -48,7 +48,7 @@ function formatearHoraBolivia(fecha = new Date()) {
 }
 
 function RelojBolivia() {
-  const [hora, setHora] = useState(() => formatearHoraBolivia());
+  const [hora, setHora] = useState("");
   useEffect(() => {
     setHora(formatearHoraBolivia());
     const id = setInterval(() => setHora(formatearHoraBolivia()), 30000);
@@ -257,15 +257,15 @@ export default function NavBar({
 
             <SheetContent
               side="left"
-              className="w-72 p-0 bg-slate-100 dark:bg-[#131E32] text-slate-900 dark:text-slate-100 border-r border-slate-300 dark:border-slate-700 border-t-2 border-t-[#1C96C5] shadow-md z-[100]"
+              className="w-72 p-0 bg-white dark:bg-[#0F172A] text-slate-900 dark:text-slate-100 border-r border-slate-200 dark:border-slate-800 shadow-md z-[100]"
             >
-              <SheetHeader className="p-4 border-b border-slate-300/80 dark:border-slate-700/80 flex flex-row items-center justify-between">
+              <SheetHeader className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-row items-center justify-between">
                 <SheetTitle className="sr-only">Menú de Navegación</SheetTitle>
                 <div className="flex items-center gap-2">
                   <img
                     src="/LogoBlanquita.webp"
-                    alt="Papel Blanquita"
-                    className="h-8 w-auto"
+                    alt="Papelera Blanquita"
+                    className="h-11 w-auto object-contain"
                   />
                 </div>
               </SheetHeader>

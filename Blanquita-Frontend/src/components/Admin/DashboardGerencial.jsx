@@ -528,8 +528,8 @@ export default function DashboardGerencial({ usuario = null }) {
 
       {/* 4. ATRIBUTOS Y ACCESOS RÁPIDOS A MÓDULOS DE GESTIÓN */}
       <div className="pt-2">
-        <div className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2.5">
-          Módulos del Ecosistema Papelera Blanquita
+        <div className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2.5">
+          Módulos del sistema
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <a

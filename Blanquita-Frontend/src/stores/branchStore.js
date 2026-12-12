@@ -12,7 +12,8 @@ import { useSyncExternalStore, useEffect } from "react";
 
 export const SUCURSALES_CATALOGO = [
   { id: 1, nombre: "Sucursal Central Sucre", ciudad: "Sucre" },
-  { id: 2, nombre: "Sucursal Potosí", ciudad: "Potosí" }
+  { id: 2, nombre: "Sucursal Potosí", ciudad: "Potosí" },
+  { id: 3, nombre: "Sucursal Tarija", ciudad: "Tarija" }
 ];
 
 const STORE_KEY = Symbol.for("blanquita.branchStore");
@@ -140,7 +141,7 @@ export function obtenerSucursalSessionStorage() {
     const val = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (!val) return null;
     const limpio = val.trim().toLowerCase();
-    if (limpio === "todas" || limpio === "1" || limpio === "2") return limpio;
+    if (limpio === "todas" || /^\d+$/.test(limpio)) return limpio;
     return null;
   } catch {
     return null;
@@ -165,7 +166,7 @@ export function obtenerParametroUrl() {
   if (!val) return null;
   const limpio = val.trim().toLowerCase();
   if (limpio === "todas" || limpio === "all") return "todas";
-  if (limpio === "1" || limpio === "2") return limpio;
+  if (/^\d+$/.test(limpio)) return limpio;
   return null;
 }
 

@@ -367,8 +367,6 @@ export default function BandejaSolicitudCargaModal({
         usar_remanente: true
       });
 
-      toast.success("Carga aprobada y ruta habilitada para reparto");
-
       window.dispatchEvent(
         new CustomEvent("blanquita:ws-event", {
           detail: { tipo: "carga_camion_aprobada", idAsignacion }
@@ -834,7 +832,7 @@ export default function BandejaSolicitudCargaModal({
                               <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">{item.unidad || "u"}</span>
                             </div>
                           </td>
-                          <td className="px-3 py-2 text-xs text-right font-bold text-emerald-700 font-mono">
+                          <td className="px-3 py-2 text-xs text-right font-bold text-emerald-700 dark:text-emerald-400 font-mono">
                             {stockFinal} {item.unidad || "u"}
                           </td>
                           <td className="px-3 py-2 text-xs text-center">

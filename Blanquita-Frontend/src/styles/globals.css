@@ -405,4 +405,37 @@
     .rounded-2xl {
         border-radius: 0 !important;
     }
+
+    /* Impresion limpia desde modales: evita duplicar la pagina de fondo, modales apilados
+       y la repeticion en varias hojas que causa position: fixed en Chrome/Edge */
+    body:has([data-slot="dialog-content"]) main,
+    body:has([data-slot="dialog-content"]) [data-slot="dialog-overlay"],
+    body:has([data-slot="dialog-content"]) [data-slot="dialog-close"],
+    body:has([role="dialog"]) main {
+        display: none !important;
+    }
+
+    [data-slot="dialog-portal"]:not(:last-of-type),
+    [data-base-ui-portal]:not(:last-of-type) {
+        display: none !important;
+    }
+
+    [data-slot="dialog-content"],
+    [role="dialog"] {
+        position: static !important;
+        inset: auto !important;
+        top: auto !important;
+        left: auto !important;
+        transform: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: none !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        overflow: visible !important;
+        box-shadow: none !important;
+        background: #FFFFFF !important;
+    }
 }

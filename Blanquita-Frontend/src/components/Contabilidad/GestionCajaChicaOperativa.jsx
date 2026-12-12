@@ -357,9 +357,9 @@ export default function GestionCajaChicaOperativa({ usuario, modo = "operativo" 
             {esMultisede && (
               <BranchFilter
                 sucursal={sucursal}
-                setSucursal={setSucursal}
+                onChange={setSucursal}
                 sucursales={sucursales}
-                cargando={cargandoSucursal}
+                esMultisede={esMultisede}
                 permiteTodas={modo === "gerencial"}
               />
             )}

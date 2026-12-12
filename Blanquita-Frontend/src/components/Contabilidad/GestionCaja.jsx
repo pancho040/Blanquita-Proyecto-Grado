@@ -162,14 +162,21 @@ export default function GestionCaja({ usuario, vistaInicial = "diario" }) {
     }
   }, []);
 
-  const cargarHistorialCajas = async () => {
+  const cargarHistorialCajas = useCallback(async () => {
     try {
-      const data = await ObtenerCajas(20, 0);
+      const sidNum = sucursal && sucursal !== "todas" ? Number(sucursal) || null : null;
+      const data = await ObtenerCajas(20, 0, sidNum);
       setCajasHistorial(Array.isArray(data) ? data : (data?.items || []));
     } catch (err) {
-      toast.error("Error al cargar historial: " + err.message);
+      toast.error("No se pudo cargar el historial de cajas: " + err.message);
     }
-  };
+  }, [sucursal]);
+
+  useEffect(() => {
+    if (!cargandoAlcance && vistaActiva === "historial") {
+      cargarHistorialCajas();
+    }
+  }, [sucursal, cargandoAlcance, vistaActiva, cargarHistorialCajas]);
 
   const handleAperturar = async (e) => {
     e.preventDefault();

@@ -2,112 +2,115 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from "react"
 import {
   Bell,
   Truck,
-  CheckCircle2,
   DollarSign,
   QrCode,
   AlertTriangle,
   Check,
   CheckCheck,
-  ExternalLink,
   Trash2,
   Inbox,
   Radio,
-  MapPin,
-  Clock,
-  User,
-  Building2,
-  Filter
+  ArrowUpRight,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { useBranch } from "@/stores/branchStore";
-import { obtenerPermisosEfectivosUsuario, obtenerUsuarioConPermisosGuardados, usuarioTieneAccesoRuta } from "@/constants/RolesPermisos";
-import { resolverRutaAprobacionesContabilidad } from "@/utils/rutasAprobaciones";
+import {
+  obtenerUsuarioConPermisosGuardados,
+  usuarioTieneAccesoRuta,
+} from "@/constants/RolesPermisos";
 import { abrirAprobarCarga } from "@/stores/aprobacionCargaStore";
 
 const STORAGE_KEY = "blanquita_notificaciones_v2";
+const READ_IDS_KEY = "blanquita_notif_leidas_v1";
+const HIDDEN_IDS_KEY = "blanquita_notif_ocultas_v1";
 
-const NOTIFICACIONES_SEMILLA = [
-  {
-    id: "semilla-carga-101",
-    tipo: "solicitud_carga",
-    categoria: "CARGA",
-    titulo: "Solicitud de Carga de Camión",
-    nombreChofer: "Ruta 101 · Carlos Méndez",
-    idSucursal: 1, // Sucre
-    detalle: "Solicita validación de stock remanente y carga para iniciar Ruta 101.",
-    fecha: "Hace 10 min",
-    creadoEn: Date.now() - 10 * 60 * 1000,
-    leida: false,
-    accionUrl: "/logistica/despachos?sucursal=1&tab=aprobaciones",
-    accionTexto: "Ver y Aprobar Carga",
-    color: "amber",
-  },
-  {
-    id: "semilla-carga-102",
-    tipo: "solicitud_carga",
-    categoria: "CARGA",
-    titulo: "Solicitud de Carga de Camión",
-    nombreChofer: "Ruta 202 · Milton Choque",
-    idSucursal: 2, // Potosí
-    detalle: "Solicita validación de carga para Ruta 202 - Mercado Uyuni y Feria Popular.",
-    fecha: "Hace 15 min",
-    creadoEn: Date.now() - 15 * 60 * 1000,
-    leida: false,
-    accionUrl: "/logistica/despachos?sucursal=2&tab=aprobaciones",
-    accionTexto: "Ver y Aprobar Carga",
-    color: "amber",
-  },
-  {
-    id: "semilla-cobro-202",
-    tipo: "operacion_ruta",
-    categoria: "COBROS",
-    titulo: "Cobro Registrado en Ruta",
-    nombreChofer: "Ruta 202 · Milton Choque",
-    idSucursal: 2, // Potosí
-    detalle: "Cobro registrado · Ruta 202 · Milton Choque · Bs. 125.00 en efectivo.",
-    fecha: "Hace 22 min",
-    creadoEn: Date.now() - 22 * 60 * 1000,
-    leida: false,
-    accionUrl: "/contabilidad/aprobaciones?tab=cobros_ruta&sucursal=2",
-    accionTexto: "Ir a Revisar / Aprobar",
-    color: "emerald",
-  },
-  {
-    id: "semilla-qr-303",
-    tipo: "cobro_qr",
-    categoria: "COBROS",
-    titulo: "Cobro QR Pendiente de Aprobación",
-    nombreChofer: "Ruta 201 · Jaime Villegas",
-    idSucursal: 2, // Potosí
-    detalle: "Cliente Tienda El Sol Potosí realizó abono QR por Bs. 320.00 (Ref #849201). Pendiente de conciliación.",
-    fecha: "Hace 45 min",
-    creadoEn: Date.now() - 45 * 60 * 1000,
-    leida: false,
-    accionUrl: "/contabilidad/aprobaciones?tab=qr&sucursal=2",
-    accionTexto: "Revisar Cobro QR",
-    color: "blue",
-  },
-  {
-    id: "semilla-alerta-404",
-    tipo: "alerta_ruta",
-    categoria: "ALERTAS",
-    titulo: "Alerta: No-Entrega en Parada",
-    nombreChofer: "Ruta 101 · Ramiro Gutiérrez",
-    idSucursal: 1, // Sucre
-    detalle: "Parada #5 reportada como No Entregada. Motivo: Local cerrado temporalmente.",
-    fecha: "Hace 1 hora",
-    creadoEn: Date.now() - 60 * 60 * 1000,
-    leida: false,
-    accionUrl: "/logistica/rutas?vista=vivo&sucursal=1",
-    accionTexto: "Ver en Rastreo GPS",
-    color: "rose",
-  },
-];
+function parsearTimestampMs(valor) {
+  if (valor == null || valor === "") return null;
+  if (typeof valor === "number" && Number.isFinite(valor)) {
+    return valor > 1e12 ? valor : valor * 1000;
+  }
+  const texto = String(valor).trim();
+  if (!texto) return null;
+  const parsed = Date.parse(texto);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function formatearTiempoRelativo(creadoEn, ahoraMs = Date.now()) {
+  const ts = parsearTimestampMs(creadoEn);
+  if (ts == null) return "";
+
+  const diffMs = Math.max(0, ahoraMs - ts);
+  const diffMin = Math.floor(diffMs / 60000);
+  if (diffMin < 1) return "Ahora";
+  if (diffMin < 60) return `Hace ${diffMin} min`;
+
+  const diffHoras = Math.floor(diffMin / 60);
+  if (diffHoras < 24) return `Hace ${diffHoras} h`;
+
+  const diffDias = Math.floor(diffHoras / 24);
+  if (diffDias === 1) return "Ayer";
+  if (diffDias < 7) return `Hace ${diffDias} días`;
+
+  const fechaObj = new Date(ts);
+  const mismoAnio = fechaObj.getFullYear() === new Date(ahoraMs).getFullYear();
+  return fechaObj.toLocaleDateString("es-BO", {
+    day: "numeric",
+    month: "short",
+    ...(mismoAnio ? {} : { year: "numeric" }),
+  });
+}
+
+function leerConjuntoStorage(key) {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = localStorage.getItem(key);
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr.map(String) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function guardarConjuntoStorage(key, set) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(key, JSON.stringify(Array.from(set).slice(-200)));
+  } catch {}
+}
+
+function normalizarNotificacion(n) {
+  const cat = String(n?.categoria || "").toUpperCase();
+  const tipo = String(n?.tipo || "").toLowerCase();
+  let categoria = cat || "ALERTAS";
+  if (!cat) {
+    if (tipo.includes("carga")) categoria = "CARGA";
+    else if (tipo.includes("cobro") || tipo.includes("entrega") || tipo.includes("operacion")) categoria = "COBROS";
+    else categoria = "ALERTAS";
+  }
+
+  let url = String(n?.accionUrl || "");
+  url = url.replace(/^\/supervisor\//, "/logistica/").replace(/^\/contador\//, "/contabilidad/");
+  if (!url) {
+    if (categoria === "COBROS" || tipo.includes("cobro") || tipo.includes("entrega") || tipo.includes("operacion")) {
+      const tab = tipo.includes("qr") ? "qr" : "cobros_ruta";
+      url = `/contabilidad/aprobaciones?tab=${tab}${n?.idSucursal ? `&sucursal=${n.idSucursal}` : ""}`;
+    } else if (categoria === "CARGA" || tipo.includes("carga")) {
+      url = `/logistica/despachos?tab=aprobaciones${n?.idSucursal ? `&sucursal=${n.idSucursal}` : ""}`;
+    }
+  }
+
+  const tsMs = parsearTimestampMs(n?.creadoEn ?? n?.fecha_creacion ?? n?.fecha_solicitud);
+
+  return {
+    ...n,
+    categoria,
+    accionUrl: url,
+    creadoEn: tsMs ?? null,
+  };
+}
 
 export default function NotificacionesBell({
   idRol,
   esAdmin = false,
-  basePath = "supervisor",
   sucursalActiva: propSucursalActiva = null,
   puedeVerTodas: propPuedeVerTodas = null,
 }) {
@@ -120,11 +123,13 @@ export default function NotificacionesBell({
 
   const [abierto, setAbierto] = useState(false);
   const [filtroCategoria, setFiltroCategoria] = useState("TODAS");
-  const [filtroSucursal, setFiltroSucursal] = useState("TODAS"); // 'TODAS' | '1' (Sucre) | '2' (Potosí)
+  const [filtroSucursal, setFiltroSucursal] = useState("TODAS");
   const [notificaciones, setNotificaciones] = useState([]);
+  const [ahoraMs, setAhoraMs] = useState(() => Date.now());
   const contenedorRef = useRef(null);
+  const fetchAbortRef = useRef(null);
 
-  // 1. Cargar notificaciones persistentes de localStorage o inicializar semillas
+  // 1. Cargar notificaciones locales (excluyendo semillas heredadas de versiones anteriores)
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
@@ -132,31 +137,108 @@ export default function NotificacionesBell({
       if (guardadas) {
         const parsed = JSON.parse(guardadas);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const normalizadas = parsed.map((n) => {
-            const cat = String(n?.categoria || "").toUpperCase();
-            const tipo = String(n?.tipo || "").toLowerCase();
-            let url = String(n?.accionUrl || "");
-            url = url.replace(/^\/supervisor\//, "/logistica/").replace(/^\/contador\//, "/contabilidad/");
-            if (cat === "COBROS" || tipo.includes("cobro") || tipo.includes("entrega") || tipo.includes("operacion")) {
-              const tab = tipo.includes("qr") ? "qr" : "cobros_ruta";
-              url = `/contabilidad/aprobaciones?tab=${tab}${n?.idSucursal ? `&sucursal=${n.idSucursal}` : ""}`;
-            } else if (cat === "CARGA" || tipo.includes("carga")) {
-              url = `/logistica/despachos?tab=aprobaciones${n?.idSucursal ? `&sucursal=${n.idSucursal}` : ""}`;
-            }
-            return { ...n, accionUrl: url };
-          });
-          setNotificaciones(normalizadas);
-          return;
+          const ocultas = leerConjuntoStorage(HIDDEN_IDS_KEY);
+          const leidas = leerConjuntoStorage(READ_IDS_KEY);
+          const limpias = parsed
+            .filter((n) => n && !String(n.id || "").startsWith("semilla-") && !ocultas.has(String(n.id)))
+            .map((n) => ({
+              ...normalizarNotificacion(n),
+              leida: Boolean(n.leida) || leidas.has(String(n.id)),
+            }));
+          setNotificaciones(limpias);
+          if (limpias.length !== parsed.length) {
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(limpias));
+            } catch {}
+          }
         }
       }
-      setNotificaciones(NOTIFICACIONES_SEMILLA);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(NOTIFICACIONES_SEMILLA));
     } catch {
-      setNotificaciones(NOTIFICACIONES_SEMILLA);
+      setNotificaciones([]);
     }
   }, []);
 
-  // 2. Guardar en localStorage ante cambios
+  // 2. Consultar notificaciones reales del servidor (cargas pendientes, cobros/QR pendientes y alertas internas)
+  const cargarNotificacionesServidor = useCallback(async () => {
+    if (typeof window === "undefined" || typeof fetch !== "function") return;
+
+    if (fetchAbortRef.current) {
+      fetchAbortRef.current.abort();
+    }
+    const ac = new AbortController();
+    fetchAbortRef.current = ac;
+
+    try {
+      const res = await fetch("/api/logistica/notificaciones-web", {
+        credentials: "include",
+        signal: ac.signal,
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (ac.signal.aborted) return;
+
+      const serverItems = Array.isArray(data?.items) ? data.items : [];
+      const ocultas = leerConjuntoStorage(HIDDEN_IDS_KEY);
+      const leidasLocales = leerConjuntoStorage(READ_IDS_KEY);
+
+      const normalizadosServidor = serverItems
+        .filter((item) => item && !ocultas.has(String(item.id)))
+        .map((item) => {
+          const norm = normalizarNotificacion(item);
+          return {
+            ...norm,
+            leida: Boolean(norm.leida) || leidasLocales.has(String(norm.id)),
+            origenServidor: true,
+          };
+        });
+
+      const serverIds = new Set(normalizadosServidor.map((i) => String(i.id)));
+
+      setNotificaciones((prev) => {
+        // Mantener eventos locales/en vivo que no sean cargas/cobros ya resueltos en servidor
+        const localesVigentes = prev.filter((item) => {
+          const idStr = String(item.id || "");
+          if (serverIds.has(idStr)) return false;
+          if (idStr.startsWith("semilla-")) return false;
+          if (ocultas.has(idStr)) return false;
+          // Si provenía del servidor y ya no figura (ej. carga aprobada o cobro aprobado), retirarlo
+          if (item.origenServidor || idStr.startsWith("carga-") || idStr.startsWith("cobro-")) {
+            return false;
+          }
+          return true;
+        });
+
+        const combinadas = [...normalizadosServidor, ...localesVigentes].sort(
+          (a, b) => (parsearTimestampMs(b.creadoEn) || 0) - (parsearTimestampMs(a.creadoEn) || 0)
+        );
+
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(combinadas.slice(0, 50)));
+        } catch {}
+        return combinadas.slice(0, 50);
+      });
+      setAhoraMs(Date.now());
+    } catch {
+      // Sin conexión o en entorno de test: conservar estado actual sin limpiar
+    }
+  }, []);
+
+  useEffect(() => {
+    cargarNotificacionesServidor();
+    return () => {
+      if (fetchAbortRef.current) fetchAbortRef.current.abort();
+    };
+  }, [cargarNotificacionesServidor]);
+
+  // Refrescar al abrir el dropdown y actualizar reloj relativo cada 60s
+  useEffect(() => {
+    if (!abierto) return;
+    setAhoraMs(Date.now());
+    cargarNotificacionesServidor();
+    const timer = setInterval(() => setAhoraMs(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, [abierto, cargarNotificacionesServidor]);
+
   const guardarNotificaciones = useCallback((lista) => {
     setNotificaciones(lista);
     if (typeof window !== "undefined") {
@@ -166,7 +248,7 @@ export default function NotificacionesBell({
     }
   }, []);
 
-  // 3. Escuchar nuevas notificaciones emitidas por WebSocket / Toasts / CustomEvents
+  // 3. Escuchar eventos en vivo (SSE / WebSocket / Toasts)
   useEffect(() => {
     if (typeof window === "undefined") return;
 
@@ -176,14 +258,13 @@ export default function NotificacionesBell({
 
       let categoria = "ALERTAS";
       if (nuevo.tipo?.includes("carga")) categoria = "CARGA";
-      else if (nuevo.tipo?.includes("cobro") || nuevo.tipo?.includes("entrega") || nuevo.tipo?.includes("operacion")) categoria = "COBROS";
-      else if (nuevo.tipo?.includes("ruta") || nuevo.tipo?.includes("ubicacion")) categoria = "ALERTAS";
+      else if (nuevo.tipo?.includes("cobro") || nuevo.tipo?.includes("entrega") || nuevo.tipo?.includes("operacion")) {
+        categoria = "COBROS";
+      }
 
-      // Detectar sede
       const rawSede = nuevo.idSucursal ?? nuevo.id_sucursal ?? nuevo.payload?.id_sucursal ?? nuevo.payload?.IdSucursal;
       const idSede = rawSede != null && rawSede !== "" && rawSede !== "todas" ? Number(rawSede) : null;
 
-      // Aislamiento estricto: si el usuario no es multisede, ignorar notificaciones de otra sucursal
       if (!puedeVerTodas && sedeEfectiva != null && idSede != null && idSede !== sedeEfectiva) {
         return;
       }
@@ -191,66 +272,62 @@ export default function NotificacionesBell({
       let resolvedAccionUrl = nuevo.accionUrl;
       if (categoria === "COBROS") {
         const foco = nuevo.payload?.id_operacion || nuevo.payload?.id_pago || nuevo.payload?.id_pedido;
-        resolvedAccionUrl = `/contabilidad/aprobaciones?tab=${nuevo.tipo === "cobro_qr" ? "qr" : "operaciones"}${idSede ? `&sucursal=${idSede}` : ""}${foco ? `&foco=${foco}` : ""}`;
+        resolvedAccionUrl = `/contabilidad/aprobaciones?tab=${nuevo.tipo === "cobro_qr" ? "qr" : "cobros_ruta"}${idSede ? `&sucursal=${idSede}` : ""}${foco ? `&foco=${foco}` : ""}`;
       } else if (categoria === "CARGA") {
         resolvedAccionUrl = `/logistica/despachos?tab=aprobaciones${idSede ? `&sucursal=${idSede}` : ""}`;
       } else if (!resolvedAccionUrl) {
         resolvedAccionUrl = `/logistica/rutas?vista=vivo${idSede ? `&sucursal=${idSede}` : ""}`;
       }
 
+      const tsReal =
+        parsearTimestampMs(
+          nuevo.creadoEn ??
+            nuevo.payload?.fecha_solicitud ??
+            nuevo.payload?.fecha_creacion ??
+            nuevo.payload?.fecha_hora ??
+            nuevo.payload?.fecha
+        ) ?? Date.now();
+
       const itemFormateado = {
-        id: nuevo.id || `notif-${Date.now()}`,
+        id: nuevo.id || `notif-live-${Date.now()}`,
         tipo: nuevo.tipo || "alerta",
         categoria,
         idSucursal: idSede,
-        titulo: nuevo.titulo || "Notificación de Logística",
-        nombreChofer: nuevo.nombreChofer || "Chofer en ruta",
-        detalle: nuevo.detalle || "Nueva actualización en vivo recibida.",
-        fecha: "Ahora mismo",
-        creadoEn: Date.now(),
+        titulo: nuevo.titulo || "Aviso de logística",
+        nombreChofer: nuevo.nombreChofer || null,
+        detalle: nuevo.detalle || "Actualización recibida.",
+        creadoEn: tsReal,
         leida: false,
         accionUrl: resolvedAccionUrl,
-        accionTexto: nuevo.accionTexto || "Ver Detalles",
         color: nuevo.color || "amber",
         payload: nuevo.payload || nuevo,
       };
 
       setNotificaciones((prev) => {
-        const existe = prev.some((n) => n.id === itemFormateado.id);
-        if (existe) return prev;
+        if (prev.some((n) => n.id === itemFormateado.id)) return prev;
         const actualizadas = [itemFormateado, ...prev.slice(0, 49)];
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(actualizadas));
         } catch {}
         return actualizadas;
       });
+      setAhoraMs(Date.now());
     };
 
-    const handleWsEvent = (e) => {
-      const { tipo, datos, payload } = e.detail || {};
-      const payloadDatos = datos || payload || {};
-      if (tipo === "solicitud_carga_recibida" || tipo === "solicitud_carga_creada") {
-        manejarNuevaNotificacion({
-          detail: {
-            tipo: "solicitud_carga",
-            titulo: "Solicitud de Carga de Camión",
-            nombreChofer: payloadDatos.nombre_chofer || payloadDatos.chofer || "Chofer en planta",
-            detalle: payloadDatos.mensaje || "El chofer solicitó aprobación de carga de inventario para iniciar ruta.",
-            idSucursal: payloadDatos.id_sucursal || payloadDatos.IdSucursal || null,
-            color: "amber"
-          }
-        });
-      }
+    const handleSseOrCarga = () => {
+      cargarNotificacionesServidor();
     };
 
     window.addEventListener("blanquita:notificacion-nueva", manejarNuevaNotificacion);
-    window.addEventListener("blanquita:ws-event", handleWsEvent);
+    window.addEventListener("blanquita:sse-event", handleSseOrCarga);
+    window.addEventListener("blanquita:carga-actualizada", handleSseOrCarga);
 
     return () => {
       window.removeEventListener("blanquita:notificacion-nueva", manejarNuevaNotificacion);
-      window.removeEventListener("blanquita:ws-event", handleWsEvent);
+      window.removeEventListener("blanquita:sse-event", handleSseOrCarga);
+      window.removeEventListener("blanquita:carga-actualizada", handleSseOrCarga);
     };
-  }, [esAdmin, puedeVerTodas, sedeEfectiva]);
+  }, [puedeVerTodas, sedeEfectiva, cargarNotificacionesServidor]);
 
   // 4. Cerrar dropdown al hacer clic afuera
   useEffect(() => {
@@ -272,105 +349,148 @@ export default function NotificacionesBell({
     return obtenerUsuarioConPermisosGuardados(base) || base;
   }, [idRol, esAdmin]);
 
-  const tieneModuloNotificacion = useCallback((notif) => {
-    if (esAdmin) return true;
-    const cat = String(notif?.categoria || "").toUpperCase();
-    const tipo = String(notif?.tipo || "").toLowerCase();
-    if (cat === "COBROS" || tipo.includes("cobro") || tipo.includes("entrega") || tipo.includes("operacion") || tipo.includes("caja")) {
-      return usuarioTieneAccesoRuta(usuarioActivoPermisos, "/contabilidad/aprobaciones");
-    }
-    if (cat === "CARGA" || tipo.includes("carga")) {
-      return usuarioTieneAccesoRuta(usuarioActivoPermisos, "/logistica/despachos");
-    }
-    if (cat === "ALERTAS" || tipo.includes("ruta") || tipo.includes("ubicacion") || tipo.includes("alerta")) {
-      return usuarioTieneAccesoRuta(usuarioActivoPermisos, "/logistica/rutas");
-    }
-    if (cat === "RRHH" || tipo.includes("rrhh") || tipo.includes("planilla")) {
-      return usuarioTieneAccesoRuta(usuarioActivoPermisos, "/rrhh/inicio");
-    }
-    return true;
-  }, [esAdmin, usuarioActivoPermisos]);
+  const tieneModuloNotificacion = useCallback(
+    (notif) => {
+      if (esAdmin) return true;
+      const cat = String(notif?.categoria || "").toUpperCase();
+      const tipo = String(notif?.tipo || "").toLowerCase();
+      if (cat === "COBROS" || tipo.includes("cobro") || tipo.includes("entrega") || tipo.includes("operacion") || tipo.includes("caja")) {
+        return usuarioTieneAccesoRuta(usuarioActivoPermisos, "/contabilidad/aprobaciones");
+      }
+      if (cat === "CARGA" || tipo.includes("carga")) {
+        return usuarioTieneAccesoRuta(usuarioActivoPermisos, "/logistica/despachos");
+      }
+      if (cat === "ALERTAS" || tipo.includes("ruta") || tipo.includes("ubicacion") || tipo.includes("alerta")) {
+        return usuarioTieneAccesoRuta(usuarioActivoPermisos, "/logistica/rutas");
+      }
+      if (cat === "RRHH" || tipo.includes("rrhh") || tipo.includes("planilla")) {
+        return usuarioTieneAccesoRuta(usuarioActivoPermisos, "/rrhh/inicio");
+      }
+      return true;
+    },
+    [esAdmin, usuarioActivoPermisos]
+  );
 
   const sucursalesPermitidasIds = useMemo(() => {
     const lista = Array.isArray(sucursalesPermitidas) ? sucursalesPermitidas : [];
-    const ids = lista.map((s) => Number(typeof s === "object" ? (s.id ?? s.IdSucursal) : s)).filter((n) => !Number.isNaN(n));
+    const ids = lista
+      .map((s) => Number(typeof s === "object" ? s.id ?? s.IdSucursal : s))
+      .filter((n) => !Number.isNaN(n));
     if (ids.length === 0 && sedeEfectiva != null) return [Number(sedeEfectiva)];
     return ids;
   }, [sucursalesPermitidas, sedeEfectiva]);
 
-  const tieneSucursalNotificacion = useCallback((notif) => {
-    if (esAdmin || puedeVerTodas) return true;
-    if (notif?.idSucursal == null) return true;
-    return sucursalesPermitidasIds.includes(Number(notif.idSucursal));
-  }, [esAdmin, puedeVerTodas, sucursalesPermitidasIds]);
+  const tieneSucursalNotificacion = useCallback(
+    (notif) => {
+      if (esAdmin || puedeVerTodas) return true;
+      if (notif?.idSucursal == null) return true;
+      return sucursalesPermitidasIds.includes(Number(notif.idSucursal));
+    },
+    [esAdmin, puedeVerTodas, sucursalesPermitidasIds]
+  );
 
-  // Cálculo de no leídas (aislado por sucursales permitidas y módulos con permiso)
-  const cantidadNoLeidas = useMemo(() => {
-    return notificaciones.filter((n) => {
-      if (n.leida) return false;
-      return tieneSucursalNotificacion(n) && tieneModuloNotificacion(n);
-    }).length;
-  }, [notificaciones, tieneSucursalNotificacion, tieneModuloNotificacion]);
+  const notificacionesVisibles = useMemo(
+    () => notificaciones.filter((n) => tieneSucursalNotificacion(n) && tieneModuloNotificacion(n)),
+    [notificaciones, tieneSucursalNotificacion, tieneModuloNotificacion]
+  );
 
-  // Filtro y Priorización por Sucursal, Módulo y Categoría
+  const cantidadNoLeidas = useMemo(
+    () => notificacionesVisibles.filter((n) => !n.leida).length,
+    [notificacionesVisibles]
+  );
+
   const notificacionesFiltradas = useMemo(() => {
-    let lista = notificaciones.filter(
-      (n) => tieneSucursalNotificacion(n) && tieneModuloNotificacion(n)
-    );
+    let lista = [...notificacionesVisibles];
 
     if (puedeVerTodas && filtroSucursal !== "TODAS") {
       const numFiltro = Number(filtroSucursal);
       lista = lista.filter((n) => Number(n.idSucursal) === numFiltro);
     }
 
-    // Filtro por categoría
     if (filtroCategoria !== "TODAS") {
       lista = lista.filter((n) => n.categoria === filtroCategoria);
     }
 
-    // Prioridad por sucursal activa en la vista si es multisede
     const sedeActivaNum =
-      sucursalActiva === "2" || sucursalActiva === 2 ? 2 : (sucursalActiva === "1" || sucursalActiva === 1 ? 1 : null);
+      sucursalActiva === "2" || sucursalActiva === 2 ? 2 : sucursalActiva === "1" || sucursalActiva === 1 ? 1 : null;
 
-    if (puedeVerTodas && sedeActivaNum) {
-      lista.sort((a, b) => {
+    lista.sort((a, b) => {
+      if (puedeVerTodas && sedeActivaNum && filtroSucursal === "TODAS") {
         const sedeA = a.idSucursal != null ? Number(a.idSucursal) : null;
         const sedeB = b.idSucursal != null ? Number(b.idSucursal) : null;
         if (sedeA === sedeActivaNum && sedeB !== sedeActivaNum) return -1;
         if (sedeB === sedeActivaNum && sedeA !== sedeActivaNum) return 1;
-        return (b.creadoEn || 0) - (a.creadoEn || 0);
-      });
-    }
+      }
+      return (parsearTimestampMs(b.creadoEn) || 0) - (parsearTimestampMs(a.creadoEn) || 0);
+    });
 
     return lista;
-  }, [notificaciones, filtroCategoria, filtroSucursal, sucursalActiva, puedeVerTodas, sedeEfectiva]);
+  }, [notificacionesVisibles, filtroCategoria, filtroSucursal, sucursalActiva, puedeVerTodas]);
 
-  // Marcar una como leída
   const marcarComoLeida = (id, e) => {
     if (e) e.stopPropagation();
-    const actualizadas = notificaciones.map((n) => (n.id === id ? { ...n, leida: true } : n));
-    guardarNotificaciones(actualizadas);
+    const idStr = String(id);
+    const leidas = leerConjuntoStorage(READ_IDS_KEY);
+    leidas.add(idStr);
+    guardarConjuntoStorage(READ_IDS_KEY, leidas);
+
+    if (idStr.startsWith("notif-") && typeof fetch === "function") {
+      fetch(`/api/logistica/notificaciones-web/${encodeURIComponent(idStr)}/leida`, {
+        method: "PUT",
+        credentials: "include",
+      }).catch(() => {});
+    }
+
+    guardarNotificaciones(notificaciones.map((n) => (n.id === id ? { ...n, leida: true } : n)));
   };
 
-  // Marcar todas como leídas
   const marcarTodasComoLeidas = () => {
-    const actualizadas = notificaciones.map((n) => ({ ...n, leida: true }));
-    guardarNotificaciones(actualizadas);
+    const leidas = leerConjuntoStorage(READ_IDS_KEY);
+    notificaciones.forEach((n) => {
+      const idStr = String(n.id);
+      leidas.add(idStr);
+      if (idStr.startsWith("notif-") && !n.leida && typeof fetch === "function") {
+        fetch(`/api/logistica/notificaciones-web/${encodeURIComponent(idStr)}/leida`, {
+          method: "PUT",
+          credentials: "include",
+        }).catch(() => {});
+      }
+    });
+    guardarConjuntoStorage(READ_IDS_KEY, leidas);
+    guardarNotificaciones(notificaciones.map((n) => ({ ...n, leida: true })));
   };
 
-  // Eliminar una notificación
   const eliminarNotificacion = (id, e) => {
     if (e) e.stopPropagation();
-    const actualizadas = notificaciones.filter((n) => n.id !== id);
-    guardarNotificaciones(actualizadas);
+    const ocultas = leerConjuntoStorage(HIDDEN_IDS_KEY);
+    ocultas.add(String(id));
+    guardarConjuntoStorage(HIDDEN_IDS_KEY, ocultas);
+    guardarNotificaciones(notificaciones.filter((n) => n.id !== id));
   };
 
-  // Vaciar todas las notificaciones
   const vaciarNotificaciones = () => {
+    const ocultas = leerConjuntoStorage(HIDDEN_IDS_KEY);
+    notificaciones.forEach((n) => ocultas.add(String(n.id)));
+    guardarConjuntoStorage(HIDDEN_IDS_KEY, ocultas);
     guardarNotificaciones([]);
   };
 
-  // Icono por tipo o categoría
+  const abrirNotificacion = (notif) => {
+    marcarComoLeida(notif.id);
+    setAbierto(false);
+    if (notif.tipo === "solicitud_carga" || notif.categoria === "CARGA") {
+      abrirAprobarCarga({
+        idSolicitud: notif.payload?.id_solicitud || notif.id_solicitud || notif.idSolicitud,
+        idAsignacion: notif.payload?.id_asignacion || notif.id_asignacion || notif.idAsignacion,
+        solicitud: notif.payload?.solicitud || notif.solicitud,
+      });
+      return;
+    }
+    if (notif.accionUrl && typeof window !== "undefined") {
+      window.location.href = notif.accionUrl;
+    }
+  };
+
   const getIcono = (notif) => {
     if (notif.categoria === "CARGA") return Truck;
     if (notif.tipo === "cobro_qr") return QrCode;
@@ -379,13 +499,32 @@ export default function NotificacionesBell({
     return AlertTriangle;
   };
 
+  const getColorIcono = (notif) => {
+    if (notif.categoria === "CARGA") return "text-amber-600 dark:text-amber-400";
+    if (notif.tipo === "cobro_qr") return "text-sky-600 dark:text-sky-400";
+    if (notif.categoria === "COBROS") return "text-emerald-600 dark:text-emerald-400";
+    return "text-rose-600 dark:text-rose-400";
+  };
+
+  const conteosCategoria = useMemo(() => {
+    const base =
+      puedeVerTodas && filtroSucursal !== "TODAS"
+        ? notificacionesVisibles.filter((n) => Number(n.idSucursal) === Number(filtroSucursal))
+        : notificacionesVisibles;
+    return {
+      TODAS: base.length,
+      CARGA: base.filter((n) => n.categoria === "CARGA").length,
+      COBROS: base.filter((n) => n.categoria === "COBROS").length,
+      ALERTAS: base.filter((n) => n.categoria === "ALERTAS").length,
+    };
+  }, [notificacionesVisibles, puedeVerTodas, filtroSucursal]);
+
   return (
     <div
       className="relative"
       ref={contenedorRef}
       style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
     >
-      {/* Botón de Campana Blindado contra View Transitions de Astro */}
       <button
         type="button"
         onClick={() => setAbierto((prev) => !prev)}
@@ -403,49 +542,36 @@ export default function NotificacionesBell({
           flexShrink: 0,
         }}
       >
-        <Bell
-          style={{ width: "18px", height: "18px", flexShrink: 0, display: "block" }}
-        />
+        <Bell style={{ width: "18px", height: "18px", flexShrink: 0, display: "block" }} />
 
-        {/* Badge numérico (4px radio per DESIGN.md) */}
         {cantidadNoLeidas > 0 && (
-          <span
-            className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded bg-red-700 text-white text-[10px] font-bold font-mono leading-[18px] text-center pointer-events-none z-20 ring-2 ring-white dark:ring-slate-900"
-          >
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded bg-red-700 text-white text-[10px] font-bold font-mono leading-[18px] text-center pointer-events-none z-20 ring-2 ring-white dark:ring-slate-900">
             {cantidadNoLeidas > 99 ? "99+" : cantidadNoLeidas}
           </span>
         )}
       </button>
 
-      {/* Dropdown Flotante de Notificaciones */}
       {abierto && (
-        <div
-          className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-16 sm:top-full mt-2 sm:w-80 md:w-96 rounded-md bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 shadow-md z-[100] text-slate-800 dark:text-slate-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150 select-text"
-        >
-          {/* Cabecera del Dropdown */}
-          <div className="p-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded bg-[#1C96C5] text-white shrink-0">
-                <Bell size={15} className="shrink-0" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-none">
-                  Notificaciones
-                </h3>
-                <span className="text-[11px] text-slate-600 dark:text-slate-400 font-medium">
-                  {cantidadNoLeidas === 0
-                    ? "Al día (0 pendientes)"
-                    : `${cantidadNoLeidas} pendiente${cantidadNoLeidas > 1 ? "s" : ""}`}
-                </span>
-              </div>
+        <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-16 sm:top-full mt-2 sm:w-80 md:w-96 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md z-[100] text-slate-800 dark:text-slate-100 overflow-hidden select-text">
+          {/* Cabecera limpia */}
+          <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div className="flex items-baseline gap-2">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Notificaciones
+              </h3>
+              <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                {cantidadNoLeidas === 0
+                  ? "Al día"
+                  : `${cantidadNoLeidas} sin leer`}
+              </span>
             </div>
 
             {cantidadNoLeidas > 0 && (
               <button
                 type="button"
                 onClick={marcarTodasComoLeidas}
-                className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-[#157A9E] dark:text-[#38BDF8] hover:bg-sky-50 dark:hover:bg-slate-800 rounded transition-colors duration-150 cursor-pointer"
-                title="Marcar todas las notificaciones como leídas"
+                className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#157A9E] dark:hover:text-[#38BDF8] rounded transition-colors cursor-pointer"
+                title="Marcar todas como leídas"
               >
                 <CheckCheck size={14} className="shrink-0" />
                 <span>Marcar leídas</span>
@@ -453,16 +579,14 @@ export default function NotificacionesBell({
             )}
           </div>
 
-          {/* Selector de Sucursal y Categorías */}
-          <div className="px-3 pt-2 pb-2 space-y-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-            {/* Filtro Sucursal (solo para usuarios multisede) */}
+          {/* Filtros compactos */}
+          <div className="px-3 py-2 space-y-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50">
             {puedeVerTodas && (
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1">
-                  <Building2 size={12} className="shrink-0 text-slate-500 dark:text-slate-400" />
-                  <span>Sede:</span>
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  Sede
                 </span>
-                <div className="inline-flex rounded border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-50 dark:bg-slate-800">
+                <div className="inline-flex rounded border border-slate-200 dark:border-slate-700 p-0.5 bg-white dark:bg-slate-800">
                   {[
                     { id: "TODAS", label: "Todas" },
                     { id: "1", label: "Sucre" },
@@ -472,9 +596,9 @@ export default function NotificacionesBell({
                       key={s.id}
                       type="button"
                       onClick={() => setFiltroSucursal(s.id)}
-                      className={`px-2 py-0.5 text-[11px] font-bold rounded transition-colors duration-150 cursor-pointer ${
+                      className={`px-2 py-0.5 text-[11px] font-medium rounded transition-colors cursor-pointer ${
                         filtroSucursal === s.id
-                          ? "bg-[#1C96C5] text-white"
+                          ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
                           : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                       }`}
                     >
@@ -485,171 +609,138 @@ export default function NotificacionesBell({
               </div>
             )}
 
-            {/* Pestañas de categoría */}
-            <div className="flex items-center gap-1.5 overflow-x-auto">
+            <div className="flex items-center gap-1 overflow-x-auto">
               {[
                 { id: "TODAS", label: "Todas", visible: true },
                 { id: "CARGA", label: "Cargas", visible: esAdmin || usuarioTieneAccesoRuta(usuarioActivoPermisos, "/logistica/despachos") },
                 { id: "COBROS", label: "Cobros/QR", visible: esAdmin || usuarioTieneAccesoRuta(usuarioActivoPermisos, "/contabilidad/aprobaciones") },
                 { id: "ALERTAS", label: "Alertas", visible: esAdmin || usuarioTieneAccesoRuta(usuarioActivoPermisos, "/logistica/rutas") },
-              ].filter((t) => t.visible).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setFiltroCategoria(tab.id)}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded transition-colors duration-150 cursor-pointer shrink-0 ${
-                    filtroCategoria === tab.id
-                      ? "bg-[#1C96C5] text-white"
-                      : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+              ]
+                .filter((t) => t.visible)
+                .map((tab) => {
+                  const activo = filtroCategoria === tab.id;
+                  const count = conteosCategoria[tab.id] || 0;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setFiltroCategoria(tab.id)}
+                      className={`px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5 ${
+                        activo
+                          ? "bg-[#1C96C5] text-white"
+                          : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800"
+                      }`}
+                    >
+                      <span>{tab.label}</span>
+                      {count > 0 && (
+                        <span
+                          className={`text-[10px] tabular-nums ${
+                            activo ? "text-white/90" : "text-slate-400 dark:text-slate-500"
+                          }`}
+                        >
+                          {count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
             </div>
           </div>
 
-          {/* Lista de Notificaciones con Scroll suave */}
+          {/* Lista limpia y scaneable */}
           <div className="max-h-[380px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
             {notificacionesFiltradas.length === 0 ? (
-              <div className="py-12 px-4 text-center flex flex-col items-center justify-center text-slate-500 dark:text-slate-400">
-                <div className="h-12 w-12 rounded border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-2.5">
-                  <Inbox size={22} className="opacity-70 shrink-0" />
-                </div>
-                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  No hay notificaciones en este filtro
-                </p>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                  Sin notificaciones.
+              <div className="py-10 px-4 text-center flex flex-col items-center justify-center text-slate-500 dark:text-slate-400">
+                <Inbox size={20} className="mb-2 opacity-60 shrink-0" />
+                <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Sin notificaciones pendientes
                 </p>
               </div>
             ) : (
               notificacionesFiltradas.map((notif) => {
                 const IconoComp = getIcono(notif);
                 const noLeida = !notif.leida;
-                const esPotosiNotif = Number(notif.idSucursal) === 2;
-                const sedeLabel = esPotosiNotif ? "POTOSÍ" : "SUCRE";
-
-                const bgIcono = {
-                  amber: "bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] dark:bg-[#451A03] dark:text-[#FBBF24] dark:border-[#92400E]",
-                  emerald: "bg-[#F0FDF4] text-[#15803D] border border-[#86EFAC] dark:bg-[#052E16] dark:text-[#4ADE80] dark:border-[#166534]",
-                  blue: "bg-[#F0F9FF] text-[#0369A1] border border-[#BAE6FD] dark:bg-[#082F49] dark:text-[#38BDF8] dark:border-[#075985]",
-                  rose: "bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5] dark:bg-[#450A0A] dark:text-[#F87171] dark:border-[#991B1B]",
-                }[notif.color] || "bg-[#F0F9FF] text-[#0369A1] border border-[#BAE6FD] dark:bg-[#082F49] dark:text-[#38BDF8] dark:border-[#075985]";
+                const sedeLabel =
+                  notif.idSucursal == null ? null : Number(notif.idSucursal) === 2 ? "Potosí" : "Sucre";
+                const tiempoTexto = formatearTiempoRelativo(notif.creadoEn, ahoraMs);
 
                 return (
                   <div
                     key={notif.id}
-                    onClick={() => marcarComoLeida(notif.id)}
-                    className={`p-3.5 transition-colors duration-150 relative flex items-start gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer ${
+                    onClick={() => abrirNotificacion(notif)}
+                    className={`group px-3.5 py-3 transition-colors flex items-start gap-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer ${
                       noLeida
-                        ? "bg-sky-50/50 dark:bg-sky-950/30 font-medium"
-                        : "bg-white dark:bg-slate-900 opacity-85 hover:opacity-100"
+                        ? "bg-sky-50/40 dark:bg-sky-950/20"
+                        : "bg-white dark:bg-slate-900 opacity-80 hover:opacity-100"
                     }`}
                   >
-                    {/* Indicador de no leída */}
-                    {noLeida && (
-                      <span className="absolute left-1.5 top-5 h-2 w-2 rounded-full bg-[#1C96C5]" />
-                    )}
-
-                    {/* Icono de tipo */}
-                    <div
-                      className={`h-9 w-9 shrink-0 rounded flex items-center justify-center ${bgIcono}`}
-                    >
-                      <IconoComp size={17} className="shrink-0" />
+                    <div className="pt-0.5 shrink-0 flex items-center gap-1.5">
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                          noLeida ? "bg-[#1C96C5]" : "bg-transparent"
+                        }`}
+                      />
+                      <IconoComp size={15} className={`shrink-0 ${getColorIcono(notif)}`} />
                     </div>
 
-                    {/* Contenido Principal */}
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-1.5">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-xs font-bold text-slate-900 dark:text-white truncate leading-tight">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <div className="flex items-baseline gap-1.5 min-w-0">
+                          <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                             {notif.titulo}
                           </span>
-                          <Badge
-                            variant="outline"
-                            className={`text-[9px] font-bold uppercase px-1.5 py-0 border shrink-0 ${
-                              esPotosiNotif
-                                ? "border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800"
-                                : "border-[#BAE6FD] dark:border-[#075985] text-[#157A9E] dark:text-[#38BDF8] bg-[#F0F9FF] dark:bg-[#082F49]"
-                            }`}
-                          >
-                            {sedeLabel}
-                          </Badge>
+                          {sedeLabel && (
+                            <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
+                              · {sedeLabel}
+                            </span>
+                          )}
                         </div>
-                        <span className="text-[10px] text-slate-600 dark:text-slate-400 shrink-0">
-                          {notif.fecha}
-                        </span>
+                        {tiempoTexto ? (
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                            {tiempoTexto}
+                          </span>
+                        ) : null}
                       </div>
 
                       {notif.nombreChofer && (
-                        <p className="text-[11px] font-semibold text-[#157A9E] dark:text-[#38BDF8] truncate mt-0.5 flex items-center gap-1">
-                          <User size={12} className="shrink-0 text-slate-500 dark:text-slate-400" />
-                          <span>{notif.nombreChofer}</span>
+                        <p className="text-[11px] text-slate-600 dark:text-slate-400 truncate mt-0.5">
+                          {notif.nombreChofer}
                         </p>
                       )}
 
-                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug mt-1 line-clamp-2">
-                        {notif.detalle}
-                      </p>
-
-                      {/* Botón de acción rápida directa */}
-                      {notif.accionUrl && (
-                        <div className="mt-2 flex items-center justify-between gap-2">
-                          {notif.tipo === "solicitud_carga" || notif.categoria === "CARGA" ? (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                marcarComoLeida(notif.id, e);
-                                setAbierto(false);
-                                abrirAprobarCarga({
-                                  idSolicitud: notif.payload?.id_solicitud || notif.id_solicitud || notif.idSolicitud,
-                                  idAsignacion: notif.payload?.id_asignacion || notif.id_asignacion || notif.idAsignacion,
-                                  solicitud: notif.payload?.solicitud || notif.solicitud,
-                                });
-                              }}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold text-white bg-[#1C96C5] hover:bg-[#157A9E] transition-colors duration-150 cursor-pointer"
-                            >
-                              <span>{notif.accionTexto || "Ver y Aprobar Stock"}</span>
-                              <ExternalLink size={12} className="shrink-0" />
-                            </button>
-                          ) : (
-                            <a
-                              href={notif.accionUrl}
-                              onClick={(e) => {
-                                marcarComoLeida(notif.id, e);
-                                setAbierto(false);
-                              }}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold text-white bg-[#1C96C5] hover:bg-[#157A9E] transition-colors duration-150 cursor-pointer"
-                            >
-                              <span>{notif.accionTexto || "Ver y Gestionar"}</span>
-                              <ExternalLink size={12} className="shrink-0" />
-                            </a>
-                          )}
-
-                          <div className="flex items-center gap-1">
-                            {noLeida && (
-                              <button
-                                type="button"
-                                onClick={(e) => marcarComoLeida(notif.id, e)}
-                                title="Marcar como leída"
-                                className="p-1.5 rounded text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors duration-150 cursor-pointer"
-                              >
-                                <Check size={14} className="shrink-0" />
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={(e) => eliminarNotificacion(notif.id, e)}
-                              title="Eliminar notificación"
-                              className="p-1.5 rounded text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors duration-150 cursor-pointer"
-                            >
-                              <Trash2 size={13} className="shrink-0" />
-                            </button>
-                          </div>
-                        </div>
+                      {notif.detalle && (
+                        <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug mt-0.5 line-clamp-2">
+                          {notif.detalle}
+                        </p>
                       )}
+
+                      <div className="mt-1.5 flex items-center justify-between">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#157A9E] dark:text-[#38BDF8] group-hover:underline">
+                          <span>{notif.categoria === "CARGA" ? "Revisar carga" : "Abrir detalle"}</span>
+                          <ArrowUpRight size={12} className="shrink-0" />
+                        </span>
+
+                        <div className="flex items-center gap-0.5 opacity-80 group-hover:opacity-100">
+                          {noLeida && (
+                            <button
+                              type="button"
+                              onClick={(e) => marcarComoLeida(notif.id, e)}
+                              title="Marcar como leída"
+                              className="p-1 rounded text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                            >
+                              <Check size={13} className="shrink-0" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => eliminarNotificacion(notif.id, e)}
+                            title="Descartar"
+                            className="p-1 rounded text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                          >
+                            <Trash2 size={12} className="shrink-0" />
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 );
@@ -657,22 +748,18 @@ export default function NotificacionesBell({
             )}
           </div>
 
-          {/* Pie del Dropdown */}
-          <div className="p-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between text-xs">
-            <span className="text-[11px] text-slate-600 dark:text-slate-400 font-medium flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-              Conexión activa a flota
-            </span>
-            {notificaciones.length > 0 && (
+          {/* Pie discreto */}
+          {notificaciones.length > 0 && (
+            <div className="px-3.5 py-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 flex items-center justify-end">
               <button
                 type="button"
                 onClick={vaciarNotificaciones}
-                className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 transition-colors duration-150 cursor-pointer"
+                className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
               >
                 Limpiar lista
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       )}
     </div>
