@@ -17,7 +17,7 @@ import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { Badge } from '../../components/common/Badge';
 import { Card } from '../../components/common/Card';
-import { Truck, WifiOff, Lock, User, Eye, EyeOff, Sun, Moon } from 'lucide-react-native';
+import { WifiOff, Lock, User, Eye, EyeOff, Sun, Moon } from 'lucide-react-native';
 
 const IS_DEV = typeof __DEV__ !== 'undefined' && Boolean(__DEV__);
 
@@ -34,7 +34,7 @@ export const LoginScreen = () => {
   const handleLogin = async () => {
     setErrorMessage('');
     if (!ci.trim()) {
-      setErrorMessage('Ingresa tu Cédula de Identidad');
+      setErrorMessage('Ingresa tu Carnet de Identidad');
       return;
     }
     if (!password.trim()) {
@@ -86,26 +86,16 @@ export const LoginScreen = () => {
             </TouchableOpacity>
           </View>
 
-          {/* Identidad Institucional Papelera Blanquita */}
+          {/* Identidad Papelera Blanquita */}
           <View style={styles.brandContainer}>
-            <View
-              style={[
-                styles.logoWrapper,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.primaryBorder,
-                },
-              ]}
-            >
-              <Image
-                source={require('../../../assets/LogoBlanquita.webp')}
-                style={styles.logoImage}
-                resizeMode="contain"
-              />
-            </View>
-            <Text style={[styles.brandTitle, { color: colors.text }]}>PAPELERA BLANQUITA</Text>
+            <Image
+              source={require('../../../assets/LogoBlanquita.webp')}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
+            <Text style={[styles.brandTitle, { color: colors.text }]}>Papelera Blanquita</Text>
             <Text style={[styles.brandSubtitle, { color: colors.primaryText }]}>
-              Reparto y Distribución
+              App de Reparto
             </Text>
           </View>
 
@@ -118,7 +108,6 @@ export const LoginScreen = () => {
                   {
                     backgroundColor: colors.dangerLight,
                     borderColor: colors.dangerBorder,
-                    borderLeftColor: colors.danger,
                   },
                 ]}
               >
@@ -127,8 +116,8 @@ export const LoginScreen = () => {
             ) : null}
 
             <Input
-              label="Cédula de Identidad"
-              placeholder="Ej: 7891001"
+              label="Carnet de Identidad"
+              placeholder="Ej. 7891001"
               value={ci}
               onChangeText={(text) => {
                 setCi(text);
@@ -168,10 +157,9 @@ export const LoginScreen = () => {
             </View>
 
             <Button
-              title="Iniciar Turno"
+              title="Iniciar Sesión"
               onPress={handleLogin}
               loading={loading}
-              icon={Truck}
               size="large"
               style={styles.submitBtn}
             />
@@ -212,28 +200,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 24,
   },
-  logoWrapper: {
-    width: 84,
-    height: 84,
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
+  logoImage: {
+    width: 108,
+    height: 108,
     marginBottom: 12,
   },
-  logoImage: {
-    width: 64,
-    height: 64,
-  },
   brandTitle: {
-    fontSize: 21,
-    fontWeight: '900',
-    letterSpacing: 0.8,
+    fontSize: 22,
+    fontWeight: '700',
+    letterSpacing: -0.3,
   },
   brandSubtitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    marginTop: 3,
+    fontSize: 14,
+    fontWeight: '600',
+    marginTop: 4,
   },
   formCard: {
     padding: 20,
@@ -241,7 +221,6 @@ const styles = StyleSheet.create({
   },
   errorBox: {
     borderWidth: 1,
-    borderLeftWidth: 3,
     padding: 10,
     borderRadius: 4,
     marginBottom: 16,

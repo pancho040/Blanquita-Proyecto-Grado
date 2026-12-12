@@ -56,43 +56,22 @@ export const OfflineBanner = () => {
     );
   }
 
-  // 3. Si está online y no hay pendientes, no mostrar nada
-  if (isOnline && (!pendientes || pendientes === 0)) return null;
+  // 3. Si está online, la sincronización corre silenciosamente en segundo plano (sin cartel molesto)
+  if (isOnline) return null;
 
   return (
     <View
       style={[
         styles.banner,
-        { backgroundColor: isOnline ? bgPending : bgOffline },
+        { backgroundColor: bgOffline },
       ]}
     >
       <View style={styles.contentRow}>
-        {!isOnline ? (
-          <CloudOff size={16} color="#FFFFFF" />
-        ) : (
-          <RefreshCw size={16} color="#FFFFFF" />
-        )}
+        <CloudOff size={16} color="#FFFFFF" />
         <Text style={styles.texto}>
-          {!isOnline
-            ? `Modo Fuera de Línea - Guardado en el teléfono, pendiente de enviar (${pendientes || 0})`
-            : `${pendientes} guardado(s) en el teléfono, pendiente de enviar`}
+          Sin conexión · Tus registros se guardan en el teléfono automáticamente
         </Text>
       </View>
-
-      {isOnline && pendientes > 0 && (
-        <TouchableOpacity
-          onPress={sincronizarAhora}
-          disabled={cargando}
-          style={styles.btnSync}
-          activeOpacity={0.8}
-          accessibilityRole="button"
-          accessibilityLabel="Sincronizar operaciones pendientes"
-        >
-          <Text style={styles.btnSyncTexto}>
-            {cargando ? "Subiendo..." : "Sincronizar"}
-          </Text>
-        </TouchableOpacity>
-      )}
     </View>
   );
 };

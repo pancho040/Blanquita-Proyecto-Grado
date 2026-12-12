@@ -319,6 +319,12 @@ export function NotificacionesProvider({ children, navigationRef }) {
 
       const tipoNormalizado = normalizarTipoNotificacion(tipo || "AVISO_RUTA");
 
+      const fechaReal =
+        metadata.fecha_creacion ||
+        metadata.FechaCreacion ||
+        metadata.timestamp ||
+        new Date().toISOString();
+
       const nuevaNotif = {
         id: `ws-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         id_usuario_destino: idUsuarioActual,
@@ -326,9 +332,9 @@ export function NotificacionesProvider({ children, navigationRef }) {
         mensaje: limpiarTextoEmojis(mensaje),
         tipo: tipoNormalizado,
         leido: false,
-        fecha_creacion: new Date().toISOString(),
         codigo_referencia: metadata.codigo_referencia || metadata.id_asignacion || null,
         ...metadata,
+        fecha_creacion: fechaReal,
       };
 
       setNotificaciones((prev) => {

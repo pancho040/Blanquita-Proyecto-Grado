@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { View, Text, TouchableOpacity, Image, StyleSheet, Alert, Platform, Modal } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Camera, Upload, FileText, Trash2, RefreshCw, X, Check, Maximize2 } from "lucide-react-native";
+import { Camera, Image as ImageIcon, Trash2, X, Check, Maximize2 } from "lucide-react-native";
 import { useThemeColors } from "../../context/ThemeContext";
+import { mostrarErrorMovil } from "../../utils/errorHandler";
 
 let ImagePicker = null;
 try {
@@ -11,15 +12,18 @@ try {
   ImagePicker = null;
 }
 
-let DocumentPicker = null;
-try {
-  DocumentPicker = require("expo-document-picker");
-} catch (_err) {
-  DocumentPicker = null;
+const EXTENSIONES_IMAGEN = /\.(jpe?g|png|webp|heic|heif|bmp)$/i;
+
+function esFormatoImagenValido(asset) {
+  const mime = String(asset?.mimeType || "").toLowerCase();
+  if (mime.startsWith("image/")) return true;
+  const nombre = String(asset?.fileName || asset?.uri || "");
+  if (EXTENSIONES_IMAGEN.test(nombre)) return true;
+  return !mime; // En algunos dispositivos Android ImagePicker omite mimeType en capturas de camara
 }
 
 export const PhotoCapture = ({
-  titulo = "Foto de Respaldo / Comprobante QR",
+  titulo = "Foto del Comprobante",
   label = null,
   obligatorio = false,
   required = false,
@@ -31,43 +35,45 @@ export const PhotoCapture = ({
 }) => {
   const colors = useThemeColors();
   const [cargando, setCargando] = useState(false);
-  const [nombreArchivo, setNombreArchivo] = useState(null);
   const [pendientePreview, setPendientePreview] = useState(null);
   const [modalZoomVisible, setModalZoomVisible] = useState(false);
+
   const currentUri = photoUri || fotoUri;
   const isRequired = obligatorio || required;
   const labelTitulo = label || titulo;
 
-  const handleCallbackFoto = (uri, nombre = null) => {
-    setNombreArchivo(nombre);
+  const entregarFoto = (uri) => {
     if (onPhotoTaken) onPhotoTaken(uri);
     if (onFotoCapturada) onFotoCapturada(uri);
   };
 
-  const abrirPrevisualizacion = (uri, nombre = null) => {
-    if (!uri) return;
-    setPendientePreview({ uri, nombre });
+  const handleRemoverFoto = () => {
+    if (onPhotoRemoved) {
+      onPhotoRemoved();
+    } else {
+      entregarFoto(null);
+    }
+  };
+
+  const procesarAsset = (asset) => {
+    if (!asset?.uri) return;
+    if (!esFormatoImagenValido(asset)) {
+      Alert.alert("Formato no permitido", "Solo se permiten archivos de imagen (JPG, PNG o WEBP).");
+      return;
+    }
+    setPendientePreview(asset.uri);
   };
 
   const confirmarPrevisualizacion = () => {
     if (!pendientePreview) return;
-    handleCallbackFoto(pendientePreview.uri, pendientePreview.nombre);
+    entregarFoto(pendientePreview);
     setPendientePreview(null);
-  };
-
-  const handleRemoverFoto = () => {
-    setNombreArchivo(null);
-    if (onPhotoRemoved) {
-      onPhotoRemoved();
-    } else {
-      handleCallbackFoto(null, null);
-    }
   };
 
   const abrirCamara = async () => {
     try {
       if (!ImagePicker) {
-        Alert.alert("Cámara no disponible", "Módulo de cámara no disponible en este entorno.");
+        Alert.alert("Cámara no disponible", "No se pudo iniciar la cámara en este dispositivo.");
         return;
       }
       setCargando(true);
@@ -75,8 +81,8 @@ export const PhotoCapture = ({
         const permiso = await ImagePicker.requestCameraPermissionsAsync();
         if (!permiso.granted) {
           Alert.alert(
-            "Permiso de Cámara Requerido",
-            "Habilita el permiso de cámara en la configuración de tu teléfono para tomar la foto del comprobante."
+            "Permiso requerido",
+            "Activa el permiso de cámara en tu teléfono para tomar la foto del comprobante."
           );
           return;
         }
@@ -85,27 +91,14 @@ export const PhotoCapture = ({
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ["images"],
         allowsEditing: false,
-        quality: 0.75,
+        quality: 0.8,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        const asset = result.assets[0];
-        abrirPrevisualizacion(asset.uri, asset.fileName || "Foto de cámara");
+        procesarAsset(result.assets[0]);
       }
     } catch (err) {
-      const msg = String(err?.message || err || "");
-      const faltaModuloNativo = msg.includes("AppDirectories") || msg.includes("ExponentImagePicker");
-      console.warn("[PhotoCapture] Error cámara:", msg);
-      Alert.alert(
-        "Cámara no disponible en esta compilación",
-        faltaModuloNativo
-          ? "El cliente móvil instalado necesita recompilarse con expo-file-system para usar la cámara nativa. Mientras tanto, usa 'Archivo o PDF' para adjuntar el comprobante."
-          : `No se pudo abrir la cámara (${msg}). Puedes usar 'Archivo o PDF' para adjuntar el comprobante.`,
-        [
-          { text: "Cancelar", style: "cancel" },
-          { text: "Subir Archivo / PDF", onPress: abrirSelectorArchivo },
-        ]
-      );
+      mostrarErrorMovil(err, "cargar");
     } finally {
       setCargando(false);
     }
@@ -114,7 +107,7 @@ export const PhotoCapture = ({
   const abrirGaleria = async () => {
     try {
       if (!ImagePicker) {
-        Alert.alert("Galería no disponible", "Módulo de galería no disponible en este entorno.");
+        Alert.alert("Galería no disponible", "No se pudo abrir la galería en este dispositivo.");
         return;
       }
       setCargando(true);
@@ -122,8 +115,8 @@ export const PhotoCapture = ({
         const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!permiso.granted) {
           Alert.alert(
-            "Permiso de Galería Requerido",
-            "Habilita el acceso a tus fotos para seleccionar el comprobante."
+            "Permiso requerido",
+            "Activa el permiso de galería en tu teléfono para elegir la imagen del comprobante."
           );
           return;
         }
@@ -132,73 +125,19 @@ export const PhotoCapture = ({
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
         allowsEditing: false,
-        quality: 0.75,
+        allowsMultipleSelection: false,
+        quality: 0.8,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        const asset = result.assets[0];
-        abrirPrevisualizacion(asset.uri, asset.fileName || "Imagen de galería");
+        procesarAsset(result.assets[0]);
       }
     } catch (err) {
-      const msg = String(err?.message || err || "");
-      const faltaModuloNativo = msg.includes("AppDirectories") || msg.includes("ExponentImagePicker");
-      console.warn("[PhotoCapture] Error galería:", msg);
-      Alert.alert(
-        "Galería nativa no disponible",
-        faltaModuloNativo
-          ? "El cliente móvil instalado necesita recompilarse con expo-file-system para usar la galería nativa. Usa 'Archivo o PDF' para adjuntar directamente sin abrir doble selector."
-          : `No se pudo seleccionar la imagen (${msg}).`,
-        [
-          { text: "Cancelar", style: "cancel" },
-          { text: "Abrir Archivo / PDF", onPress: abrirSelectorArchivo },
-        ]
-      );
+      mostrarErrorMovil(err, "cargar");
     } finally {
       setCargando(false);
     }
   };
-
-  const abrirSelectorArchivo = async () => {
-    try {
-      if (!DocumentPicker) {
-        Alert.alert("Error", "Selector de archivos no disponible en este entorno.");
-        return;
-      }
-      setCargando(true);
-      const result = await DocumentPicker.getDocumentAsync({
-        type: ["image/*", "application/pdf"],
-        copyToCacheDirectory: true,
-        multiple: false,
-      });
-
-      if (!result.canceled && result.assets && result.assets.length > 0) {
-        const asset = result.assets[0];
-        abrirPrevisualizacion(asset.uri, asset.name || "Comprobante adjunto");
-      }
-    } catch (_err) {
-      Alert.alert("Error", "No se pudo seleccionar el archivo del dispositivo.");
-    } finally {
-      setCargando(false);
-    }
-  };
-
-  const elegirMetodoSubida = () => {
-    if (Platform.OS === "web") {
-      abrirSelectorArchivo();
-      return;
-    }
-    Alert.alert("Adjuntar Comprobante", "Elige desde dónde deseas subir el comprobante:", [
-      { text: "Archivo o PDF (Recomendado)", onPress: abrirSelectorArchivo },
-      { text: "Galería de Fotos", onPress: abrirGaleria },
-      { text: "Cancelar", style: "cancel" },
-    ]);
-  };
-
-  const esPdf = Boolean(
-    currentUri &&
-      (String(currentUri).toLowerCase().includes(".pdf") ||
-        String(nombreArchivo || "").toLowerCase().endsWith(".pdf"))
-  );
 
   return (
     <View style={styles.container}>
@@ -222,87 +161,53 @@ export const PhotoCapture = ({
       {currentUri ? (
         <View
           style={[
-            styles.previewContainer,
+            styles.previewCard,
             {
               borderColor: colors.border,
               backgroundColor: colors.surface,
             },
           ]}
         >
-          {esPdf ? (
-            <View
-              style={[
-                styles.pdfPreviewBox,
-                {
-                  backgroundColor: colors.surfaceSubtle,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <FileText size={32} color={colors.primaryText} />
-              <Text style={[styles.pdfPreviewText, { color: colors.text }]} numberOfLines={2}>
-                {nombreArchivo || "Comprobante PDF adjunto"}
-              </Text>
+          <TouchableOpacity
+            style={[styles.previewImageWrapper, { backgroundColor: colors.surfaceSubtle }]}
+            onPress={() => setModalZoomVisible(true)}
+            activeOpacity={0.9}
+            accessibilityRole="button"
+            accessibilityLabel="Ampliar comprobante"
+          >
+            <Image
+              source={{ uri: currentUri }}
+              style={styles.previewImage}
+              resizeMode="contain"
+            />
+            <View style={styles.zoomHintBadge}>
+              <Maximize2 size={12} color="#FFFFFF" />
+              <Text style={styles.zoomHintText}>Toca para ver completa</Text>
             </View>
-          ) : (
-            <TouchableOpacity
-              style={styles.previewImageWrapper}
-              onPress={() => setModalZoomVisible(true)}
-              activeOpacity={0.9}
-              accessibilityRole="button"
-              accessibilityLabel="Ampliar comprobante"
-            >
-              <Image
-                source={{ uri: currentUri }}
-                style={[styles.previewImage, { backgroundColor: colors.surfaceSubtle }]}
-                resizeMode="contain"
-              />
-              <View style={styles.zoomHintBadge}>
-                <Maximize2 size={12} color="#FFFFFF" />
-                <Text style={styles.zoomHintText}>Toca para ampliar</Text>
-              </View>
-            </TouchableOpacity>
-          )}
-          <View style={styles.accionesPreview}>
+          </TouchableOpacity>
+
+          <View style={styles.accionesRow}>
             <TouchableOpacity
               style={[
-                styles.btnAccionMini,
+                styles.btnAccion,
                 {
                   borderColor: colors.borderStrong,
-                  backgroundColor: colors.surface,
+                  backgroundColor: colors.surfaceSubtle,
                 },
               ]}
               onPress={abrirCamara}
               activeOpacity={0.8}
               disabled={cargando}
               accessibilityRole="button"
-              accessibilityLabel="Tomar otra foto"
+              accessibilityLabel="Tomar foto"
             >
-              <Camera size={14} color={colors.text} />
-              <Text style={[styles.btnAccionMiniTexto, { color: colors.text }]}>Tomar otra</Text>
+              <Camera size={16} color={colors.text} />
+              <Text style={[styles.btnAccionTexto, { color: colors.text }]}>Tomar foto</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={[
-                styles.btnAccionMini,
-                {
-                  borderColor: colors.borderStrong,
-                  backgroundColor: colors.surface,
-                },
-              ]}
-              onPress={elegirMetodoSubida}
-              activeOpacity={0.8}
-              disabled={cargando}
-              accessibilityRole="button"
-              accessibilityLabel="Subir otro archivo"
-            >
-              <RefreshCw size={14} color={colors.text} />
-              <Text style={[styles.btnAccionMiniTexto, { color: colors.text }]}>Subir archivo</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.btnAccionMini,
+                styles.btnAccion,
                 {
                   borderColor: colors.dangerBorder,
                   backgroundColor: colors.dangerLight,
@@ -311,10 +216,10 @@ export const PhotoCapture = ({
               onPress={handleRemoverFoto}
               activeOpacity={0.8}
               accessibilityRole="button"
-              accessibilityLabel="Eliminar comprobante"
+              accessibilityLabel="Eliminar foto"
             >
-              <Trash2 size={14} color={colors.danger} />
-              <Text style={[styles.btnAccionMiniTexto, { color: colors.danger }]}>Eliminar</Text>
+              <Trash2 size={16} color={colors.danger} />
+              <Text style={[styles.btnAccionTexto, { color: colors.danger }]}>Eliminar</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -332,130 +237,113 @@ export const PhotoCapture = ({
             activeOpacity={0.8}
             disabled={cargando}
             accessibilityRole="button"
-            accessibilityLabel="Tomar foto con cámara"
+            accessibilityLabel="Tomar foto"
           >
-            <Camera size={24} color={isRequired ? colors.primaryText : colors.textMuted} />
+            <Camera size={22} color={isRequired ? colors.primaryText : colors.textSecondary} />
             <Text style={[styles.btnText, { color: colors.text }]}>
-              {cargando ? "Abriendo..." : "Tomar Foto"}
+              {cargando ? "Abriendo..." : "Tomar foto"}
             </Text>
-            <Text style={[styles.subtext, { color: colors.textMuted }]}>Usar cámara</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[
               styles.btnCaptura,
               {
+                backgroundColor: colors.surface,
                 borderColor: colors.borderStrong,
-                backgroundColor: colors.surfaceSubtle,
               },
             ]}
-            onPress={elegirMetodoSubida}
+            onPress={abrirGaleria}
             activeOpacity={0.8}
             disabled={cargando}
             accessibilityRole="button"
-            accessibilityLabel="Subir archivo o PDF"
+            accessibilityLabel="Elegir imagen de galería"
           >
-            <Upload size={24} color={colors.primaryText} />
-            <Text style={[styles.btnText, { color: colors.text }]}>Subir Archivo</Text>
-            <Text style={[styles.subtext, { color: colors.textMuted }]}>Galería o PDF</Text>
+            <ImageIcon size={22} color={colors.textSecondary} />
+            <Text style={[styles.btnText, { color: colors.text }]}>Galería</Text>
           </TouchableOpacity>
         </View>
       )}
 
-      {/* Modal de previsualización */}
+      {/* Modal de confirmación previa antes de adjuntar la imagen */}
       <Modal
-        visible={Boolean(pendientePreview) || modalZoomVisible}
-        transparent={false}
+        visible={Boolean(pendientePreview)}
         animationType="fade"
-        onRequestClose={() => {
-          setPendientePreview(null);
-          setModalZoomVisible(false);
-        }}
+        transparent={false}
+        onRequestClose={() => setPendientePreview(null)}
       >
-        <SafeAreaView style={styles.modalOverlay}>
-          <View style={styles.modalHeader}>
+        <SafeAreaView style={styles.fullModal}>
+          <View style={styles.fullModalHeader}>
+            <Text style={styles.fullModalTitle}>Vista previa del comprobante</Text>
             <TouchableOpacity
-              style={styles.modalCloseBtn}
-              onPress={() => {
-                setPendientePreview(null);
-                setModalZoomVisible(false);
-              }}
+              onPress={() => setPendientePreview(null)}
+              style={styles.fullCloseBtn}
               accessibilityRole="button"
-              accessibilityLabel="Cerrar vista previa"
+              accessibilityLabel="Cerrar"
             >
-              <X size={22} color="#FFFFFF" />
+              <X size={20} color="#FFFFFF" />
             </TouchableOpacity>
-            <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={styles.modalTitle} numberOfLines={1}>
-                {pendientePreview ? "Vista previa del comprobante" : "Comprobante adjunto"}
-              </Text>
-              <Text style={styles.modalSubtitle} numberOfLines={1}>
-                {pendientePreview?.nombre || nombreArchivo || "Imagen"}
-              </Text>
-            </View>
           </View>
 
-          <View style={styles.modalBody}>
-            {(() => {
-              const uriModal = pendientePreview?.uri || currentUri;
-              const nomModal = pendientePreview?.nombre || nombreArchivo || "";
-              const esPdfModal = Boolean(
-                uriModal &&
-                  (String(uriModal).toLowerCase().includes(".pdf") ||
-                    String(nomModal).toLowerCase().endsWith(".pdf"))
-              );
-              if (esPdfModal) {
-                return (
-                  <View style={styles.modalPdfBox}>
-                    <FileText size={54} color="#38BDF8" />
-                    <Text style={styles.modalPdfTitle}>{nomModal || "Comprobante PDF"}</Text>
-                    <Text style={styles.modalPdfSub}>Archivo PDF listo para adjuntar</Text>
-                  </View>
-                );
-              }
-              return uriModal ? (
-                <Image source={{ uri: uriModal }} style={styles.modalFullImage} resizeMode="contain" />
-              ) : null;
-            })()}
-          </View>
-
-          <View style={styles.modalFooter}>
+          <View style={styles.fullImageBox}>
             {pendientePreview ? (
-              <>
-                <TouchableOpacity
-                  style={styles.modalCancelBtn}
-                  onPress={() => setPendientePreview(null)}
-                  activeOpacity={0.85}
-                  accessibilityRole="button"
-                  accessibilityLabel="Cambiar comprobante"
-                >
-                  <X size={18} color="#FFFFFF" />
-                  <Text style={styles.modalBtnText}>Cambiar</Text>
-                </TouchableOpacity>
+              <Image
+                source={{ uri: pendientePreview }}
+                style={styles.fullImage}
+                resizeMode="contain"
+              />
+            ) : null}
+          </View>
 
-                <TouchableOpacity
-                  style={styles.modalConfirmBtn}
-                  onPress={confirmarPrevisualizacion}
-                  activeOpacity={0.85}
-                  accessibilityRole="button"
-                  accessibilityLabel="Usar comprobante"
-                >
-                  <Check size={18} color="#FFFFFF" />
-                  <Text style={styles.modalBtnText}>Usar comprobante</Text>
-                </TouchableOpacity>
-              </>
-            ) : (
-              <TouchableOpacity
-                style={styles.modalConfirmBtn}
-                onPress={() => setModalZoomVisible(false)}
-                activeOpacity={0.85}
-                accessibilityRole="button"
-                accessibilityLabel="Listo"
-              >
-                <Check size={18} color="#FFFFFF" />
-                <Text style={styles.modalBtnText}>Listo</Text>
-              </TouchableOpacity>
-            )}
+          <View style={styles.fullFooter}>
+            <TouchableOpacity
+              style={[styles.fullBtn, styles.fullBtnSecondary]}
+              onPress={() => setPendientePreview(null)}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.fullBtnSecondaryText}>Descartar</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.fullBtn, { backgroundColor: colors.primary }]}
+              onPress={confirmarPrevisualizacion}
+              activeOpacity={0.8}
+            >
+              <Check size={18} color="#FFFFFF" />
+              <Text style={styles.fullBtnPrimaryText}>Usar imagen</Text>
+            </TouchableOpacity>
+          </View>
+        </SafeAreaView>
+      </Modal>
+
+      {/* Modal de zoom pantalla completa (X siempre a la derecha) */}
+      <Modal
+        visible={modalZoomVisible}
+        animationType="fade"
+        transparent={false}
+        onRequestClose={() => setModalZoomVisible(false)}
+      >
+        <SafeAreaView style={styles.fullModal}>
+          <View style={styles.fullModalHeader}>
+            <Text style={styles.fullModalTitle}>Comprobante adjunto</Text>
+            <TouchableOpacity
+              onPress={() => setModalZoomVisible(false)}
+              style={styles.fullCloseBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Cerrar"
+            >
+              <X size={20} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.fullImageBox}>
+            {currentUri ? (
+              <Image
+                source={{ uri: currentUri }}
+                style={styles.fullImage}
+                resizeMode="contain"
+              />
+            ) : null}
           </View>
         </SafeAreaView>
       </Modal>
@@ -465,27 +353,27 @@ export const PhotoCapture = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginVertical: 10,
+    marginVertical: 8,
   },
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 6,
+    marginBottom: 8,
   },
   label: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
   },
   badgeObligatorio: {
     borderWidth: 1,
+    borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 4,
   },
   badgeText: {
     fontSize: 10,
-    fontWeight: "800",
+    fontWeight: "700",
   },
   botonesGrid: {
     flexDirection: "row",
@@ -493,184 +381,134 @@ const styles = StyleSheet.create({
   },
   btnCaptura: {
     flex: 1,
+    minHeight: 72,
+    borderRadius: 6,
     borderWidth: 1,
-    borderRadius: 4,
-    minHeight: 88,
-    justifyContent: "center",
     alignItems: "center",
-    padding: 10,
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 12,
   },
   btnText: {
-    fontSize: 12.5,
-    fontWeight: "700",
-    marginTop: 6,
-    textAlign: "center",
+    fontSize: 13,
+    fontWeight: "600",
   },
-  subtext: {
-    fontSize: 10.5,
-    marginTop: 2,
-    textAlign: "center",
-  },
-  previewContainer: {
-    borderRadius: 4,
+  previewCard: {
     borderWidth: 1,
+    borderRadius: 6,
     overflow: "hidden",
-    padding: 8,
-    alignItems: "center",
   },
   previewImageWrapper: {
     width: "100%",
+    height: 220,
     position: "relative",
+    justifyContent: "center",
+    alignItems: "center",
   },
   previewImage: {
     width: "100%",
-    height: 160,
-    borderRadius: 4,
+    height: "100%",
   },
   zoomHintBadge: {
     position: "absolute",
-    right: 8,
-    bottom: 8,
+    right: 10,
+    bottom: 10,
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    backgroundColor: "rgba(15, 23, 42, 0.8)",
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    gap: 5,
+    backgroundColor: "rgba(15, 23, 42, 0.78)",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 4,
   },
   zoomHintText: {
     color: "#FFFFFF",
-    fontSize: 10.5,
-    fontWeight: "700",
+    fontSize: 11,
+    fontWeight: "600",
   },
-  modalOverlay: {
+  accionesRow: {
+    flexDirection: "row",
+    gap: 10,
+    padding: 10,
+  },
+  btnAccion: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 4,
+    borderWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+  },
+  btnAccionTexto: {
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  fullModal: {
     flex: 1,
     backgroundColor: "#020617",
   },
-  modalHeader: {
+  fullModalHeader: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: "#1E293B",
   },
-  modalCloseBtn: {
-    width: 44,
-    height: 44,
+  fullModalTitle: {
+    color: "#F8FAFC",
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  fullCloseBtn: {
+    width: 40,
+    height: 40,
     borderRadius: 4,
     backgroundColor: "#1E293B",
     alignItems: "center",
     justifyContent: "center",
   },
-  modalTitle: {
-    color: "#F8FAFC",
-    fontSize: 15,
-    fontWeight: "800",
-  },
-  modalSubtitle: {
-    color: "#94A3B8",
-    fontSize: 12,
-    marginTop: 2,
-  },
-  modalBody: {
+  fullImageBox: {
     flex: 1,
+    padding: 12,
     justifyContent: "center",
     alignItems: "center",
-    padding: 12,
   },
-  modalFullImage: {
+  fullImage: {
     width: "100%",
     height: "100%",
   },
-  modalPdfBox: {
-    backgroundColor: "#0F172A",
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: "#1E293B",
-    padding: 28,
-    alignItems: "center",
-    gap: 10,
-    maxWidth: "85%",
-  },
-  modalPdfTitle: {
-    color: "#F8FAFC",
-    fontSize: 15,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  modalPdfSub: {
-    color: "#94A3B8",
-    fontSize: 12.5,
-  },
-  modalFooter: {
+  fullFooter: {
     flexDirection: "row",
-    gap: 12,
+    gap: 10,
     padding: 16,
     borderTopWidth: 1,
     borderTopColor: "#1E293B",
-    backgroundColor: "#0F172A",
   },
-  modalCancelBtn: {
+  fullBtn: {
     flex: 1,
+    minHeight: 48,
+    borderRadius: 4,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: "#334155",
-    minHeight: 48,
-    borderRadius: 4,
   },
-  modalConfirmBtn: {
-    flex: 1.4,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    backgroundColor: "#15803D",
-    minHeight: 48,
-    borderRadius: 4,
+  fullBtnSecondary: {
+    backgroundColor: "#1E293B",
   },
-  modalBtnText: {
+  fullBtnSecondaryText: {
+    color: "#E2E8F0",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  fullBtnPrimaryText: {
     color: "#FFFFFF",
     fontSize: 14,
-    fontWeight: "800",
-  },
-  pdfPreviewBox: {
-    width: "100%",
-    height: 100,
-    borderRadius: 4,
-    borderWidth: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-  },
-  pdfPreviewText: {
-    fontSize: 12,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  accionesPreview: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginTop: 8,
-    width: "100%",
-    justifyContent: "flex-end",
-  },
-  btnAccionMini: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 10,
-    minHeight: 40,
-    borderRadius: 4,
-    borderWidth: 1,
-  },
-  btnAccionMiniTexto: {
-    fontSize: 11.5,
     fontWeight: "700",
   },
 });

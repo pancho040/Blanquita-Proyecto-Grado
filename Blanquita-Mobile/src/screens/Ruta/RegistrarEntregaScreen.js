@@ -592,6 +592,84 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
     setModalAgregarCamionVisible(false);
   };
 
+  // Agregar en lote todos los productos seleccionados (cantidad > 0) de una sola vez
+  const handleAgregarProductosSeleccionados = () => {
+    const seleccionados = productosDisponiblesCamion
+      .map((prod) => {
+        const presId = prod.presentacion_id || prod.IdPresentacion || prod.id;
+        const qty = Math.floor(Number(cantidadesModalCamion[presId] || 0));
+        return { prod, presId, qty };
+      })
+      .filter((x) => x.qty > 0);
+
+    if (seleccionados.length === 0) return;
+
+    setItems((prev) => {
+      const next = [...prev];
+      const ahora = Date.now();
+
+      for (const { prod, presId, qty } of seleccionados) {
+        const nombreProd = prod.producto_nombre || prod.nombre_producto || prod.nombre || `Producto #${presId}`;
+        const precioProd = Number(
+          prod.precio_vigente_actual ??
+          prod.precio_vigente_carga ??
+          prod.precio_unitario ??
+          prod.precio ??
+          0
+        );
+        const saldo = Number(
+          prod.saldo_camion ??
+          prod.cantidad_remanente ??
+          prod.cantidad_disponible ??
+          prod.cantidad ??
+          0
+        );
+        if (saldo <= 0) continue;
+
+        const idx = next.findIndex((it) => (it.presentacion_id || it.IdPresentacion || it.id) === presId);
+        if (idx >= 0) {
+          const existente = next[idx];
+          const disponibleRestante = Math.max(0, saldo - Number(existente.cantidadAEntregar || 0));
+          const incremento = Math.min(qty, disponibleRestante);
+          if (incremento > 0) {
+            next[idx] = {
+              ...existente,
+              cantidadAEntregar: Number(existente.cantidadAEntregar || 0) + incremento,
+            };
+          }
+        } else {
+          const cantidadFinal = Math.min(qty, saldo);
+          if (cantidadFinal > 0) {
+            next.push({
+              id: `camion-${presId}-${ahora}`,
+              presentacion_id: presId,
+              id_presentacion: presId,
+              producto_nombre: nombreProd,
+              nombre_producto: nombreProd,
+              codigo_presentacion: prod.codigo_presentacion || '',
+              cantidadPedida: 0,
+              cantidadYaEntregada: 0,
+              cantidadPendiente: 0,
+              cantidadAEntregar: cantidadFinal,
+              precio_unitario: precioProd,
+              stock_camion: saldo,
+              es_bandeo: Boolean(prod.es_bandeo),
+              valor_bandeo: Number(prod.valor_bandeo || 0),
+              es_agregado_camion: true,
+            });
+          }
+        }
+      }
+
+      autoSugerirSituacion(next);
+      return next;
+    });
+
+    setCantidadesModalCamion({});
+    setBusquedaModalCamion('');
+    setModalAgregarCamionVisible(false);
+  };
+
   // Selección manual de situación de visita
   const handleSeleccionarSituacion = (clave) => {
     if (clave === 'REPROGRAMAR') {
@@ -1881,109 +1959,128 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
         </Text>
       </View>
 
-      {/* MODAL: Selector para "+ Agregar otro producto del camión" */}
-      <ModalShell
-        visible={modalAgregarCamionVisible}
-        onClose={() => setModalAgregarCamionVisible(false)}
-        title="Productos Disponibles en Camión"
-        icon={Truck}
-        keyboardAvoiding
-        footer={
-          <Button
-            title="Cerrar"
-            variant="outline"
-            onPress={() => setModalAgregarCamionVisible(false)}
-          />
-        }
-      >
-        <ScrollView
-          style={styles.modalScroll}
-          contentContainerStyle={styles.modalScrollContent}
-          keyboardShouldPersistTaps="handled"
-        >
-          <Text style={styles.modalSubtitulo}>
-            Busque un producto en stock del camión, elija la cantidad y agréguelo a la entrega:
-          </Text>
+      {/* MODAL: Selector múltiple para "+ Agregar productos del camión" */}
+      {(() => {
+        const seleccionEntries = Object.entries(cantidadesModalCamion).filter(
+          ([, q]) => Number(q) > 0
+        );
+        const totalProdsSel = seleccionEntries.length;
+        const totalBultosSel = seleccionEntries.reduce((acc, [, q]) => acc + Number(q || 0), 0);
 
-          <TextInput
-            style={styles.modalBuscadorInput}
-            placeholder="Buscar producto por nombre o código..."
-            placeholderTextColor={colors.textMuted}
-            value={busquedaModalCamion}
-            onChangeText={setBusquedaModalCamion}
-            autoCorrect={false}
-          />
-
-          {(() => {
-            const termino = busquedaModalCamion.trim().toLowerCase();
-            const listaFiltrada = termino
-              ? productosDisponiblesCamion.filter((p) => {
-                  const n = String(p.producto_nombre || p.nombre_producto || p.nombre || '').toLowerCase();
-                  const c = String(p.codigo_presentacion || '').toLowerCase();
-                  return n.includes(termino) || c.includes(termino);
-                })
-              : productosDisponiblesCamion;
-
-            if (listaFiltrada.length === 0) {
-              return (
-                <View style={styles.modalSinStockCaja}>
-                  <Text style={styles.modalSinStockTexto}>
-                    {termino
-                      ? `No se encontraron productos para "${busquedaModalCamion}".`
-                      : 'No hay otros productos con stock disponible en el camión.'}
-                  </Text>
-                </View>
-              );
+        return (
+          <ModalShell
+            visible={modalAgregarCamionVisible}
+            onClose={() => {
+              setCantidadesModalCamion({});
+              setBusquedaModalCamion('');
+              setModalAgregarCamionVisible(false);
+            }}
+            title="Productos disponibles en camión"
+            icon={Truck}
+            keyboardAvoiding
+            footer={
+              <Button
+                title={
+                  totalProdsSel > 0
+                    ? `Agregar (${totalProdsSel} ${totalProdsSel === 1 ? 'producto' : 'productos'} · ${totalBultosSel} bultos)`
+                    : 'Selecciona cantidades para agregar'
+                }
+                variant="primary"
+                disabled={totalProdsSel === 0}
+                onPress={handleAgregarProductosSeleccionados}
+              />
             }
+          >
+            <ScrollView
+              style={styles.modalScroll}
+              contentContainerStyle={styles.modalScrollContent}
+              keyboardShouldPersistTaps="handled"
+            >
+              <Text style={styles.modalSubtitulo}>
+                Elige la cantidad de cada producto que deseas sumar y presiona Agregar al final:
+              </Text>
 
-            return listaFiltrada.map((prod) => {
-              const presId = prod.presentacion_id || prod.IdPresentacion || prod.id;
-              const nombre =
-                prod.producto_nombre ||
-                prod.nombre_producto ||
-                prod.NombreProducto ||
-                prod.nombre ||
-                `Presentación #${presId}`;
-              const stockTotal = Number(
-                prod.saldo_camion ??
-                prod.cantidad_remanente ??
-                prod.stock_actual ??
-                prod.cantidad_disponible ??
-                prod.cantidad ??
-                0
-              );
-              const precio = Number(
-                prod.precio_vigente_actual ??
-                prod.precio_vigente_carga ??
-                prod.precio_unitario ??
-                prod.precio ??
-                0
-              );
-              const itemEnLista = items.find(
-                (it) => (it.presentacion_id || it.IdPresentacion || it.id) === presId
-              );
-              const cantidadYaEnEntrega = Number(itemEnLista?.cantidadAEntregar || 0);
-              const saldoRestanteReal = Math.max(0, stockTotal - cantidadYaEnEntrega);
-              const yaEnLista = Boolean(itemEnLista);
-              const sinSaldoRestante = saldoRestanteReal <= 0;
-              const qtySel = Math.min(
-                Math.max(1, Number(cantidadesModalCamion[presId] ?? 1)),
-                Math.max(1, saldoRestanteReal)
-              );
+              <TextInput
+                style={styles.modalBuscadorInput}
+                placeholder="Buscar producto por nombre o código..."
+                placeholderTextColor={colors.textMuted}
+                value={busquedaModalCamion}
+                onChangeText={setBusquedaModalCamion}
+                autoCorrect={false}
+              />
 
-              return (
-                <View key={presId} style={styles.modalProductoFila}>
-                  <View style={styles.modalProductoInfo}>
-                    <Text style={styles.modalProductoNombre}>{nombre}</Text>
-                    <Text style={styles.modalProductoMeta}>
-                      Disponible: <Text style={styles.modalProductoMetaBold}>{saldoRestanteReal} bultos</Text> (de {stockTotal} en camión) | Bs. {precio.toFixed(2)} c/u
-                    </Text>
+              {(() => {
+                const termino = busquedaModalCamion.trim().toLowerCase();
+                const listaFiltrada = termino
+                  ? productosDisponiblesCamion.filter((p) => {
+                      const n = String(p.producto_nombre || p.nombre_producto || p.nombre || '').toLowerCase();
+                      const c = String(p.codigo_presentacion || '').toLowerCase();
+                      return n.includes(termino) || c.includes(termino);
+                    })
+                  : productosDisponiblesCamion;
 
-                    {!sinSaldoRestante && (
-                      <View style={styles.modalCantidadRow}>
+                if (listaFiltrada.length === 0) {
+                  return (
+                    <View style={styles.modalSinStockCaja}>
+                      <Text style={styles.modalSinStockTexto}>
+                        {termino
+                          ? `No se encontraron productos para "${busquedaModalCamion}".`
+                          : 'No hay otros productos con stock disponible en el camión.'}
+                      </Text>
+                    </View>
+                  );
+                }
+
+                return listaFiltrada.map((prod) => {
+                  const presId = prod.presentacion_id || prod.IdPresentacion || prod.id;
+                  const nombre =
+                    prod.producto_nombre ||
+                    prod.nombre_producto ||
+                    prod.NombreProducto ||
+                    prod.nombre ||
+                    `Presentación #${presId}`;
+                  const stockTotal = Number(
+                    prod.saldo_camion ??
+                    prod.cantidad_remanente ??
+                    prod.stock_actual ??
+                    prod.cantidad_disponible ??
+                    prod.cantidad ??
+                    0
+                  );
+                  const precio = Number(
+                    prod.precio_vigente_actual ??
+                    prod.precio_vigente_carga ??
+                    prod.precio_unitario ??
+                    prod.precio ??
+                    0
+                  );
+                  const itemEnLista = items.find(
+                    (it) => (it.presentacion_id || it.IdPresentacion || it.id) === presId
+                  );
+                  const cantidadYaEnEntrega = Number(itemEnLista?.cantidadAEntregar || 0);
+                  const saldoRestanteReal = Math.max(0, stockTotal - cantidadYaEnEntrega);
+                  const sinSaldoRestante = saldoRestanteReal <= 0;
+                  const qtySel = Math.min(
+                    Math.max(0, Number(cantidadesModalCamion[presId] ?? 0)),
+                    saldoRestanteReal
+                  );
+
+                  return (
+                    <View key={presId} style={styles.modalProductoFila}>
+                      <View style={styles.modalProductoInfo}>
+                        <Text style={styles.modalProductoNombre}>{nombre}</Text>
+                        <Text style={styles.modalProductoMeta}>
+                          Disponible: <Text style={styles.modalProductoMetaBold}>{saldoRestanteReal} bultos</Text> | Bs. {precio.toFixed(2)} c/u
+                          {cantidadYaEnEntrega > 0 ? ` (ya en entrega: ${cantidadYaEnEntrega})` : ''}
+                        </Text>
+                      </View>
+
+                      {sinSaldoRestante ? (
+                        <Text style={styles.modalProductoMeta}>Agotado</Text>
+                      ) : (
                         <QuantityStepper
                           value={qtySel}
-                          min={1}
+                          min={0}
                           max={saldoRestanteReal}
                           step={1}
                           onChange={(val) =>
@@ -1994,32 +2091,15 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                           }
                           accessibilityPrefix={nombre}
                         />
-                      </View>
-                    )}
-                  </View>
-
-                  <TouchableOpacity
-                    style={[
-                      styles.modalBtnSumar,
-                      yaEnLista && styles.modalBtnSumarExistente,
-                      sinSaldoRestante && styles.modalBtnDeshabilitado,
-                    ]}
-                    disabled={sinSaldoRestante}
-                    onPress={() => handleAgregarProductoDelCamion(prod, qtySel)}
-                    activeOpacity={0.8}
-                    accessibilityRole="button"
-                  >
-                    <Plus size={16} color="#FFFFFF" style={{ marginRight: 4 }} />
-                    <Text style={styles.modalBtnSumarTexto}>
-                      {sinSaldoRestante ? 'Agotado' : (yaEnLista ? `+${qtySel} Sumar` : `+ Agregar`)}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              );
-            });
-          })()}
-        </ScrollView>
-      </ModalShell>
+                      )}
+                    </View>
+                  );
+                });
+              })()}
+            </ScrollView>
+          </ModalShell>
+        );
+      })()}
 
       {/* Modal de Comprobante Digital */}
       <ComprobanteModal

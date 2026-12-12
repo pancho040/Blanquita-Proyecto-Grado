@@ -7,9 +7,9 @@ import { useNotificaciones } from '../context/NotificacionesContext';
 import { HojaRutaScreen } from '../screens/Ruta/HojaRutaScreen';
 import { MiInventarioScreen } from '../screens/Inventario/MiInventarioScreen';
 import { CierreRutaScreen } from '../screens/Cierre/CierreRutaScreen';
-import { SincronizacionScreen } from '../screens/Sync/SincronizacionScreen';
+import { AjustesScreen } from '../screens/Ajustes/AjustesScreen';
 import { BandejaAvisosScreen } from '../screens/Avisos/BandejaAvisosScreen';
-import { Truck, Boxes, DollarSign, Database, Bell } from 'lucide-react-native';
+import { Truck, Boxes, DollarSign, Settings, Bell } from 'lucide-react-native';
 
 const Tab = createBottomTabNavigator();
 
@@ -52,21 +52,6 @@ export const TabNavigator = () => {
         }}
       />
       <Tab.Screen
-        name="AvisosTab"
-        component={BandejaAvisosScreen}
-        options={{
-          tabBarLabel: 'Avisos',
-          tabBarBadge: conteoNoLeidas > 0 ? conteoNoLeidas : undefined,
-          tabBarBadgeStyle: {
-            backgroundColor: colors.isDark ? '#B45309' : colors.accent,
-            color: '#FFFFFF',
-            fontSize: 10,
-            fontWeight: '800',
-          },
-          tabBarIcon: ({ color, size }) => <Bell size={size} color={color} />,
-        }}
-      />
-      <Tab.Screen
         name="MiInventarioTab"
         component={MiInventarioScreen}
         options={{
@@ -83,18 +68,26 @@ export const TabNavigator = () => {
         }}
       />
       <Tab.Screen
-        name="SincronizacionTab"
-        component={SincronizacionScreen}
+        name="AvisosTab"
+        component={BandejaAvisosScreen}
         options={{
-          tabBarLabel: 'Conexión',
-          tabBarBadge: pendientes > 0 ? pendientes : undefined,
+          tabBarLabel: 'Avisos',
+          tabBarBadge: conteoNoLeidas > 0 ? conteoNoLeidas : undefined,
           tabBarBadgeStyle: {
             backgroundColor: colors.isDark ? '#B45309' : colors.accent,
             color: '#FFFFFF',
             fontSize: 10,
             fontWeight: '800',
           },
-          tabBarIcon: ({ color, size }) => <Database size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => <Bell size={size} color={color} />,
+        }}
+      />
+      <Tab.Screen
+        name="AjustesTab"
+        component={AjustesScreen}
+        options={{
+          tabBarLabel: 'Ajustes',
+          tabBarIcon: ({ color, size }) => <Settings size={size} color={color} />,
         }}
       />
     </Tab.Navigator>

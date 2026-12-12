@@ -110,13 +110,7 @@ export const Header = ({
         {effectiveShowLogo && (
           <Image
             source={require("../../../assets/LogoBlanquita.webp")}
-            style={[
-              styles.logo,
-              {
-                backgroundColor: colors.primaryLight,
-                borderColor: colors.primaryBorder,
-              },
-            ]}
+            style={styles.logo}
             resizeMode="contain"
           />
         )}
@@ -282,10 +276,8 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   logo: {
-    width: 28,
-    height: 28,
-    borderRadius: 4,
-    borderWidth: 1,
+    width: 38,
+    height: 38,
     marginRight: 10,
     flexShrink: 0,
   },

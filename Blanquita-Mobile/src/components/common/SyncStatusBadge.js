@@ -9,6 +9,11 @@ import { useThemeColors } from "../../context/ThemeContext";
 export const SyncStatusBadge = ({ estado = "sincronizado", pendientesCount = 0 }) => {
   const colors = useThemeColors();
 
+  // Sincronización silenciosa en segundo plano: no mostrar indicador de "SINCRONIZANDO..."
+  if (estado === "sincronizando") {
+    return null;
+  }
+
   const configs = {
     sincronizado: {
       label: "SINCRONIZADO",

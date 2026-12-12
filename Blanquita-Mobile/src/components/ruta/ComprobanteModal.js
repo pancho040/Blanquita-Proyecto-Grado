@@ -90,21 +90,12 @@ export const ComprobanteModal = ({ visible, onClose, comprobante }) => {
       iconColor={colors.success}
       keyboardAvoiding={false}
       footer={
-        <View style={styles.footerBtns}>
-          <Button
-            title="Compartir Comprobante"
-            icon={Share2}
-            onPress={compartirNota}
-            variant="primary"
-            style={{ flex: 1, marginRight: 8 }}
-          />
-          <Button
-            title="Cerrar"
-            onPress={onClose}
-            variant="outline"
-            style={{ minWidth: 96 }}
-          />
-        </View>
+        <Button
+          title="Compartir Comprobante"
+          icon={Share2}
+          onPress={compartirNota}
+          variant="primary"
+        />
       }
     >
       <ScrollView

@@ -677,13 +677,6 @@ export const HistorialRutaScreen = () => {
         subtitle={detalleJornada?.nombre_ruta || jornadaSeleccionada?.nombre_ruta || "Ruta"}
         icon={Calendar}
         keyboardAvoiding={false}
-        footer={
-          <Button
-            title="Cerrar"
-            variant="outline"
-            onPress={() => setModalDetalleVisible(false)}
-          />
-        }
       >
         {cargandoDetalle ? (
           <LoadingState mensaje="Cargando detalle de la jornada..." />

@@ -22,7 +22,50 @@ import {
   CheckSquare,
   Flag,
   CheckCheck,
+  Clock,
 } from "lucide-react-native";
+
+const OFFSET_BOLIVIA_MS = -4 * 60 * 60 * 1000; // America/La_Paz (UTC-4 fijo, sin DST)
+
+const aFechaBolivia = (dateUtc) => new Date(dateUtc.getTime() + OFFSET_BOLIVIA_MS);
+
+const formatearFechaHoraReal = (valor) => {
+  if (!valor) return "";
+  try {
+    const raw = String(valor).trim();
+    const tieneZona = /([zZ]|[+-]\d{2}:?\d{2})$/.test(raw);
+    const isoNormalizado =
+      !tieneZona && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(raw)
+        ? `${raw.replace(" ", "T")}Z`
+        : raw;
+    const d = new Date(isoNormalizado);
+    if (isNaN(d.getTime())) return raw;
+
+    const bo = aFechaBolivia(d);
+    const ahoraBo = aFechaBolivia(new Date());
+
+    const pad = (n) => String(n).padStart(2, "0");
+    const hora = `${pad(bo.getUTCHours())}:${pad(bo.getUTCMinutes())}`;
+
+    const inicioDiaBo = Date.UTC(bo.getUTCFullYear(), bo.getUTCMonth(), bo.getUTCDate());
+    const inicioHoyBo = Date.UTC(
+      ahoraBo.getUTCFullYear(),
+      ahoraBo.getUTCMonth(),
+      ahoraBo.getUTCDate()
+    );
+    const diffDias = Math.round((inicioHoyBo - inicioDiaBo) / (24 * 60 * 60 * 1000));
+
+    if (diffDias === 0) return `Hoy · ${hora}`;
+    if (diffDias === 1) return `Ayer · ${hora}`;
+
+    const dia = pad(bo.getUTCDate());
+    const mes = pad(bo.getUTCMonth() + 1);
+    const anio = bo.getUTCFullYear();
+    return `${dia}/${mes}/${anio} · ${hora}`;
+  } catch {
+    return "";
+  }
+};
 
 export const BandejaAvisosScreen = ({ navigation }) => {
   const colors = useThemeColors();
@@ -90,13 +133,11 @@ export const BandejaAvisosScreen = ({ navigation }) => {
             {!item.leido && (
               <View style={[styles.unreadDot, { backgroundColor: colors.primary }]} />
             )}
+            <Clock size={11} color={colors.textMuted} />
             <Text style={[styles.fecha, { color: colors.textMuted }]}>
-              {item.fecha_creacion
-                ? new Date(item.fecha_creacion).toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })
-                : ""}
+              {formatearFechaHoraReal(
+                item.fecha_creacion || item.FechaCreacion || item.timestamp
+              )}
             </Text>
           </View>
         </View>
