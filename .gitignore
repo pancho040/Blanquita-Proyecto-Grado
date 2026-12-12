@@ -95,3 +95,13 @@ dev_certs/
 certs_prod/
 
 
+# Local AI runtime state
+.atl/
+odd/
+iniciar-blanquita.bat
+
+# Vault local del Proyecto de Grado (Obsidian / Markdown + Word)
+tesis-vault/
+*.docx
+~$*.docx
+
