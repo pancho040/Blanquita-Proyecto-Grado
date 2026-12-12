@@ -251,6 +251,33 @@ async def custom_rate_limit_exceeded_handler(request: Request, exc: RateLimitExc
     return response
 
 
+_PATRONES_ERROR_TECNICO = (
+    "psycopg2",
+    "sqlalchemy",
+    "traceback",
+    "undefinedtable",
+    "undefinedcolumn",
+    "syntax error",
+    "nonetype",
+    "keyerror",
+    "attributeerror",
+    "typeerror",
+    "valueerror",
+    "operationalerror",
+    "programmingerror",
+    "ssl",
+    "connection refused",
+    "server closed the connection",
+)
+
+_MENSAJE_SOPORTE = "Ocurrió un error inesperado. Intenta nuevamente o contacta a soporte."
+
+
+def _es_mensaje_tecnico(texto: str) -> bool:
+    low = (texto or "").lower()
+    return any(p in low for p in _PATRONES_ERROR_TECNICO)
+
+
 @app.exception_handler(HTTPException)
 async def custom_http_exception_handler(request: Request, exc: HTTPException):
     if isinstance(exc.detail, dict):
@@ -261,10 +288,20 @@ async def custom_http_exception_handler(request: Request, exc: HTTPException):
             contenido["detail"] = contenido.get("mensaje", "")
         if "mensaje" not in contenido:
             contenido["mensaje"] = str(contenido.get("detail", ""))
+        if exc.status_code >= 500 and _es_mensaje_tecnico(str(contenido.get("mensaje", ""))):
+            logger.error("HTTPException 5xx sanitizado en %s %s: %s", request.method, request.url.path, contenido)
+            contenido["detail"] = _MENSAJE_SOPORTE
+            contenido["mensaje"] = _MENSAJE_SOPORTE
         return JSONResponse(status_code=exc.status_code, content=contenido, headers=exc.headers)
+
+    texto_detalle = str(exc.detail or "")
+    if exc.status_code >= 500 and (not texto_detalle.strip() or _es_mensaje_tecnico(texto_detalle)):
+        logger.error("HTTPException 5xx sanitizado en %s %s: %s", request.method, request.url.path, texto_detalle)
+        texto_detalle = _MENSAJE_SOPORTE
+
     return JSONResponse(
         status_code=exc.status_code,
-        content={"detail": exc.detail, "codigo": "ERROR", "mensaje": str(exc.detail)},
+        content={"detail": texto_detalle, "codigo": "ERROR", "mensaje": texto_detalle},
         headers=exc.headers
     )
 
@@ -276,8 +313,8 @@ async def custom_unhandled_exception_handler(request: Request, exc: Exception):
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={
             "codigo": "INTERNAL_ERROR",
-            "mensaje": "Error interno del servidor",
-            "detail": "Error interno del servidor",
+            "mensaje": _MENSAJE_SOPORTE,
+            "detail": _MENSAJE_SOPORTE,
         },
     )
 

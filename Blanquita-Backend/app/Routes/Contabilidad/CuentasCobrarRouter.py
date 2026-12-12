@@ -276,6 +276,64 @@ def registrar_abono_chofer(
     alcance.validar_recurso(cxc.get("IdSucursal"), nombre_recurso="cuenta por cobrar", responder_404=True)
     return CuentasCobrarService(db).RegistrarAbonoChofer(dto, usuario["IdUsuario"])
 
+@CuentasCobrarRouter.get("/comprobantes/{id_comprobante}/imagen")
+def obtener_imagen_comprobante(
+    id_comprobante: int,
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_CXC)),
+):
+    """Sirve la imagen de un comprobante (Supabase Storage privado o Cloudinary) sin exponer claves."""
+    import httpx
+    from fastapi.responses import Response, RedirectResponse
+    from app.Services.Common.FileStorageService import FileStorageService
+
+    row = db.execute(
+        text("""
+            SELECT "UrlArchivo", "StorageProvider", "StoragePath", "Formato"
+            FROM public."ComprobanteArchivo"
+            WHERE "IdComprobante" = :cid
+            LIMIT 1
+        """),
+        {"cid": id_comprobante},
+    ).mappings().first()
+
+    if not row:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Comprobante no encontrado.")
+
+    url_archivo = str(row.get("UrlArchivo") or "")
+    provider = str(row.get("StorageProvider") or "").lower()
+    storage_path = str(row.get("StoragePath") or "").strip()
+    formato = str(row.get("Formato") or "JPEG").upper()
+    mime = "image/png" if formato == "PNG" else ("image/webp" if formato == "WEBP" else "image/jpeg")
+
+    if url_archivo.startswith(("http://", "https://")) and provider != "supabase":
+        return RedirectResponse(url=url_archivo)
+
+    if not storage_path and "/comprobantes-privados/" in url_archivo:
+        storage_path = url_archivo.split("/comprobantes-privados/", 1)[1]
+
+    if storage_path:
+        signed_url = FileStorageService.generar_url_firmada(storage_path, duracion_segundos=600)
+        if signed_url and signed_url.startswith(("http://", "https://")):
+            try:
+                with httpx.Client(timeout=15.0) as client:
+                    r = client.get(signed_url)
+                    if r.status_code == 200:
+                        ct = r.headers.get("content-type") or mime
+                        return Response(
+                            content=r.content,
+                            media_type=ct,
+                            headers={"Cache-Control": "private, max-age=300"},
+                        )
+            except Exception:
+                pass
+
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail="No se pudo cargar la imagen del comprobante. Contacta a soporte.",
+    )
+
+
 @CuentasCobrarRouter.get("/abonos/pendientes")
 def listar_abonos_pendientes(
     db: Session = Depends(get_db),

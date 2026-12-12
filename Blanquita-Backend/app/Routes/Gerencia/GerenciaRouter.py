@@ -1,7 +1,9 @@
 import os
 import logging
+from datetime import date
 from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, HTTPException, status, Header, Response
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.Config.supabase import get_db
@@ -10,6 +12,7 @@ from app.Constants.Roles import ROL_GERENTE_GENERAL, ROL_CONTADOR
 from app.Auth.AlcanceSucursal import AlcanceUsuario, DependenciaAlcanceSucursal
 from app.core.cache import memory_cache, aplicar_headers_cache
 from app.Services.Gerencia.GerenciaService import GerenciaService
+from app.Services.Gerencia.GerenciaAnalyticsService import GerenciaAnalyticsService
 from app.Services.Firma.TicketFirmaService import TicketFirmaService, TicketException
 from app.Models.Gerencia.GerenciaModel import (
     BuscadorGlobalResponse,
@@ -336,3 +339,100 @@ def obtener_reporte_consolidado_planta(
     """
     service = GerenciaService(db)
     return service.ObtenerReporteConsolidadoPlanta()
+
+
+# =============================================================================
+# ANALITICA GERENCIAL CONSOLIDADA SOBRE VISTAS SQL (vw_*)
+# =============================================================================
+
+def _resolver_sucursal_analitica(alcance: AlcanceUsuario, id_sucursal: Optional[int]) -> Optional[int]:
+    if alcance.sucursal_efectiva is not None:
+        return alcance.sucursal_efectiva
+    return id_sucursal if alcance.puede_ver_todas else None
+
+
+@router.get("/analitica/resumen")
+def obtener_analitica_resumen(
+    response: Response,
+    fecha_inicio: Optional[date] = Query(None),
+    fecha_fin: Optional[date] = Query(None),
+    id_sucursal: Optional[int] = Query(None),
+    force_refresh: bool = Query(False),
+    db: Session = Depends(get_db),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal),
+):
+    sid = _resolver_sucursal_analitica(alcance, id_sucursal)
+    srv = GerenciaAnalyticsService(db)
+    data = srv.obtener_resumen(fecha_inicio, fecha_fin, sid, force_refresh=force_refresh)
+    aplicar_headers_cache(response, srv.last_cache_hit, srv.TTL_SEGUNDOS)
+    return data
+
+
+@router.get("/analitica/comercial")
+def obtener_analitica_comercial(
+    response: Response,
+    fecha_inicio: Optional[date] = Query(None),
+    fecha_fin: Optional[date] = Query(None),
+    id_sucursal: Optional[int] = Query(None),
+    force_refresh: bool = Query(False),
+    db: Session = Depends(get_db),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal),
+):
+    sid = _resolver_sucursal_analitica(alcance, id_sucursal)
+    srv = GerenciaAnalyticsService(db)
+    data = srv.obtener_comercial(fecha_inicio, fecha_fin, sid, force_refresh=force_refresh)
+    aplicar_headers_cache(response, srv.last_cache_hit, srv.TTL_SEGUNDOS)
+    return data
+
+
+@router.get("/analitica/tesoreria")
+def obtener_analitica_tesoreria(
+    response: Response,
+    fecha_inicio: Optional[date] = Query(None),
+    fecha_fin: Optional[date] = Query(None),
+    id_sucursal: Optional[int] = Query(None),
+    force_refresh: bool = Query(False),
+    db: Session = Depends(get_db),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal),
+):
+    sid = _resolver_sucursal_analitica(alcance, id_sucursal)
+    srv = GerenciaAnalyticsService(db)
+    data = srv.obtener_tesoreria(fecha_inicio, fecha_fin, sid, force_refresh=force_refresh)
+    aplicar_headers_cache(response, srv.last_cache_hit, srv.TTL_SEGUNDOS)
+    return data
+
+
+@router.get("/analitica/operaciones")
+def obtener_analitica_operaciones(
+    response: Response,
+    fecha_inicio: Optional[date] = Query(None),
+    fecha_fin: Optional[date] = Query(None),
+    id_sucursal: Optional[int] = Query(None),
+    force_refresh: bool = Query(False),
+    db: Session = Depends(get_db),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal),
+):
+    sid = _resolver_sucursal_analitica(alcance, id_sucursal)
+    srv = GerenciaAnalyticsService(db)
+    data = srv.obtener_operaciones(fecha_inicio, fecha_fin, sid, force_refresh=force_refresh)
+    aplicar_headers_cache(response, srv.last_cache_hit, srv.TTL_SEGUNDOS)
+    return data
+
+
+@router.get("/analitica/exportar")
+def exportar_analitica_csv(
+    tipo: str = Query("ventas", description="ventas|productos|cartera|flujo_caja|logistica|rrhh|cxp"),
+    fecha_inicio: Optional[date] = Query(None),
+    fecha_fin: Optional[date] = Query(None),
+    id_sucursal: Optional[int] = Query(None),
+    db: Session = Depends(get_db),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal),
+):
+    sid = _resolver_sucursal_analitica(alcance, id_sucursal)
+    srv = GerenciaAnalyticsService(db)
+    filename, content = srv.exportar_csv(tipo, fecha_inicio, fecha_fin, sid)
+    return StreamingResponse(
+        iter([content.encode("utf-8")]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

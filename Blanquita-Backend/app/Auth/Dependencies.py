@@ -39,28 +39,34 @@ def get_current_user(
     # resolver la identidad directamente desde la tabla Usuario usando la sesion de BD.
     if id_usuario is None or id_rol is None:
         if auth_user_id:
-            from sqlalchemy import text
-            row = db.execute(
-                text('SELECT "IdUsuario", "IdRol", "IdEstadoUsuario", "IsAdmin" FROM public."Usuario" WHERE "AuthUserId" = :sub LIMIT 1;'),
-                {"sub": auth_user_id}
-            ).fetchone()
-            if row:
-                id_usuario = row[0]
-                id_rol = row[1]
-                id_estado = row[2]
-                is_admin = bool(row[3])
+            sub_key = f"auth:sub:{auth_user_id}"
+            sub_cached = memory_cache.get(sub_key)
+            if sub_cached is not None:
+                id_usuario, id_rol, id_estado, is_admin = sub_cached
             else:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Usuario no registrado en el sistema"
-                )
+                from sqlalchemy import text
+                row = db.execute(
+                    text('SELECT "IdUsuario", "IdRol", "IdEstadoUsuario", "IsAdmin" FROM public."Usuario" WHERE "AuthUserId" = :sub LIMIT 1;'),
+                    {"sub": auth_user_id}
+                ).fetchone()
+                if row:
+                    id_usuario = row[0]
+                    id_rol = row[1]
+                    id_estado = row[2]
+                    is_admin = bool(row[3])
+                    memory_cache.set(sub_key, (id_usuario, id_rol, id_estado, is_admin), ttl=60)
+                else:
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail="Usuario no registrado en el sistema"
+                    )
         else:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Token no contiene identificador de autenticación"
             )
     else:
-        # Verificar estado activo con caché corto (20s) + reintento único si Supabase cerró la conexión SSL
+        # Verificar estado activo con caché corto (60s) + reintento único si Supabase cerró la conexión SSL
         cache_key = f"auth:estado:{int(id_usuario)}"
         estado_cached = memory_cache.get(cache_key)
         if estado_cached is not None:
@@ -85,7 +91,7 @@ def get_current_user(
                         raise
             if estado_actual is not None:
                 id_estado = estado_actual
-                memory_cache.set(cache_key, estado_actual, ttl=20)
+                memory_cache.set(cache_key, estado_actual, ttl=60)
 
     if id_estado != ESTADO_USUARIO_ACTIVO:
         raise HTTPException(

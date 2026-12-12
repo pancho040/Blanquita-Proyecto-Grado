@@ -72,6 +72,7 @@ def numero_a_palabras_bob(monto: Decimal) -> str:
 
 class RRHHService:
     def __init__(self, db: Session):
+        self.db = db
         self.repository = RRHHRepository(db)
 
     # =========================================================================
@@ -141,12 +142,44 @@ class RRHHService:
     def ObtenerCronograma(self, fecha_inicio: date, fecha_fin: date, area: str = "", id_sucursal: int | None = None) -> list[dict]:
         return self.repository.ListarCronograma(fecha_inicio, fecha_fin, area, id_sucursal)
 
+    def _validar_personal_apto_turno_fabrica(self, id_usuario: int) -> None:
+        from sqlalchemy import text
+        from app.Constants.Roles import ROL_CHOFER
+        row = self.db.execute(
+            text("""
+                SELECT u."IdRol", COALESCE(r."NombreRol", ''), COALESCE(d."Cargo", '')
+                FROM public."Usuario" u
+                LEFT JOIN public."Rol" r ON r."IdRol" = u."IdRol"
+                LEFT JOIN public."DatosLaboralesEmpleado" d ON d."IdUsuario" = u."IdUsuario"
+                WHERE u."IdUsuario" = :uid
+                LIMIT 1
+            """),
+            {"uid": id_usuario},
+        ).fetchone()
+        if not row:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Empleado no encontrado."
+            )
+        id_rol, nombre_rol, cargo = row[0], str(row[1] or "").lower(), str(row[2] or "").lower()
+        if id_rol == ROL_CHOFER or any(k in f"{nombre_rol} {cargo}" for k in ("chofer", "conductor", "repartidor")):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No se pueden asignar turnos de fábrica a conductores o repartidores."
+            )
+
     def AsignarTurno(self, id_usuario: int, id_turno: int, fecha: date, area: str = "", observacion: str = "") -> dict:
+        self._validar_personal_apto_turno_fabrica(id_usuario)
         return self.repository.AsignarTurno(id_usuario, id_turno, fecha, area, observacion)
 
     def AsignarTurnosBatch(self, lista_asignaciones: list[dict]) -> dict:
         total = 0
+        validados = set()
         for item in lista_asignaciones:
+            uid = int(item["IdUsuario"])
+            if uid not in validados:
+                self._validar_personal_apto_turno_fabrica(uid)
+                validados.add(uid)
             self.repository.AsignarTurno(
                 id_usuario=item["IdUsuario"],
                 id_turno=item["IdTurno"],

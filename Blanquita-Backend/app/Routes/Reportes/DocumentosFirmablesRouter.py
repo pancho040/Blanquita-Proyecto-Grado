@@ -478,6 +478,15 @@ def listar_documentos_firmables(
     es_admin = bool(usuario.get("IsAdmin"))
     sucursal_usuario = usuario.get("IdSucursal") or alcance.sucursal_efectiva
 
+    from app.core.cache import memory_cache
+    cache_key = (
+        f"firmables:lista:{id_usuario}:{tipo or ''}:{modulo or ''}:"
+        f"{int(solo_pendientes_mi_firma)}:{estado or ''}:{id_sucursal or sucursal_usuario or ''}"
+    )
+    cached_res = memory_cache.get(cache_key)
+    if cached_res is not None:
+        return cached_res
+
     condiciones = []
     params = {}
 
@@ -518,19 +527,11 @@ def listar_documentos_firmables(
             rf."IdUsuarioCreador",
             rf."FechaCreacion",
             rf."CodigoVerificacion",
-            COALESCE(jsonb_array_length(rf."SlotsSnapshot"), 0) AS "TotalFirmas",
-            (
-                SELECT COUNT(*)
-                FROM public."FirmaReporteAuditoria" fa
-                WHERE fa."IdReporteFirmable" = rf.id AND fa."TipoEvento" IN ('FIRMA', 'NEGATIVA')
-            ) AS "FirmasCompletadas",
+            rf."TotalFirmas",
+            rf."FirmasCompletadas",
             rf."SlotsSnapshot",
-            ARRAY(
-                SELECT fa."OrdenFirma"
-                FROM public."FirmaReporteAuditoria" fa
-                WHERE fa."IdReporteFirmable" = rf.id AND fa."TipoEvento" IN ('FIRMA', 'NEGATIVA')
-            ) AS "OrdenesFirmados"
-        FROM public."ReporteFirmable" rf
+            rf."OrdenesFirmados"
+        FROM public.vw_documentos_firmables_resumen rf
         {where_clause}
         ORDER BY rf."FechaCreacion" DESC
         LIMIT 100;
@@ -608,6 +609,7 @@ def listar_documentos_firmables(
             "slots": slots_snap
         })
 
+    memory_cache.set(cache_key, resultado, ttl=30)
     return resultado
 
 

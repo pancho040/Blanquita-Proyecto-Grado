@@ -2955,6 +2955,44 @@ def listar_historial_aprobaciones(
         """)
         items.extend([dict(r) for r in db.execute(sql_r, params).mappings().fetchall()])
 
+    if tipo_norm in (None, "ABONO_QR", "QR"):
+        filtro_suc_qr = 'AND COALESCE(cxc."IdSucursal", c."IdSucursal", 1) = :suc' if suc_filtro else ""
+        filtro_est_qr = "AND a.\"EstadoAprobacion\" IN ('APROBADO', 'RECHAZADO')"
+        if estado and estado.upper() != "TODOS":
+            filtro_est_qr = 'AND UPPER(COALESCE(a."EstadoAprobacion", \'\')) = :est'
+        sql_qr = text(f"""
+            SELECT
+                a."IdAbonoCuentaCobrar" as id_operacion,
+                'ABONO_QR' as tipo_operacion,
+                cxc."IdPedido" as id_pedido,
+                cxc."NumeroNotaVenta" as numero_pedido,
+                COALESCE(NULLIF(TRIM(c."NombreComercial"), ''), c."RazonSocial", 'Cliente') as cliente,
+                a."MontoAbonado"::float as monto,
+                COALESCE(a."MetodoPago", 'QR') as metodo_pago,
+                a."FechaAbono"::text as fecha_hora,
+                COALESCE(a."EstadoAprobacion", 'APROBADO') as estado_revision_web,
+                a."Observacion" as observacion_revision,
+                COALESCE(a."FechaAprobacion", a."FechaAbono")::text as fecha_revision,
+                TRIM(CONCAT(COALESCE(ua."PrimerNombre", ''), ' ', COALESCE(ua."ApellidoPaterno", ''))) as revisado_por,
+                a."NumeroReferencia" as numero_referencia,
+                a."Observacion" as observacion,
+                NULL as id_asignacion,
+                'Cobro QR / CxC' as ruta_nombre,
+                COALESCE(cxc."IdSucursal", c."IdSucursal", 1) as id_sucursal,
+                TRIM(CONCAT(COALESCE(u."PrimerNombre", ''), ' ', COALESCE(u."ApellidoPaterno", ''))) as chofer
+            FROM public."AbonoCuentaCobrar" a
+            JOIN public."CuentaCobrar" cxc ON a."IdCuentaCobrar" = cxc."IdCuentaCobrar"
+            LEFT JOIN public."Cliente" c ON cxc."IdCliente" = c."IdCliente"
+            LEFT JOIN public."Usuario" u ON a."IdUsuario" = u."IdUsuario"
+            LEFT JOIN public."Usuario" ua ON a."AprobadoPor" = ua."IdUsuario"
+            WHERE 1=1
+            {filtro_est_qr}
+            {filtro_suc_qr}
+            ORDER BY COALESCE(a."FechaAprobacion", a."FechaAbono") DESC, a."IdAbonoCuentaCobrar" DESC
+            LIMIT :lim;
+        """)
+        items.extend([dict(r) for r in db.execute(sql_qr, params).mappings().fetchall()])
+
     if fecha_inicio:
         fi = fecha_inicio.isoformat()
         items = [it for it in items if (it.get("fecha_revision") or it.get("fecha_hora") or "")[:10] >= fi]
@@ -3337,6 +3375,252 @@ def aprobar_pedido_completo_asignacion(
         "cobros_aprobados": res_cob.rowcount,
         "entrega_aprobada": res_ent.rowcount
     }
+
+
+def _serializar_fecha_iso_utc(valor) -> Optional[str]:
+    """Serializa fechas/timestamps de PostgreSQL a ISO-8601 con zona explícita."""
+    if valor is None:
+        return None
+    if isinstance(valor, datetime):
+        dt = valor if valor.tzinfo is not None else valor.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat()
+    if isinstance(valor, date):
+        return datetime(valor.year, valor.month, valor.day, tzinfo=timezone.utc).isoformat()
+    texto = str(valor).strip()
+    if not texto:
+        return None
+    try:
+        dt = datetime.fromisoformat(texto.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat()
+    except ValueError:
+        return texto
+
+
+@RutaRouter.get("/notificaciones-web", response_model=dict)
+def listar_notificaciones_web(
+    sucursal: Optional[int] = Query(None, description="Filtrar por ID de sucursal"),
+    limit: int = Query(40, ge=5, le=100, description="Máximo de notificaciones a retornar"),
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(get_current_user),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal),
+):
+    """
+    Bandeja real y unificada de notificaciones para usuarios web (Admin, Supervisor, Contador).
+    Combina con timestamps reales de BD:
+      1. Solicitudes de carga de camión pendientes (`solicitud_carga_camion`)
+      2. Cobros y abonos QR pendientes de revisión (`PagoPedido`)
+      3. Alertas internas recientes (`NotificacionInterna`)
+    """
+    suc_filtro = alcance.sucursal_efectiva if not alcance.puede_ver_todas else sucursal
+    params = {}
+    filtro_suc_carga = ""
+    filtro_suc_pago = ""
+    if suc_filtro:
+        params["suc"] = int(suc_filtro)
+        filtro_suc_carga = 'AND r."IdSucursal" = :suc'
+        filtro_suc_pago = 'AND COALESCE(r."IdSucursal", c."IdSucursal") = :suc'
+
+    items = []
+
+    # 1. Solicitudes de carga pendientes
+    sql_cargas = text(f"""
+        SELECT
+            s."id_solicitud",
+            s."id_asignacion_ruta",
+            s."id_chofer",
+            COALESCE(NULLIF(TRIM(CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno")), ''), 'Chofer') AS nombre_chofer,
+            r."IdSucursal" AS id_sucursal,
+            COALESCE(r."NombreRuta", CONCAT('Ruta #', s."id_asignacion_ruta")) AS nombre_ruta,
+            s."observacion_chofer",
+            COALESCE(s."fecha_solicitud", s."created_at") AS fecha_real
+        FROM public."solicitud_carga_camion" s
+        JOIN public."AsignacionRuta" a ON s."id_asignacion_ruta" = a."IdAsignacionRuta"
+        JOIN public."RutaDistribucion" r ON a."IdRutaDistribucion" = r."IdRutaDistribucion"
+        LEFT JOIN public."Usuario" u ON s."id_chofer" = u."IdUsuario"
+        WHERE s."estado" IN ('PENDIENTE', 'CARGA_SOLICITADA')
+        {filtro_suc_carga}
+        ORDER BY COALESCE(s."fecha_solicitud", s."created_at") DESC, s."id_solicitud" DESC
+        LIMIT 20;
+    """)
+    for row in db.execute(sql_cargas, params).mappings().fetchall():
+        id_suc = row["id_sucursal"]
+        ruta_nombre = row["nombre_ruta"]
+        chofer = row["nombre_chofer"]
+        fecha_iso = _serializar_fecha_iso_utc(row["fecha_real"])
+        items.append({
+            "id": f"carga-{row['id_solicitud']}",
+            "tipo": "solicitud_carga",
+            "categoria": "CARGA",
+            "idSucursal": int(id_suc) if id_suc is not None else None,
+            "titulo": "Solicitud de carga pendiente",
+            "nombreChofer": f"{ruta_nombre} · {chofer}",
+            "detalle": row["observacion_chofer"] or f"{chofer} solicitó validación de carga para {ruta_nombre}.",
+            "creadoEn": fecha_iso,
+            "leida": False,
+            "accionUrl": f"/logistica/despachos?tab=aprobaciones{f'&sucursal={id_suc}' if id_suc else ''}",
+            "accionTexto": "Revisar carga",
+            "color": "amber",
+            "payload": {
+                "id_solicitud": row["id_solicitud"],
+                "id_asignacion": row["id_asignacion_ruta"],
+                "id_sucursal": id_suc,
+                "nombre_ruta": ruta_nombre,
+                "nombre_chofer": chofer,
+            },
+        })
+
+    # 2. Cobros / QR pendientes de aprobación web
+    sql_cobros = text(f"""
+        SELECT
+            pp."IdPagoPedido" AS id_pago,
+            pp."IdPedido" AS id_pedido,
+            pp."Monto"::float AS monto,
+            COALESCE(mp."NombreMetodoPago", 'Efectivo') AS metodo_pago,
+            pp."FechaPago" AS fecha_real,
+            COALESCE(c."NombreComercial", c."RazonSocial", 'Cliente') AS cliente,
+            COALESCE(r."NombreRuta", 'Ruta asignada') AS nombre_ruta,
+            COALESCE(r."IdSucursal", c."IdSucursal") AS id_sucursal,
+            COALESCE(NULLIF(TRIM(CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno")), ''), 'Chofer') AS nombre_chofer
+        FROM public."PagoPedido" pp
+        JOIN public."Pedido" p ON pp."IdPedido" = p."IdPedido"
+        LEFT JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
+        LEFT JOIN public."MetodoPago" mp ON pp."IdMetodoPago" = mp."IdMetodoPago"
+        LEFT JOIN public."AsignacionRuta" ar ON p."IdAsignacionRuta" = ar."IdAsignacionRuta"
+        LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
+        LEFT JOIN public."Usuario" u ON ar."IdUsuarioRepartidor" = u."IdUsuario"
+        WHERE COALESCE(pp."estado_revision_web", 'PENDIENTE') = 'PENDIENTE'
+        {filtro_suc_pago}
+        ORDER BY pp."FechaPago" DESC NULLS LAST, pp."IdPagoPedido" DESC
+        LIMIT 20;
+    """)
+    for row in db.execute(sql_cobros, params).mappings().fetchall():
+        metodo = str(row["metodo_pago"] or "Efectivo")
+        es_qr = "qr" in metodo.lower()
+        id_suc = row["id_sucursal"]
+        monto = float(row["monto"] or 0.0)
+        tab = "qr" if es_qr else "cobros_ruta"
+        fecha_iso = _serializar_fecha_iso_utc(row["fecha_real"])
+        items.append({
+            "id": f"cobro-{row['id_pago']}",
+            "tipo": "cobro_qr" if es_qr else "cobro_ruta",
+            "categoria": "COBROS",
+            "idSucursal": int(id_suc) if id_suc is not None else None,
+            "titulo": "Cobro QR por aprobar" if es_qr else "Cobro registrado en ruta",
+            "nombreChofer": f"{row['nombre_ruta']} · {row['nombre_chofer']}",
+            "detalle": f"{row['cliente']} · Bs. {monto:.2f} ({metodo})",
+            "creadoEn": fecha_iso,
+            "leida": False,
+            "accionUrl": f"/contabilidad/aprobaciones?tab={tab}{f'&sucursal={id_suc}' if id_suc else ''}&foco={row['id_pago']}",
+            "accionTexto": "Revisar",
+            "color": "blue" if es_qr else "emerald",
+            "payload": {
+                "id_pago": row["id_pago"],
+                "id_pedido": row["id_pedido"],
+                "id_sucursal": id_suc,
+            },
+        })
+
+    # 3. Alertas internas recientes (NotificacionInterna para ámbito web)
+    uid = usuario.get("IdUsuario") or usuario.get("id_usuario")
+    params_notif = {"uid": uid}
+    filtro_notif = 'WHERE (n."IdUsuarioDestinatario" = :uid OR n."IdUsuarioDestinatario" IS NULL)'
+    if suc_filtro:
+        params_notif["suc"] = int(suc_filtro)
+        filtro_notif += """
+            AND (
+                ar_sub."IdSucursal" = :suc
+                OR (ar_sub."IdSucursal" IS NULL AND (u_dest."IdSucursal" = :suc OR u_dest."IdSucursal" IS NULL))
+            )
+        """
+
+    sql_notifs = text(f"""
+        SELECT
+            n."IdNotificacion" AS id_notif,
+            n."Titulo" AS titulo,
+            n."Mensaje" AS mensaje,
+            n."Tipo" AS tipo,
+            n."CodigoReferencia" AS codigo_ref,
+            COALESCE(n."Leido", false) AS leido,
+            n."FechaCreacion" AS fecha_real,
+            COALESCE(ar_sub."IdSucursal", u_dest."IdSucursal") AS id_sucursal
+        FROM public."NotificacionInterna" n
+        LEFT JOIN public."Usuario" u_dest ON n."IdUsuarioDestinatario" = u_dest."IdUsuario"
+        LEFT JOIN (
+            SELECT ar."IdAsignacionRuta", rd."IdSucursal"
+            FROM public."AsignacionRuta" ar
+            JOIN public."RutaDistribucion" rd ON ar."IdRutaDistribucion" = rd."IdRutaDistribucion"
+        ) ar_sub ON ar_sub."IdAsignacionRuta" = n."CodigoReferencia"
+        {filtro_notif}
+          AND n."Tipo" NOT IN ('RUTA_ASIGNADA', 'CARGA_APROBADA', 'CARGA_OBSERVADA', 'CARGA_RECHAZADA', 'RUTA_REORDENADA', 'OPERACION_REVISADA', 'RUTA_FINALIZADA')
+        ORDER BY n."FechaCreacion" DESC NULLS LAST, n."IdNotificacion" DESC
+        LIMIT 20;
+    """)
+    try:
+        for row in db.execute(sql_notifs, params_notif).mappings().fetchall():
+            tipo_raw = str(row["tipo"] or "ALERTA").upper()
+            if "CARGA" in tipo_raw:
+                cat, color, url = "CARGA", "amber", "/logistica/despachos?tab=aprobaciones"
+            elif "COBRO" in tipo_raw or "QR" in tipo_raw or "PAGO" in tipo_raw:
+                cat, color, url = "COBROS", "emerald", "/contabilidad/aprobaciones?tab=cobros_ruta"
+            else:
+                cat, color, url = "ALERTAS", "rose", "/logistica/rutas?vista=vivo"
+            id_suc = row["id_sucursal"]
+            if id_suc:
+                url = f"{url}&sucursal={id_suc}"
+            items.append({
+                "id": f"notif-{row['id_notif']}",
+                "tipo": tipo_raw.lower(),
+                "categoria": cat,
+                "idSucursal": int(id_suc) if id_suc is not None else None,
+                "titulo": row["titulo"] or "Aviso operativo",
+                "nombreChofer": None,
+                "detalle": row["mensaje"] or "",
+                "creadoEn": _serializar_fecha_iso_utc(row["fecha_real"]),
+                "leida": bool(row["leido"]),
+                "accionUrl": url,
+                "accionTexto": "Ver",
+                "color": color,
+                "payload": {
+                    "id_notificacion": row["id_notif"],
+                    "codigo_referencia": row["codigo_ref"],
+                    "id_sucursal": id_suc,
+                },
+            })
+    except Exception as exc:
+        logger.warning(f"[notificaciones-web] Error consultando NotificacionInterna: {exc}")
+
+    # Ordenar por timestamp real descendente
+    items.sort(key=lambda x: x.get("creadoEn") or "", reverse=True)
+
+    return {
+        "items": items[:limit],
+        "server_time": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+@RutaRouter.put("/notificaciones-web/{id_item}/leida", response_model=dict)
+def marcar_notificacion_web_leida(
+    id_item: str,
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(get_current_user),
+):
+    """Marca una notificación interna (`notif-<id>`) como leída en BD."""
+    if id_item.startswith("notif-"):
+        try:
+            id_num = int(id_item.split("-", 1)[1])
+            db.execute(
+                text('UPDATE public."NotificacionInterna" SET "Leido" = true WHERE "IdNotificacion" = :id'),
+                {"id": id_num},
+            )
+            db.commit()
+            return {"ok": True, "id": id_item}
+        except Exception as exc:
+            db.rollback()
+            logger.warning(f"[notificaciones-web] No se pudo marcar leída {id_item}: {exc}")
+    return {"ok": True, "id": id_item}
+
 
 
 

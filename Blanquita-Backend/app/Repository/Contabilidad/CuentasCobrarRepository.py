@@ -529,17 +529,19 @@ class CuentasCobrarRepository:
         where_clauses = ['a."EstadoAprobacion" = \'PENDIENTE_APROBACION\'']
         params = {}
         if id_sucursal:
-            where_clauses.append('cxc."IdSucursal" = :id_sucursal')
+            where_clauses.append('COALESCE(cxc."IdSucursal", c."IdSucursal", 1) = :id_sucursal')
             params["id_sucursal"] = id_sucursal
 
         where_sql = "WHERE " + " AND ".join(where_clauses)
         sql = f"""
             SELECT 
                 a.*,
+                COALESCE(cxc."IdSucursal", c."IdSucursal", 1) as "IdSucursal",
                 cxc."NumeroNotaVenta",
                 cxc."SaldoPendiente",
-                c."RazonSocial" as "ClienteNombre",
+                COALESCE(NULLIF(TRIM(c."NombreComercial"), ''), c."RazonSocial") as "ClienteNombre",
                 ca."UrlArchivo" as "UrlComprobante",
+                ca."FechaSubida" as "FechaSubidaComprobante",
                 TRIM(CONCAT(COALESCE(u."PrimerNombre", ''), ' ', COALESCE(u."ApellidoPaterno", ''))) as "ChoferNombre"
             FROM "AbonoCuentaCobrar" a
             JOIN "CuentaCobrar" cxc ON a."IdCuentaCobrar" = cxc."IdCuentaCobrar"
@@ -547,7 +549,10 @@ class CuentasCobrarRepository:
             LEFT JOIN "ComprobanteArchivo" ca ON a."IdComprobanteArchivo" = ca."IdComprobante"
             LEFT JOIN "Usuario" u ON a."IdUsuario" = u."IdUsuario"
             {where_sql}
-            ORDER BY a."FechaAbono" ASC;
+            ORDER BY
+                CASE WHEN UPPER(COALESCE(a."MetodoPago", '')) = 'QR' OR a."IdComprobanteArchivo" IS NOT NULL THEN 0 ELSE 1 END,
+                a."FechaAbono" DESC,
+                a."IdAbonoCuentaCobrar" DESC;
         """
         return self.caller.LlamarFuncion(sql, params, commit=False)
 

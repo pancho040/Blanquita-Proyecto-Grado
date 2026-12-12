@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from app.Config.supabase import get_db
 from app.Auth.Dependencies import get_current_user
+from app.core.cache import memory_cache
 
 @dataclass
 class AlcanceUsuario:
@@ -129,60 +130,95 @@ class AlcanceUsuario:
             return sede_fija
 
 
+def invalidar_cache_alcance(id_usuario: Optional[int] = None) -> None:
+    if id_usuario is not None:
+        memory_cache.invalidate_prefix(f"alcance:base:{int(id_usuario)}")
+    else:
+        memory_cache.invalidate_prefix("alcance:base:")
+    memory_cache.invalidate_prefix("sucursales:activas")
+
+
 def resolver_alcance_usuario(
     id_usuario: int,
     db: Session,
     sucursal_solicitada: Optional[Union[int, str]] = None
 ) -> AlcanceUsuario:
     """
-    Resuelve el alcance de sucursales para un usuario desde la tabla usuario_sucursal_permiso.
-    Aplica principio de fallo cerrado y no confía en heurísticas de cliente.
+    Resuelve el alcance de sucursales para un usuario desde la vista consolidada
+    vw_usuarios_alcance_permisos con cache en memoria (TTL 60s).
+    Aplica principio de fallo cerrado y no confia en heuristicas de cliente.
     """
-    # 1. Consultar permisos en usuario_sucursal_permiso
-    sql_permisos = text("""
-        SELECT id_sucursal, puede_ver_todas, puede_escribir
-        FROM usuario_sucursal_permiso
-        WHERE id_usuario = :id_usuario
-    """)
-    filas = db.execute(sql_permisos, {"id_usuario": id_usuario}).fetchall()
+    cache_key = f"alcance:base:{int(id_usuario)}"
+    base = memory_cache.get(cache_key)
 
-    puede_ver_todas = False
-    sucursales_permitidas: List[int] = []
+    if base is None:
+        puede_ver_todas = False
+        sucursales_permitidas: List[int] = []
+        sucursal_defecto = None
 
-    # Consultar IdSucursal asignado en Usuario (sede base por defecto)
-    sql_user = text('SELECT "IdSucursal" FROM "Usuario" WHERE "IdUsuario" = :id_usuario')
-    user_row = db.execute(sql_user, {"id_usuario": id_usuario}).fetchone()
-    sucursal_defecto = user_row[0] if user_row else None
-
-    if filas:
-        for r in filas:
-            if r[1]: # puede_ver_todas
-                puede_ver_todas = True
-            if r[0] is not None and r[0] not in sucursales_permitidas:
-                sucursales_permitidas.append(int(r[0]))
-    else:
-        # Fallo cerrado: si no tiene filas en usuario_sucursal_permiso, solo su IdSucursal asignado
-        if sucursal_defecto is not None:
-            sucursales_permitidas = [int(sucursal_defecto)]
-            puede_ver_todas = False
-        else:
-            # No tiene permisos ni sucursal asignada: alcance vacío
-            sucursales_permitidas = []
-            puede_ver_todas = False
-
-    # CAUSA RAÍZ MULTISEDE:
-    # Si el usuario tiene una fila con puede_ver_todas=true, sus sucursales_permitidas
-    # son TODAS las sucursales activas de la tabla sucursales, sin depender de filas
-    # individuales por sede en usuario_sucursal_permiso.
-    if puede_ver_todas:
         try:
-            sql_activas = text("SELECT id FROM sucursales WHERE activa = true ORDER BY id")
-            filas_activas = db.execute(sql_activas).fetchall()
-            activas = [int(r[0]) for r in filas_activas if r[0] is not None]
-            if activas:
-                sucursales_permitidas = activas
+            row = db.execute(
+                text("""
+                    SELECT sucursal_defecto, puede_ver_todas, sucursales_permitidas
+                    FROM public.vw_usuarios_alcance_permisos
+                    WHERE id_usuario = :id_usuario
+                    LIMIT 1
+                """),
+                {"id_usuario": id_usuario},
+            ).fetchone()
+            if row:
+                sucursal_defecto = row[0]
+                puede_ver_todas = bool(row[1])
+                raw_perm = row[2] or []
+                sucursales_permitidas = [int(x) for x in raw_perm if x is not None]
         except Exception:
-            pass
+            # Fallback seguro a tablas base si la vista no existiera en un entorno de test
+            sql_permisos = text("""
+                SELECT id_sucursal, puede_ver_todas, puede_escribir
+                FROM usuario_sucursal_permiso
+                WHERE id_usuario = :id_usuario
+            """)
+            filas = db.execute(sql_permisos, {"id_usuario": id_usuario}).fetchall()
+            user_row = db.execute(
+                text('SELECT "IdSucursal" FROM "Usuario" WHERE "IdUsuario" = :id_usuario'),
+                {"id_usuario": id_usuario},
+            ).fetchone()
+            sucursal_defecto = user_row[0] if user_row else None
+            if filas:
+                for r in filas:
+                    if r[1]:
+                        puede_ver_todas = True
+                    if r[0] is not None and int(r[0]) not in sucursales_permitidas:
+                        sucursales_permitidas.append(int(r[0]))
+
+        if not sucursales_permitidas and not puede_ver_todas and sucursal_defecto is not None:
+            sucursales_permitidas = [int(sucursal_defecto)]
+
+        if puede_ver_todas:
+            activas = memory_cache.get("sucursales:activas")
+            if activas is None:
+                try:
+                    filas_activas = db.execute(
+                        text("SELECT id FROM sucursales WHERE activa = true ORDER BY id")
+                    ).fetchall()
+                    activas = [int(r[0]) for r in filas_activas if r[0] is not None]
+                    if activas:
+                        memory_cache.set("sucursales:activas", activas, ttl=120)
+                except Exception:
+                    activas = []
+            if activas:
+                sucursales_permitidas = list(activas)
+
+        base = {
+            "puede_ver_todas": puede_ver_todas,
+            "sucursales_permitidas": list(sucursales_permitidas),
+            "sucursal_defecto": sucursal_defecto,
+        }
+        memory_cache.set(cache_key, base, ttl=60)
+
+    puede_ver_todas = base["puede_ver_todas"]
+    sucursales_permitidas = list(base["sucursales_permitidas"])
+    sucursal_defecto = base["sucursal_defecto"]
 
     # 2. Normalizar la sucursal solicitada
     sid_limpio: Optional[int] = None
