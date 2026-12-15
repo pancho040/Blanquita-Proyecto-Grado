@@ -73,12 +73,15 @@ class EntregaMovilRequest(BaseModel):
 
 class CobroMovilRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
-    id_pedido: int = Field(..., gt=0, validation_alias=AliasChoices("id_pedido", "IdPedido"))
-    monto_total: float = Field(..., gt=0, validation_alias=AliasChoices("monto_total", "Monto"))
+    id_pedido: Optional[int] = Field(None, gt=0, validation_alias=AliasChoices("id_pedido", "IdPedido"))
+    id_cliente: Optional[int] = Field(None, gt=0, validation_alias=AliasChoices("id_cliente", "IdCliente"))
+    id_punto_venta: Optional[int] = Field(None, gt=0, validation_alias=AliasChoices("id_punto_venta", "IdPuntoVenta", "idPuntoVenta"))
+    id_asignacion: Optional[int] = Field(None, gt=0, validation_alias=AliasChoices("id_asignacion", "IdAsignacion", "IdAsignacionRuta", "idAsignacion"))
+    monto_total: float = Field(..., gt=0, validation_alias=AliasChoices("monto_total", "Monto", "monto"))
     latitud: float = Field(..., validation_alias=AliasChoices("latitud", "LatitudCobro"))
     longitud: float = Field(..., validation_alias=AliasChoices("longitud", "LongitudCobro"))
     pagos: List[TramoPagoDTO] = Field(..., min_length=1, description="Desglose de tramos de pago simples o mixtos")
-    observacion: Optional[str] = Field(None, validation_alias=AliasChoices("observacion", "Observacion"))
+    observacion: Optional[str] = Field(None, validation_alias=AliasChoices("observacion", "Observacion", "observaciones"))
     fecha_dispositivo: Optional[str] = None
 
 

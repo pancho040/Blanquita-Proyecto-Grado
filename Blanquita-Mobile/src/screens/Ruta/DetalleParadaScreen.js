@@ -196,7 +196,11 @@ export const DetalleParadaScreen = ({ route, navigation }) => {
   }
 
   const numeroOrden = parada.secuencia ?? parada.orden ?? parada.OrdenVisita ?? 1;
-  const items = pedido.items || parada.PedidosPendientes || [];
+  const items =
+    (Array.isArray(pedido?.items) && pedido.items.length > 0 ? pedido.items : null) ||
+    (Array.isArray(parada?.items) && parada.items.length > 0 ? parada.items : null) ||
+    (Array.isArray(parada?.productos_programados) && parada.productos_programados.length > 0 ? parada.productos_programados : null) ||
+    (Array.isArray(parada?.PedidosPendientes) && parada.PedidosPendientes.length > 0 ? parada.PedidosPendientes : []);
 
   const handleLlamar = () => {
     const tel = parada.cliente?.telefono || parada.Telefono;

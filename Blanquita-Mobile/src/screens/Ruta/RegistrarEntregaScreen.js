@@ -183,7 +183,11 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
       }));
     }
 
-    const baseItems = pedido?.items || parada?.PedidosPendientes || [];
+    const baseItems =
+      (Array.isArray(pedido?.items) && pedido.items.length > 0 ? pedido.items : null) ||
+      (Array.isArray(parada?.items) && parada.items.length > 0 ? parada.items : null) ||
+      (Array.isArray(parada?.productos_programados) && parada.productos_programados.length > 0 ? parada.productos_programados : null) ||
+      (Array.isArray(parada?.PedidosPendientes) && parada.PedidosPendientes.length > 0 ? parada.PedidosPendientes : []);
     const invFuente = inventarioContext || [];
     return baseItems.map((i, idx) => {
       const presId = i.id_presentacion || i.presentacion_id || i.IdPresentacion || i.id || idx + 1;

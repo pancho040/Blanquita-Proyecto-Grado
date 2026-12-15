@@ -156,28 +156,50 @@ export default function MapaRuta({
       const lng = Number(p.Longitud);
       coordsRuta.push([lat, lng]);
 
-      // Icono numerado industrial con fondo oscuro de alto contraste
+      const estadoHoy = String(p.estadoVisitaHoy || p.estado_visita_hoy || "").toUpperCase();
+      const esVisitadaOk = estadoHoy === "ENTREGADO" || estadoHoy === "COBRADO";
+      const esNoEntregada = estadoHoy === "NO_ENTREGADO";
+      const markerBg = esVisitadaOk
+        ? "#059669"
+        : esNoEntregada
+        ? "#DC2626"
+        : p.bloqueadoMora
+        ? "#E11D48"
+        : p.tipoVisita === "SOLO_COBRO"
+        ? "#D97706"
+        : p.tipoVisita === "VENTA_Y_COBRO"
+        ? "#7C3AED"
+        : "#0F172A";
+      const markerLabel = `${p.OrdenVisita || "•"}`;
+      const markerRing = esVisitadaOk
+        ? "0 0 0 4px rgba(5, 150, 105, 0.35), 0 2px 6px rgba(0,0,0,0.35)"
+        : esNoEntregada
+        ? "0 0 0 4px rgba(220, 38, 38, 0.35), 0 2px 6px rgba(0,0,0,0.35)"
+        : "0 2px 6px rgba(0,0,0,0.35)";
+
+      // Icono numerado con color y halo por estado de visita (verde=visitado, rojo=no entregado, o color de tipo)
       const customIcon = L.divIcon({
         className: "custom-stop-marker",
         html: `
           <div style="
-            background: #0F172A;
+            background: ${markerBg};
             color: #ffffff;
-            width: 30px;
+            min-width: 30px;
             height: 30px;
-            border-radius: 4px;
+            padding: 0 5px;
+            border-radius: 6px;
             display: flex;
             align-items: center;
             justify-content: center;
             font-weight: 700;
-            font-size: 13px;
+            font-size: 12px;
             font-family: inherit;
             font-variant-numeric: tabular-nums;
             border: 2px solid #ffffff;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            box-shadow: ${markerRing};
             transform: translate(-50%, -50%);
           ">
-            ${p.OrdenVisita || "•"}
+            ${markerLabel}
           </div>
         `,
         iconSize: [30, 30],
@@ -194,10 +216,19 @@ export default function MapaRuta({
           .replace(/"/g, "&quot;")
           .replace(/'/g, "&#39;");
 
+      const estadoBadgeHtml = esVisitadaOk
+        ? `<span style="display:inline-block;background:#059669;color:#ffffff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:3px;margin-left:4px;">${estadoHoy === "COBRADO" ? "VISITADO · COBRADO" : "VISITADO · ENTREGADO"}</span>`
+        : esNoEntregada
+        ? `<span style="display:inline-block;background:#dc2626;color:#ffffff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:3px;margin-left:4px;">NO ENTREGADO</span>`
+        : `<span style="display:inline-block;background:#e2e8f0;color:#334155;font-size:11px;font-weight:700;padding:2px 6px;border-radius:3px;margin-left:4px;">PENDIENTE</span>`;
+
       const popupContent = `
         <div style="font-family: inherit; font-size: 13px; line-height: 1.4; min-width: 190px;">
-          <div style="display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 2px; margin-bottom: 4px;">
-            PARADA #${escapeHtml(p.OrdenVisita)}
+          <div style="margin-bottom: 4px;">
+            <span style="display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 2px;">
+              PARADA #${escapeHtml(p.OrdenVisita)}
+            </span>
+            ${estadoBadgeHtml}
           </div>
           <div style="font-weight: 700; color: #0f172a; font-size: 14px;">${escapeHtml(p.NombreCliente || "Cliente")}</div>
           <div style="color: #334155; font-size: 12px; font-weight: 600; margin-top: 2px;">${escapeHtml(p.NombrePuntoVenta || "")}</div>

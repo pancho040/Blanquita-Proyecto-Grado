@@ -68,6 +68,10 @@ class PuntoVentaRutaItem(BaseModel):
     max_dias_mora: Optional[int] = 0
     bloqueado_mora: Optional[bool] = False
     detalle_deudas_cxc: Optional[Any] = None
+    esEjecutada: Optional[bool] = False
+    estado_visita_hoy: Optional[str] = "PENDIENTE"
+    fecha_visita_hoy: Optional[Any] = None
+    monto_cobrado_hoy: Optional[float] = 0.0
 
 class RutaResponse(RutaBase):
     IdRutaDistribucion: int

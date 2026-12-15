@@ -243,8 +243,20 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
 
       const metodoFinal = esMetodoDigital(metodoSimple) ? 'QR_TRANSFERENCIA' : metodoSimple;
 
+      if (esSoloCobro && metodoFinal === 'CREDITO') {
+        Alert.alert(
+          'Método no permitido',
+          'En una visita de Solo Cobro debes registrar el pago en Efectivo o QR / Transferencia.'
+        );
+        return;
+      }
+
       payload = {
-        id_pedido: pedido?.id || pedido?.IdPedido || parada?.IdPedido,
+        id_pedido: pedido?.id || pedido?.IdPedido || parada?.IdPedido || null,
+        id_cliente: cliente?.id || cliente?.IdCliente || parada?.IdCliente || parada?.id_cliente || null,
+        id_punto_venta: parada?.IdPuntoVenta || parada?.id || null,
+        id_asignacion: hojaRuta?.id || parada?.IdAsignacion || null,
+        saldoAnterior: esSoloCobro ? saldoPendiente : (totalPedido > 0 ? totalPedido : saldoPendiente),
         monto_total: numMonto,
         monto: numMonto,
         metodoPago: metodoFinal,
@@ -272,6 +284,7 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
                 plan_pagos: planPagosPreview,
               }
             : null,
+        observacion: observaciones.trim() || null,
         observaciones: observaciones.trim() || null,
       };
     } else {
@@ -297,7 +310,11 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
       }
 
       payload = {
-        id_pedido: pedido?.id || pedido?.IdPedido || parada?.IdPedido,
+        id_pedido: pedido?.id || pedido?.IdPedido || parada?.IdPedido || null,
+        id_cliente: cliente?.id || cliente?.IdCliente || parada?.IdCliente || parada?.id_cliente || null,
+        id_punto_venta: parada?.IdPuntoVenta || parada?.id || null,
+        id_asignacion: hojaRuta?.id || parada?.IdAsignacion || null,
+        saldoAnterior: esSoloCobro ? saldoPendiente : (totalPedido > 0 ? totalPedido : saldoPendiente),
         monto_total: total,
         monto: ef + qrTr,
         metodoPago: 'MIXTO',
@@ -315,6 +332,7 @@ export const RegistrarCobroScreen = ({ route, navigation }) => {
                 plan_pagos: planPagosPreview,
               }
             : null,
+        observacion: observaciones.trim() || null,
         observaciones: observaciones.trim() || null,
       };
     }

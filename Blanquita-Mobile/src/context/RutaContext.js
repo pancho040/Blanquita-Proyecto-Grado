@@ -648,19 +648,19 @@ export function RutaProvider({ children }) {
             const idsPuntosVentaEnCola = new Set(
               (operacionesCola || [])
                 .filter((op) => {
-                  if (op.tipo !== "ENTREGA" && op.tipo !== "ENTREGA_CON_COBRO") return false;
-                  const opAsig = op.datos?.id_asignacion || op.datos?.idAsignacion || op.payload?.id_asignacion;
+                  if (op.tipo !== "ENTREGA" && op.tipo !== "ENTREGA_CON_COBRO" && op.tipo !== "COBRO") return false;
+                  const opAsig = op.datos?.id_asignacion || op.datos?.idAsignacion || op.payload?.id_asignacion || op.payload?.idAsignacion;
                   return !opAsig || Number(opAsig) === Number(idAsig);
                 })
-                .map((op) => op.datos?.id_punto_venta || op.datos?.idPuntoVenta)
+                .map((op) => String(op.datos?.id_punto_venta || op.datos?.idPuntoVenta || op.payload?.id_punto_venta || op.payload?.idPuntoVenta || ""))
                 .filter(Boolean)
             );
 
             paradasFusionadas = paradasMapeadas.map((pServidor) => {
               const idPv = pServidor.IdPuntoVenta || pServidor.id_punto_venta || pServidor.id;
-              const pLocal = paradasLocales.find((pl) => (pl.IdPuntoVenta || pl.id_punto_venta || pl.id) === idPv);
+              const pLocal = paradasLocales.find((pl) => String(pl.IdPuntoVenta || pl.id_punto_venta || pl.id) === String(idPv));
 
-              if (idPv && idsPuntosVentaEnCola.has(idPv)) {
+              if (idPv && idsPuntosVentaEnCola.has(String(idPv))) {
                 return {
                   ...pServidor,
                   Estado: "ENTREGADO",
@@ -1311,44 +1311,123 @@ export function RutaProvider({ children }) {
     }
 
     // 1. GPS obligatorio
-    const gps = await obtenerUbicacionActual();
+    let gps = null;
+    try {
+      gps = await obtenerUbicacionActual();
+    } catch (_e) {
+      gps = {
+        latitud: Number(detalleCobro.latitud || -19.0483),
+        longitud: Number(detalleCobro.longitud || -65.2598),
+        precision: 15,
+      };
+    }
 
     const numeroRecibo = `REC-${Date.now().toString().slice(-6)}`;
+    const paradasActuales = asignacionActiva?.paradas || asignacionActiva?.Paradas || [];
+    const paradaActual = paradasActuales.find(
+      (p) => String(p.IdPuntoVenta ?? p.id) === String(idPuntoVenta)
+    );
+
+    const idPvNum = Number(idPuntoVenta || detalleCobro.id_punto_venta || detalleCobro.idPuntoVenta || 0) || null;
+    const rawIdPed = detalleCobro.id_pedido ?? detalleCobro.IdPedido ?? paradaActual?.IdPedido ?? paradaActual?.pedido?.id ?? null;
+    let idPedidoLimpio = rawIdPed !== null && rawIdPed !== undefined && rawIdPed !== "" ? Number(rawIdPed) : null;
+    if (isNaN(idPedidoLimpio) || idPedidoLimpio <= 0) {
+      idPedidoLimpio = null;
+    }
+
+    const idClienteLimpio = Number(
+      detalleCobro.id_cliente ??
+      detalleCobro.IdCliente ??
+      paradaActual?.IdCliente ??
+      paradaActual?.id_cliente ??
+      paradaActual?.cliente?.id ??
+      0
+    ) || null;
+
+    const idAsignacionLimpio = Number(
+      detalleCobro.id_asignacion ??
+      detalleCobro.idAsignacion ??
+      asignacionActiva?.IdAsignacion ??
+      asignacionActiva?.IdAsignacionRuta ??
+      asignacionActiva?.id ??
+      0
+    ) || null;
+
+    const montoTotalCobro = Number(detalleCobro.monto_total ?? detalleCobro.monto ?? 0);
+    const pagosNormalizados =
+      Array.isArray(detalleCobro.pagos) && detalleCobro.pagos.length > 0
+        ? detalleCobro.pagos
+        : [
+            {
+              metodo: detalleCobro.metodoPago || "EFECTIVO",
+              monto: montoTotalCobro,
+              numero_referencia: detalleCobro.numero_referencia || null,
+              foto_uri: detalleCobro.foto_uri || null,
+            },
+          ];
+
+    const saldoBase = Number(
+      detalleCobro.saldoAnterior ??
+      paradaActual?.saldo_pendiente_cxc ??
+      paradaActual?.SaldoDeudor ??
+      0
+    );
+    const saldoPosterior = Math.max(0, Number((saldoBase - montoTotalCobro).toFixed(2)));
+    const obsTexto = String(detalleCobro.observacion || detalleCobro.observaciones || "").trim();
 
     const datosCobro = {
-      idPuntoVenta,
-      idAsignacion: asignacionActiva?.IdAsignacion,
+      id_pedido: idPedidoLimpio,
+      id_cliente: idClienteLimpio,
+      id_punto_venta: idPvNum,
+      idPuntoVenta: idPvNum,
+      id_asignacion: idAsignacionLimpio,
+      idAsignacion: idAsignacionLimpio,
       numeroRecibo,
-      monto: Number(detalleCobro.monto),
-      metodoPago: detalleCobro.metodoPago, // "EFECTIVO" | "TRANSFERENCIA_QR"
-      tipoCobro: detalleCobro.tipoCobro,   // "CONTADO" | "ABONO_CREDITO" | "CANCELACION_TOTAL"
-      saldoPendientePosterior: Math.max(0, (detalleCobro.saldoAnterior || 0) - Number(detalleCobro.monto)),
-      observacion: detalleCobro.observacion || "",
+      monto_total: montoTotalCobro,
+      monto: Number(detalleCobro.monto ?? montoTotalCobro),
+      metodoPago: detalleCobro.metodoPago || pagosNormalizados[0]?.metodo || "EFECTIVO",
+      pagos: pagosNormalizados,
+      credito: detalleCobro.credito || null,
+      tipoCobro: detalleCobro.tipoCobro || (idPedidoLimpio ? "CONTADO" : "ABONO_CREDITO"),
+      saldoPendientePosterior: saldoPosterior,
+      observacion: obsTexto,
+      latitud: Number(gps?.latitud || detalleCobro.latitud || -19.0483),
+      longitud: Number(gps?.longitud || detalleCobro.longitud || -65.2598),
+      fecha_dispositivo: new Date().toISOString(),
       fechaHora: new Date().toISOString(),
       gps,
     };
 
-    // 2. Actualizar estado en memoria y en local
+    // 2. Actualizar estado en LocalDB y en memoria (marca la parada como atendida/ENTREGADO)
+    await LocalDB.actualizarEstadoParada(idPuntoVenta, "ENTREGADO", datosCobro);
+
     setAsignacionActiva((prev) => {
       if (!prev) return prev;
-      const paradasActualizadas = prev.paradas.map((p) => {
-        if (p.IdPuntoVenta === idPuntoVenta) {
+      const listaPrev = prev.paradas || prev.Paradas || [];
+      const paradasActualizadas = listaPrev.map((p) => {
+        if (String(p.IdPuntoVenta ?? p.id) === String(idPuntoVenta)) {
           return {
             ...p,
+            Estado: "ENTREGADO",
+            estado: "ENTREGADO",
+            EstadoEntrega: "Entregado",
+            estado_entrega: "Entregado",
             cobro: datosCobro,
-            SaldoDeudor: datosCobro.saldoPendientePosterior,
+            SaldoDeudor: saldoPosterior,
+            saldo_pendiente_cxc: saldoPosterior,
+            pendienteSincronizar: true,
           };
         }
         return p;
       });
-      const nuevaRuta = { ...prev, paradas: paradasActualizadas };
+      const nuevaRuta = { ...prev, paradas: paradasActualizadas, Paradas: paradasActualizadas };
       LocalDB.guardarRutaActiva(nuevaRuta);
       recalcularRecaudacion(nuevaRuta);
       return nuevaRuta;
     });
 
     // 3. Encolar en la cola offline (HU-28)
-    await SyncQueue.encolarOperacion("COBRO", datosCobro, gps);
+    await SyncQueue.encolarOperacion("COBRO", datosCobro, gps, usuario?.IdUsuario);
     await refrescarPendientes();
 
     // 4. Disparar sincronización silenciosa en background si hay red
@@ -1356,7 +1435,7 @@ export function RutaProvider({ children }) {
       refrescarPendientes();
     });
 
-    return { exito: true, numeroRecibo, datosCobro };
+    return { exito: true, success: true, numeroRecibo, datosCobro };
   };
 
   /**

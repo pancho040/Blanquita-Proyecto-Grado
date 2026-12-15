@@ -307,8 +307,14 @@ export default function GestorRutas({ usuario = null }) {
             : tieneDeuda && tieneVenta
             ? "VENTA_Y_COBRO"
             : "VENTA";
+        const estadoVisitaHoy = String(p.estado_visita_hoy || (p.esEjecutada ? "ENTREGADO" : "PENDIENTE")).toUpperCase();
+        const esEjecutada = Boolean(p.esEjecutada || estadoVisitaHoy === "ENTREGADO" || estadoVisitaHoy === "COBRADO" || estadoVisitaHoy === "NO_ENTREGADO");
         return {
           ...p,
+          esEjecutada,
+          estadoVisitaHoy,
+          fechaVisitaHoy: p.fecha_visita_hoy || null,
+          montoCobradoHoy: Number(p.monto_cobrado_hoy || 0),
           itemsProgramados: itemsProg,
           totalEstimadoParada: totalEst,
           saldoCxc,
@@ -376,7 +382,18 @@ export default function GestorRutas({ usuario = null }) {
       setUltimaActualizacion(new Date());
 
       if (r.length > 0 && (!rutaSeleccionadaRef.current || !r.some(item => item.IdRutaDistribucion === rutaSeleccionadaRef.current.IdRutaDistribucion))) {
-        seleccionarRuta(r[0]);
+        const diaHoy = Number(obtenerDiaSemanaBolivia(obtenerFechaHoyBolivia()));
+        const rutasHoy = r.filter((item) => Number(item.DiaSemana || item.dia_semana || 0) === diaHoy);
+        const rutaEnCursoHoy = rutasHoy.find((item) =>
+          (asig || []).some(
+            (a) =>
+              Number(a.IdRutaDistribucion) === Number(item.IdRutaDistribucion) &&
+              ["en ruta", "en proceso", "aprobada", "pendiente"].includes(String(a.Estado || "").toLowerCase())
+          )
+        );
+        seleccionarRuta(rutaEnCursoHoy || rutasHoy[0] || r[0]);
+      } else if (rutaSeleccionadaRef.current && r.some(item => item.IdRutaDistribucion === rutaSeleccionadaRef.current.IdRutaDistribucion)) {
+        seleccionarRuta(rutaSeleccionadaRef.current);
       } else if (r.length === 0) {
         setRutaSeleccionada(null);
         setPuntosRuta([]);
@@ -1228,6 +1245,73 @@ export default function GestorRutas({ usuario = null }) {
                         />
                       </div>
 
+                      {/* Panel de progreso de visitas del día (sin emojis, alto contraste) */}
+                      {(() => {
+                        const totalPts = puntosRuta.length;
+                        const visitadosOk = puntosRuta.filter(
+                          (p) => p.estadoVisitaHoy === "ENTREGADO" || p.estadoVisitaHoy === "COBRADO"
+                        ).length;
+                        const noEntregadosCount = puntosRuta.filter(
+                          (p) => p.estadoVisitaHoy === "NO_ENTREGADO"
+                        ).length;
+                        const pendientesCount = Math.max(0, totalPts - visitadosOk - noEntregadosCount);
+                        const pctAvance = totalPts > 0 ? Math.round((visitadosOk / totalPts) * 100) : 0;
+                        const tieneAsigHoy = asignaciones.some(
+                          (a) =>
+                            Number(a.IdRutaDistribucion) === Number(rutaSeleccionada?.IdRutaDistribucion) &&
+                            ["en ruta", "en proceso", "aprobada", "pendiente", "completada", "finalizada"].includes(
+                              String(a.Estado || "").toLowerCase()
+                            )
+                        );
+                        if (!tieneAsigHoy && visitadosOk === 0 && noEntregadosCount === 0) return null;
+                        return (
+                          <div className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-bold uppercase tracking-wide text-slate-800 dark:text-slate-100">
+                                  Avance de Ruta Hoy
+                                </span>
+                                <span className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[11px] font-bold tabular-nums">
+                                  {visitadosOk} / {totalPts} visitados ({pctAvance}%)
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-3 text-[11px] font-medium">
+                                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                                  <CheckCircle2 className="h-3.5 w-3.5" />
+                                  Visitados: <strong>{visitadosOk}</strong>
+                                </span>
+                                <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300">
+                                  <Clock className="h-3.5 w-3.5" />
+                                  Pendientes: <strong>{pendientesCount}</strong>
+                                </span>
+                                {noEntregadosCount > 0 && (
+                                  <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-400">
+                                    <XCircle className="h-3.5 w-3.5" />
+                                    No entregados: <strong>{noEntregadosCount}</strong>
+                                  </span>
+                                )}
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => rutaSeleccionada && seleccionarRuta(rutaSeleccionada)}
+                                  className="h-6 px-2 text-[11px] gap-1"
+                                >
+                                  <RotateCcw className="h-3 w-3" />
+                                  Actualizar
+                                </Button>
+                              </div>
+                            </div>
+                            <div className="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                              <div
+                                className="h-full bg-emerald-600 transition-all duration-300"
+                                style={{ width: `${pctAvance}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })()}
+
                       {/* Lista de paradas ordenadas */}
                       <div className="space-y-2">
                         {puntosRuta.length === 0 ? (
@@ -1241,14 +1325,31 @@ export default function GestorRutas({ usuario = null }) {
                             const esSoloCobro = p.tipoVisita === "SOLO_COBRO";
                             const esVentaYCobro = p.tipoVisita === "VENTA_Y_COBRO";
                             const tieneDeuda = Number(p.saldoCxc || 0) > 0.01;
-                            const numCls = p.bloqueadoMora
+                            const esVisitadaOk = p.estadoVisitaHoy === "ENTREGADO" || p.estadoVisitaHoy === "COBRADO";
+                            const esNoEntregada = p.estadoVisitaHoy === "NO_ENTREGADO";
+                            const rutaActivaHoy = asignaciones.some(
+                              (a) =>
+                                Number(a.IdRutaDistribucion) === Number(rutaSeleccionada?.IdRutaDistribucion) &&
+                                ["en ruta", "en proceso", "aprobada", "pendiente", "completada", "finalizada"].includes(
+                                  String(a.Estado || "").toLowerCase()
+                                )
+                            );
+                            const numCls = esVisitadaOk
+                              ? "bg-emerald-600 text-white border-emerald-700"
+                              : esNoEntregada
+                              ? "bg-rose-600 text-white border-rose-700"
+                              : p.bloqueadoMora
                               ? "bg-rose-600 text-white border-rose-700"
                               : esSoloCobro
                               ? "bg-amber-600 text-white border-amber-700"
                               : esVentaYCobro
                               ? "bg-violet-600 text-white border-violet-700"
                               : "bg-[#1C96C5] text-white border-[#157A9E]";
-                            const rowCls = p.bloqueadoMora
+                            const rowCls = esVisitadaOk
+                              ? "border-emerald-400 border-l-4 border-l-emerald-600 dark:border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/30"
+                              : esNoEntregada
+                              ? "border-rose-300 border-l-4 border-l-rose-600 dark:border-rose-800/80 bg-rose-50/50 dark:bg-rose-950/25"
+                              : p.bloqueadoMora
                               ? "border-rose-300 dark:border-rose-800/80 bg-rose-50/30 dark:bg-rose-950/20"
                               : esSoloCobro
                               ? "border-amber-300 dark:border-amber-800/80 bg-amber-50/30 dark:bg-amber-950/20"
@@ -1263,11 +1364,30 @@ export default function GestorRutas({ usuario = null }) {
                             >
                               <div className="flex items-start gap-3 min-w-0 flex-1">
                                 <span className={`flex items-center justify-center w-7 h-7 rounded border font-mono font-bold text-xs shrink-0 ${numCls}`}>
-                                  #{idx + 1}
+                                  {esVisitadaOk ? <CheckCircle2 className="h-4 w-4" /> : `#${idx + 1}`}
                                 </span>
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <p className="font-bold text-xs text-slate-900 dark:text-slate-100">{p.NombreCliente}</p>
+                                    {esVisitadaOk && (
+                                      <Badge className="bg-emerald-600 text-white border-emerald-700 text-[10px] px-2 py-0.5 font-bold uppercase tracking-wide inline-flex items-center gap-1">
+                                        <CheckCircle2 className="h-3 w-3" />
+                                        {p.estadoVisitaHoy === "COBRADO" ? "VISITADO · COBRADO" : "VISITADO · ENTREGADO"}
+                                        {Number(p.montoCobradoHoy || 0) > 0 && ` (Bs. ${Number(p.montoCobradoHoy).toFixed(2)})`}
+                                      </Badge>
+                                    )}
+                                    {esNoEntregada && (
+                                      <Badge className="bg-rose-600 text-white border-rose-700 text-[10px] px-2 py-0.5 font-bold uppercase tracking-wide inline-flex items-center gap-1">
+                                        <XCircle className="h-3 w-3" />
+                                        NO ENTREGADO
+                                      </Badge>
+                                    )}
+                                    {!esVisitadaOk && !esNoEntregada && rutaActivaHoy && (
+                                      <Badge variant="outline" className="border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 text-[10px] px-2 py-0.5 font-semibold uppercase tracking-wide inline-flex items-center gap-1">
+                                        <Clock className="h-3 w-3" />
+                                        PENDIENTE
+                                      </Badge>
+                                    )}
                                     <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60">
                                       {p.frecuencia || "DIARIO"}
                                     </Badge>

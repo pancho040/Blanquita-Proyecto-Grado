@@ -1051,6 +1051,31 @@ def _sanitizar_y_enriquecer_paradas(
         except Exception as e_pp:
             logger.debug(f"[_sanitizar_y_enriquecer_paradas] Error cargando PlanPago en lote: {e_pp}")
 
+    # 9c. Precarga de abonos CxC registrados hoy por el chofer para reflejar visitas Solo Cobro ya atendidas
+    abonos_hoy_por_cliente: Dict[int, Dict[str, float]] = {}
+    if cliente_ids and id_chofer:
+        try:
+            hoy_bol = fecha_actual_bolivia()
+            filas_ab_hoy = db.execute(text("""
+                SELECT cxc."IdCliente",
+                       COALESCE(SUM(a."MontoAbonado"), 0)::float AS total_hoy,
+                       COALESCE(SUM(CASE WHEN a."EstadoAprobacion" = 'PENDIENTE_APROBACION' THEN a."MontoAbonado" ELSE 0 END), 0)::float AS pendiente_hoy
+                FROM public."AbonoCuentaCobrar" a
+                JOIN public."CuentaCobrar" cxc ON a."IdCuentaCobrar" = cxc."IdCuentaCobrar"
+                WHERE cxc."IdCliente" = ANY(:cids)
+                  AND a."IdUsuario" = :uid
+                  AND DATE(a."FechaAbono") = :hoy
+                  AND COALESCE(a."EstadoAprobacion", 'PENDIENTE_APROBACION') IN ('PENDIENTE_APROBACION', 'APROBADO')
+                GROUP BY cxc."IdCliente";
+            """), {"cids": cliente_ids, "uid": int(id_chofer), "hoy": hoy_bol}).mappings().fetchall()
+            for r in filas_ab_hoy:
+                abonos_hoy_por_cliente[int(r["IdCliente"])] = {
+                    "total_hoy": round(float(r["total_hoy"] or 0.0), 2),
+                    "pendiente_hoy": round(float(r["pendiente_hoy"] or 0.0), 2),
+                }
+        except Exception as e_ab:
+            logger.debug(f"[_sanitizar_y_enriquecer_paradas] Error cargando abonos de hoy: {e_ab}")
+
     # 10. Ensamblado final en memoria (cero consultas DB en el bucle)
     paradas_sanitizadas = []
     for p, raw_items in zip(paradas_trabajo, raw_items_por_parada):
@@ -1068,14 +1093,21 @@ def _sanitizar_y_enriquecer_paradas(
         cid_int = int(p["IdCliente"]) if p.get("IdCliente") is not None else None
         info_cxc = cxc_por_cliente.get(cid_int, {"saldo_pendiente_cxc": 0.0, "max_dias_mora": 0, "bloqueado_mora": False}) if cid_int else {"saldo_pendiente_cxc": 0.0, "max_dias_mora": 0, "bloqueado_mora": False}
         cuotas_cli = cuotas_por_cliente.get(cid_int, []) if cid_int else []
-        saldo_cxc = info_cxc["saldo_pendiente_cxc"]
+        abono_hoy = abonos_hoy_por_cliente.get(cid_int, {"total_hoy": 0.0, "pendiente_hoy": 0.0}) if cid_int else {"total_hoy": 0.0, "pendiente_hoy": 0.0}
+        saldo_cxc = round(max(0.0, float(info_cxc["saldo_pendiente_cxc"]) - float(abono_hoy["pendiente_hoy"])), 2)
 
         tiene_items_venta = any(float(it.get("cantidad") or 0) > 0 for it in items)
         tiene_pedido_pend = bool(p.get("IdPedido") and p.get("IdEstadoPedido") not in (3, 4))
         tiene_venta = tiene_items_venta or tiene_pedido_pend
         tiene_deuda = saldo_cxc > 0.01
 
-        if tiene_deuda and not tiene_venta:
+        if (not tiene_venta) and abono_hoy["total_hoy"] > 0.01:
+            p["EstadoEntrega"] = "Entregado"
+            p["Estado"] = "ENTREGADO"
+            p["estado"] = "ENTREGADO"
+            p["MontoCobrado"] = round(float(p.get("MontoCobrado") or 0.0) + abono_hoy["total_hoy"], 2)
+
+        if (tiene_deuda or abono_hoy["total_hoy"] > 0.01) and not tiene_venta:
             tipo_op_sug = "SOLO_COBRO"
         elif tiene_deuda and tiene_venta:
             tipo_op_sug = "VENTA_Y_COBRO"
@@ -2637,10 +2669,7 @@ async def registrar_cobro_movil(
     if respuesta_cacheada:
         return respuesta_cacheada
 
-    # 1. Validar pertenencia del pedido
-    _validar_pertenencia_pedido_chofer(db, dto.id_pedido, usuario, alcance)
-
-    # 2. Validar suma de tramos contra monto total y contra el MontoTotal del Pedido en BD
+    # 1. Validar suma de tramos contra monto total
     if dto.monto_total <= 0 or any(p.monto <= 0 for p in dto.pagos):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -2652,75 +2681,179 @@ async def registrar_cobro_movil(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"La suma de los tramos de pago ({suma_tramos:.2f}) no coincide con el total declarado ({dto.monto_total:.2f})."
         )
-    monto_pedido_bd = db.execute(
-        text('SELECT COALESCE("MontoTotal", 0) FROM public."Pedido" WHERE "IdPedido" = :pid;'),
-        {"pid": dto.id_pedido},
-    ).scalar()
-    if monto_pedido_bd is not None and float(monto_pedido_bd) > 0 and dto.monto_total > float(monto_pedido_bd) + 0.01:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"El monto cobrado ({dto.monto_total:.2f}) excede el total registrado del pedido ({float(monto_pedido_bd):.2f})."
-        )
 
-    # 3. Procesar cada tramo de pago
     tramos_procesados = []
-    ruta_service = RutaService(db)
 
-    for p in dto.pagos:
-        es_digital = _es_metodo_qr_o_transferencia(p.metodo)
-        metodo = "QR / Transferencia" if es_digital else _normalizar_metodo_movil(p.metodo)
-        if es_digital:
-            # Exigir comprobante obligatorio
-            if not p.id_comprobante_archivo and not p.url_comprobante:
+    # 2A. Flujo SOLO COBRO CxC (sin id_pedido de entrega hoy)
+    if dto.id_pedido is None:
+        id_cliente_cxc = dto.id_cliente
+        suc_cliente = None
+        if not id_cliente_cxc and dto.id_punto_venta:
+            pv_row = db.execute(text("""
+                SELECT pv."IdCliente", c."IdSucursal"
+                FROM public."PuntoVenta" pv
+                JOIN public."Cliente" c ON pv."IdCliente" = c."IdCliente"
+                WHERE pv."IdPuntoVenta" = :pv_id
+                LIMIT 1;
+            """), {"pv_id": dto.id_punto_venta}).fetchone()
+            if pv_row:
+                id_cliente_cxc = int(pv_row[0])
+                suc_cliente = pv_row[1]
+        elif id_cliente_cxc:
+            cli_row = db.execute(
+                text('SELECT "IdSucursal" FROM public."Cliente" WHERE "IdCliente" = :cid LIMIT 1;'),
+                {"cid": id_cliente_cxc},
+            ).fetchone()
+            if cli_row:
+                suc_cliente = cli_row[0]
+
+        if not id_cliente_cxc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Debe indicar id_pedido, id_cliente o id_punto_venta para registrar el cobro."
+            )
+
+        if suc_cliente is not None:
+            alcance.validar_recurso(int(suc_cliente), "cliente", db=db)
+
+        cuentas_abiertas = db.execute(text("""
+            SELECT "IdCuentaCobrar", COALESCE("SaldoPendiente", 0)::float AS saldo
+            FROM public."CuentaCobrar"
+            WHERE "IdCliente" = :cid
+              AND COALESCE("SaldoPendiente", 0) > 0.01
+              AND "IdEstadoCuentaCobrar" NOT IN (3, 5)
+            ORDER BY "FechaVencimiento" ASC NULLS LAST, "IdCuentaCobrar" ASC;
+        """), {"cid": id_cliente_cxc}).mappings().fetchall()
+
+        if not cuentas_abiertas:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="El cliente no tiene cuentas por cobrar pendientes para aplicar este cobro."
+            )
+
+        saldo_total_abierto = round(sum(float(c["saldo"]) for c in cuentas_abiertas), 2)
+        if dto.monto_total > saldo_total_abierto + 0.01:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"El monto cobrado ({dto.monto_total:.2f}) excede el saldo pendiente de cuentas por cobrar ({saldo_total_abierto:.2f})."
+            )
+
+        cxc_service = CuentasCobrarService(db)
+        saldos_restantes = [[int(c["IdCuentaCobrar"]), float(c["saldo"])] for c in cuentas_abiertas]
+
+        for p in dto.pagos:
+            es_digital = _es_metodo_qr_o_transferencia(p.metodo)
+            metodo = "QR / Transferencia" if es_digital else _normalizar_metodo_movil(p.metodo)
+            if es_digital and not p.id_comprobante_archivo and not p.url_comprobante:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail="Todo cobro con QR / Transferencia exige obligatoriamente fotografía o comprobante digital."
                 )
 
-        ref = p.numero_referencia or f"MOVIL-{int(datetime.now().timestamp())}-{uuid.uuid4().hex[:4].upper()}"
+            ref = p.numero_referencia or f"MOVIL-CXC-{int(datetime.now().timestamp())}-{uuid.uuid4().hex[:4].upper()}"
+            id_metodo_pago = _resolver_id_metodo_pago(db, metodo)
+            por_aplicar = round(float(p.monto), 2)
 
-        # Resolver dinámicamente IdMetodoPago desde el catálogo MetodoPago
-        id_metodo_pago = _resolver_id_metodo_pago(db, metodo)
-        obs_pago = f"[{metodo}] {dto.observacion or ''}".strip()
-        if es_digital:
-            obs_pago += f" [PENDIENTE_APROBACION - Comprobante: {p.id_comprobante_archivo or p.url_comprobante}]"
+            for item_cxc in saldos_restantes:
+                if por_aplicar <= 0.009:
+                    break
+                if item_cxc[1] <= 0.009:
+                    continue
+                aplicar = round(min(por_aplicar, item_cxc[1]), 2)
+                dto_abono = AbonoCuentaCobrarCrear(
+                    IdCuentaCobrar=item_cxc[0],
+                    IdMetodoPago=id_metodo_pago,
+                    MetodoPago=metodo.upper(),
+                    MontoAbonado=aplicar,
+                    FechaAbono=fecha_actual_bolivia(),
+                    NumeroReferencia=ref,
+                    IdComprobanteArchivo=p.id_comprobante_archivo,
+                    Observacion=f"Cobro CxC móvil chofer #{uid} - {dto.observacion or ''}".strip()
+                )
+                abono_db = cxc_service.RegistrarAbonoChofer(dto_abono, id_usuario=uid)
+                item_cxc[1] = round(item_cxc[1] - aplicar, 2)
+                por_aplicar = round(por_aplicar - aplicar, 2)
 
-        pago_db = ruta_service.RegistrarCobroParada({
-            "IdPedido": dto.id_pedido,
-            "IdMetodoPago": id_metodo_pago,
-            "Monto": p.monto,
-            "NumeroReferencia": ref,
-            "LatitudCobro": dto.latitud,
-            "LongitudCobro": dto.longitud,
-            "Observacion": obs_pago
-        })
+                tramos_procesados.append({
+                    "metodo": metodo,
+                    "monto": aplicar,
+                    "numero_referencia": ref,
+                    "estado": "PENDIENTE_APROBACION",
+                    "id_pago_pedido": None,
+                    "id_abono_cuenta_cobrar": abono_db.get("IdAbonoCuentaCobrar") if isinstance(abono_db, dict) else None,
+                    "id_cuenta_cobrar": item_cxc[0],
+                })
+    else:
+        # 2B. Flujo cobro ligado a Pedido
+        _validar_pertenencia_pedido_chofer(db, dto.id_pedido, usuario, alcance)
 
-        # Si el método es QR / Transferencia, asentar en AbonoCuentaCobrar en estado PENDIENTE_APROBACION
-        id_abono_creado = None
-        id_cxc = None
-        if es_digital:
-            id_cxc, id_abono_creado = _asegurar_cxc_y_abono_bancario_chofer(
-                db=db,
-                uid=uid,
-                id_pedido=dto.id_pedido,
-                metodo="QR / Transferencia",
-                monto=p.monto,
-                numero_referencia=ref,
-                id_comprobante_archivo=p.id_comprobante_archivo,
-                url_comprobante=p.url_comprobante,
-                alcance=alcance,
-                observacion=dto.observacion
+        monto_pedido_bd = db.execute(
+            text('SELECT COALESCE("MontoTotal", 0) FROM public."Pedido" WHERE "IdPedido" = :pid;'),
+            {"pid": dto.id_pedido},
+        ).scalar()
+        if monto_pedido_bd is not None and float(monto_pedido_bd) > 0 and dto.monto_total > float(monto_pedido_bd) + 0.01:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"El monto cobrado ({dto.monto_total:.2f}) excede el total registrado del pedido ({float(monto_pedido_bd):.2f})."
             )
 
-        tramos_procesados.append({
-            "metodo": metodo,
-            "monto": p.monto,
-            "numero_referencia": ref,
-            "estado": "PENDIENTE_APROBACION" if es_digital else "CONFIRMADO",
-            "id_pago_pedido": pago_db.get("IdPagoPedido") if isinstance(pago_db, dict) else None,
-            "id_abono_cuenta_cobrar": id_abono_creado,
-            "id_cuenta_cobrar": id_cxc
-        })
+        ruta_service = RutaService(db)
+
+        for p in dto.pagos:
+            es_digital = _es_metodo_qr_o_transferencia(p.metodo)
+            metodo = "QR / Transferencia" if es_digital else _normalizar_metodo_movil(p.metodo)
+            if es_digital:
+                # Exigir comprobante obligatorio
+                if not p.id_comprobante_archivo and not p.url_comprobante:
+                    raise HTTPException(
+                        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                        detail="Todo cobro con QR / Transferencia exige obligatoriamente fotografía o comprobante digital."
+                    )
+
+            ref = p.numero_referencia or f"MOVIL-{int(datetime.now().timestamp())}-{uuid.uuid4().hex[:4].upper()}"
+
+            # Resolver dinámicamente IdMetodoPago desde el catálogo MetodoPago
+            id_metodo_pago = _resolver_id_metodo_pago(db, metodo)
+            obs_pago = f"[{metodo}] {dto.observacion or ''}".strip()
+            if es_digital:
+                obs_pago += f" [PENDIENTE_APROBACION - Comprobante: {p.id_comprobante_archivo or p.url_comprobante}]"
+
+            pago_db = ruta_service.RegistrarCobroParada({
+                "IdPedido": dto.id_pedido,
+                "IdMetodoPago": id_metodo_pago,
+                "Monto": p.monto,
+                "NumeroReferencia": ref,
+                "LatitudCobro": dto.latitud,
+                "LongitudCobro": dto.longitud,
+                "Observacion": obs_pago
+            })
+
+            # Si el método es QR / Transferencia, asentar en AbonoCuentaCobrar en estado PENDIENTE_APROBACION
+            id_abono_creado = None
+            id_cxc = None
+            if es_digital:
+                id_cxc, id_abono_creado = _asegurar_cxc_y_abono_bancario_chofer(
+                    db=db,
+                    uid=uid,
+                    id_pedido=dto.id_pedido,
+                    metodo="QR / Transferencia",
+                    monto=p.monto,
+                    numero_referencia=ref,
+                    id_comprobante_archivo=p.id_comprobante_archivo,
+                    url_comprobante=p.url_comprobante,
+                    alcance=alcance,
+                    observacion=dto.observacion
+                )
+
+            tramos_procesados.append({
+                "metodo": metodo,
+                "monto": p.monto,
+                "numero_referencia": ref,
+                "estado": "PENDIENTE_APROBACION" if es_digital else "CONFIRMADO",
+                "id_pago_pedido": pago_db.get("IdPagoPedido") if isinstance(pago_db, dict) else None,
+                "id_abono_cuenta_cobrar": id_abono_creado,
+                "id_cuenta_cobrar": id_cxc
+            })
 
     respuesta_datos = {
         "codigo": "EXITO",

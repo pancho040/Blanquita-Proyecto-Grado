@@ -333,10 +333,46 @@ class RutaRepository:
                     COALESCE(cxc_agg.max_dias_mora, 0) > 30
                     OR (COALESCE(c."BloqueadoPorMora", false) AND COALESCE(cxc_agg.saldo_pendiente_cxc, 0) > 0.01)
                 ) as "bloqueado_mora",
-                COALESCE(cxc_agg.detalle_deudas_cxc, '[]'::json) as "detalle_deudas_cxc"
+                COALESCE(cxc_agg.detalle_deudas_cxc, '[]'::json) as "detalle_deudas_cxc",
+                (
+                    COALESCE(ped_hoy.id_estado_pedido, 0) IN (3, 4)
+                    OR COALESCE(ab_hoy.total_abonado_hoy, 0) > 0.01
+                ) as "esEjecutada",
+                CASE
+                    WHEN COALESCE(ped_hoy.id_estado_pedido, 0) = 3 THEN 'ENTREGADO'
+                    WHEN COALESCE(ped_hoy.id_estado_pedido, 0) = 4 THEN 'NO_ENTREGADO'
+                    WHEN COALESCE(ab_hoy.total_abonado_hoy, 0) > 0.01 THEN 'COBRADO'
+                    ELSE 'PENDIENTE'
+                END as "estado_visita_hoy",
+                COALESCE(ped_hoy.fecha_entrega, ab_hoy.ultima_fecha_abono) as "fecha_visita_hoy",
+                COALESCE(ab_hoy.total_abonado_hoy, ped_hoy.monto_pedido, 0)::float as "monto_cobrado_hoy"
             FROM "RutaPuntoVenta" rpv
             JOIN "PuntoVenta" pv ON rpv."IdPuntoVenta" = pv."IdPuntoVenta"
             JOIN "Cliente" c ON pv."IdCliente" = c."IdCliente"
+            LEFT JOIN (
+                SELECT DISTINCT ON (p."IdPuntoVenta")
+                    p."IdPuntoVenta",
+                    p."IdEstadoPedido" as id_estado_pedido,
+                    p."FechaEntrega" as fecha_entrega,
+                    COALESCE(p."MontoTotal", 0)::float as monto_pedido
+                FROM public."Pedido" p
+                JOIN public."AsignacionRuta" ar ON p."IdAsignacionRuta" = ar."IdAsignacionRuta"
+                WHERE ar."IdRutaDistribucion" = :id_ruta
+                  AND ar."FechaAsignacion" = :hoy
+                  AND UPPER(COALESCE(ar."Estado", '')) NOT IN ('CANCELADA', 'CANCELADO')
+                ORDER BY p."IdPuntoVenta", (CASE WHEN p."IdEstadoPedido" IN (3, 4) THEN 0 ELSE 1 END), p."IdPedido" DESC
+            ) ped_hoy ON pv."IdPuntoVenta" = ped_hoy."IdPuntoVenta"
+            LEFT JOIN (
+                SELECT
+                    cxc."IdCliente",
+                    SUM(a."MontoAbonado")::float as total_abonado_hoy,
+                    MAX(a."FechaAbono") as ultima_fecha_abono
+                FROM public."AbonoCuentaCobrar" a
+                JOIN public."CuentaCobrar" cxc ON a."IdCuentaCobrar" = cxc."IdCuentaCobrar"
+                WHERE DATE(a."FechaAbono") = :hoy
+                  AND COALESCE(a."EstadoAprobacion", 'PENDIENTE_APROBACION') IN ('PENDIENTE_APROBACION', 'APROBADO')
+                GROUP BY cxc."IdCliente"
+            ) ab_hoy ON c."IdCliente" = ab_hoy."IdCliente"
             LEFT JOIN (
                 SELECT
                     cxc."IdCliente",
@@ -368,7 +404,8 @@ class RutaRepository:
             WHERE rpv."IdRutaDistribucion" = :id_ruta
             ORDER BY rpv."OrdenVisita" ASC;
         """
-        return self.caller.LlamarFuncion(sql, {"id_ruta": id_ruta}, commit=False)
+        from app.utils.fechas import fecha_actual_bolivia
+        return self.caller.LlamarFuncion(sql, {"id_ruta": id_ruta, "hoy": fecha_actual_bolivia()}, commit=False)
 
     def GuardarPuntosVentaRuta(self, id_ruta: int, puntos: list[dict]) -> None:
         import json
@@ -712,10 +749,21 @@ class RutaRepository:
                 CASE 
                     WHEN ar."IdAsignacionRuta" IS NULL THEN 0
                     ELSE COALESCE((
-                        SELECT COUNT(DISTINCT p."IdPuntoVenta")
-                        FROM "Pedido" p
-                        WHERE p."IdAsignacionRuta" = ar."IdAsignacionRuta"
-                          AND p."IdEstadoPedido" = 3
+                        SELECT COUNT(DISTINCT pv_ok) FROM (
+                            SELECT p."IdPuntoVenta" AS pv_ok
+                            FROM "Pedido" p
+                            WHERE p."IdAsignacionRuta" = ar."IdAsignacionRuta"
+                              AND p."IdEstadoPedido" = 3
+                            UNION
+                            SELECT rpv."IdPuntoVenta" AS pv_ok
+                            FROM "RutaPuntoVenta" rpv
+                            JOIN "PuntoVenta" pv ON rpv."IdPuntoVenta" = pv."IdPuntoVenta"
+                            JOIN "CuentaCobrar" cxc ON cxc."IdCliente" = pv."IdCliente"
+                            JOIN "AbonoCuentaCobrar" a ON a."IdCuentaCobrar" = cxc."IdCuentaCobrar"
+                            WHERE rpv."IdRutaDistribucion" = ar."IdRutaDistribucion"
+                              AND DATE(a."FechaAbono") = :fecha_evaluar
+                              AND COALESCE(a."EstadoAprobacion", 'PENDIENTE_APROBACION') IN ('PENDIENTE_APROBACION', 'APROBADO')
+                        ) completadas
                     ), 0)
                 END as "ParadasCompletadas",
                 CASE 
@@ -741,7 +789,17 @@ class RutaRepository:
                 END as "SegundosDesdeUltimoReporte"
             FROM "Usuario" u
             LEFT JOIN "TrackingChofer" t ON t."IdUsuarioRepartidor" = u."IdUsuario"
-            LEFT JOIN "AsignacionRuta" ar ON (ar."IdUsuarioRepartidor" = u."IdUsuario" AND ar."FechaAsignacion" = :fecha_evaluar)
+            LEFT JOIN LATERAL (
+                SELECT *
+                FROM "AsignacionRuta" ar_sub
+                WHERE ar_sub."IdUsuarioRepartidor" = u."IdUsuario"
+                  AND ar_sub."FechaAsignacion" = :fecha_evaluar
+                  AND UPPER(COALESCE(ar_sub."Estado", '')) NOT IN ('CANCELADA', 'CANCELADO')
+                ORDER BY
+                    (CASE WHEN UPPER(COALESCE(ar_sub."Estado", '')) IN ('EN RUTA', 'EN PROCESO', 'APROBADA') THEN 0 ELSE 1 END),
+                    ar_sub."IdAsignacionRuta" DESC
+                LIMIT 1
+            ) ar ON true
             LEFT JOIN "RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
             LEFT JOIN "ZonaDistribucion" z ON r."IdZonaDistribucion" = z."IdZonaDistribucion"
             WHERE u."IdRol" = 6 AND u."IdEstadoUsuario" = 1 {filtro_sucursal}
