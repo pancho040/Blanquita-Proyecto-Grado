@@ -298,6 +298,7 @@ export default function PanelGerencialUnificado({ usuario = null }) {
 
   const [sucursales, setSucursales] = useState([]);
   const [datosPorTab, setDatosPorTab] = useState({});
+  const [errorPorTab, setErrorPorTab] = useState({});
   const [cargandoTab, setCargandoTab] = useState(true);
   const [refrescando, setRefrescando] = useState(false);
 
@@ -323,6 +324,7 @@ export default function PanelGerencialUnificado({ usuario = null }) {
       } else {
         setCargandoTab(true);
       }
+      setErrorPorTab((prev) => ({ ...prev, [tab]: null }));
       try {
         const data = await ObtenerAnaliticaTab(tab, {
           fechaInicio,
@@ -336,7 +338,11 @@ export default function PanelGerencialUnificado({ usuario = null }) {
         }
       } catch (err) {
         console.error(`Error cargando analitica (${tab}):`, err);
-        notificarError(err, "cargar");
+        const msg = notificarError(err, "cargar");
+        setErrorPorTab((prev) => ({
+          ...prev,
+          [tab]: msg || "No se pudo cargar la información del panel gerencial.",
+        }));
       } finally {
         setCargandoTab(false);
         setRefrescando(false);
@@ -348,6 +354,7 @@ export default function PanelGerencialUnificado({ usuario = null }) {
   // Cuando cambian filtros globales, limpiamos cache local de tabs inactivas y cargamos la activa
   useEffect(() => {
     setDatosPorTab({});
+    setErrorPorTab({});
     cargarTab(tabActiva, false);
   }, [fechaInicio, fechaFin, idSucursal]);
 
@@ -500,6 +507,30 @@ export default function PanelGerencialUnificado({ usuario = null }) {
       {/* CONTENIDO DE CADA PESTANA */}
       {cargandoTab && tabActiva !== "reportes" && !datosPorTab[tabActiva] ? (
         <SkeletonGrid />
+      ) : null}
+
+      {!cargandoTab && tabActiva !== "reportes" && !datosPorTab[tabActiva] && errorPorTab[tabActiva] ? (
+        <div className="bg-white dark:bg-[#0F172A] border border-red-200 dark:border-red-900/60 rounded p-6 flex flex-col items-center justify-center text-center gap-3">
+          <AlertTriangle className="h-6 w-6 text-red-600 dark:text-red-400" />
+          <div className="space-y-1 max-w-md">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              No se pudieron cargar los datos de esta vista
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              {errorPorTab[tabActiva]}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => cargarTab(tabActiva, true)}
+            className="h-8 text-xs cursor-pointer"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Reintentar
+          </Button>
+        </div>
       ) : null}
 
       {/* 1. RESUMEN EJECUTIVO */}

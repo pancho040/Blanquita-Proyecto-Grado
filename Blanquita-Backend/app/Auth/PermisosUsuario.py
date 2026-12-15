@@ -140,6 +140,10 @@ def tiene_permiso_ruta_backend(permisos_data: Dict[str, Any], path: str) -> bool
     perms = permisos_data.get("permisos") or {}
     p = (path or "").lower()
 
+    # Administración / Gerencia
+    if p.startswith("/gerencia") or p.startswith("/api/gerencia"):
+        return _tiene_parte_o_modulo(perms.get("administracion"), ["gerencia/inicio"])
+
     # Contabilidad
     if p.startswith("/tesoreria/caja-chica"):
         return _tiene_parte_o_modulo(perms.get("contabilidad"), ["caja-chica", "aprobaciones", "caja"])

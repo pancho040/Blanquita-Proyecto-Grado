@@ -2,12 +2,13 @@ import os
 import logging
 from datetime import date
 from typing import List, Optional
-from fastapi import APIRouter, Depends, Query, HTTPException, status, Header, Response
+from fastapi import APIRouter, Depends, Query, HTTPException, Request, status, Header, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.Config.supabase import get_db
 from app.Auth.Dependencies import require_role, get_current_user
+from app.Auth.PermisosUsuario import obtener_permisos_usuario, tiene_permiso_ruta_backend
 from app.Constants.Roles import ROL_GERENTE_GENERAL, ROL_CONTADOR
 from app.Auth.AlcanceSucursal import AlcanceUsuario, DependenciaAlcanceSucursal
 from app.core.cache import memory_cache, aplicar_headers_cache
@@ -26,10 +27,27 @@ from app.Models.Gerencia.GerenciaModel import (
 
 logger = logging.getLogger(__name__)
 
+def require_gerencia_acceso(
+    request: Request,
+    usuario_actual: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Permite acceso a Gerencia General, Contabilidad, Administradores (IsAdmin) o permiso personalizado."""
+    if usuario_actual.get("IsAdmin") or usuario_actual.get("IdRol") in (ROL_GERENTE_GENERAL, ROL_CONTADOR):
+        return usuario_actual
+    permisos_data = obtener_permisos_usuario(usuario_actual["IdUsuario"], db)
+    if tiene_permiso_ruta_backend(permisos_data, request.url.path):
+        return usuario_actual
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="No tienes permisos para realizar esta acción",
+    )
+
+
 router = APIRouter(
     prefix="/gerencia",
     tags=["Gerencia General"],
-    dependencies=[Depends(require_role([ROL_GERENTE_GENERAL, ROL_CONTADOR]))]
+    dependencies=[Depends(require_gerencia_acceso)]
 )
 
 
