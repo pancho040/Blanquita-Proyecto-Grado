@@ -21,6 +21,7 @@ from typing import Optional, List, Dict, Any
 from app.utils.fechas import fecha_actual_bolivia, normalizar_fecha_bolivia, ahora_bolivia, zona_horaria_bolivia
 
 from fastapi import APIRouter, Depends, Request, Header, HTTPException, status, UploadFile, File, Form
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -35,6 +36,7 @@ from app.Middleware.Idempotencia import IdempotenciaService
 from app.Services.Logistica.RutaService import RutaService
 from app.utils.calculo_entrega import calcular_total_entrega, validar_coherencia_cobro, redondear_dos_decimales
 from app.Services.Contabilidad.CuentasCobrarService import CuentasCobrarService
+from app.Services.Contabilidad.TesoreriaService import TesoreriaService
 from app.Services.Logistica.InventarioComercialService import InventarioComercialService
 from app.Services.Common.FileStorageService import FileStorageService
 from app.Services.Logistica.FlotaWebSocketManager import flota_ws_manager
@@ -187,6 +189,236 @@ def _verificar_idempotencia_escritura(
         endpoint=endpoint
     )
     return hash_cuerpo, respuesta_cacheada
+
+
+def _es_metodo_qr_o_transferencia(metodo: Optional[str]) -> bool:
+    u = str(metodo or "").strip().upper()
+    return ("QR" in u) or ("TRANSFER" in u)
+
+
+def _normalizar_metodo_movil(metodo: Optional[str]) -> str:
+    return TesoreriaService.normalizar_metodo_pago(metodo)
+
+
+def _punto_en_poligono_geojson(lat: float, lng: float, geojson: Any) -> bool:
+    """Ray-casting sobre GeoJSON Polygon o MultiPolygon (coordenadas [lng, lat])."""
+    if not geojson:
+        return False
+    if isinstance(geojson, str):
+        try:
+            import json
+            geojson = json.loads(geojson)
+        except Exception:
+            return False
+    if not isinstance(geojson, dict):
+        return False
+    gtype = geojson.get("type")
+    rings = []
+    if gtype == "Polygon":
+        coords = geojson.get("coordinates") or []
+        if coords:
+            rings.append(coords[0])
+    elif gtype == "MultiPolygon":
+        for poly in (geojson.get("coordinates") or []):
+            if poly:
+                rings.append(poly[0])
+    for ring in rings:
+        if not ring or len(ring) < 3:
+            continue
+        inside = False
+        n = len(ring)
+        j = n - 1
+        for i in range(n):
+            xi, yi = float(ring[i][0]), float(ring[i][1])
+            xj, yj = float(ring[j][0]), float(ring[j][1])
+            intersect = ((yi > lat) != (yj > lat)) and (
+                lng < (xj - xi) * (lat - yi) / ((yj - yi) if (yj - yi) != 0 else 1e-12) + xi
+            )
+            if intersect:
+                inside = not inside
+            j = i
+        if inside:
+            return True
+    return False
+
+
+def _distancia_metros(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    import math
+    r = 6371000.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lng2 - lng1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.atan2(math.sqrt(a), math.sqrt(max(1 - a, 0.0)))
+
+
+def _detectar_zona_y_rutas_por_coordenadas(
+    db: Session,
+    lat: Optional[float],
+    lng: Optional[float],
+    sucursal_id: int,
+) -> tuple[Optional[dict], list[dict]]:
+    """Detecta la zona de distribución por polígono GeoJSON o cercanía al centroide y retorna sus rutas sugeridas."""
+    if lat is None or lng is None or (float(lat) == 0.0 and float(lng) == 0.0):
+        return None, []
+
+    lat_f, lng_f = float(lat), float(lng)
+    zonas = db.execute(text("""
+        SELECT "IdZonaDistribucion", "NombreZona", "Ciudad", "Descripcion",
+               poligono_geojson, centro_lat, centro_lng, COALESCE(radio_metros, 1600) as radio_metros
+        FROM public."ZonaDistribucion"
+        WHERE COALESCE("Activa", true) = true
+          AND "IdSucursal" = :sid
+        ORDER BY "IdZonaDistribucion" ASC;
+    """), {"sid": sucursal_id}).mappings().fetchall()
+
+    zona_detectada = None
+    # 1. Prioridad: punto dentro de polígono GeoJSON
+    for z in zonas:
+        if _punto_en_poligono_geojson(lat_f, lng_f, z.get("poligono_geojson")):
+            zona_detectada = dict(z)
+            break
+
+    # 2. Fallback: zona más cercana por centroide
+    if not zona_detectada:
+        mejor_dist = None
+        for z in zonas:
+            clat = z.get("centro_lat")
+            clng = z.get("centro_lng")
+            if clat is None or clng is None:
+                continue
+            dist = _distancia_metros(lat_f, lng_f, float(clat), float(clng))
+            if mejor_dist is None or dist < mejor_dist:
+                mejor_dist = dist
+                zona_detectada = dict(z)
+                zona_detectada["distancia_metros"] = round(dist, 1)
+
+    if not zona_detectada:
+        return None, []
+
+    zona_out = {
+        "id_zona": int(zona_detectada["IdZonaDistribucion"]),
+        "nombre_zona": zona_detectada["NombreZona"],
+        "ciudad": zona_detectada.get("Ciudad"),
+        "centro_lat": float(zona_detectada["centro_lat"]) if zona_detectada.get("centro_lat") is not None else None,
+        "centro_lng": float(zona_detectada["centro_lng"]) if zona_detectada.get("centro_lng") is not None else None,
+        "radio_metros": int(zona_detectada.get("radio_metros") or 1600),
+    }
+
+    rutas_rows = db.execute(text("""
+        SELECT "IdRutaDistribucion", "NombreRuta",
+               COALESCE("dia_semana", "DiaSemana") as dia_semana,
+               "Descripcion"
+        FROM public."RutaDistribucion"
+        WHERE "IdZonaDistribucion" = :zid
+          AND COALESCE("Activa", true) = true
+        ORDER BY COALESCE("dia_semana", "DiaSemana") ASC, "NombreRuta" ASC;
+    """), {"zid": zona_out["id_zona"]}).mappings().fetchall()
+
+    rutas_sugeridas = [
+        {
+            "id_ruta": int(r["IdRutaDistribucion"]),
+            "nombre_ruta": r["NombreRuta"],
+            "dia_semana": int(r["dia_semana"]) if r.get("dia_semana") is not None else None,
+            "descripcion": r.get("Descripcion"),
+        }
+        for r in rutas_rows
+    ]
+    return zona_out, rutas_sugeridas
+
+
+def _construir_detalle_por_cliente(
+    db: Session,
+    id_chofer: int,
+    fecha_objetivo: date,
+    id_asignacion: Optional[int] = None,
+) -> list[dict]:
+    """Construye el desglose trazable por cliente: entregado, cobrado por método, crédito y diferencia."""
+    params: Dict[str, Any] = {"uid": id_chofer, "fec": fecha_objetivo}
+    filtro_ped = 'DATE(COALESCE(p."FechaEntrega", p."FechaPedido") AT TIME ZONE \'America/La_Paz\') = :fec'
+    if id_asignacion:
+        filtro_ped = '(p."IdAsignacionRuta" = :asig OR ' + filtro_ped + ')'
+        params["asig"] = id_asignacion
+
+    peds = db.execute(text(f"""
+        SELECT p."IdPedido", p."IdCliente",
+               COALESCE(NULLIF(TRIM(c."NombreComercial"), ''), c."RazonSocial", 'Cliente') as cliente,
+               p."IdEstadoPedido",
+               COALESCE(p."MontoTotal", 0)::float as monto_pedido
+        FROM public."Pedido" p
+        LEFT JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
+        WHERE p."IdUsuarioRepartidor" = :uid
+          AND {filtro_ped};
+    """), params).mappings().fetchall()
+
+    if not peds:
+        return []
+
+    ped_ids = [int(p["IdPedido"]) for p in peds]
+    pagos_rows = db.execute(text("""
+        SELECT pp."IdPedido", pp."Monto"::float as monto,
+               COALESCE(mp."NombreMetodoPago", 'Efectivo') as metodo
+        FROM public."PagoPedido" pp
+        LEFT JOIN public."MetodoPago" mp ON pp."IdMetodoPago" = mp."IdMetodoPago"
+        WHERE pp."IdPedido" = ANY(:pids);
+    """), {"pids": ped_ids}).mappings().fetchall()
+
+    cxc_rows = db.execute(text("""
+        SELECT "IdPedido", COALESCE("SaldoPendiente", 0)::float as saldo_credito
+        FROM public."CuentaCobrar"
+        WHERE "IdPedido" = ANY(:pids);
+    """), {"pids": ped_ids}).mappings().fetchall()
+
+    pagos_por_ped: Dict[int, list[dict]] = {}
+    for pg in pagos_rows:
+        pagos_por_ped.setdefault(int(pg["IdPedido"]), []).append(dict(pg))
+
+    cred_por_ped: Dict[int, float] = {}
+    for cr in cxc_rows:
+        cred_por_ped[int(cr["IdPedido"])] = cred_por_ped.get(int(cr["IdPedido"]), 0.0) + float(cr["saldo_credito"] or 0.0)
+
+    por_cliente: Dict[int, dict] = {}
+    for p in peds:
+        cid = int(p["IdCliente"] or 0)
+        pid = int(p["IdPedido"])
+        entry = por_cliente.setdefault(cid, {
+            "id_cliente": cid,
+            "cliente": p["cliente"],
+            "pedidos_entregados": 0,
+            "entregado_total": 0.0,
+            "cobrado_efectivo": 0.0,
+            "cobrado_qr_transferencia": 0.0,
+            "cobrado_total": 0.0,
+            "credito_otorgado": 0.0,
+        })
+        if p.get("IdEstadoPedido") == 3:
+            entry["pedidos_entregados"] += 1
+            entry["entregado_total"] = round(entry["entregado_total"] + float(p["monto_pedido"] or 0.0), 2)
+
+        for pg in pagos_por_ped.get(pid, []):
+            m_val = float(pg.get("monto") or 0.0)
+            if _es_metodo_qr_o_transferencia(pg.get("metodo")):
+                entry["cobrado_qr_transferencia"] = round(entry["cobrado_qr_transferencia"] + m_val, 2)
+            else:
+                entry["cobrado_efectivo"] = round(entry["cobrado_efectivo"] + m_val, 2)
+            entry["cobrado_total"] = round(entry["cobrado_total"] + m_val, 2)
+
+        entry["credito_otorgado"] = round(entry["credito_otorgado"] + cred_por_ped.get(pid, 0.0), 2)
+
+    resultado = []
+    for entry in por_cliente.values():
+        dif = round((entry["cobrado_total"] + entry["credito_otorgado"]) - entry["entregado_total"], 2)
+        entry["diferencia"] = dif
+        if dif > 0.05:
+            entry["tipo_diferencia"] = "DE_MAS"
+        elif dif < -0.05:
+            entry["tipo_diferencia"] = "DE_MENOS"
+        else:
+            entry["tipo_diferencia"] = "EXACTO"
+        resultado.append(entry)
+
+    resultado.sort(key=lambda x: x["cliente"])
+    return resultado
 
 
 def _resolver_id_metodo_pago(db: Session, nombre_metodo: str) -> int:
@@ -740,6 +972,85 @@ def _sanitizar_y_enriquecer_paradas(
         for r in db.execute(sql_stk_bulk, {"cid": id_chofer, "pids": all_pres_ids}).mappings().fetchall():
             stock_map[int(r["presentacion_id"])] = float(r["stock_camion"] or 0)
 
+    # 9b. Precarga en lote: CxC pendiente, PlanPago cuotas pendientes y bloqueo por mora > 30 días por cliente
+    cliente_ids = list({
+        int(p["IdCliente"])
+        for p in paradas_trabajo
+        if p.get("IdCliente") is not None
+    })
+    cxc_por_cliente: Dict[int, Dict[str, Any]] = {}
+    cuotas_por_cliente: Dict[int, List[Dict[str, Any]]] = {}
+    dias_bloqueo_mora = 30
+    if cliente_ids:
+        try:
+            dias_bloqueo_mora = CuentasCobrarService(db).repo.ObtenerDiasBloqueoMora()
+        except Exception:
+            dias_bloqueo_mora = 30
+        try:
+            filas_cxc = db.execute(text("""
+                SELECT c."IdCliente",
+                       COALESCE(c."BloqueadoPorMora", false) as bloqueado_flag,
+                       COALESCE(SUM(cxc."SaldoPendiente"), 0)::float as saldo_pendiente,
+                       COALESCE(MAX(CASE
+                           WHEN cxc."SaldoPendiente" > 0.01 AND cxc."FechaVencimiento" IS NOT NULL AND CURRENT_DATE > cxc."FechaVencimiento"
+                           THEN (CURRENT_DATE - cxc."FechaVencimiento")
+                           ELSE COALESCE(cxc."DiasMora", 0)
+                       END), 0) as max_dias_mora
+                FROM public."Cliente" c
+                LEFT JOIN public."CuentaCobrar" cxc
+                       ON c."IdCliente" = cxc."IdCliente"
+                      AND COALESCE(cxc."SaldoPendiente", 0) > 0.01
+                      AND cxc."IdEstadoCuentaCobrar" NOT IN (3, 5)
+                WHERE c."IdCliente" = ANY(:cids)
+                GROUP BY c."IdCliente", c."BloqueadoPorMora";
+            """), {"cids": cliente_ids}).mappings().fetchall()
+            for r in filas_cxc:
+                cid = int(r["IdCliente"])
+                saldo_c = round(float(r["saldo_pendiente"] or 0.0), 2)
+                max_m = int(r["max_dias_mora"] or 0)
+                bloq = (max_m > dias_bloqueo_mora) or (bool(r["bloqueado_flag"]) and saldo_c > 0.01)
+                cxc_por_cliente[cid] = {
+                    "saldo_pendiente_cxc": saldo_c,
+                    "max_dias_mora": max_m,
+                    "bloqueado_mora": bloq,
+                }
+        except Exception as e_cxc:
+            logger.debug(f"[_sanitizar_y_enriquecer_paradas] Error cargando CxC en lote: {e_cxc}")
+
+        try:
+            filas_pp = db.execute(text("""
+                SELECT cxc."IdCliente",
+                       pp."IdPlanPago",
+                       pp."IdCuentaCobrar",
+                       pp."NumeroCuota",
+                       pp."MontoSugerido"::float as monto_sugerido,
+                       COALESCE(pp."MontoPagado", 0)::float as monto_pagado,
+                       pp."FechaProgramada",
+                       cxc."NumeroNotaVenta"
+                FROM public."PlanPago" pp
+                JOIN public."CuentaCobrar" cxc ON pp."IdCuentaCobrar" = cxc."IdCuentaCobrar"
+                WHERE cxc."IdCliente" = ANY(:cids)
+                  AND COALESCE(pp."Pagada", false) = false
+                  AND COALESCE(cxc."SaldoPendiente", 0) > 0.01
+                ORDER BY pp."FechaProgramada" ASC, pp."NumeroCuota" ASC;
+            """), {"cids": cliente_ids}).mappings().fetchall()
+            for r in filas_pp:
+                cid = int(r["IdCliente"])
+                sug = float(r["monto_sugerido"] or 0.0)
+                pag = float(r["monto_pagado"] or 0.0)
+                cuotas_por_cliente.setdefault(cid, []).append({
+                    "id_plan_pago": int(r["IdPlanPago"]),
+                    "id_cuenta_cobrar": int(r["IdCuentaCobrar"]),
+                    "numero_nota": r.get("NumeroNotaVenta"),
+                    "numero_cuota": int(r["NumeroCuota"]),
+                    "monto_sugerido": round(sug, 2),
+                    "monto_pagado": round(pag, 2),
+                    "saldo_cuota": round(max(sug - pag, 0.0), 2),
+                    "fecha_programada": str(r["FechaProgramada"]) if r.get("FechaProgramada") else None,
+                })
+        except Exception as e_pp:
+            logger.debug(f"[_sanitizar_y_enriquecer_paradas] Error cargando PlanPago en lote: {e_pp}")
+
     # 10. Ensamblado final en memoria (cero consultas DB en el bucle)
     paradas_sanitizadas = []
     for p, raw_items in zip(paradas_trabajo, raw_items_por_parada):
@@ -753,6 +1064,30 @@ def _sanitizar_y_enriquecer_paradas(
         )
         p["items"] = items
         p["productos_programados"] = items
+
+        cid_int = int(p["IdCliente"]) if p.get("IdCliente") is not None else None
+        info_cxc = cxc_por_cliente.get(cid_int, {"saldo_pendiente_cxc": 0.0, "max_dias_mora": 0, "bloqueado_mora": False}) if cid_int else {"saldo_pendiente_cxc": 0.0, "max_dias_mora": 0, "bloqueado_mora": False}
+        cuotas_cli = cuotas_por_cliente.get(cid_int, []) if cid_int else []
+        saldo_cxc = info_cxc["saldo_pendiente_cxc"]
+
+        tiene_items_venta = any(float(it.get("cantidad") or 0) > 0 for it in items)
+        tiene_pedido_pend = bool(p.get("IdPedido") and p.get("IdEstadoPedido") not in (3, 4))
+        tiene_venta = tiene_items_venta or tiene_pedido_pend
+        tiene_deuda = saldo_cxc > 0.01
+
+        if tiene_deuda and not tiene_venta:
+            tipo_op_sug = "SOLO_COBRO"
+        elif tiene_deuda and tiene_venta:
+            tipo_op_sug = "VENTA_Y_COBRO"
+        else:
+            tipo_op_sug = "VENTA"
+
+        p["saldo_pendiente_cxc"] = saldo_cxc
+        p["max_dias_mora"] = info_cxc["max_dias_mora"]
+        p["bloqueado_mora"] = info_cxc["bloqueado_mora"]
+        p["cuotas_pendientes"] = cuotas_cli
+        p["tipo_operacion_sugerida"] = tipo_op_sug
+
         paradas_sanitizadas.append(p)
 
     return paradas_sanitizadas
@@ -791,8 +1126,8 @@ def _sincronizar_o_crear_nota_venta_entrega(
         # Priorizar el MontoTotal del Pedido calculado en servidor; nunca permitir que el cliente reduzca el total
         total_venta = monto_total_ped if monto_total_ped > 0 else float(datos_cobro.get("monto_total") or 0.0)
         tramos = datos_cobro.get("tramos") or []
-        monto_ef = sum(max(float(t.get("monto") or 0.0), 0.0) for t in tramos if t.get("metodo") == "EFECTIVO")
-        monto_qr = sum(max(float(t.get("monto") or 0.0), 0.0) for t in tramos if t.get("metodo") in ("QR", "TRANSFERENCIA"))
+        monto_ef = sum(max(float(t.get("monto") or 0.0), 0.0) for t in tramos if str(t.get("metodo") or "").upper() == "EFECTIVO")
+        monto_qr = sum(max(float(t.get("monto") or 0.0), 0.0) for t in tramos if _es_metodo_qr_o_transferencia(t.get("metodo")))
         total_cancelado = round(monto_ef + monto_qr, 2)
         saldo_pendiente = round(max(total_venta - total_cancelado, 0.0), 2)
         monto_cr = saldo_pendiente
@@ -809,7 +1144,7 @@ def _sincronizar_o_crear_nota_venta_entrega(
         if monto_ef > 0 and monto_qr > 0:
             metodo_pago = "Mixto"
         elif monto_qr > 0:
-            metodo_pago = "QR"
+            metodo_pago = "QR / Transferencia"
         elif monto_ef > 0:
             metodo_pago = "Efectivo"
         else:
@@ -1482,6 +1817,7 @@ def obtener_mi_inventario_camion(
 # 3. REGISTRAR ENTREGA (TOTAL O PARCIAL, BANDEO, FIRMA)
 # ==============================================================================
 @ChoferMovilRouter.post("/entregar")
+@ChoferMovilRouter.post("/entregas")
 async def registrar_entrega_movil(
     request: Request,
     dto: EntregaMovilRequestPayload,
@@ -1517,6 +1853,7 @@ async def registrar_entrega_movil(
     id_pv_req = getattr(dto, "id_punto_venta", None)
     id_cli_req = getattr(dto, "id_cliente", None)
 
+    cuerpo_dict = {}
     try:
         import json
         cuerpo_dict = json.loads(cuerpo_bytes.decode("utf-8")) if cuerpo_bytes else {}
@@ -1640,6 +1977,11 @@ async def registrar_entrega_movil(
                 WHERE pv."IdPuntoVenta" = :pvid;
             """), {"pvid": int(id_pv_req)}).mappings().fetchone()
             id_cli_efectivo = (row_cli_info["IdCliente"] if row_cli_info else None) or id_cli_req
+            if not row_cli_info or not id_cli_efectivo:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"No se encontró el punto de venta #{id_pv_req} o su cliente asociado."
+                )
 
             subtotal_auto = 0.0
             items_a_insertar = []
@@ -1726,6 +2068,21 @@ async def registrar_entrega_movil(
         else:
             raise e_pert
 
+    # Validar bloqueo por mora > 30 días antes de registrar venta/entrega a crédito (S3)
+    id_cli_validacion = id_cli_req
+    if not id_cli_validacion and dto.id_pedido:
+        id_cli_validacion = db.execute(
+            text('SELECT "IdCliente" FROM public."Pedido" WHERE "IdPedido" = :pid LIMIT 1;'),
+            {"pid": dto.id_pedido},
+        ).scalar()
+    if id_cli_validacion and dto.cobro and dto.cobro.credito and (dto.cobro.credito.saldo or 0) > 0:
+        estado_cred = CuentasCobrarService(db).VerificarEstadoCredito(int(id_cli_validacion), float(dto.cobro.credito.saldo or 0.0))
+        if estado_cred.get("Bloqueado"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=estado_cred.get("Motivo") or "Cliente bloqueado por mora superior a 30 días. No se permiten nuevas ventas a crédito."
+            )
+
     # Validaciones previas del bloque de cobro compuesto (si viene provisto)
     if dto.cobro:
         # Caso 1: Ignorar bloque crédito si saldo <= 0
@@ -1767,10 +2124,9 @@ async def registrar_entrega_movil(
             )
 
         for p in dto.cobro.pagos:
-            metodo_up = p.metodo.upper()
-            if metodo_up in ("QR", "TRANSFERENCIA") and p.monto > 0:
+            if _es_metodo_qr_o_transferencia(p.metodo) and p.monto > 0:
                 if not p.id_comprobante_archivo and not p.url_comprobante:
-                    msg = f"Todo cobro con {metodo_up} exige obligatoriamente fotografía o ID de ComprobanteArchivo."
+                    msg = "Todo cobro con QR / Transferencia exige obligatoriamente fotografía o comprobante digital."
                     logger.warning(
                         f"[/chofer/entregar RECHAZADO 422] Motivo: {msg} | IdPedido: {dto.id_pedido} | "
                         f"IdUsuario: {uid} | Tramo: {p.model_dump() if hasattr(p, 'model_dump') else p}"
@@ -2020,14 +2376,16 @@ async def registrar_entrega_movil(
 
     # 7. Procesar bloque de cobro unificado (si fue enviado) en la misma transacción ACID
     datos_cobro_resumen = None
+    plan_pagos_generado = []
     if dto.cobro:
         tramos_procesados = []
         for p in dto.cobro.pagos:
-            metodo_p = p.metodo.upper()
+            es_digital = _es_metodo_qr_o_transferencia(p.metodo)
+            metodo_norm = "QR / Transferencia" if es_digital else _normalizar_metodo_movil(p.metodo)
             ref_p = p.numero_referencia or f"MOVIL-{int(datetime.now().timestamp())}-{uuid.uuid4().hex[:4].upper()}"
-            id_metodo_pago = _resolver_id_metodo_pago(db, metodo_p)
-            obs_pago = f"[{metodo_p}] {dto.observacion or ''}".strip()
-            if metodo_p in ("QR", "TRANSFERENCIA"):
+            id_metodo_pago = _resolver_id_metodo_pago(db, metodo_norm)
+            obs_pago = f"[{metodo_norm}] {dto.observacion or ''}".strip()
+            if es_digital:
                 obs_pago += f" [PENDIENTE_APROBACION - Comprobante: {p.id_comprobante_archivo or p.url_comprobante}]"
 
             pago_db = ruta_service.RegistrarCobroParada({
@@ -2042,12 +2400,12 @@ async def registrar_entrega_movil(
 
             id_abono_creado = None
             id_cxc = None
-            if metodo_p in ("QR", "TRANSFERENCIA"):
+            if es_digital:
                 id_cxc, id_abono_creado = _asegurar_cxc_y_abono_bancario_chofer(
                     db=db,
                     uid=uid,
                     id_pedido=dto.id_pedido,
-                    metodo=metodo_p,
+                    metodo="QR / Transferencia",
                     monto=p.monto,
                     numero_referencia=ref_p,
                     id_comprobante_archivo=p.id_comprobante_archivo,
@@ -2057,10 +2415,11 @@ async def registrar_entrega_movil(
                 )
 
             tramos_procesados.append({
-                "metodo": metodo_p,
+                "metodo": metodo_norm,
                 "monto": p.monto,
                 "numero_referencia": ref_p,
-                "estado": "PENDIENTE_APROBACION" if metodo_p in ("QR", "TRANSFERENCIA") else "CONFIRMADO",
+                "id_comprobante_archivo": p.id_comprobante_archivo,
+                "estado": "PENDIENTE_APROBACION" if es_digital else "CONFIRMADO",
                 "id_pago_pedido": pago_db.get("IdPagoPedido") if isinstance(pago_db, dict) else None,
                 "id_abono_cuenta_cobrar": id_abono_creado,
                 "id_cuenta_cobrar": id_cxc
@@ -2083,7 +2442,17 @@ async def registrar_entrega_movil(
                 pagado_ahora = sum(max(float(p.monto or 0.0), 0.0) for p in (dto.cobro.pagos or []))
                 monto_total_srv = monto_ped_bd if monto_ped_bd > 0 else float(dto.cobro.monto_total or 0.0)
                 saldo_servidor = round(max(monto_total_srv - pagado_ahora, 0.0), 2)
-                plazo = dto.cobro.credito.plazo_dias or 15
+                if saldo_servidor <= 0:
+                    saldo_servidor = round(float(dto.cobro.credito.saldo or 0.0), 2)
+                plazo = int(dto.cobro.credito.plazo_dias or 15)
+                cuotas_cred = (
+                    getattr(dto.cobro.credito, "cuotas", None)
+                    or getattr(dto.cobro.credito, "numero_cuotas", None)
+                    or (cuerpo_dict.get("cobro", {}).get("credito", {}) or {}).get("cuotas")
+                    or (cuerpo_dict.get("cobro", {}).get("credito", {}) or {}).get("numero_cuotas")
+                    or 1
+                )
+                cuotas_cred = max(int(cuotas_cred or 1), 1)
                 vencimiento = fecha_actual_bolivia() + timedelta(days=plazo)
 
                 cxc_existente = db.execute(text("""
@@ -2113,7 +2482,7 @@ async def registrar_entrega_movil(
                         "FechaEmision": fecha_actual_bolivia(),
                         "FechaVencimiento": vencimiento,
                         "IdUsuarioRegistro": uid,
-                        "Observacion": f"Crédito otorgado en entrega móvil (plazo: {plazo} días)"
+                        "Observacion": f"Crédito otorgado en entrega móvil (plazo: {plazo} días, cuotas: {cuotas_cred})"
                     })
                     id_cxc_cred = nueva_cxc["IdCuentaCobrar"]
                     db.execute(text('UPDATE public."CuentaCobrar" SET "IdSucursal" = :sid WHERE "IdCuentaCobrar" = :id;'), {
@@ -2121,12 +2490,31 @@ async def registrar_entrega_movil(
                         "id": id_cxc_cred
                     })
 
+                # Generar automáticamente el Plan de Pagos en BD (public.fn_generar_plan_pagos)
+                if saldo_servidor > 0 and id_cxc_cred:
+                    try:
+                        db.execute(
+                            text("SELECT public.fn_generar_plan_pagos(:id_cxc, :saldo, :cuotas, :plazo_dias, CURRENT_DATE);"),
+                            {
+                                "id_cxc": id_cxc_cred,
+                                "saldo": saldo_servidor,
+                                "cuotas": cuotas_cred,
+                                "plazo_dias": plazo,
+                            },
+                        )
+                        plan_pagos_generado = cxc_service.ObtenerPlanPagos(id_cxc_cred)
+                    except Exception as e_plan:
+                        logger.warning(f"[/chofer/entregar] No se pudo generar PlanPago automático: {e_plan}")
+                        plan_pagos_generado = []
+
                 cxc_resumen = {
                     "id_cuenta_cobrar": id_cxc_cred,
-                    "saldo_pendiente": dto.cobro.credito.saldo,
+                    "saldo_pendiente": saldo_servidor,
                     "plazo_dias": plazo,
+                    "cuotas": cuotas_cred,
                     "fecha_vencimiento": str(vencimiento),
-                    "estado": "PENDIENTE"
+                    "estado": "PENDIENTE",
+                    "plan_pagos": plan_pagos_generado,
                 }
 
         datos_cobro_resumen = {
@@ -2134,7 +2522,8 @@ async def registrar_entrega_movil(
             "monto_pagado": sum(p.monto for p in dto.cobro.pagos),
             "saldo_credito": dto.cobro.credito.saldo if dto.cobro.credito else 0.0,
             "tramos": tramos_procesados,
-            "cuenta_cobrar": cxc_resumen
+            "cuenta_cobrar": cxc_resumen,
+            "plan_pagos": plan_pagos_generado,
         }
 
     # 8. Sincronizar o crear NotaVenta para visualización inmediata en Panel Web y Contabilidad
@@ -2170,7 +2559,7 @@ async def registrar_entrega_movil(
             )
             break
 
-    respuesta_datos = {
+    respuesta_datos = jsonable_encoder({
         "codigo": "EXITO",
         "mensaje": "Entrega y cobro registrados exitosamente en una sola transacción" if dto.cobro else "Entrega registrada exitosamente",
         "request_id": req_id,
@@ -2185,9 +2574,10 @@ async def registrar_entrega_movil(
             ],
             "recibido_por": dto.recibido_por,
             "alerta_revalorizacion": alerta_revalorizacion,
-            "cobro": datos_cobro_resumen
+            "cobro": datos_cobro_resumen,
+            "plan_pagos": plan_pagos_generado
         }
-    }
+    })
 
     # 8. Guardar en idempotencia y confirmar transacción
     IdempotenciaService.registrar_respuesta(
@@ -2267,13 +2657,14 @@ async def registrar_cobro_movil(
     ruta_service = RutaService(db)
 
     for p in dto.pagos:
-        metodo = p.metodo.upper()
-        if metodo in ("QR", "TRANSFERENCIA"):
+        es_digital = _es_metodo_qr_o_transferencia(p.metodo)
+        metodo = "QR / Transferencia" if es_digital else _normalizar_metodo_movil(p.metodo)
+        if es_digital:
             # Exigir comprobante obligatorio
             if not p.id_comprobante_archivo and not p.url_comprobante:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail=f"Todo cobro con {metodo} exige obligatoriamente fotografía o ID de ComprobanteArchivo."
+                    detail="Todo cobro con QR / Transferencia exige obligatoriamente fotografía o comprobante digital."
                 )
 
         ref = p.numero_referencia or f"MOVIL-{int(datetime.now().timestamp())}-{uuid.uuid4().hex[:4].upper()}"
@@ -2281,7 +2672,7 @@ async def registrar_cobro_movil(
         # Resolver dinámicamente IdMetodoPago desde el catálogo MetodoPago
         id_metodo_pago = _resolver_id_metodo_pago(db, metodo)
         obs_pago = f"[{metodo}] {dto.observacion or ''}".strip()
-        if metodo in ("QR", "TRANSFERENCIA"):
+        if es_digital:
             obs_pago += f" [PENDIENTE_APROBACION - Comprobante: {p.id_comprobante_archivo or p.url_comprobante}]"
 
         pago_db = ruta_service.RegistrarCobroParada({
@@ -2294,15 +2685,15 @@ async def registrar_cobro_movil(
             "Observacion": obs_pago
         })
 
-        # Si el método es QR o Transferencia, asentar en AbonoCuentaCobrar en estado PENDIENTE_APROBACION para Kevin
+        # Si el método es QR / Transferencia, asentar en AbonoCuentaCobrar en estado PENDIENTE_APROBACION
         id_abono_creado = None
         id_cxc = None
-        if metodo in ("QR", "TRANSFERENCIA"):
+        if es_digital:
             id_cxc, id_abono_creado = _asegurar_cxc_y_abono_bancario_chofer(
                 db=db,
                 uid=uid,
                 id_pedido=dto.id_pedido,
-                metodo=metodo,
+                metodo="QR / Transferencia",
                 monto=p.monto,
                 numero_referencia=ref,
                 id_comprobante_archivo=p.id_comprobante_archivo,
@@ -2315,7 +2706,7 @@ async def registrar_cobro_movil(
             "metodo": metodo,
             "monto": p.monto,
             "numero_referencia": ref,
-            "estado": "PENDIENTE_APROBACION" if metodo in ("QR", "TRANSFERENCIA") else "CONFIRMADO",
+            "estado": "PENDIENTE_APROBACION" if es_digital else "CONFIRMADO",
             "id_pago_pedido": pago_db.get("IdPagoPedido") if isinstance(pago_db, dict) else None,
             "id_abono_cuenta_cobrar": id_abono_creado,
             "id_cuenta_cobrar": id_cxc
@@ -3456,6 +3847,17 @@ def obtener_resumen_sincronizacion_movil(
         except Exception:
             catalogo_sync = []
 
+        detalle_por_cliente = []
+        try:
+            detalle_por_cliente = _construir_detalle_por_cliente(
+                db=db,
+                id_chofer=uid,
+                fecha_objetivo=fecha_actual_bolivia(),
+                id_asignacion=asignacion_activa.get("id_asignacion") if asignacion_activa else None,
+            )
+        except Exception as e_det_cli:
+            logger.debug(f"[resumen-sincronizacion] Detalle por cliente omitido: {e_det_cli}")
+
         return {
             "codigo": "EXITO",
             "datos": {
@@ -3466,7 +3868,8 @@ def obtener_resumen_sincronizacion_movil(
                 "items_solicitados": asignacion_activa.get("items_solicitados", []) if asignacion_activa else [],
                 "inventario_camion": inventario_camion,
                 "catalogo": catalogo_sync,
-                "historial_operaciones_hoy": historial_operaciones_hoy
+                "historial_operaciones_hoy": historial_operaciones_hoy,
+                "detalle_por_cliente": detalle_por_cliente,
             }
         }
     except Exception as ex:
@@ -3567,20 +3970,59 @@ async def registrar_cliente_en_ruta(
                 detail="La carga de tu camión aún no fue aprobada en Web"
             )
 
-    # 2. Crear Cliente en BD
+    # 1b. Detectar zona por coordenadas y rutas sugeridas de esa zona + stock disponible en camión
+    zona_detectada, rutas_sugeridas = _detectar_zona_y_rutas_por_coordenadas(
+        db=db,
+        lat=cli_data.latitud,
+        lng=cli_data.longitud,
+        sucursal_id=sucursal_id,
+    )
+    id_zona_det = zona_detectada["id_zona"] if zona_detectada else None
+    rutas_sug_json = json.dumps(rutas_sugeridas, ensure_ascii=False)
+
+    stock_disponible_camion = []
+    try:
+        stk_rows = db.execute(text("""
+            SELECT ic.presentacion_id,
+                   COALESCE(prod."NombreProducto", pp."CodigoPresentacion", 'Producto') as nombre_producto,
+                   COALESCE(pp."TipoContenedor", 'Paquete') as unidad,
+                   COALESCE(ic.cantidad_remanente, GREATEST(ic.cantidad_cargada - ic.cantidad_vendida, 0))::float as cantidad_disponible,
+                   COALESCE(NULLIF(ic.precio_vigente_carga, 0), (
+                       SELECT pre."PrecioUnitario"
+                       FROM public."PrecioProducto" pre
+                       WHERE pre."IdPresentacion" = ic.presentacion_id
+                         AND (pre."IdSucursal" = :sid OR pre."IdSucursal" IS NULL)
+                         AND pre."Activo" = true
+                       ORDER BY (pre."IdSucursal" = :sid) DESC, pre."IdPrecioProducto" DESC
+                       LIMIT 1
+                   ), 0)::float as precio_unitario
+            FROM public.inventario_chofer ic
+            JOIN public."PresentacionProducto" pp ON ic.presentacion_id = pp."IdPresentacion"
+            JOIN public."Producto" prod ON pp."IdProducto" = prod."IdProducto"
+            WHERE ic.chofer_id = :uid
+              AND COALESCE(ic.cantidad_remanente, GREATEST(ic.cantidad_cargada - ic.cantidad_vendida, 0)) > 0
+            ORDER BY prod."NombreProducto" ASC;
+        """), {"uid": uid, "sid": sucursal_id}).mappings().fetchall()
+        stock_disponible_camion = [dict(r) for r in stk_rows]
+    except Exception:
+        stock_disponible_camion = []
+
+    # 2. Crear Cliente en BD (pendiente de aprobación web, con zona detectada y rutas sugeridas)
     sql_cli = text("""
         INSERT INTO public."Cliente" (
             "IdEstadoCliente", "RazonSocial", "NombreComercial", "NombrePropietario", "NitCi",
             "Telefono", "Direccion", "Latitud", "Longitud", "CiudadDestino",
             "LimiteCreditoBs", "DiasCredito", "IdUsuarioRegistro", "Observacion", "IdSucursal",
             "modalidad_registro", "dia_semana_programado", "fecha_entrega_programada",
-            "frecuencia_visita", "dias_visita", "items_programados_json", "id_ruta_sugerida"
+            "frecuencia_visita", "dias_visita", "items_programados_json", "id_ruta_sugerida",
+            estado_aprobacion_web, id_zona_detectada, rutas_sugeridas_json
         ) VALUES (
             1, :razon, :nom_com, :nom_prop, :nit,
             :tel, :dir, :lat, :lng, :ciudad,
             0, 0, :uid, :obs, :sid,
             :modalidad, :dia_prog, :fecha_prog,
-            :frec, :dias, :items::jsonb, :id_ruta
+            :frec, :dias, CAST(:items AS JSONB), :id_ruta,
+            'PENDIENTE', :id_zona_det, CAST(:rutas_sug AS JSONB)
         ) RETURNING "IdCliente";
     """)
     cli_row = db.execute(sql_cli, {
@@ -3592,7 +4034,7 @@ async def registrar_cliente_en_ruta(
         "dir": cli_data.direccion or "Sin dirección especificada",
         "lat": cli_data.latitud,
         "lng": cli_data.longitud,
-        "ciudad": cli_data.ciudad_destino or "Sucre",
+        "ciudad": cli_data.ciudad_destino or (zona_detectada.get("ciudad") if zona_detectada else None) or "Sucre",
         "uid": uid,
         "obs": cli_data.observacion,
         "sid": sucursal_id,
@@ -3602,7 +4044,9 @@ async def registrar_cliente_en_ruta(
         "frec": frec_visita,
         "dias": str(dias_visita_val),
         "items": items_prog_json,
-        "id_ruta": id_ruta
+        "id_ruta": id_ruta or (rutas_sugeridas[0]["id_ruta"] if rutas_sugeridas else None),
+        "id_zona_det": id_zona_det,
+        "rutas_sug": rutas_sug_json,
     }).fetchone()
     id_cliente = cli_row[0]
 
@@ -3863,6 +4307,10 @@ async def registrar_cliente_en_ruta(
             "id_cliente": id_cliente,
             "id_punto_venta": id_punto_venta,
             "modalidad": modalidad,
+            "estado_aprobacion_web": "PENDIENTE",
+            "zona_detectada": zona_detectada,
+            "rutas_sugeridas": rutas_sugeridas,
+            "stock_disponible_camion": stock_disponible_camion,
             "ruta_reordenada": ruta_reordenada
         }
     }
@@ -4025,7 +4473,7 @@ def obtener_detalle_historial_fecha(
             p."Observacion" as observacion,
             p."tipo_incidencia" as tipo_incidencia,
             COALESCE(pp."Monto", 0.0) as monto_cobrado,
-            COALESCE(mp."NombreMetodo", 'EFECTIVO') as metodo_pago
+            COALESCE(mp."NombreMetodoPago", 'Efectivo') as metodo_pago
         FROM public."Pedido" p
         JOIN public."PuntoVenta" pv ON p."IdPuntoVenta" = pv."IdPuntoVenta"
         JOIN public."Cliente" c ON pv."IdCliente" = c."IdCliente"
@@ -4045,6 +4493,7 @@ def obtener_detalle_historial_fecha(
         d = dict(r)
         d["monto_total"] = float(d.get("monto_total") or 0.0)
         d["monto_cobrado"] = float(d.get("monto_cobrado") or 0.0)
+        d["metodo_pago"] = _normalizar_metodo_movil(d.get("metodo_pago"))
         tot_cobrado += d["monto_cobrado"]
         if d.get("id_estado_pedido") == 3:
             tot_entregadas += 1
@@ -4053,6 +4502,17 @@ def obtener_detalle_historial_fecha(
         if isinstance(d.get("fecha_entrega"), datetime):
             d["fecha_entrega"] = d["fecha_entrega"].isoformat()
         paradas.append(d)
+
+    detalle_por_cliente = []
+    try:
+        detalle_por_cliente = _construir_detalle_por_cliente(
+            db=db,
+            id_chofer=chofer_id,
+            fecha_objetivo=fecha_dt,
+            id_asignacion=id_asig,
+        )
+    except Exception as e_det:
+        logger.debug(f"[historial/{fecha}] Detalle por cliente omitido: {e_det}")
 
     return {
         "codigo": "EXITO",
@@ -4067,11 +4527,13 @@ def obtener_detalle_historial_fecha(
                 "estado_operativo": asig["estado_operativo"]
             },
             "paradas": paradas,
+            "detalle_por_cliente": detalle_por_cliente,
             "metricas": {
                 "total_paradas": len(paradas),
                 "entregadas": tot_entregadas,
                 "no_entregadas": tot_no_entregadas,
-                "monto_cobrado": tot_cobrado
+                "monto_cobrado": round(tot_cobrado, 2),
+                "total_diferencia": round(sum(float(c.get("diferencia") or 0.0) for c in detalle_por_cliente), 2),
             }
         }
     }

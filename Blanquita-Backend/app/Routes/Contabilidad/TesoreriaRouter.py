@@ -268,6 +268,11 @@ def listar_movimientos_caja(
     fecha_fin: Optional[date] = Query(None),
     tipo: Optional[str] = Query(None),
     id_cuenta_bancaria: Optional[int] = Query(None),
+    id_cliente: Optional[int] = Query(None),
+    id_chofer: Optional[int] = Query(None),
+    id_usuario: Optional[int] = Query(None),
+    metodo_pago: Optional[str] = Query(None),
+    origen_modulo: Optional[str] = Query(None),
     busqueda: Optional[str] = Query(None),
     es_corporativo: Optional[bool] = Query(None, description="Filtrar movimientos corporativos"),
     limit: int = Query(25),
@@ -304,7 +309,12 @@ def listar_movimientos_caja(
         limit=limit,
         offset=offset,
         id_sucursal=sucursal_efectiva,
-        es_corporativo=es_corporativo
+        es_corporativo=es_corporativo,
+        id_cliente=id_cliente,
+        id_chofer=id_chofer,
+        id_usuario=id_usuario,
+        metodo_pago=metodo_pago,
+        origen_modulo=origen_modulo,
     )
     
     total_registros = movs[0]["total_count"] if movs and "total_count" in movs[0] else len(movs)
@@ -314,12 +324,14 @@ def listar_movimientos_caja(
         m["IdMovimiento"] = m.get("IdMovimientoCaja")
         m["Tipo"] = m.get("TipoMovimiento", "Ingreso")
         m["Monto"] = float(m.get("Monto") or 0.0)
-        m["Beneficiario"] = m.get("Solicitante") or "General"
+        m["Beneficiario"] = m.get("Solicitante") or m.get("NombreCliente") or "General"
         m["Glosa"] = m.get("Descripcion") or m.get("Respaldo") or ""
         m["NumeroComprobante"] = m.get("NumeroReferencia") or m.get("NotaCodigo") or f"MOV-{m.get('IdMovimientoCaja')}"
-        m["MetodoPago"] = m.get("MetodoPago") or "Efectivo"
+        m["MetodoPago"] = TesoreriaService.normalizar_metodo_pago(m.get("MetodoPago"))
         m["IdSucursal"] = m.get("IdSucursal")
         m["es_corporativo"] = m.get("es_corporativo", False)
+        comp_id = m.get("id_comprobante_archivo")
+        m["comprobante_url"] = f"/api/cxc/comprobantes/{comp_id}/imagen" if comp_id else m.get("UrlComprobante")
         resultado.append(m)
 
     return {
@@ -330,6 +342,27 @@ def listar_movimientos_caja(
         "page": (offset // limit) + 1 if limit > 0 else 1,
         "total_paginas": (total_registros + limit - 1) // limit if limit > 0 else 1
     }
+
+
+@TesoreriaRouter.get("/movimientos/{id_movimiento}/detalle")
+@TesoreriaRouter.get("/caja/movimientos/{id_movimiento}/detalle")
+def obtener_detalle_movimiento_caja(
+    id_movimiento: int,
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_TESORERIA)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
+):
+    """Devuelve la trazabilidad completa de un movimiento de caja (origen, cliente, chofer, aprobador, comprobante y detalle)."""
+    mov = TesoreriaService(db).ObtenerMovimientoDetalle(id_movimiento)
+    if mov.get("es_corporativo"):
+        if not alcance.puede_ver_todas:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Acceso denegado: movimiento corporativo reservado a alcance multisede."
+            )
+    elif mov.get("IdSucursal") is not None:
+        alcance.validar_recurso(mov.get("IdSucursal"), nombre_recurso="movimiento de caja", responder_404=True)
+    return mov
 
 @TesoreriaRouter.post("/movimientos")
 @TesoreriaRouter.post("/caja/movimientos")
@@ -384,11 +417,12 @@ def anular_movimiento_caja(
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
 ):
     """Anula un movimiento de caja con reversión bancaria y registro de auditoría."""
-    sql_mov = 'SELECT c."IdSucursal" FROM "MovimientoCaja" mc JOIN "AperturaCierreCaja" a ON mc."IdAperturaCierreCaja" = a."IdAperturaCierreCaja" JOIN "Caja" c ON a."IdCaja" = c."IdCaja" WHERE mc."IdMovimientoCaja" = :id_m;'
+    sql_mov = 'SELECT COALESCE(mc."IdSucursal", c."IdSucursal") FROM "MovimientoCaja" mc LEFT JOIN "AperturaCierreCaja" a ON mc."IdAperturaCierreCaja" = a."IdAperturaCierreCaja" LEFT JOIN "Caja" c ON a."IdCaja" = c."IdCaja" WHERE mc."IdMovimientoCaja" = :id_m;'
     row_mov = db.execute(text(sql_mov), {"id_m": id_movimiento}).fetchone()
     if not row_mov:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movimiento no encontrado")
-    alcance.validar_recurso(row_mov[0], nombre_recurso="movimiento de caja", responder_404=True)
+    if row_mov[0] is not None:
+        alcance.validar_recurso(row_mov[0], nombre_recurso="movimiento de caja", responder_404=True)
     motivo = datos.get("motivo", "Anulación autorizada por administración")
     res = TesoreriaService(db).AnularMovimientoCaja(id_movimiento, usuario["IdUsuario"], motivo)
     _invalidar_cache_tesoreria()
@@ -402,11 +436,12 @@ def eliminar_movimiento_caja(
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
 ):
     """Anulación lógica de movimiento contable."""
-    sql_mov = 'SELECT c."IdSucursal" FROM "MovimientoCaja" mc JOIN "AperturaCierreCaja" a ON mc."IdAperturaCierreCaja" = a."IdAperturaCierreCaja" JOIN "Caja" c ON a."IdCaja" = c."IdCaja" WHERE mc."IdMovimientoCaja" = :id_m;'
+    sql_mov = 'SELECT COALESCE(mc."IdSucursal", c."IdSucursal") FROM "MovimientoCaja" mc LEFT JOIN "AperturaCierreCaja" a ON mc."IdAperturaCierreCaja" = a."IdAperturaCierreCaja" LEFT JOIN "Caja" c ON a."IdCaja" = c."IdCaja" WHERE mc."IdMovimientoCaja" = :id_m;'
     row_mov = db.execute(text(sql_mov), {"id_m": id_movimiento}).fetchone()
     if not row_mov:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Movimiento no encontrado")
-    alcance.validar_recurso(row_mov[0], nombre_recurso="movimiento de caja", responder_404=True)
+    if row_mov[0] is not None:
+        alcance.validar_recurso(row_mov[0], nombre_recurso="movimiento de caja", responder_404=True)
     res = TesoreriaService(db).AnularMovimientoCaja(id_movimiento, usuario["IdUsuario"], "Eliminación convertida en anulación lógica por ajuste contable")
     _invalidar_cache_tesoreria()
     return res
@@ -426,17 +461,18 @@ def obtener_caja_chica_kpis(
     where = ""
     params = {}
     if alcance.sucursal_efectiva:
-        where = 'WHERE c."IdSucursal" = :id_s'
+        where = 'WHERE COALESCE(sc."IdSucursal", c."IdSucursal", 1) = :id_s'
         params["id_s"] = alcance.sucursal_efectiva
 
     sql = f"""
         SELECT 
             COUNT(*) as "Total",
-            COUNT(CASE WHEN sc."Estado" = 'Pendiente' THEN 1 END) as "Pendientes",
-            COUNT(CASE WHEN sc."Estado" = 'Aprobada' THEN 1 END) as "Aprobadas",
-            COUNT(CASE WHEN sc."Estado" = 'Rendida' THEN 1 END) as "Rendidas",
-            COUNT(CASE WHEN sc."Estado" = 'Rechazada' THEN 1 END) as "Rechazadas",
-            COALESCE(SUM(sc."MontoSolicitado"), 0) as "MontoTotalSolicitado"
+            COUNT(CASE WHEN UPPER(COALESCE(sc."Estado", '')) IN ('PENDIENTE', 'ENTREGADO') THEN 1 END) as "Pendientes",
+            COUNT(CASE WHEN UPPER(COALESCE(sc."Estado", '')) IN ('ENTREGADO', 'APROBADA', 'APROBADO') THEN 1 END) as "Aprobadas",
+            COUNT(CASE WHEN UPPER(COALESCE(sc."Estado", '')) IN ('RENDIDO', 'RENDIDA') THEN 1 END) as "Rendidas",
+            COUNT(CASE WHEN UPPER(COALESCE(sc."Estado", '')) IN ('RECHAZADO', 'RECHAZADA') THEN 1 END) as "Rechazadas",
+            COALESCE(SUM(sc."MontoSolicitado"), 0) as "MontoTotalSolicitado",
+            COALESCE(SUM(CASE WHEN UPPER(COALESCE(sc."Estado", '')) IN ('RENDIDO', 'RENDIDA') THEN COALESCE(sc."MontoGastoReal", sc."MontoSolicitado") ELSE 0 END), 0) as "MontoTotalRendido"
         FROM "SolicitudCajaChica" sc
         LEFT JOIN "Caja" c ON sc."IdCaja" = c."IdCaja"
         {where};
@@ -449,6 +485,7 @@ def obtener_caja_chica_kpis(
         "Rendidas": int(res.get("Rendidas", 0)) if res else 0,
         "Rechazadas": int(res.get("Rechazadas", 0)) if res else 0,
         "MontoTotalSolicitado": float(res.get("MontoTotalSolicitado", 0.0)) if res else 0.0,
+        "MontoTotalRendido": float(res.get("MontoTotalRendido", 0.0)) if res else 0.0,
     }
 
 
@@ -460,6 +497,8 @@ def listar_solicitudes_caja_chica(
     fecha_hasta: Optional[date] = Query(None),
     fecha_inicio: Optional[date] = Query(None),
     fecha_fin: Optional[date] = Query(None),
+    id_usuario_solicitante: Optional[int] = Query(None),
+    id_sucursal: Optional[int] = Query(None),
     busqueda: Optional[str] = Query(None),
     limit: int = Query(25),
     offset: int = Query(0),
@@ -473,14 +512,17 @@ def listar_solicitudes_caja_chica(
 
     f_ini = fecha_desde or fecha_inicio
     f_fin = fecha_hasta or fecha_fin
-    sols = TesoreriaService(db).repo.ListarSolicitudesCajaChica(
+    sid_filtro = alcance.sucursal_efectiva if alcance.sucursal_efectiva is not None else id_sucursal
+
+    sols = TesoreriaService(db).ListarSolicitudesCajaChica(
         estado=estado,
         fecha_inicio=f_ini,
         fecha_fin=f_fin,
-        id_sucursal=alcance.sucursal_efectiva,
+        id_sucursal=sid_filtro,
         busqueda=busqueda,
         limit=limit,
-        offset=offset
+        offset=offset,
+        id_usuario_solicitante=id_usuario_solicitante,
     )
     
     total_registros = sols[0]["total_count"] if sols and "total_count" in sols[0] else len(sols)
@@ -488,17 +530,24 @@ def listar_solicitudes_caja_chica(
     resultado = []
     for s in sols:
         monto_sol = float(s.get("MontoSolicitado") or 0.0)
-        est = s.get("Estado", "Pendiente")
-        monto_gastado = monto_sol if est == "Rendida" else None
+        monto_ent = float(s.get("MontoEntregado") if s.get("MontoEntregado") is not None else monto_sol)
+        monto_real = float(s["MontoGastoReal"]) if s.get("MontoGastoReal") is not None else None
+        monto_reint = float(s["MontoReintegro"]) if s.get("MontoReintegro") is not None else None
+        est = s.get("Estado", "ENTREGADO")
+        comp_id = s.get("IdComprobanteArchivo")
 
         s["IdSolicitud"] = s.get("IdSolicitudCajaChica")
         s["NumeroSolicitud"] = s.get("CodigoSolicitud")
-        s["Solicitante"] = s.get("NombreSolicitante")
-        s["Departamento"] = s.get("CargoSolicitante", "Producción")
+        s["Solicitante"] = s.get("NombreEmpleadoSolicitante") or s.get("NombreSolicitante")
+        s["Departamento"] = s.get("CargoSolicitante") or "Personal"
         s["Justificacion"] = s.get("DestinoJustificacion")
         s["MontoSolicitado"] = monto_sol
-        s["MontoGastado"] = monto_gastado
+        s["MontoEntregado"] = monto_ent
+        s["MontoGastoReal"] = monto_real
+        s["MontoReintegro"] = monto_reint
+        s["MontoGastado"] = monto_real if monto_real is not None else (monto_sol if str(est).upper() in ("RENDIDO", "RENDIDA") else None)
         s["Estado"] = est
+        s["comprobante_url"] = f"/api/cxc/comprobantes/{comp_id}/imagen" if comp_id else s.get("UrlComprobante")
         resultado.append(s)
 
     return {
@@ -513,16 +562,17 @@ def listar_solicitudes_caja_chica(
 @TesoreriaRouter.post("/solicitudes-caja-chica")
 @TesoreriaRouter.post("/caja-chica/solicitudes")
 def crear_solicitud_caja_chica(
-    dto: SolicitudCajaChicaCrear,
+    dto: dict,
     db: Session = Depends(get_db),
     usuario: dict = Depends(require_role(PERMISOS_TESORERIA)),
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
 ):
     # Regla de Oro: En modo consolidado exige sucursal explícita; en sede fija fuerza sucursal
-    sid = alcance.validar_escritura(dto.IdSucursal)
-    dto.IdSucursal = sid
+    sid_req = dto.get("IdSucursal") or dto.get("id_sucursal")
+    sid = alcance.validar_escritura(sid_req)
+    dto["IdSucursal"] = sid
 
-    res = TesoreriaService(db).CrearSolicitudCajaChica(dto)
+    res = TesoreriaService(db).CrearSolicitudCajaChica(dto, usuario_autenticado=usuario)
     res["IdSolicitud"] = res.get("IdSolicitudCajaChica")
     res["NumeroSolicitud"] = res.get("CodigoSolicitud")
     res["Solicitante"] = res.get("NombreSolicitante")
@@ -633,19 +683,19 @@ def subir_comprobante_caja_chica(
 @TesoreriaRouter.post("/caja-chica/{id_solicitud}/rendir")
 def rendir_gasto_caja_chica(
     id_solicitud: int,
-    dto: RendicionGastoCajaChicaRequest,
+    dto: dict,
     db: Session = Depends(get_db),
     usuario: dict = Depends(require_role(PERMISOS_TESORERIA)),
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
 ):
-    """Pasa el vale a RENDIDO calculando automáticamente reintegro y registrando ítems y comprobante."""
+    """Pasa el vale directamente a RENDIDO registrando gasto real, reintegro, comprobante e impacto automático en Caja."""
     sql = text('SELECT "IdSucursal" FROM "SolicitudCajaChica" WHERE "IdSolicitudCajaChica" = :id')
     row = db.execute(sql, {"id": id_solicitud}).fetchone()
     if not row:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Solicitud de caja chica no encontrada")
     alcance.validar_recurso(row[0], nombre_recurso="solicitud de caja chica", responder_404=True)
 
-    res = TesoreriaService(db).RendirGastoCajaChica(id_solicitud, dto)
+    res = TesoreriaService(db).RendirGastoCajaChica(id_solicitud, dto, usuario_autenticado=usuario)
     _invalidar_cache_tesoreria()
     return res
 

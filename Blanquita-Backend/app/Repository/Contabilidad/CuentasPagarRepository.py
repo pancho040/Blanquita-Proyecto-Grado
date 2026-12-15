@@ -39,30 +39,77 @@ class CuentasPagarRepository:
 
 
     # --- Cuentas por Pagar a Proveedores ---
-    def ListarCuentasPagar(self, id_proveedor: int | None = None, estado: str | None = None,
-                           fecha_inicio = None, fecha_fin = None) -> list[dict]:
+    def ListarCuentasPagar(
+        self,
+        id_proveedor: int | None = None,
+        estado: str | None = None,
+        fecha_inicio = None,
+        fecha_fin = None,
+        id_usuario: int | None = None,
+        id_sucursal: int | None = None,
+        busqueda: str | None = None,
+    ) -> list[dict]:
         where_clauses = []
         params = {}
 
         if id_proveedor is not None:
             where_clauses.append('cxp."IdProveedor" = :id_proveedor')
             params["id_proveedor"] = id_proveedor
-        if estado:
-            where_clauses.append('cxp."Estado" = :estado')
-            params["estado"] = estado
+        if estado and str(estado).strip() and str(estado).upper() != "TODOS":
+            est_low = str(estado).strip().lower()
+            if est_low in ("pagado", "pagada", "compensado"):
+                where_clauses.append('COALESCE(cxp."SaldoPendiente", 0) <= 0.01')
+            elif est_low == "parcial":
+                where_clauses.append('COALESCE(cxp."SaldoPendiente", 0) > 0.01 AND COALESCE(cxp."TotalPagado", 0) > 0.01')
+            elif est_low == "pendiente":
+                where_clauses.append('COALESCE(cxp."SaldoPendiente", 0) > 0.01 AND COALESCE(cxp."TotalPagado", 0) <= 0.01')
+            elif est_low in ("anulado", "anulada"):
+                where_clauses.append('UPPER(COALESCE(cxp."Estado", \'\')) IN (\'ANULADO\', \'ANULADA\')')
+            else:
+                where_clauses.append('cxp."Estado" ILIKE :estado')
+                params["estado"] = estado
         if fecha_inicio:
             where_clauses.append('cxp."FechaRecepcion" >= :fecha_inicio')
             params["fecha_inicio"] = fecha_inicio
         if fecha_fin:
             where_clauses.append('cxp."FechaRecepcion" <= :fecha_fin')
             params["fecha_fin"] = fecha_fin
+        if id_usuario is not None:
+            where_clauses.append('cxp."IdUsuarioRegistro" = :id_usuario')
+            params["id_usuario"] = id_usuario
+        if id_sucursal is not None:
+            where_clauses.append("COALESCE((to_jsonb(cxp)->>'IdSucursal')::int, 1) = :id_sucursal")
+            params["id_sucursal"] = id_sucursal
+        if busqueda and busqueda.strip():
+            where_clauses.append("""
+                (p."NombreProveedor" ILIKE :busqueda OR
+                 COALESCE(cxp."NumeroFactura", '') ILIKE :busqueda OR
+                 COALESCE(cxp."NumeroNota", '') ILIKE :busqueda OR
+                 COALESCE(cxp."ConceptoMaterial", '') ILIKE :busqueda OR
+                 COALESCE(cxp."Observacion", '') ILIKE :busqueda)
+            """)
+            params["busqueda"] = f"%{busqueda.strip()}%"
 
         where_sql = ("WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
 
         sql = f"""
-            SELECT cxp.*, p."NombreProveedor"
+            SELECT
+                cxp.*,
+                p."NombreProveedor",
+                NULLIF(TRIM(CONCAT(COALESCE(u."PrimerNombre", ''), ' ', COALESCE(u."ApellidoPaterno", ''))), '') as "NombreUsuarioRegistro",
+                CASE
+                    WHEN COALESCE(cxp."SaldoPendiente", 0) > 0.01
+                     AND UPPER(COALESCE(cxp."Estado", '')) NOT IN ('ANULADO', 'ANULADA')
+                     AND (
+                         ( (to_jsonb(cxp)->>'FechaVencimiento') IS NOT NULL AND (to_jsonb(cxp)->>'FechaVencimiento')::date < CURRENT_DATE )
+                         OR ( (to_jsonb(cxp)->>'FechaVencimiento') IS NULL AND cxp."FechaRecepcion" IS NOT NULL AND cxp."FechaRecepcion" < CURRENT_DATE - INTERVAL '30 days' )
+                     )
+                    THEN true
+                    ELSE false
+                END as "EsVencidaCalc"
             FROM "CuentaPagarProveedor" cxp
             JOIN "Proveedor" p ON cxp."IdProveedor" = p."IdProveedor"
+            LEFT JOIN "Usuario" u ON cxp."IdUsuarioRegistro" = u."IdUsuario"
             {where_sql}
             ORDER BY cxp."FechaRecepcion" DESC, cxp."IdCuentaPagar" DESC;
         """
@@ -128,7 +175,7 @@ class CuentasPagarRepository:
 
 
     # --- Pagos a Proveedores ---
-    def RegistrarPagoProveedor(self, datos: dict, id_usuario: int | None = None) -> dict:
+    def RegistrarPagoProveedor(self, datos: dict, id_usuario: int | None = None, commit: bool = True) -> dict:
         sql = """
             INSERT INTO "PagoCuentaPagar" (
                 "IdCuentaPagar", "IdCuentaBancaria", "IdMovimientoCaja", "MontoPagado",
@@ -143,6 +190,13 @@ class CuentasPagarRepository:
         """
         payload = dict(datos)
         payload["IdUsuario"] = id_usuario
+        payload.setdefault("IdCuentaBancaria", None)
+        payload.setdefault("IdMovimientoCaja", None)
+        payload.setdefault("BancoSigla", None)
+        payload.setdefault("NumeroTransaccion", None)
+        payload.setdefault("EsCompensacion", False)
+        payload.setdefault("DetalleCompensacion", None)
+        payload.setdefault("Observacion", None)
         pago = self.caller.LlamarUnRegistro(sql, payload, commit=False)
 
         # Recalcular saldo de forma idempotente (compatible con trg_recalcular_saldo_cxp sin doble conteo)
@@ -152,7 +206,7 @@ class CuentasPagarRepository:
                 "SaldoPendiente" = GREATEST(c."PrecioFacturado" - sub.total_pagado, 0),
                 "Estado" = CASE
                     WHEN c."Estado" = 'ANULADO' THEN 'ANULADO'
-                    WHEN GREATEST(c."PrecioFacturado" - sub.total_pagado, 0) = 0 THEN
+                    WHEN GREATEST(c."PrecioFacturado" - sub.total_pagado, 0) <= 0.01 THEN
                         CASE WHEN :es_comp THEN 'COMPENSADO' ELSE 'PAGADO' END
                     WHEN sub.total_pagado > 0 THEN 'PARCIAL'
                     ELSE 'PENDIENTE'
@@ -171,7 +225,7 @@ class CuentasPagarRepository:
             "es_comp": datos.get("EsCompensacion", False),
             "fecha_pago": datos.get("FechaPago"),
             "banco": datos.get("BancoSigla")
-        }, commit=True)
+        }, commit=commit)
 
         return pago
 

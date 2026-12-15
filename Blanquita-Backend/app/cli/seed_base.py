@@ -101,7 +101,7 @@ CONFIGURACION_LABORAL_BASE = [
     ("RecargoHoraExtraPorcentaje", 0, "Porcentaje de recargo sobre hora extra (0% = hora simple 1.0x; 100% = 2.0x Art. 55 LGT)"),
     ("SalarioMinimoNacional", 2500, "Salario mínimo nacional vigente en BOB"),
     ("DiasVacacionesPrimerAnio", 15, "Días hábiles de vacación primer año - Art. 44 LGT"),
-    ("DiasBloqueoMora", 15, "Días de mora para bloquear crédito a cliente - RN-01"),
+    ("DiasBloqueoMora", 30, "Días de mora máximos antes de bloquear crédito y ventas futuras al cliente (30 días)"),
     ("PorcentajeAporteAFPGestora", 12.71, "Total aporte laboral Gestora Pública (10% + 1.71% + 0.5% + 0.5% = 12.71%; Externos 0%)"),
     ("DiasMesComercial", 30, "Días base del mes comercial para cálculo de haber diario (Haber / 30)"),
     ("HorasJornadaDiaria", 8, "Horas de jornada diaria para valor hora ((Haber / 30) / 8 = Haber / 240)"),

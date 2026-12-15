@@ -7,6 +7,7 @@ from app.core.cache import memory_cache
 
 class RRHHRepository:
     def __init__(self, db: Session):
+        self.db = db
         self.caller = DbCaller(db)
 
     # =========================================================================
@@ -455,6 +456,140 @@ class RRHHRepository:
             "disp": id_disp
         }
         return self.caller.LlamarUnRegistro(sql, params)
+
+    def ImportarMarcacionesLote(self, marcas_lote: list[dict], tolerancia_minutos: int = 10) -> tuple[int, int]:
+        """
+        Inserta todas las marcaciones biométricas y recalcula AsistenciaDiaria en UNA sola transacción
+        (4 consultas en lote + 1 commit en vez de N+1 commits por fila).
+        """
+        if not marcas_lote:
+            return 0, 0
+
+        db = self.db
+        try:
+            stmt_marca = text("""
+                INSERT INTO "MarcaBiometrica" (
+                    "IdUsuario", "FechaHoraMarca", "TipoMarca", "OrigenDatos", "IdDispositivo"
+                ) VALUES (
+                    :id_u, :fecha_hora, :tipo, :origen, :disp
+                );
+            """)
+            db.execute(stmt_marca, [
+                {
+                    "id_u": m["id_usuario"],
+                    "fecha_hora": m["fecha_hora"],
+                    "tipo": m["tipo_marca"],
+                    "origen": "Biometrico",
+                    "disp": m["dispositivo"],
+                }
+                for m in marcas_lote
+            ])
+
+            agrupado: dict[tuple[int, date], dict] = {}
+            for m in marcas_lote:
+                fh: datetime = m["fecha_hora"]
+                clave = (m["id_usuario"], fh.date())
+                slot = agrupado.setdefault(clave, {"entrada": None, "salida": None})
+                if m["tipo_marca"] == "Entrada":
+                    if slot["entrada"] is None or fh.time() < slot["entrada"]:
+                        slot["entrada"] = fh.time()
+                else:
+                    if slot["salida"] is None or fh.time() > slot["salida"]:
+                        slot["salida"] = fh.time()
+
+            claves = list(agrupado.keys())
+            uids = list({u for u, _ in claves})
+            fechas = [f for _, f in claves]
+            f_min, f_max = min(fechas), max(fechas)
+
+            stmt_ensure = text("""
+                INSERT INTO "AsistenciaDiaria" ("IdUsuario", "IdTurno", "Fecha")
+                VALUES (:id_u, 1, :fecha)
+                ON CONFLICT ("IdUsuario", "Fecha") DO NOTHING;
+            """)
+            db.execute(stmt_ensure, [{"id_u": u, "fecha": f} for u, f in claves])
+
+            stmt_sel = text("""
+                SELECT
+                    a."IdAsistenciaDiaria" AS id_asistencia,
+                    a."IdUsuario" AS id_usuario,
+                    a."Fecha" AS fecha,
+                    TO_CHAR(a."HoraEntrada", 'HH24:MI:SS') AS hora_entrada,
+                    TO_CHAR(a."HoraSalida", 'HH24:MI:SS') AS hora_salida,
+                    COALESCE(TO_CHAR(t."HoraInicio", 'HH24:MI'), '06:00') AS turno_inicio,
+                    COALESCE(TO_CHAR(t."HoraFin", 'HH24:MI'), '15:00') AS turno_fin,
+                    COALESCE(a."MinutosAtraso", 0) AS min_atraso,
+                    COALESCE(a."HorasExtraTrabajadas", 0) AS hrs_extra
+                FROM "AsistenciaDiaria" a
+                LEFT JOIN "Turno" t ON a."IdTurno" = t."IdTurno"
+                WHERE a."IdUsuario" = ANY(:uids)
+                  AND a."Fecha" BETWEEN :f_min AND :f_max;
+            """)
+            rows = db.execute(stmt_sel, {"uids": uids, "f_min": f_min, "f_max": f_max}).mappings().fetchall()
+            mapa_asist = {(int(r["id_usuario"]), r["fecha"]): r for r in rows}
+
+            updates_lote = []
+            for (uid, fecha_d), slot in agrupado.items():
+                asist = mapa_asist.get((uid, fecha_d))
+                if not asist:
+                    continue
+
+                hora_ent_final = asist["hora_entrada"]
+                hora_sal_final = asist["hora_salida"]
+                min_atraso_final = int(asist["min_atraso"] or 0)
+                hrs_extra_final = Decimal(str(asist["hrs_extra"] or 0))
+
+                if slot["entrada"] is not None:
+                    ent_str = slot["entrada"].strftime("%H:%M:%S")
+                    if not hora_ent_final or ent_str < hora_ent_final:
+                        hora_ent_final = ent_str
+                        h_ini = datetime.strptime(asist["turno_inicio"] or "06:00", "%H:%M").time()
+                        t_ini_dt = datetime.combine(fecha_d, h_ini)
+                        t_ent_dt = datetime.combine(fecha_d, slot["entrada"])
+                        if t_ent_dt > t_ini_dt:
+                            diff_min = int((t_ent_dt - t_ini_dt).total_seconds() / 60)
+                            min_atraso_final = max(0, diff_min - tolerancia_minutos) if diff_min > tolerancia_minutos else 0
+                        else:
+                            min_atraso_final = 0
+
+                if slot["salida"] is not None:
+                    sal_str = slot["salida"].strftime("%H:%M:%S")
+                    if not hora_sal_final or sal_str > hora_sal_final:
+                        hora_sal_final = sal_str
+                        h_fin = datetime.strptime(asist["turno_fin"] or "15:00", "%H:%M").time()
+                        t_fin_dt = datetime.combine(fecha_d, h_fin)
+                        t_sal_dt = datetime.combine(fecha_d, slot["salida"])
+                        if t_sal_dt > t_fin_dt:
+                            diff_sec = (t_sal_dt - t_fin_dt).total_seconds()
+                            hrs_extra_final = Decimal(str(round(diff_sec / 3600.0, 2)))
+                        else:
+                            hrs_extra_final = Decimal("0.00")
+
+                updates_lote.append({
+                    "id_asistencia": asist["id_asistencia"],
+                    "hora_ent": hora_ent_final,
+                    "hora_sal": hora_sal_final,
+                    "min_atraso": min_atraso_final,
+                    "hrs_extra": hrs_extra_final,
+                })
+
+            if updates_lote:
+                stmt_upd = text("""
+                    UPDATE "AsistenciaDiaria"
+                    SET "EsFalta" = false,
+                        "HoraEntrada" = CAST(:hora_ent AS TIME),
+                        "HoraSalida" = CAST(:hora_sal AS TIME),
+                        "MinutosAtraso" = :min_atraso,
+                        "HorasExtraTrabajadas" = :hrs_extra
+                    WHERE "IdAsistenciaDiaria" = :id_asistencia;
+                """)
+                db.execute(stmt_upd, updates_lote)
+
+            db.commit()
+            return len(marcas_lote), len(updates_lote)
+        except Exception:
+            db.rollback()
+            raise
 
     def ListarMarcasBiometricas(self, fecha_inicio: date, fecha_fin: date, id_usuario: int | None = None) -> list[dict]:
         params = {"fecha_inicio": fecha_inicio, "fecha_fin": fecha_fin}

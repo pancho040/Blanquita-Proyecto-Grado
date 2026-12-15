@@ -11,6 +11,7 @@ import json
 import hashlib
 from typing import Optional, Dict, Any, Tuple
 from fastapi import Request, HTTPException, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -102,7 +103,11 @@ class IdempotenciaService:
             )
             ON CONFLICT ("usuario_id", "clave_idempotencia") DO NOTHING;
         """)
-        payload_json = json.dumps(cuerpo_respuesta) if not isinstance(cuerpo_respuesta, str) else cuerpo_respuesta
+        payload_json = (
+            json.dumps(jsonable_encoder(cuerpo_respuesta), default=str)
+            if not isinstance(cuerpo_respuesta, str)
+            else cuerpo_respuesta
+        )
         session.execute(stmt, {
             "uid": usuario_id,
             "clave": clave,

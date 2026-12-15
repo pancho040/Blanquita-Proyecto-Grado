@@ -1,5 +1,7 @@
+from datetime import date
 from typing import Optional
 from fastapi import APIRouter, Depends, Query, HTTPException, status
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.Config.supabase import get_db
@@ -7,7 +9,6 @@ from app.Auth.Dependencies import require_role
 from app.Auth.AlcanceSucursal import AlcanceUsuario, DependenciaAlcanceSucursal
 from app.Constants.Roles import ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR, ROL_AGENTE_REPARTO
 from app.Services.Logistica.PrecioService import PrecioService
-from app.Models.Logistica.PrecioModel import PrecioProductoCrear, PrecioProductoResponse
 
 PrecioRouter = APIRouter(prefix="/logistica/precios", tags=["Logística - Precios de Venta"])
 
@@ -15,7 +16,22 @@ PERMISOS_LOGISTICA = [ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR]
 PERMISOS_LECTURA_PRECIOS = [ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR, ROL_AGENTE_REPARTO]
 
 
-@PrecioRouter.get("", response_model=list[PrecioProductoResponse])
+class PrecioProductoGuardarPayload(BaseModel):
+    IdPresentacion: int
+    IdSucursal: Optional[int] = 1
+    PrecioUnitario: Optional[float] = None
+    precio_venta: Optional[float] = None
+    precio_salida: Optional[float] = None
+    PrecioVenta: Optional[float] = None
+    PrecioSalida: Optional[float] = None
+    PrecioMayorista: Optional[float] = None
+    CantidadMinimaMayorista: int = 10
+    VigenteDesde: Optional[date] = None
+    VigenteHasta: Optional[date] = None
+    Activo: bool = True
+
+
+@PrecioRouter.get("")
 def listar_precios(
     id_sucursal: Optional[str] = Query(None, description="ID de la sucursal a consultar ('1', '2')"),
     sucursal: Optional[str] = Query(None, description="Alias para id_sucursal"),
@@ -55,15 +71,16 @@ def listar_precios(
 
 @PrecioRouter.post("", response_model=dict)
 def guardar_precio(
-    dto: PrecioProductoCrear,
+    dto: PrecioProductoGuardarPayload,
     db: Session = Depends(get_db),
     usuario: dict = Depends(require_role(PERMISOS_LOGISTICA)),
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
 ):
-    """Modificar precio unitario por sucursal con trigger de revalorización y auditoría."""
+    """Modificar precio de salida y venta por sucursal con trigger de revalorización y auditoría."""
     sid_valido = alcance.validar_escritura(dto.IdSucursal)
     dto.IdSucursal = sid_valido
-    return PrecioService(db).GuardarPrecio(dto, usuario["IdUsuario"])
+    nombre_usuario = usuario.get("NombreCompleto") or usuario.get("nombre")
+    return PrecioService(db).GuardarPrecio(dto, usuario["IdUsuario"], nombre_usuario=nombre_usuario)
 
 
 @PrecioRouter.get("/{id_presentacion}/historial")

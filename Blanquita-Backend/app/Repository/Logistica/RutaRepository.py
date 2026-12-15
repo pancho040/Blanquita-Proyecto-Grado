@@ -26,6 +26,10 @@ class RutaRepository:
                 z."Descripcion",
                 z."Activa",
                 z."IdSucursal",
+                z.poligono_geojson,
+                z.centro_lat,
+                z.centro_lng,
+                COALESCE(z.radio_metros, 1600) as radio_metros,
                 COUNT(r."IdRutaDistribucion") as "TotalRutas"
             FROM "ZonaDistribucion" z
             LEFT JOIN "RutaDistribucion" r ON z."IdZonaDistribucion" = r."IdZonaDistribucion" AND r."Activa" = TRUE
@@ -33,17 +37,111 @@ class RutaRepository:
             GROUP BY z."IdZonaDistribucion"
             ORDER BY z."NombreZona" ASC;
         """
-        return self.caller.LlamarFuncion(sql, params, commit=False)
+        rows = self.caller.LlamarFuncion(sql, params, commit=False)
+        for r in rows:
+            if r.get("centro_lat") is not None:
+                r["centro_lat"] = float(r["centro_lat"])
+            if r.get("centro_lng") is not None:
+                r["centro_lng"] = float(r["centro_lng"])
+            if r.get("radio_metros") is not None:
+                r["radio_metros"] = int(r["radio_metros"])
+        return rows
+
+    def ObtenerZonaPorId(self, id_zona: int) -> dict | None:
+        sql = """
+            SELECT 
+                z."IdZonaDistribucion",
+                z."NombreZona",
+                z."Ciudad",
+                z."Descripcion",
+                z."Activa",
+                z."IdSucursal",
+                z.poligono_geojson,
+                z.centro_lat,
+                z.centro_lng,
+                COALESCE(z.radio_metros, 1600) as radio_metros,
+                (SELECT COUNT(*) FROM "RutaDistribucion" r WHERE r."IdZonaDistribucion" = z."IdZonaDistribucion" AND r."Activa" = TRUE) as "TotalRutas"
+            FROM "ZonaDistribucion" z
+            WHERE z."IdZonaDistribucion" = :id_zona;
+        """
+        row = self.caller.LlamarUnRegistro(sql, {"id_zona": id_zona}, commit=False)
+        if row:
+            if row.get("centro_lat") is not None:
+                row["centro_lat"] = float(row["centro_lat"])
+            if row.get("centro_lng") is not None:
+                row["centro_lng"] = float(row["centro_lng"])
+            if row.get("radio_metros") is not None:
+                row["radio_metros"] = int(row["radio_metros"])
+        return row
 
     def CrearZona(self, datos: dict) -> dict:
-        sql = """
-            INSERT INTO "ZonaDistribucion" ("NombreZona", "Ciudad", "Descripcion", "Activa", "IdSucursal")
-            VALUES (:NombreZona, :Ciudad, :Descripcion, :Activa, :IdSucursal)
-            RETURNING "IdZonaDistribucion";
-        """
+        import json
         payload = dict(datos)
         payload.setdefault("IdSucursal", 1)
+        payload.setdefault("Activa", True)
+        payload.setdefault("Descripcion", None)
+        payload.setdefault("centro_lat", None)
+        payload.setdefault("centro_lng", None)
+        payload.setdefault("radio_metros", 1600)
+        pol = payload.get("poligono_geojson")
+        if pol is not None and not isinstance(pol, str):
+            pol = json.dumps(pol)
+        payload["poligono_geojson"] = pol
+
+        sql = """
+            INSERT INTO "ZonaDistribucion" (
+                "NombreZona", "Ciudad", "Descripcion", "Activa", "IdSucursal",
+                poligono_geojson, centro_lat, centro_lng, radio_metros
+            )
+            VALUES (
+                :NombreZona, :Ciudad, :Descripcion, :Activa, :IdSucursal,
+                CAST(:poligono_geojson AS JSONB), :centro_lat, :centro_lng, :radio_metros
+            )
+            RETURNING "IdZonaDistribucion", "NombreZona", "Ciudad", "Descripcion", "Activa", "IdSucursal",
+                      poligono_geojson, centro_lat, centro_lng, radio_metros;
+        """
         return self.caller.LlamarUnRegistro(sql, payload)
+
+    def ActualizarZona(self, id_zona: int, datos: dict) -> dict | None:
+        import json
+        campos = []
+        params = {"id_zona": id_zona}
+
+        mapeo = {
+            "NombreZona": '"NombreZona"',
+            "Ciudad": '"Ciudad"',
+            "Descripcion": '"Descripcion"',
+            "Activa": '"Activa"',
+            "IdSucursal": '"IdSucursal"',
+            "centro_lat": "centro_lat",
+            "centro_lng": "centro_lng",
+            "radio_metros": "radio_metros",
+        }
+        for key, col in mapeo.items():
+            if key in datos and datos[key] is not None:
+                campos.append(f"{col} = :{key}")
+                params[key] = datos[key]
+
+        if "poligono_geojson" in datos:
+            pol = datos["poligono_geojson"]
+            if pol is not None and not isinstance(pol, str):
+                pol = json.dumps(pol)
+            campos.append("poligono_geojson = CAST(:poligono_geojson AS JSONB)")
+            params["poligono_geojson"] = pol
+
+        if not campos:
+            return self.ObtenerZonaPorId(id_zona)
+
+        sql = f"""
+            UPDATE "ZonaDistribucion"
+            SET {", ".join(campos)}
+            WHERE "IdZonaDistribucion" = :id_zona
+            RETURNING "IdZonaDistribucion";
+        """
+        res = self.caller.LlamarUnRegistro(sql, params)
+        if not res:
+            return None
+        return self.ObtenerZonaPorId(id_zona)
 
     # -------------------------------------------------------------
     # RUTAS
@@ -223,13 +321,50 @@ class RutaRepository:
                 COALESCE(rpv."dias_visita", 'TODOS') as "dias_visita",
                 rpv."items_programados_json" as "items_programados_json",
                 pv."NombrePuntoVenta",
+                c."IdCliente",
                 c."RazonSocial" as "NombreCliente",
                 pv."Direccion",
                 pv."Latitud",
-                pv."Longitud"
+                pv."Longitud",
+                COALESCE(cxc_agg.saldo_pendiente_cxc, 0)::float as "saldo_pendiente_cxc",
+                COALESCE(cxc_agg.cantidad_cuentas_cxc, 0)::int as "cantidad_cuentas_cxc",
+                COALESCE(cxc_agg.max_dias_mora, 0)::int as "max_dias_mora",
+                (
+                    COALESCE(cxc_agg.max_dias_mora, 0) > 30
+                    OR (COALESCE(c."BloqueadoPorMora", false) AND COALESCE(cxc_agg.saldo_pendiente_cxc, 0) > 0.01)
+                ) as "bloqueado_mora",
+                COALESCE(cxc_agg.detalle_deudas_cxc, '[]'::json) as "detalle_deudas_cxc"
             FROM "RutaPuntoVenta" rpv
             JOIN "PuntoVenta" pv ON rpv."IdPuntoVenta" = pv."IdPuntoVenta"
             JOIN "Cliente" c ON pv."IdCliente" = c."IdCliente"
+            LEFT JOIN (
+                SELECT
+                    cxc."IdCliente",
+                    SUM(cxc."SaldoPendiente")::float as saldo_pendiente_cxc,
+                    COUNT(*)::int as cantidad_cuentas_cxc,
+                    MAX(CASE
+                        WHEN cxc."FechaVencimiento" IS NOT NULL AND CURRENT_DATE > cxc."FechaVencimiento"
+                        THEN (CURRENT_DATE - cxc."FechaVencimiento")
+                        ELSE COALESCE(cxc."DiasMora", 0)
+                    END)::int as max_dias_mora,
+                    json_agg(
+                        json_build_object(
+                            'id_cuenta_cobrar', cxc."IdCuentaCobrar",
+                            'numero_nota', cxc."NumeroNotaVenta",
+                            'saldo_pendiente', COALESCE(cxc."SaldoPendiente", 0)::float,
+                            'fecha_vencimiento', TO_CHAR(cxc."FechaVencimiento", 'YYYY-MM-DD'),
+                            'dias_mora', CASE
+                                WHEN cxc."FechaVencimiento" IS NOT NULL AND CURRENT_DATE > cxc."FechaVencimiento"
+                                THEN (CURRENT_DATE - cxc."FechaVencimiento")
+                                ELSE COALESCE(cxc."DiasMora", 0)
+                            END
+                        ) ORDER BY cxc."FechaVencimiento" ASC NULLS LAST, cxc."IdCuentaCobrar" ASC
+                    ) as detalle_deudas_cxc
+                FROM public."CuentaCobrar" cxc
+                WHERE COALESCE(cxc."SaldoPendiente", 0) > 0.01
+                  AND cxc."IdEstadoCuentaCobrar" NOT IN (3, 5)
+                GROUP BY cxc."IdCliente"
+            ) cxc_agg ON c."IdCliente" = cxc_agg."IdCliente"
             WHERE rpv."IdRutaDistribucion" = :id_ruta
             ORDER BY rpv."OrdenVisita" ASC;
         """

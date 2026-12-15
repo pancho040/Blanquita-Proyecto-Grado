@@ -20,8 +20,22 @@ class RutaService:
     def ListarZonas(self, id_sucursal: int | None = None) -> list[dict]:
         return self.repo.ListarZonas(id_sucursal)
 
-    def CrearZona(self, dto: ZonaCrear) -> dict:
-        return self.repo.CrearZona(dto.model_dump())
+    def ObtenerZonaPorId(self, id_zona: int) -> dict:
+        zona = self.repo.ObtenerZonaPorId(id_zona)
+        if not zona:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Zona de distribución no encontrada")
+        return zona
+
+    def CrearZona(self, dto: ZonaCrear | dict) -> dict:
+        payload = dto.model_dump() if hasattr(dto, "model_dump") else dict(dto)
+        return self.repo.CrearZona(payload)
+
+    def ActualizarZona(self, id_zona: int, datos: dict) -> dict:
+        self.ObtenerZonaPorId(id_zona)
+        actualizada = self.repo.ActualizarZona(id_zona, datos)
+        if not actualizada:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Zona de distribución no encontrada")
+        return actualizada
 
     # RUTAS
     def ListarRutas(self, id_zona: int | None = None, id_sucursal: int | None = None) -> list[dict]:

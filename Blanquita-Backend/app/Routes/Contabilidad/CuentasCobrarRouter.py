@@ -10,6 +10,7 @@ from app.Auth.Dependencies import get_current_user, require_role
 from app.Auth.AlcanceSucursal import AlcanceUsuario, DependenciaAlcanceSucursal
 from app.Constants.Roles import ROL_CONTADOR, ROL_GERENTE_GENERAL, ROL_SUPERVISOR, ROL_AGENTE_REPARTO
 from app.Services.Contabilidad.CuentasCobrarService import CuentasCobrarService
+from app.Services.Contabilidad.TesoreriaService import TesoreriaService
 from app.Models.Contabilidad.CuentasCobrarModel import (
     NotaVentaCrear, NotaVentaAjustarKevin, NotaVentaResponse,
     CuentaCobrarResponse, AbonoCuentaCobrarCrear, AbonoCuentaCobrarResponse,
@@ -28,6 +29,8 @@ PERMISOS_VENTA_Y_REPARTO = [ROL_CONTADOR, ROL_GERENTE_GENERAL, ROL_SUPERVISOR, R
 @CuentasCobrarRouter.get("/notas-venta")
 def listar_notas_venta(
     id_cliente: Optional[int] = Query(None),
+    id_chofer: Optional[int] = Query(None),
+    id_sucursal: Optional[int] = Query(None),
     destino: Optional[str] = Query(None),
     fecha_desde: Optional[date] = Query(None),
     fecha_hasta: Optional[date] = Query(None),
@@ -47,8 +50,10 @@ def listar_notas_venta(
 
     f_ini = fecha_desde or fecha_inicio
     f_fin = fecha_hasta or fecha_fin
+    sid_filtro = alcance.sucursal_efectiva if alcance.sucursal_efectiva is not None else id_sucursal
     notas = CuentasCobrarService(db).ListarNotasVenta(
         id_cliente=id_cliente,
+        id_chofer=id_chofer,
         destino=destino,
         fecha_inicio=f_ini,
         fecha_fin=f_fin,
@@ -56,7 +61,7 @@ def listar_notas_venta(
         estado_pago=estado_pago,
         limit=limit,
         offset=offset,
-        id_sucursal=alcance.sucursal_efectiva
+        id_sucursal=sid_filtro
     )
     
     total_notas = notas[0]["total_count"] if notas and "total_count" in notas[0] else len(notas)
@@ -66,8 +71,16 @@ def listar_notas_venta(
     for n in notas:
         saldo = float(n.get("SaldoPendiente") or 0.0)
         tot = float(n.get("ImporteNeto") or n.get("TotalVentaBruto") or 0.0)
-        est = "Pagado" if saldo <= 0 else "Pendiente"
-        cond = "Crédito" if saldo > 0 else "Contado"
+        estado_cobranza = str(n.get("EstadoCobranza") or "").strip().upper()
+        if estado_cobranza in ("ANULADO", "ANULADA"):
+            est = "Anulado"
+        elif saldo <= 0.01:
+            est = "Pagado"
+        elif saldo < (tot - 0.01):
+            est = "Parcial"
+        else:
+            est = "Pendiente"
+        cond = "Crédito" if saldo > 0.01 else "Contado"
 
         n["NumeroNota"] = n.get("NumeroNotaVenta")
         n["FechaEmision"] = n.get("FechaVenta")
@@ -80,6 +93,7 @@ def listar_notas_venta(
         n["TotalNeto"] = tot
         n["SaldoPendiente"] = saldo
         n["EstadoPago"] = est
+        n["MetodoPago"] = TesoreriaService.normalizar_metodo_pago(n.get("MetodoPago"))
         resultado_notas.append(n)
 
     return {
@@ -281,6 +295,7 @@ def obtener_imagen_comprobante(
     id_comprobante: int,
     db: Session = Depends(get_db),
     usuario: dict = Depends(require_role(PERMISOS_CXC)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal),
 ):
     """Sirve la imagen de un comprobante (Supabase Storage privado o Cloudinary) sin exponer claves."""
     import httpx
@@ -336,12 +351,39 @@ def obtener_imagen_comprobante(
 
 @CuentasCobrarRouter.get("/abonos/pendientes")
 def listar_abonos_pendientes(
+    id_cliente: Optional[int] = Query(None),
+    id_chofer: Optional[int] = Query(None),
+    metodo_pago: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     usuario: dict = Depends(require_role(PERMISOS_CXC)),
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
 ):
-    """Bandeja de verificación de abonos QR y transferencias bancarias pendientes de conciliación."""
-    return CuentasCobrarService(db).ListarAbonosPendientes(alcance.sucursal_efectiva)
+    """Bandeja de verificación de abonos QR / Transferencia y cobros en ruta pendientes de conciliación."""
+    return CuentasCobrarService(db).ListarAbonosPendientes(
+        id_sucursal=alcance.sucursal_efectiva,
+        id_cliente=id_cliente,
+        id_chofer=id_chofer,
+        metodo_pago=metodo_pago,
+    )
+
+@CuentasCobrarRouter.post("/abonos/directo")
+def registrar_abono_directo(
+    dto: dict,
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_CXC)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
+):
+    """Registra un abono aprobado directamente por Contador o Gerente con impacto automático en Caja y PlanPago."""
+    id_cxc_raw = dto.get("id_cuenta_cobrar") or dto.get("IdCuentaCobrar")
+    if not id_cxc_raw:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Debe especificar id_cuenta_cobrar.")
+    id_cxc = int(id_cxc_raw)
+    c = CuentasCobrarService(db).ObtenerCuentaCobrarDetalle(id_cxc)
+    if not c:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cuenta por cobrar no encontrada")
+    alcance.validar_recurso(c.get("IdSucursal"), nombre_recurso="cuenta por cobrar", responder_404=True)
+    nombre_aprobador = f"{usuario.get('PrimerNombre', '')} {usuario.get('ApellidoPaterno', '')}".strip() or None
+    return CuentasCobrarService(db).RegistrarAbonoDirecto(dto, usuario["IdUsuario"], usuario_nombre=nombre_aprobador)
 
 @CuentasCobrarRouter.put("/abonos/{id_abono}/resolver")
 @CuentasCobrarRouter.post("/abonos/{id_abono}/resolver-gerencia")
@@ -352,15 +394,18 @@ def resolver_abono_kevin(
     usuario: dict = Depends(require_role(PERMISOS_CXC)),
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
 ):
-    """Supervisión aprueba o rechaza el cobro. Al aprobar, descuenta formalmente el saldo deudor."""
-    sql = text('SELECT cxc."IdSucursal" FROM "AbonoCuentaCobrar" a JOIN "CuentaCobrar" cxc ON a."IdCuentaCobrar" = cxc."IdCuentaCobrar" WHERE a."IdAbonoCuentaCobrar" = :id')
+    """Contabilidad aprueba o rechaza el cobro. Al aprobar, descuenta saldo, actualiza PlanPago e impacta MovimientoCaja."""
+    sql = text('SELECT COALESCE(cxc."IdSucursal", c."IdSucursal", 1) FROM "AbonoCuentaCobrar" a JOIN "CuentaCobrar" cxc ON a."IdCuentaCobrar" = cxc."IdCuentaCobrar" LEFT JOIN "Cliente" c ON cxc."IdCliente" = c."IdCliente" WHERE a."IdAbonoCuentaCobrar" = :id')
     row = db.execute(sql, {"id": id_abono}).fetchone()
     if not row:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Abono no encontrado")
     alcance.validar_recurso(row[0], nombre_recurso="abono", responder_404=True)
     aprobado = bool(dto.get("aprobado", False))
     obs = str(dto.get("observacion", ""))
-    return CuentasCobrarService(db).ResolverAbonoKevin(id_abono, aprobado, usuario["IdUsuario"], obs)
+    nombre_aprobador = f"{usuario.get('PrimerNombre', '')} {usuario.get('ApellidoPaterno', '')}".strip() or None
+    return CuentasCobrarService(db).ResolverAbonoKevin(
+        id_abono, aprobado, usuario["IdUsuario"], obs, aprobador_nombre=nombre_aprobador
+    )
 
 @CuentasCobrarRouter.post("/abonos/masivos")
 def procesar_abonos_masivos(
@@ -371,16 +416,21 @@ def procesar_abonos_masivos(
 ):
     """Conciliación bancaria masiva por planilla Excel para cadenas de clientes."""
     for item in dto.Abonos:
-        c = CuentasCobrarService(db).ObtenerCuentaCobrarDetalle(item.IdCuentaCobrar)
-        if c:
-            alcance.validar_recurso(c.get("IdSucursal"), nombre_recurso="cuenta por cobrar", responder_404=True)
-    return CuentasCobrarService(db).ProcesarAbonosMasivos(dto, usuario["IdUsuario"])
+        if item.IdCuentaCobrar:
+            c = CuentasCobrarService(db).ObtenerCuentaCobrarDetalle(item.IdCuentaCobrar)
+            if c:
+                alcance.validar_recurso(c.get("IdSucursal"), nombre_recurso="cuenta por cobrar", responder_404=True)
+    nombre_aprobador = f"{usuario.get('PrimerNombre', '')} {usuario.get('ApellidoPaterno', '')}".strip() or None
+    return CuentasCobrarService(db).ProcesarAbonosMasivos(dto, usuario["IdUsuario"], aprobador_nombre=nombre_aprobador)
 
 
 # --- Cuentas por Cobrar a Clientes ---
 @CuentasCobrarRouter.get("/cuentas")
 def listar_cuentas_cobrar(
     id_cliente: Optional[int] = Query(None),
+    id_chofer: Optional[int] = Query(None),
+    fecha_desde: Optional[date] = Query(None),
+    fecha_hasta: Optional[date] = Query(None),
     id_estado: Optional[str] = Query(None),
     busqueda: Optional[str] = Query(None),
     solo_con_saldo: bool = Query(False),
@@ -408,8 +458,13 @@ def listar_cuentas_cobrar(
             except ValueError:
                 id_estado_int = None
 
-    cuentas = CuentasCobrarService(db).ListarCuentasCobrar(
+    cxc_srv = CuentasCobrarService(db)
+    dias_bloqueo = cxc_srv.repo.ObtenerDiasBloqueoMora()
+    cuentas = cxc_srv.ListarCuentasCobrar(
         id_cliente=id_cliente,
+        id_chofer=id_chofer,
+        fecha_desde=fecha_desde,
+        fecha_hasta=fecha_hasta,
         id_estado=id_estado_int,
         solo_con_saldo=solo_con_saldo,
         solo_vencidas=solo_vencidas,
@@ -426,12 +481,13 @@ def listar_cuentas_cobrar(
         monto_total = float(c.get("MontoTotal") or 0.0)
         saldo_pendiente = float(c.get("SaldoPendiente") or 0.0)
         dias_mora = int(c.get("DiasMora") or 0)
-        es_vencida = (dias_mora > 15)
-        est = "Pagada" if saldo_pendiente <= 0 else ("Parcial" if saldo_pendiente < monto_total else "Pendiente")
+        es_vencida = (saldo_pendiente > 0.01 and dias_mora > dias_bloqueo)
+        est = "Pagada" if saldo_pendiente <= 0.01 else ("Parcial" if saldo_pendiente < (monto_total - 0.01) else "Pendiente")
 
         c["MontoTotal"] = monto_total
         c["SaldoPendiente"] = saldo_pendiente
         c["DiasMora"] = dias_mora
+        c["DiasBloqueoMora"] = dias_bloqueo
         c["RazonSocial"] = c.get("RazonSocialCliente")
         c["Ciudad"] = c.get("CiudadDestino", "Sucre")
         c["NumeroNota"] = c.get("NumeroNotaVenta") or f"NV-{c.get('IdNotaVenta', c.get('IdCuentaCobrar'))}"
@@ -448,6 +504,55 @@ def listar_cuentas_cobrar(
         "page": (offset // limit) + 1 if limit > 0 else 1,
         "total_paginas": (total_registros + limit - 1) // limit if limit > 0 else 1
     }
+
+
+@CuentasCobrarRouter.get("/cuentas/{id_cuenta}/plan-pagos")
+def obtener_plan_pagos_cuenta(
+    id_cuenta: int,
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_CXC_LECTURA)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
+):
+    """Lista las cuotas del plan de pagos de una Cuenta por Cobrar."""
+    srv = CuentasCobrarService(db)
+    c = srv.repo.ObtenerCuentaCobrarPorId(id_cuenta)
+    if not c:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cuenta por cobrar no encontrada")
+    alcance.validar_recurso(c.get("IdSucursal"), nombre_recurso="cuenta por cobrar", responder_404=True)
+    return {
+        "id_cuenta_cobrar": id_cuenta,
+        "saldo_pendiente": float(c.get("SaldoPendiente") or 0.0),
+        "plan_pagos": srv.ObtenerPlanPagos(id_cuenta),
+    }
+
+
+@CuentasCobrarRouter.post("/cuentas/{id_cuenta}/plan-pagos")
+def generar_plan_pagos_cuenta(
+    id_cuenta: int,
+    dto: dict = {},
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_CXC)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
+):
+    """Genera o regenera el plan de pagos en cuotas invocando public.fn_generar_plan_pagos."""
+    srv = CuentasCobrarService(db)
+    c = srv.repo.ObtenerCuentaCobrarPorId(id_cuenta)
+    if not c:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cuenta por cobrar no encontrada")
+    alcance.validar_recurso(c.get("IdSucursal"), nombre_recurso="cuenta por cobrar", responder_404=True)
+
+    cuotas = int(dto.get("cuotas") or dto.get("numero_cuotas") or 1)
+    plazo_dias = int(dto.get("plazo_dias") or dto.get("plazo") or 15)
+    saldo = dto.get("saldo")
+    fecha_base_raw = dto.get("fecha_base")
+    fecha_base = date.fromisoformat(str(fecha_base_raw)[:10]) if fecha_base_raw else None
+    return srv.GenerarPlanPagos(
+        id_cxc=id_cuenta,
+        cuotas=cuotas,
+        plazo_dias=plazo_dias,
+        fecha_base=fecha_base,
+        saldo=float(saldo) if saldo is not None else None,
+    )
 
 @CuentasCobrarRouter.post("/cuentas")
 def crear_cuenta_cobrar_manual(
@@ -512,12 +617,14 @@ def obtener_resumen_cartera(
     usuario: dict = Depends(require_role(PERMISOS_CXC)),
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
 ):
-    rows = CuentasCobrarService(db).ObtenerResumenCartera(alcance.sucursal_efectiva)
+    srv = CuentasCobrarService(db)
+    dias_bloqueo = srv.repo.ObtenerDiasBloqueoMora()
+    rows = srv.ObtenerResumenCartera(alcance.sucursal_efectiva)
     total_por_cobrar = sum(float(r.get("SaldoPorCobrar", 0)) for r in rows)
     total_despachado = sum(float(r.get("MontoDespachoTotal", 0)) for r in rows)
     total_abonado = sum(float(r.get("TotalDepositos", 0)) for r in rows)
-    vencida = sum(float(r.get("SaldoPorCobrar", 0)) for r in rows if r.get("DiasMoraPromedio", 0) > 15)
-    clientes_mora = sum(1 for r in rows if r.get("DiasMoraPromedio", 0) > 15 and r.get("SaldoPorCobrar", 0) > 0)
+    vencida = sum(float(r.get("SaldoPorCobrar", 0)) for r in rows if float(r.get("DiasMoraPromedio", 0)) > dias_bloqueo)
+    clientes_mora = sum(1 for r in rows if float(r.get("DiasMoraPromedio", 0)) > dias_bloqueo and float(r.get("SaldoPorCobrar", 0)) > 0)
 
     return {
         "TotalPorCobrar": total_por_cobrar,
@@ -526,6 +633,7 @@ def obtener_resumen_cartera(
         "CarteraVigente": total_por_cobrar - vencida,
         "CarteraVencida": vencida,
         "ClientesEnMora": clientes_mora,
+        "DiasBloqueoMora": dias_bloqueo,
         "TotalCuentasActivas": len(rows),
         "Clientes": rows
     }

@@ -8,6 +8,7 @@ import io
 import openpyxl
 
 from app.Repository.RRHH.RRHHRepository import RRHHRepository
+from app.Services.Usuario.AuditService import AuditService
 
 def numero_a_palabras_bob(monto: Decimal) -> str:
     """Convierte un importe numérico en Bs. a su representación literal oficial en español."""
@@ -226,7 +227,7 @@ class RRHHService:
         mapa_ci = {str(e["Ci"]).strip(): e["IdUsuario"] for e in empleados}
         mapa_id = {str(e["IdUsuario"]): e["IdUsuario"] for e in empleados}
 
-        total_procesadas = 0
+        marcas_validas: list[dict] = []
         total_ignoradas = 0
 
         for item in items:
@@ -264,18 +265,38 @@ class RRHHService:
                 tipo_marca = "Entrada" if fh.hour < 13 else "Salida"
 
             dispositivo = item.get("Dispositivo") or item.get("IdDispositivo") or "NG-ECO-01"
+            marcas_validas.append({
+                "id_usuario": id_usuario,
+                "fecha_hora": fh,
+                "tipo_marca": tipo_marca,
+                "dispositivo": dispositivo,
+            })
 
-            # Guardar MarcaBiometrica
-            self.repository.RegistrarMarcaBiometrica(id_usuario, fh, tipo_marca, "Biometrico", dispositivo)
-
-            # Impactar en AsistenciaDiaria
-            self._ProcesarMarcaEnAsistencia(id_usuario, fh, tipo_marca, tolerancia_minutos)
-            total_procesadas += 1
+        # Ruta rápida en lote (1 sola transacción en BD)
+        if hasattr(self.repository, "ImportarMarcacionesLote"):
+            total_procesadas, asistencias_count = self.repository.ImportarMarcacionesLote(
+                marcas_validas, tolerancia_minutos=tolerancia_minutos
+            )
+        else:
+            total_procesadas = 0
+            asistencias_afectadas: set[tuple[int, object]] = set()
+            for m in marcas_validas:
+                self.repository.RegistrarMarcaBiometrica(
+                    m["id_usuario"], m["fecha_hora"], m["tipo_marca"], "Biometrico", m["dispositivo"]
+                )
+                self._ProcesarMarcaEnAsistencia(
+                    m["id_usuario"], m["fecha_hora"], m["tipo_marca"], tolerancia_minutos
+                )
+                asistencias_afectadas.add((m["id_usuario"], m["fecha_hora"].date()))
+                total_procesadas += 1
+            asistencias_count = len(asistencias_afectadas)
 
         return {
             "mensaje": f"Se procesaron con éxito {total_procesadas} marcaciones del biométrico",
             "total_procesadas": total_procesadas,
-            "total_ignoradas": total_ignoradas
+            "total_ignoradas": total_ignoradas,
+            "registros_guardados": total_procesadas,
+            "asistencias_procesadas": asistencias_count,
         }
 
     def _ProcesarMarcaEnAsistencia(self, id_usuario: int, fecha_hora: datetime, tipo_marca: str, tolerancia: int = 10):
@@ -724,9 +745,12 @@ class RRHHService:
 
     def AprobarPlanilla(self, id_planilla: int, id_usuario_aprueba: int, observacion: str = "") -> dict:
         res = self.repository.AprobarPlanilla(id_planilla, id_usuario_aprueba, observacion)
-        # Generar comprobante de egreso y asiento en flujo de caja
+        # Generar comprobante de egreso y asiento en flujo de caja + Contabilidad General (HU-11)
         try:
             self.repository.CrearAsientoEgresoPlanilla(id_planilla, id_usuario_aprueba)
+            from app.Services.Contabilidad.ContabilidadGeneralService import ContabilidadGeneralService
+            ContabilidadGeneralService(self.db).RegistrarAsientoPlanilla(id_planilla, id_usuario_aprueba)
+            self.db.commit()
         except Exception as e:
             print(f"Advertencia al generar asiento contable de nómina: {e}")
         return res
@@ -1276,4 +1300,172 @@ class RRHHService:
             "CopiaTrabajador": copia_trabajador,
             "CopiaEmpresa": copia_empresa,
             "Metadatos": boleta_base["Metadatos"]
+        }
+
+    # =========================================================================
+    # 12. FÓRMULAS EDITABLES DE PLANILLA
+    # =========================================================================
+    _TIPOS_PERSONAL_VALIDOS = {"INTERNO", "EXTERNO", "AMBOS"}
+    _CATEGORIAS_FORMULA_VALIDAS = {"INGRESO", "DESCUENTO", "CALCULO", "LIQUIDO"}
+
+    def ListarFormulasPlanilla(
+        self,
+        tipo_personal: str | None = None,
+        solo_activas: bool | None = None,
+    ) -> list[dict]:
+        return self.repository.ListarFormulasPlanilla(tipo_personal, solo_activas)
+
+    def CrearFormulaPlanilla(self, datos: dict, id_usuario: int) -> dict:
+        codigo = str(datos.get("codigo") or "").strip().upper()
+        nombre = str(datos.get("nombre") or "").strip()
+        expresion = str(datos.get("expresion") or "").strip()
+        if not codigo or not nombre or not expresion:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Los campos codigo, nombre y expresion son obligatorios.",
+            )
+
+        tipo_personal = str(datos.get("tipo_personal") or "AMBOS").strip().upper()
+        if tipo_personal not in self._TIPOS_PERSONAL_VALIDOS:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Tipo de personal inválido. Use INTERNO, EXTERNO o AMBOS.",
+            )
+
+        categoria = str(datos.get("categoria") or "CALCULO").strip().upper()
+        if categoria not in self._CATEGORIAS_FORMULA_VALIDAS:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Categoría de fórmula inválida. Use INGRESO, DESCUENTO, CALCULO o LIQUIDO.",
+            )
+
+        if self.repository.ObtenerFormulaPlanillaPorCodigo(codigo):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Ya existe una fórmula registrada con el código '{codigo}'.",
+            )
+
+        nombre_usuario = self.repository.ObtenerNombreUsuarioPorId(id_usuario)
+        payload = {
+            "codigo": codigo,
+            "nombre": nombre,
+            "tipo_personal": tipo_personal,
+            "categoria": categoria,
+            "expresion": expresion,
+            "descripcion": datos.get("descripcion"),
+            "activa": bool(datos.get("activa", True)),
+            "orden": int(datos.get("orden") if datos.get("orden") is not None else 10),
+            "editado_por_id": id_usuario,
+            "editado_por_nombre": nombre_usuario,
+        }
+        creada = self.repository.CrearFormulaPlanilla(payload)
+        AuditService.registrar_evento(
+            self.db,
+            id_usuario=id_usuario,
+            usuario_nombre=nombre_usuario,
+            rol="RRHH/Admin",
+            modulo_tabla="formula_planilla",
+            accion="CREAR_FORMULA_PLANILLA",
+            id_registro=str(creada["id"]),
+            detalle=f"Fórmula de planilla creada: {codigo} ({nombre})",
+            datos_nuevos=payload,
+        )
+        self.db.commit()
+        return creada
+
+    def ActualizarFormulaPlanilla(self, id_formula: int, datos: dict, id_usuario: int) -> dict:
+        actual = self.repository.ObtenerFormulaPlanillaPorId(id_formula)
+        if not actual:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Fórmula de planilla no encontrada.",
+            )
+
+        cambios = dict(datos)
+        if "codigo" in cambios and cambios["codigo"] is not None:
+            nuevo_cod = str(cambios["codigo"]).strip().upper()
+            if not nuevo_cod:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="El código de la fórmula no puede estar vacío.")
+            dup = self.repository.ObtenerFormulaPlanillaPorCodigo(nuevo_cod)
+            if dup and dup["id"] != id_formula:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"Ya existe otra fórmula con el código '{nuevo_cod}'.",
+                )
+            cambios["codigo"] = nuevo_cod
+
+        if "nombre" in cambios and cambios["nombre"] is not None:
+            cambios["nombre"] = str(cambios["nombre"]).strip()
+            if not cambios["nombre"]:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="El nombre de la fórmula no puede estar vacío.")
+
+        if "expresion" in cambios and cambios["expresion"] is not None:
+            cambios["expresion"] = str(cambios["expresion"]).strip()
+            if not cambios["expresion"]:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="La expresión de la fórmula no puede estar vacía.")
+
+        if "tipo_personal" in cambios and cambios["tipo_personal"] is not None:
+            tp = str(cambios["tipo_personal"]).strip().upper()
+            if tp not in self._TIPOS_PERSONAL_VALIDOS:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tipo de personal inválido. Use INTERNO, EXTERNO o AMBOS.")
+            cambios["tipo_personal"] = tp
+
+        if "categoria" in cambios and cambios["categoria"] is not None:
+            cat = str(cambios["categoria"]).strip().upper()
+            if cat not in self._CATEGORIAS_FORMULA_VALIDAS:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Categoría inválida. Use INGRESO, DESCUENTO, CALCULO o LIQUIDO.")
+            cambios["categoria"] = cat
+
+        nombre_usuario = self.repository.ObtenerNombreUsuarioPorId(id_usuario)
+        cambios["editado_por_id"] = id_usuario
+        cambios["editado_por_nombre"] = nombre_usuario
+
+        actualizada = self.repository.ActualizarFormulaPlanilla(id_formula, cambios)
+        AuditService.registrar_evento(
+            self.db,
+            id_usuario=id_usuario,
+            usuario_nombre=nombre_usuario,
+            rol="RRHH/Admin",
+            modulo_tabla="formula_planilla",
+            accion="ACTUALIZAR_FORMULA_PLANILLA",
+            id_registro=str(id_formula),
+            detalle=f"Fórmula de planilla actualizada: {actualizada['codigo']} ({actualizada['nombre']})",
+            datos_anteriores=actual,
+            datos_nuevos=actualizada,
+        )
+        self.db.commit()
+        return actualizada
+
+    def EliminarFormulaPlanilla(self, id_formula: int, id_usuario: int, solo_desactivar: bool = False) -> dict:
+        actual = self.repository.ObtenerFormulaPlanillaPorId(id_formula)
+        if not actual:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Fórmula de planilla no encontrada.",
+            )
+
+        nombre_usuario = self.repository.ObtenerNombreUsuarioPorId(id_usuario)
+        self.repository.EliminarFormulaPlanilla(
+            id_formula,
+            solo_desactivar=solo_desactivar,
+            editado_por_id=id_usuario,
+            editado_por_nombre=nombre_usuario,
+        )
+        accion = "DESACTIVAR_FORMULA_PLANILLA" if solo_desactivar else "ELIMINAR_FORMULA_PLANILLA"
+        AuditService.registrar_evento(
+            self.db,
+            id_usuario=id_usuario,
+            usuario_nombre=nombre_usuario,
+            rol="RRHH/Admin",
+            modulo_tabla="formula_planilla",
+            accion=accion,
+            id_registro=str(id_formula),
+            detalle=f"Fórmula de planilla {'desactivada' if solo_desactivar else 'eliminada'}: {actual['codigo']} ({actual['nombre']})",
+            datos_anteriores=actual,
+            datos_nuevos={"activa": False} if solo_desactivar else None,
+        )
+        self.db.commit()
+        return {
+            "mensaje": "Fórmula desactivada correctamente" if solo_desactivar else "Fórmula eliminada correctamente",
+            "id": id_formula,
         }

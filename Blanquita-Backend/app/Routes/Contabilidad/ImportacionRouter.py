@@ -2,13 +2,15 @@ import os
 import shutil
 import tempfile
 from typing import Optional
-from fastapi import APIRouter, Depends, Query, HTTPException, status, UploadFile, File
+from fastapi import APIRouter, Depends, Query, HTTPException, status, UploadFile, File, Body
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.Config.supabase import get_db
 from app.Auth.Dependencies import require_role
 from app.Constants.Roles import ROL_CONTADOR, ROL_GERENTE_GENERAL
 from app.Services.Contabilidad.ExcelImportService import ExcelImportService
+from app.Services.Contabilidad.ExcelStagingService import ExcelStagingService
 
 ImportacionRouter = APIRouter(prefix="/contabilidad/importar", tags=["Contabilidad - Importación de Excels"])
 
@@ -142,3 +144,84 @@ def importar_cuentas_proveedor(
         patrones_default=["cuentas proveedor", "proveedor"],
         funcion_importacion=service.ImportarCuentasProveedor
     )
+
+
+# =============================================================================
+# PRE-VALIDACIÓN CONTABLE, DETECCIÓN DE DUPLICADOS, PLANTILLAS Y CONFIRMACIÓN
+# =============================================================================
+
+@ImportacionRouter.get("/plantilla/{tipo}")
+def descargar_plantilla_demo(
+    tipo: str,
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_IMPORTACION)),
+):
+    """Genera y descarga una plantilla .xlsx oficial con datos de prueba para demostración."""
+    try:
+        staging = ExcelStagingService(db)
+        xlsx_bytes, filename = staging.generar_plantilla_xlsx(tipo)
+        return Response(
+            content=xlsx_bytes,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    except ValueError as ve:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))
+
+
+@ImportacionRouter.post("/validar/{tipo}")
+async def validar_excel_contable(
+    tipo: str,
+    archivo: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_IMPORTACION)),
+):
+    """Pre-valida un archivo Excel sin escribir en BD: detecta errores de formato y duplicados existentes."""
+    try:
+        contenido = await archivo.read()
+        staging = ExcelStagingService(db)
+        filas = staging.extraer_filas_excel(tipo, contenido)
+        res = staging.validar_filas(tipo, filas)
+        res["archivo"] = archivo.filename
+        return res
+    except ValueError as ve:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"No se pudo leer el Excel: {exc}")
+
+
+@ImportacionRouter.post("/revalidar/{tipo}")
+def revalidar_filas_editadas(
+    tipo: str,
+    payload: dict = Body(...),
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_IMPORTACION)),
+):
+    """Re-valida filas editadas en línea en la grilla antes de confirmar la carga."""
+    try:
+        filas = payload.get("filas") or []
+        staging = ExcelStagingService(db)
+        return staging.validar_filas(tipo, filas)
+    except ValueError as ve:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))
+
+
+@ImportacionRouter.post("/confirmar/{tipo}")
+def confirmar_filas_validadas(
+    tipo: str,
+    payload: dict = Body(...),
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_IMPORTACION)),
+):
+    """Re-valida en servidor y confirma únicamente las filas válidas (omitiendo duplicados en BD)."""
+    try:
+        filas = payload.get("filas") or []
+        staging = ExcelStagingService(db)
+        res = staging.confirmar_importacion(tipo, filas)
+        if not res.get("ok"):
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=res)
+        return res
+    except HTTPException:
+        raise
+    except ValueError as ve:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))

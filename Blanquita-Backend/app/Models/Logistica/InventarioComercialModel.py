@@ -36,6 +36,9 @@ class InventarioChoferResponse(BaseModel):
     cantidad_remanente: Decimal
     precio_vigente_carga: Decimal
     valor_remanente: Decimal
+    precio_vigente_actual: Optional[Decimal] = None
+    valor_remanente_revalorizado: Optional[Decimal] = None
+    diferencia_revalorizacion_bs: Optional[Decimal] = Decimal("0")
     fecha_carga: datetime
 
     model_config = ConfigDict(from_attributes=True)

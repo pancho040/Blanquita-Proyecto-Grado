@@ -52,6 +52,7 @@ from app.Routes.Contabilidad.TesoreriaRouter import TesoreriaRouter
 from app.Routes.Contabilidad.CuentasCobrarRouter import CuentasCobrarRouter
 from app.Routes.Contabilidad.CuentasPagarRouter import CuentasPagarRouter
 from app.Routes.Contabilidad.ImportacionRouter import ImportacionRouter
+from app.Routes.Contabilidad.ContabilidadGeneralRouter import ContabilidadGeneralRouter
 from app.Routes.Distribuidor.DistribuidorRouter import DistribuidorRouter
 from app.Routes.RRHH.RRHHRouter import RRHHRouter
 from app.Routes.Usuario.AuditRouter import AuditRouter, AuditAdministracionRouter
@@ -462,6 +463,9 @@ app.include_router(CuentasPagarRouter, prefix="/api")
 app.include_router(ImportacionRouter)
 app.include_router(ImportacionRouter, prefix="/contabilidad")
 app.include_router(ImportacionRouter, prefix="/api")
+app.include_router(ContabilidadGeneralRouter)
+app.include_router(ContabilidadGeneralRouter, prefix="/contabilidad")
+app.include_router(ContabilidadGeneralRouter, prefix="/api")
 
 #ROUTERS DISTRIBUIDORES MAYORISTAS EXTERNOS
 app.include_router(DistribuidorRouter)

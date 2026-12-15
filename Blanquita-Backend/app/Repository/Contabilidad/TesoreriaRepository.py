@@ -171,17 +171,22 @@ class TesoreriaRepository:
                               id_cuenta_bancaria: int | None = None, busqueda: str | None = None,
                               limit: int | None = None, offset: int | None = None,
                               id_sucursal: int | None = None,
-                              es_corporativo: bool | None = None) -> list[dict]:
+                              es_corporativo: bool | None = None,
+                              id_cliente: int | None = None,
+                              id_chofer: int | None = None,
+                              id_usuario: int | None = None,
+                              metodo_pago: str | None = None,
+                              origen_modulo: str | None = None) -> list[dict]:
         where_clauses = []
         params = {}
 
         if es_corporativo is True:
             where_clauses.append('m."es_corporativo" = true')
         elif id_sucursal is not None:
-            where_clauses.append('m."IdSucursal" = :id_sucursal AND m."es_corporativo" = false')
+            where_clauses.append('m."IdSucursal" = :id_sucursal AND COALESCE(m."es_corporativo", false) = false')
             params["id_sucursal"] = id_sucursal
         elif es_corporativo is False:
-            where_clauses.append('m."es_corporativo" = false')
+            where_clauses.append('COALESCE(m."es_corporativo", false) = false')
 
         if id_apertura is not None:
             where_clauses.append('m."IdAperturaCierreCaja" = :id_apertura')
@@ -192,12 +197,31 @@ class TesoreriaRepository:
         if fecha_fin:
             where_clauses.append('m."FechaMovimiento" < (CAST(:fecha_fin AS DATE) + INTERVAL \'1 day\')')
             params["fecha_fin"] = fecha_fin
-        if tipo:
-            where_clauses.append('cat."TipoMovimiento" = :tipo')
+        if tipo and str(tipo).upper() != "TODOS":
+            where_clauses.append('cat."TipoMovimiento" ILIKE :tipo')
             params["tipo"] = tipo
         if id_cuenta_bancaria is not None:
             where_clauses.append('m."IdCuentaBancaria" = :id_cuenta_bancaria')
             params["id_cuenta_bancaria"] = id_cuenta_bancaria
+        if id_cliente is not None:
+            where_clauses.append('m.id_cliente = :id_cliente')
+            params["id_cliente"] = id_cliente
+        if id_chofer is not None:
+            where_clauses.append('m.id_chofer = :id_chofer')
+            params["id_chofer"] = id_chofer
+        if id_usuario is not None:
+            where_clauses.append('(m."IdUsuario" = :id_usuario OR m.aprobado_por_id = :id_usuario OR m.id_chofer = :id_usuario)')
+            params["id_usuario"] = id_usuario
+        if metodo_pago and str(metodo_pago).strip() and str(metodo_pago).upper() != "TODOS":
+            mp_low = str(metodo_pago).strip().lower()
+            if "qr" in mp_low or "transfer" in mp_low:
+                where_clauses.append('(m."MetodoPago" ILIKE \'%qr%\' OR m."MetodoPago" ILIKE \'%transfer%\')')
+            else:
+                where_clauses.append('m."MetodoPago" ILIKE :metodo_pago')
+                params["metodo_pago"] = f"%{metodo_pago.strip()}%"
+        if origen_modulo and str(origen_modulo).strip() and str(origen_modulo).upper() != "TODOS":
+            where_clauses.append('UPPER(COALESCE(m.origen_modulo, \'\')) = UPPER(:origen_modulo)')
+            params["origen_modulo"] = origen_modulo.strip()
         if busqueda and busqueda.strip():
             where_clauses.append("""
                 (m."Descripcion" ILIKE :busqueda OR 
@@ -206,7 +230,13 @@ class TesoreriaRepository:
                  m."NumeroReferencia" ILIKE :busqueda OR 
                  m."NotaCodigo" ILIKE :busqueda OR 
                  ('MOV-' || CAST(m."IdMovimientoCaja" AS TEXT)) ILIKE :busqueda OR
-                 cat."NombreCategoria" ILIKE :busqueda)
+                 cat."NombreCategoria" ILIKE :busqueda OR
+                 COALESCE(cli."RazonSocial", '') ILIKE :busqueda OR
+                 COALESCE(cli."NombreComercial", '') ILIKE :busqueda OR
+                 COALESCE(ch."PrimerNombre" || ' ' || ch."ApellidoPaterno", '') ILIKE :busqueda OR
+                 COALESCE(u."PrimerNombre" || ' ' || u."ApellidoPaterno", '') ILIKE :busqueda OR
+                 COALESCE(m.aprobado_por_nombre, '') ILIKE :busqueda OR
+                 COALESCE(m.origen_modulo, '') ILIKE :busqueda)
             """)
             params["busqueda"] = f"%{busqueda.strip()}%"
 
@@ -226,7 +256,7 @@ class TesoreriaRepository:
                 cat."NombreCategoria",
                 cat."TipoMovimiento",
                 m."IdUsuario",
-                u."PrimerNombre" || ' ' || u."ApellidoPaterno" as "NombreUsuario",
+                TRIM(CONCAT(COALESCE(u."PrimerNombre", ''), ' ', COALESCE(u."ApellidoPaterno", ''))) as "NombreUsuario",
                 m."Monto",
                 m."MetodoPago",
                 m."NumeroReferencia",
@@ -239,19 +269,74 @@ class TesoreriaRepository:
                 m."Descripcion",
                 m."Anulado",
                 m."IdSucursal",
+                suc.nombre as "NombreSucursal",
                 m."es_corporativo",
+                m.origen_modulo,
+                m.origen_id,
+                m.id_cliente,
+                COALESCE(NULLIF(TRIM(cli."NombreComercial"), ''), cli."RazonSocial") as "NombreCliente",
+                m.id_chofer,
+                NULLIF(TRIM(CONCAT(COALESCE(ch."PrimerNombre", ''), ' ', COALESCE(ch."ApellidoPaterno", ''))), '') as "NombreChofer",
+                m.aprobado_por_id,
+                COALESCE(
+                    NULLIF(TRIM(m.aprobado_por_nombre), ''),
+                    NULLIF(TRIM(CONCAT(COALESCE(uap."PrimerNombre", ''), ' ', COALESCE(uap."ApellidoPaterno", ''))), '')
+                ) as aprobado_por_nombre,
+                m.id_comprobante_archivo,
+                comp."UrlArchivo" as "UrlComprobante",
+                m.detalle_json,
                 COUNT(*) OVER() as total_count
             FROM "MovimientoCaja" m
             JOIN "CategoriaMovimientoCaja" cat ON m."IdCategoriaMovimientoCaja" = cat."IdCategoriaMovimientoCaja"
             LEFT JOIN "AperturaCierreCaja" ac ON m."IdAperturaCierreCaja" = ac."IdAperturaCierreCaja"
             LEFT JOIN "Caja" c ON ac."IdCaja" = c."IdCaja"
             LEFT JOIN "Usuario" u ON m."IdUsuario" = u."IdUsuario"
+            LEFT JOIN "Usuario" ch ON m.id_chofer = ch."IdUsuario"
+            LEFT JOIN "Usuario" uap ON m.aprobado_por_id = uap."IdUsuario"
+            LEFT JOIN "Cliente" cli ON m.id_cliente = cli."IdCliente"
             LEFT JOIN "CuentaBancariaEmpresa" b ON m."IdCuentaBancaria" = b."IdCuentaBancaria"
+            LEFT JOIN "ComprobanteArchivo" comp ON m.id_comprobante_archivo = comp."IdComprobante"
+            LEFT JOIN public.sucursales suc ON m."IdSucursal" = suc.id
             {where_sql}
             ORDER BY m."FechaMovimiento" DESC, m."IdMovimientoCaja" DESC
             {limit_sql};
         """
         return self.caller.LlamarFuncion(sql, params, commit=False)
+
+    def ObtenerMovimientoCajaDetalle(self, id_movimiento: int) -> dict | None:
+        sql = """
+            SELECT 
+                m.*,
+                cat."NombreCategoria",
+                cat."TipoMovimiento",
+                TRIM(CONCAT(COALESCE(u."PrimerNombre", ''), ' ', COALESCE(u."ApellidoPaterno", ''))) as "NombreUsuario",
+                COALESCE(NULLIF(TRIM(cli."NombreComercial"), ''), cli."RazonSocial") as "NombreCliente",
+                cli."NitCi" as "NitCliente",
+                cli."Telefono" as "TelefonoCliente",
+                NULLIF(TRIM(CONCAT(COALESCE(ch."PrimerNombre", ''), ' ', COALESCE(ch."ApellidoPaterno", ''))), '') as "NombreChofer",
+                COALESCE(
+                    NULLIF(TRIM(m.aprobado_por_nombre), ''),
+                    NULLIF(TRIM(CONCAT(COALESCE(uap."PrimerNombre", ''), ' ', COALESCE(uap."ApellidoPaterno", ''))), '')
+                ) as aprobado_por_nombre,
+                b."NombreBanco",
+                b."NumeroCuenta",
+                comp."UrlArchivo" as "UrlComprobante",
+                suc.nombre as "NombreSucursal",
+                c."NombreCaja"
+            FROM "MovimientoCaja" m
+            JOIN "CategoriaMovimientoCaja" cat ON m."IdCategoriaMovimientoCaja" = cat."IdCategoriaMovimientoCaja"
+            LEFT JOIN "AperturaCierreCaja" ac ON m."IdAperturaCierreCaja" = ac."IdAperturaCierreCaja"
+            LEFT JOIN "Caja" c ON ac."IdCaja" = c."IdCaja"
+            LEFT JOIN "Usuario" u ON m."IdUsuario" = u."IdUsuario"
+            LEFT JOIN "Usuario" ch ON m.id_chofer = ch."IdUsuario"
+            LEFT JOIN "Usuario" uap ON m.aprobado_por_id = uap."IdUsuario"
+            LEFT JOIN "Cliente" cli ON m.id_cliente = cli."IdCliente"
+            LEFT JOIN "CuentaBancariaEmpresa" b ON m."IdCuentaBancaria" = b."IdCuentaBancaria"
+            LEFT JOIN "ComprobanteArchivo" comp ON m.id_comprobante_archivo = comp."IdComprobante"
+            LEFT JOIN public.sucursales suc ON m."IdSucursal" = suc.id
+            WHERE m."IdMovimientoCaja" = :id_mov;
+        """
+        return self.caller.LlamarUnRegistro(sql, {"id_mov": id_movimiento}, commit=False)
 
     def CrearMovimientoCaja(self, datos: dict, id_usuario: int | None = None) -> dict:
         sql = """
@@ -369,10 +454,11 @@ class TesoreriaRepository:
     def ListarSolicitudesCajaChica(self, estado: str | None = None, fecha_inicio = None,
                                    fecha_fin = None, id_sucursal: int | None = None,
                                    busqueda: str | None = None, limit: int | None = None,
-                                   offset: int | None = None) -> list[dict]:
+                                   offset: int | None = None,
+                                   id_usuario_solicitante: int | None = None) -> list[dict]:
         where_clauses = []
         params = {}
-        if estado:
+        if estado and str(estado).upper() != "TODOS":
             where_clauses.append('s."Estado" ILIKE :estado')
             params["estado"] = f"%{estado}%"
         if fecha_inicio:
@@ -384,12 +470,16 @@ class TesoreriaRepository:
         if id_sucursal:
             where_clauses.append('COALESCE(s."IdSucursal", 1) = :id_s')
             params["id_s"] = id_sucursal
+        if id_usuario_solicitante is not None:
+            where_clauses.append('s.id_usuario_solicitante = :id_usr_sol')
+            params["id_usr_sol"] = id_usuario_solicitante
         if busqueda and busqueda.strip():
             where_clauses.append("""
                 (s."CodigoSolicitud" ILIKE :busqueda OR 
                  s."NombreSolicitante" ILIKE :busqueda OR 
                  s."CargoSolicitante" ILIKE :busqueda OR 
-                 s."DestinoJustificacion" ILIKE :busqueda)
+                 s."DestinoJustificacion" ILIKE :busqueda OR
+                 COALESCE(us."PrimerNombre" || ' ' || us."ApellidoPaterno", '') ILIKE :busqueda)
             """)
             params["busqueda"] = f"%{busqueda.strip()}%"
 
@@ -404,13 +494,16 @@ class TesoreriaRepository:
         sql = f"""
             SELECT s.*, c."NombreCaja", cat."NombreCategoria",
                    comp."UrlArchivo" as "UrlComprobante",
-                   COALESCE(s."AprobacionGerencia", 'PENDIENTE') as "AprobacionGerencia",
+                   COALESCE(s."AprobacionGerencia", 'APROBADO') as "AprobacionGerencia",
                    s."MontoEntregado", s."MontoGastoReal", s."MontoReintegro",
+                   s.id_usuario_solicitante,
+                   NULLIF(TRIM(CONCAT(COALESCE(us."PrimerNombre", ''), ' ', COALESCE(us."ApellidoPaterno", ''))), '') as "NombreEmpleadoSolicitante",
                    COUNT(*) OVER() as total_count
             FROM "SolicitudCajaChica" s
-            JOIN "Caja" c ON s."IdCaja" = c."IdCaja"
+            LEFT JOIN "Caja" c ON s."IdCaja" = c."IdCaja"
             LEFT JOIN "CategoriaMovimientoCaja" cat ON s."IdCategoriaMovimientoCaja" = cat."IdCategoriaMovimientoCaja"
             LEFT JOIN "ComprobanteArchivo" comp ON s."IdComprobanteArchivo" = comp."IdComprobante"
+            LEFT JOIN "Usuario" us ON s.id_usuario_solicitante = us."IdUsuario"
             {where_sql}
             ORDER BY s."FechaSolicitud" DESC, s."IdSolicitudCajaChica" DESC
             {limit_sql};
@@ -443,12 +536,15 @@ class TesoreriaRepository:
         sql = """
             SELECT s.*, c."NombreCaja", cat."NombreCategoria",
                    comp."UrlArchivo" as "UrlComprobante",
-                   COALESCE(s."AprobacionGerencia", 'PENDIENTE') as "AprobacionGerencia",
-                   s."MontoEntregado", s."MontoGastoReal", s."MontoReintegro"
+                   COALESCE(s."AprobacionGerencia", 'APROBADO') as "AprobacionGerencia",
+                   s."MontoEntregado", s."MontoGastoReal", s."MontoReintegro",
+                   s.id_usuario_solicitante,
+                   NULLIF(TRIM(CONCAT(COALESCE(us."PrimerNombre", ''), ' ', COALESCE(us."ApellidoPaterno", ''))), '') as "NombreEmpleadoSolicitante"
             FROM "SolicitudCajaChica" s
-            JOIN "Caja" c ON s."IdCaja" = c."IdCaja"
+            LEFT JOIN "Caja" c ON s."IdCaja" = c."IdCaja"
             LEFT JOIN "CategoriaMovimientoCaja" cat ON s."IdCategoriaMovimientoCaja" = cat."IdCategoriaMovimientoCaja"
             LEFT JOIN "ComprobanteArchivo" comp ON s."IdComprobanteArchivo" = comp."IdComprobante"
+            LEFT JOIN "Usuario" us ON s.id_usuario_solicitante = us."IdUsuario"
             WHERE s."IdSolicitudCajaChica" = :id_solicitud;
         """
         sol = self.caller.LlamarUnRegistro(sql, {"id_solicitud": id_solicitud}, commit=False)
@@ -477,26 +573,35 @@ class TesoreriaRepository:
         return f"{prefijo}01"
 
     def CrearSolicitudCajaChica(self, datos: dict) -> dict:
-        if "IdSucursal" not in datos:
-            datos["IdSucursal"] = 1
-        if "AprobacionGerencia" not in datos:
-            datos["AprobacionGerencia"] = "PENDIENTE"
+        payload = dict(datos)
+        payload.setdefault("IdSucursal", 1)
+        payload.setdefault("AprobacionGerencia", "APROBADO")
+        payload.setdefault("Estado", "ENTREGADO")
+        payload.setdefault("MontoEntregado", payload.get("MontoSolicitado"))
+        payload.setdefault("id_usuario_solicitante", None)
+        payload.setdefault("IdCategoriaMovimientoCaja", None)
+        payload.setdefault("RespaldoDoc", None)
+        payload.setdefault("NombreEntregadoPor", None)
+        payload.setdefault("NombreAprobadoPor", "ADMINISTRACION")
+        payload.setdefault("CargoSolicitante", "Personal")
 
         sql = """
             INSERT INTO "SolicitudCajaChica" (
                 "CodigoSolicitud", "IdCaja", "IdSucursal", "FechaSolicitud", "NombreSolicitante",
-                "CargoSolicitante", "MontoSolicitado", "DestinoJustificacion",
+                "CargoSolicitante", "MontoSolicitado", "MontoEntregado", "DestinoJustificacion",
                 "NombreEntregadoPor", "NombreAprobadoPor", "Estado",
-                "AprobacionGerencia", "IdCategoriaMovimientoCaja", "RespaldoDoc"
+                "AprobacionGerencia", "IdCategoriaMovimientoCaja", "RespaldoDoc",
+                id_usuario_solicitante
             ) VALUES (
                 :CodigoSolicitud, :IdCaja, :IdSucursal, :FechaSolicitud, :NombreSolicitante,
-                :CargoSolicitante, :MontoSolicitado, :DestinoJustificacion,
+                :CargoSolicitante, :MontoSolicitado, :MontoEntregado, :DestinoJustificacion,
                 :NombreEntregadoPor, :NombreAprobadoPor, :Estado,
-                :AprobacionGerencia, :IdCategoriaMovimientoCaja, :RespaldoDoc
+                :AprobacionGerencia, :IdCategoriaMovimientoCaja, :RespaldoDoc,
+                :id_usuario_solicitante
             )
             RETURNING *;
         """
-        return self.caller.LlamarUnRegistro(sql, datos)
+        return self.caller.LlamarUnRegistro(sql, payload)
 
     def InsertarDetalleGastoCajaChica(self, solicitud_id: int, concepto: str, nro_factura: str | None, proveedor: str | None, monto: float) -> dict:
         sql = """

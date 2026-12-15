@@ -149,8 +149,10 @@ def tiene_permiso_ruta_backend(permisos_data: Dict[str, Any], path: str) -> bool
         return _tiene_parte_o_modulo(perms.get("contabilidad"), ["cuentas-cobrar", "aprobaciones", "notas-venta", "reportes"])
     if p.startswith("/cxp"):
         return _tiene_parte_o_modulo(perms.get("contabilidad"), ["cuentas-pagar", "reportes"])
-    if p.startswith("/bancos"):
+    if p.startswith("/bancos") or p.startswith("/api/bancos"):
         return _tiene_parte_o_modulo(perms.get("contabilidad"), ["bancos", "reportes"])
+    if p.startswith("/contabilidad-general") or p.startswith("/api/contabilidad-general"):
+        return _tiene_parte_o_modulo(perms.get("contabilidad"), ["contabilidad-general", "reportes"])
     if p.startswith("/contabilidad"):
         return _tiene_parte_o_modulo(perms.get("contabilidad"), [])
 

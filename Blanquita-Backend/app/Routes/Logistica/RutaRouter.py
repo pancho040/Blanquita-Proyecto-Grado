@@ -15,6 +15,9 @@ from app.Constants.Roles import ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADO
 from app.core.cache import memory_cache, aplicar_headers_cache
 from app.Services.Logistica.RutaService import RutaService
 from app.Services.Logistica.FlotaWebSocketManager import flota_ws_manager
+from app.Services.Contabilidad.TesoreriaService import TesoreriaService
+from app.Services.Usuario.AuditService import AuditService
+from app.Services.Common.NotificationService import NotificationService
 from app.utils.fechas import ahora_bolivia, fecha_actual_bolivia, normalizar_fecha_bolivia
 from app.Models.Logistica.RutaModel import (
     ZonaCrear, ZonaResponse, RutaCrear, RutaActualizar, RutaResponse,
@@ -83,7 +86,7 @@ def obtener_inicio_logistica_resumen(
 # -------------------------------------------------------------
 # ZONAS
 # -------------------------------------------------------------
-@RutaRouter.get("/zonas", response_model=list[ZonaResponse])
+@RutaRouter.get("/zonas", response_model=list[dict])
 def listar_zonas(
     db: Session = Depends(get_db),
     usuario: dict = Depends(require_role(PERMISOS_LOGISTICA)),
@@ -93,17 +96,79 @@ def listar_zonas(
 
 @RutaRouter.post("/zonas", response_model=dict)
 def crear_zona(
-    dto: ZonaCrear,
+    dto: dict,
     db: Session = Depends(get_db),
     usuario: dict = Depends(require_role(PERMISOS_LOGISTICA)),
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
 ):
-    # Si la sede es fija, validar que la ciudad corresponda
-    if alcance.sucursal_efectiva == 1 and "potos" in dto.Ciudad.lower():
+    ciudad = str(dto.get("Ciudad") or dto.get("ciudad") or "Sucre")
+    if alcance.sucursal_efectiva == 1 and "potos" in ciudad.lower():
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No autorizado para crear zonas en Potosí")
-    if alcance.sucursal_efectiva == 2 and "sucre" in dto.Ciudad.lower():
+    if alcance.sucursal_efectiva == 2 and "sucre" in ciudad.lower():
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No autorizado para crear zonas en Sucre")
-    res = RutaService(db).CrearZona(dto)
+
+    id_suc = dto.get("IdSucursal") or dto.get("id_sucursal")
+    id_suc_val = alcance.validar_escritura(id_suc) if (id_suc or alcance.sucursal_efectiva) else (alcance.sucursal_efectiva or 1)
+    payload = {
+        "NombreZona": dto.get("NombreZona") or dto.get("nombre_zona") or dto.get("nombre"),
+        "Ciudad": ciudad,
+        "Descripcion": dto.get("Descripcion") or dto.get("descripcion"),
+        "Activa": dto.get("Activa", dto.get("activa", True)),
+        "IdSucursal": id_suc_val,
+        "poligono_geojson": dto.get("poligono_geojson"),
+        "centro_lat": dto.get("centro_lat"),
+        "centro_lng": dto.get("centro_lng"),
+        "radio_metros": dto.get("radio_metros", 1600),
+    }
+    if not payload["NombreZona"]:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="El nombre de la zona es obligatorio.")
+    res = RutaService(db).CrearZona(payload)
+    _invalidar_cache_logistica()
+    return res
+
+@RutaRouter.put("/zonas/{id_zona}", response_model=dict)
+def actualizar_zona(
+    id_zona: int,
+    dto: dict,
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_LOGISTICA)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
+):
+    """Edita nombre, ciudad, descripción, área/polígono GeoJSON, centro y radio de una zona de distribución."""
+    srv = RutaService(db)
+    zona_actual = srv.ObtenerZonaPorId(id_zona)
+    alcance.validar_recurso(zona_actual.get("IdSucursal"), nombre_recurso="zona", responder_404=True)
+
+    datos_act = {}
+    if "NombreZona" in dto or "nombre_zona" in dto or "nombre" in dto:
+        datos_act["NombreZona"] = dto.get("NombreZona") or dto.get("nombre_zona") or dto.get("nombre")
+    if "Ciudad" in dto or "ciudad" in dto:
+        datos_act["Ciudad"] = dto.get("Ciudad") or dto.get("ciudad")
+    if "Descripcion" in dto or "descripcion" in dto:
+        datos_act["Descripcion"] = dto.get("Descripcion") if "Descripcion" in dto else dto.get("descripcion")
+    if "Activa" in dto or "activa" in dto:
+        datos_act["Activa"] = dto.get("Activa") if "Activa" in dto else dto.get("activa")
+    if "poligono_geojson" in dto:
+        datos_act["poligono_geojson"] = dto.get("poligono_geojson")
+    if "centro_lat" in dto:
+        datos_act["centro_lat"] = dto.get("centro_lat")
+    if "centro_lng" in dto:
+        datos_act["centro_lng"] = dto.get("centro_lng")
+    if "radio_metros" in dto:
+        datos_act["radio_metros"] = dto.get("radio_metros")
+
+    res = srv.ActualizarZona(id_zona, datos_act)
+    try:
+        AuditService(db).RegistrarAccion(
+            id_usuario=usuario["IdUsuario"],
+            accion="ACTUALIZAR_ZONA",
+            tabla="ZonaDistribucion",
+            id_registro=str(id_zona),
+            detalles={"campos_actualizados": list(datos_act.keys())},
+        )
+        db.commit()
+    except Exception:
+        pass
     _invalidar_cache_logistica()
     return res
 
@@ -1430,6 +1495,14 @@ async def resolver_carga_camion_web(
             or getattr(dto, "ItemsAprobados", None)
         ) if dto else None
 
+        # Regla S7: Bloquear aprobación de carga cuando no existe solicitud pendiente ni carga adicional explícita
+        tiene_sol_pendiente = bool(sol and str(sol.estado or "").strip().upper() == "PENDIENTE")
+        if not tiene_sol_pendiente and not lista_items:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No existe una solicitud de carga pendiente para aprobar."
+            )
+
         if lista_items:
             for it in lista_items:
                 if isinstance(it, dict):
@@ -1862,12 +1935,129 @@ aprobar_carga_camion_web = resolver_carga_camion_web
 # -------------------------------------------------------------
 # REASIGNACIÓN DE RUTA A OTRO CHOFER
 # -------------------------------------------------------------
+@RutaRouter.post("/asignaciones/{id_asignacion}/cancelar", response_model=dict)
+async def cancelar_asignacion_ruta(
+    id_asignacion: int,
+    dto: dict = {},
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_LOGISTICA)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
+):
+    """Cancela formalmente una asignación de ruta registrando motivo, auditoría y notificación al chofer."""
+    motivo = str((dto or {}).get("motivo") or (dto or {}).get("observacion") or "").strip()
+    if len(motivo) < 4:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Debe indicar un motivo claro de cancelación (mínimo 4 caracteres)."
+        )
+
+    sql_asig = text("""
+        SELECT ar."IdAsignacionRuta", ar."IdUsuarioRepartidor", ar."Estado", ar."estado_operativo",
+               ar."Observacion", r."IdSucursal", r."NombreRuta"
+        FROM public."AsignacionRuta" ar
+        JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
+        WHERE ar."IdAsignacionRuta" = :asig_id;
+    """)
+    asig = db.execute(sql_asig, {"asig_id": id_asignacion}).fetchone()
+    if not asig:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Asignación de ruta no encontrada")
+
+    alcance.validar_recurso(asig.IdSucursal, nombre_recurso="asignación de ruta", responder_404=True)
+    estado_actual = str(asig.Estado or "").strip().lower()
+    if estado_actual in ("cancelada", "finalizada"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"La asignación ya se encuentra en estado '{asig.Estado}' y no puede cancelarse."
+        )
+
+    nueva_obs = f"{asig.Observacion or ''} [CANCELADA: {motivo}]".strip()
+    db.execute(text("""
+        UPDATE public."AsignacionRuta"
+        SET "Estado" = 'Cancelada',
+            "estado_operativo" = 'CANCELADA',
+            "Observacion" = :obs,
+            "observacion_cierre_admin" = :motivo,
+            "cerrado_por_id" = :uid
+        WHERE "IdAsignacionRuta" = :asig_id;
+    """), {
+        "obs": nueva_obs,
+        "motivo": motivo,
+        "uid": usuario["IdUsuario"],
+        "asig_id": id_asignacion,
+    })
+
+    # Cancelar solicitudes de carga pendientes asociadas
+    db.execute(text("""
+        UPDATE public.solicitud_carga_camion
+        SET estado = 'RECHAZADA',
+            observacion_admin = COALESCE(observacion_admin || ' | ', '') || 'Ruta cancelada: ' || :motivo,
+            fecha_revision = NOW(),
+            id_admin_revision = :uid
+        WHERE id_asignacion_ruta = :asig_id
+          AND UPPER(COALESCE(estado, '')) = 'PENDIENTE';
+    """), {"motivo": motivo, "uid": usuario["IdUsuario"], "asig_id": id_asignacion})
+
+    AuditService(db).RegistrarAccion(
+        id_usuario=usuario["IdUsuario"],
+        accion="CANCELAR_ASIGNACION_RUTA",
+        tabla="AsignacionRuta",
+        id_registro=str(id_asignacion),
+        detalles={
+            "nombre_ruta": asig.NombreRuta,
+            "id_chofer": asig.IdUsuarioRepartidor,
+            "estado_anterior": asig.Estado,
+            "motivo": motivo,
+        },
+    )
+
+    if asig.IdUsuarioRepartidor:
+        NotificationService.crear_notificacion(
+            session=db,
+            titulo="Ruta Cancelada",
+            mensaje=f"La asignación de la ruta {asig.NombreRuta} fue cancelada. Motivo: {motivo}",
+            tipo="RUTA_FINALIZADA",
+            id_usuario_destinatario=asig.IdUsuarioRepartidor,
+            codigo_referencia=id_asignacion,
+        )
+
+    db.commit()
+    _invalidar_cache_logistica()
+
+    timestamp_iso = ahora_bolivia().isoformat()
+    evento_ws = {
+        "tipo": "ruta_cancelada",
+        "id_asignacion": id_asignacion,
+        "id_chofer": asig.IdUsuarioRepartidor,
+        "id_sucursal": asig.IdSucursal,
+        "nombre_ruta": asig.NombreRuta,
+        "motivo": motivo,
+        "timestamp": timestamp_iso,
+    }
+    try:
+        if asig.IdUsuarioRepartidor:
+            await flota_ws_manager.emitir_a_chofer(asig.IdUsuarioRepartidor, evento_ws)
+        await flota_ws_manager.emitir_a_web(evento_ws, asig.IdSucursal)
+    except Exception as e_ws:
+        logger.debug(f"[WS ruta_cancelada] Error emitiendo ws: {e_ws}")
+
+    return {
+        "codigo": "EXITO",
+        "mensaje": f"Asignación #{id_asignacion} cancelada correctamente.",
+        "datos": {
+            "id_asignacion": id_asignacion,
+            "Estado": "Cancelada",
+            "estado_operativo": "CANCELADA",
+            "motivo": motivo,
+        },
+    }
+
+
 @RutaRouter.post("/asignaciones/{id}/reasignar", response_model=dict)
 @RutaRouter.post("/asignaciones/{id_asignacion}/reasignar", response_model=dict)
 async def reasignar_ruta_asignacion(
     id: Optional[int] = None,
     id_asignacion: Optional[int] = None,
-    dto: Optional[ReasignarRutaRequest] = None,
+    dto: Optional[dict] = None,
     db: Session = Depends(get_db),
     usuario: dict = Depends(require_role(PERMISOS_LOGISTICA)),
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
@@ -1876,10 +2066,23 @@ async def reasignar_ruta_asignacion(
     if not asig_id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="ID de asignación requerido")
 
-    if not dto or not dto.motivo or len(dto.motivo.strip()) < 5:
+    raw_dto = dto if isinstance(dto, dict) else (dto.model_dump() if dto is not None else {})
+    motivo_raw = str(raw_dto.get("motivo") or "").strip()
+    nuevo_id_chofer_raw = raw_dto.get("nuevo_id_chofer") or raw_dto.get("IdUsuarioRepartidor")
+    transferir_stock = bool(raw_dto.get("transferir_stock", False))
+    forzar_desde_ruta = bool(raw_dto.get("forzar_desde_ruta", False))
+
+    if not nuevo_id_chofer_raw:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="El motivo de la reasignación es obligatorio (mínimo 5 caracteres)"
+            detail="Debe indicar el chofer destino (nuevo_id_chofer)."
+        )
+    chofer_destino_id = int(nuevo_id_chofer_raw)
+
+    if len(motivo_raw) < 5:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="El motivo de la reasignación es obligatorio (mínimo 5 caracteres)."
         )
 
     sql_asig = text("""
@@ -1907,8 +2110,14 @@ async def reasignar_ruta_asignacion(
             detail="No se puede reasignar una ruta que ya se encuentra cancelada o finalizada"
         )
 
+    # Si está En Ruta o Pendiente y no viene forzar_desde_ruta=True, validar motivo detallado
+    if not forzar_desde_ruta and estado_actual in ("en ruta", "pendiente") and len(motivo_raw) < 8:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Para reasignar una ruta activa o pendiente, debe especificar un motivo detallado (mínimo 8 caracteres) o gestionarlo desde la vista de Rutas."
+        )
+
     chofer_origen_id = asig.IdUsuarioRepartidor
-    chofer_destino_id = dto.nuevo_id_chofer
 
     if chofer_origen_id == chofer_destino_id:
         raise HTTPException(
@@ -1953,7 +2162,7 @@ async def reasignar_ruta_asignacion(
 
     ahora_local = ahora_bolivia()
     timestamp_iso = ahora_local.isoformat()
-    motivo_limpio = dto.motivo.strip()
+    motivo_limpio = motivo_raw
     nombre_chofer_origen = asig.NombreChoferActual or f"Chofer #{chofer_origen_id}"
     nombre_chofer_destino = chofer_dest.nombre_completo
 
@@ -1961,7 +2170,7 @@ async def reasignar_ruta_asignacion(
 
     try:
         # Transferir stock a bordo si transferir_stock == True
-        if dto.transferir_stock:
+        if transferir_stock:
             sql_stock_origen = text("""
                 SELECT id, presentacion_id, cantidad_remanente, precio_vigente_carga
                 FROM public.inventario_chofer
@@ -2065,6 +2274,25 @@ async def reasignar_ruta_asignacion(
             "fecha_crea": ahora_local
         })
 
+        # Auditoría formal completa de la reasignación
+        AuditService(db).RegistrarAccion(
+            id_usuario=usuario["IdUsuario"],
+            accion="REASIGNAR_ASIGNACION_RUTA",
+            tabla="AsignacionRuta",
+            id_registro=str(asig_id),
+            detalles={
+                "nombre_ruta": asig.NombreRuta,
+                "chofer_anterior_id": chofer_origen_id,
+                "chofer_anterior_nombre": nombre_chofer_origen,
+                "chofer_nuevo_id": chofer_destino_id,
+                "chofer_nuevo_nombre": nombre_chofer_destino,
+                "estado_actual": asig.Estado,
+                "forzar_desde_ruta": forzar_desde_ruta,
+                "transferir_stock": transferir_stock,
+                "motivo": motivo_limpio,
+            },
+        )
+
         db.commit()
         _invalidar_cache_logistica()
     except Exception as e_bd:
@@ -2118,7 +2346,7 @@ async def reasignar_ruta_asignacion(
             "id_chofer_nuevo": chofer_destino_id,
             "nombre_chofer_nuevo": nombre_chofer_destino,
             "motivo": motivo_limpio,
-            "transferir_stock": dto.transferir_stock,
+            "transferir_stock": transferir_stock,
             "id_sucursal": sucursal_id
         }
     }
@@ -2139,8 +2367,8 @@ async def revisar_operacion_ruta_1a1(
     """
     Aprobación 1 a 1 exclusiva de Contabilidad (Admin / Gerente / Contador):
     Permite aprobar, observar o rechazar cada entrega, cobro, reintegro o rendición
-    con auditoría contable, y emite WebSocket operacion_revisada al chofer.
-    Logística recibe 403 Forbidden.
+    con auditoría contable, impacto automático en MovimientoCaja (solo dinero)
+    y notificación interna + WebSocket operacion_revisada al chofer.
     """
     op_id = id
 
@@ -2160,16 +2388,22 @@ async def revisar_operacion_ruta_1a1(
 
     obs_norm = dto.observacion or dto.ObservacionRevision or ""
     chofer_id = None
+    id_mov_caja = None
     admin_id = usuario.get("IdUsuario")
+    aprobador_nombre = f"{usuario.get('PrimerNombre', '')} {usuario.get('ApellidoPaterno', '')}".strip() or None
     if admin_id:
         usr_valido = db.execute(text('SELECT 1 FROM public."Usuario" WHERE "IdUsuario" = :u'), {"u": admin_id}).scalar()
         if not usr_valido:
             admin_id = db.execute(text('SELECT "IdUsuario" FROM public."Usuario" WHERE "IdRol" IN (1, 2, 3) ORDER BY "IdUsuario" ASC LIMIT 1')).scalar()
 
+    resumen_notif = ""
     if tipo_norm == "entrega":
         sql_ped = text("""
-            SELECT p."IdPedido", p."IdUsuarioRepartidor", r."IdSucursal"
+            SELECT p."IdPedido", p."NumeroPedido", p."IdUsuarioRepartidor", p."IdCliente",
+                   COALESCE(r."IdSucursal", c."IdSucursal", 1) as id_sucursal,
+                   COALESCE(c."NombreComercial", c."RazonSocial", 'Cliente') as cliente_nombre
             FROM public."Pedido" p
+            LEFT JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
             LEFT JOIN public."AsignacionRuta" ar ON p."IdAsignacionRuta" = ar."IdAsignacionRuta"
             LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
             WHERE p."IdPedido" = :op_id;
@@ -2178,7 +2412,9 @@ async def revisar_operacion_ruta_1a1(
         if not ped:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pedido / entrega no encontrada")
         chofer_id = ped.IdUsuarioRepartidor
+        resumen_notif = f"Entrega {ped.NumeroPedido or f'#{op_id}'} ({ped.cliente_nombre})"
 
+        # Las entregas de producto sin cobro NO entran a Caja
         db.execute(text("""
             UPDATE public."Pedido"
             SET "estado_revision_web" = :est,
@@ -2190,9 +2426,24 @@ async def revisar_operacion_ruta_1a1(
 
     elif tipo_norm == "cobro":
         sql_pago = text("""
-            SELECT pp."IdPagoPedido", p."IdUsuarioRepartidor", r."IdSucursal"
+            SELECT pp."IdPagoPedido", pp."IdPedido", pp."Monto", pp."NumeroReferencia", pp."Observacion",
+                   COALESCE(mp."NombreMetodoPago", 'Efectivo') as metodo_pago,
+                   p."NumeroPedido", p."IdCliente", p."IdUsuarioRepartidor",
+                   COALESCE(r."IdSucursal", c."IdSucursal", 1) as id_sucursal,
+                   COALESCE(c."NombreComercial", c."RazonSocial", 'Cliente') as cliente_nombre,
+                   COALESCE(
+                       (SELECT ab."IdComprobanteArchivo" FROM public."AbonoCuentaCobrar" ab
+                        JOIN public."CuentaCobrar" cc ON ab."IdCuentaCobrar" = cc."IdCuentaCobrar"
+                        WHERE cc."IdPedido" = p."IdPedido" AND ab."IdComprobanteArchivo" IS NOT NULL
+                        ORDER BY ab."IdAbonoCuentaCobrar" DESC LIMIT 1),
+                       (SELECT nv."ComprobanteQRArchivoId" FROM public."NotaVenta" nv
+                        WHERE nv."NumeroNotaEntrega" = p."NumeroPedido" AND nv."ComprobanteQRArchivoId" IS NOT NULL
+                        ORDER BY nv."IdNotaVenta" DESC LIMIT 1)
+                   ) as id_comprobante_archivo
             FROM public."PagoPedido" pp
             JOIN public."Pedido" p ON pp."IdPedido" = p."IdPedido"
+            LEFT JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
+            LEFT JOIN public."MetodoPago" mp ON pp."IdMetodoPago" = mp."IdMetodoPago"
             LEFT JOIN public."AsignacionRuta" ar ON p."IdAsignacionRuta" = ar."IdAsignacionRuta"
             LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
             WHERE pp."IdPagoPedido" = :op_id;
@@ -2200,6 +2451,10 @@ async def revisar_operacion_ruta_1a1(
         pago = db.execute(sql_pago, {"op_id": op_id}).fetchone()
         if pago:
             chofer_id = pago.IdUsuarioRepartidor
+            monto_cob = float(pago.Monto or 0.0)
+            metodo_norm = TesoreriaService.normalizar_metodo_pago(pago.metodo_pago)
+            resumen_notif = f"Cobro de Bs. {monto_cob:.2f} ({metodo_norm}) de {pago.cliente_nombre}"
+
             db.execute(text("""
                 UPDATE public."PagoPedido"
                 SET "estado_revision_web" = :est,
@@ -2208,37 +2463,127 @@ async def revisar_operacion_ruta_1a1(
                     "fecha_revision" = NOW()
                 WHERE "IdPagoPedido" = :op_id;
             """), {"est": estado_norm, "obs": obs_norm, "adm": admin_id, "op_id": op_id})
+
+            if estado_norm == "APROBADO" and monto_cob > 0:
+                mov = TesoreriaService.registrar_movimiento_trazable(
+                    db,
+                    tipo="Ingreso",
+                    monto=monto_cob,
+                    id_sucursal=pago.id_sucursal,
+                    id_usuario=admin_id,
+                    descripcion=f"Cobro en ruta aprobado - {pago.cliente_nombre} ({pago.NumeroPedido or f'PED-{pago.IdPedido}'})",
+                    metodo_pago=metodo_norm,
+                    origen_modulo="RUTA_COBRO",
+                    origen_id=op_id,
+                    id_cliente=pago.IdCliente,
+                    id_chofer=chofer_id,
+                    aprobado_por_id=admin_id,
+                    aprobado_por_nombre=aprobador_nombre,
+                    id_comprobante_archivo=pago.id_comprobante_archivo,
+                    numero_referencia=pago.NumeroReferencia,
+                    solicitante=pago.cliente_nombre,
+                    nota_codigo=pago.NumeroPedido,
+                    detalle_json={
+                        "id_pago_pedido": op_id,
+                        "id_pedido": pago.IdPedido,
+                        "numero_pedido": pago.NumeroPedido,
+                        "metodo_pago": metodo_norm,
+                        "cliente": pago.cliente_nombre,
+                        "observacion_revision": obs_norm,
+                    },
+                    commit=False,
+                )
+                if mov:
+                    id_mov_caja = mov.get("IdMovimientoCaja")
         else:
             sql_ab = text("""
-                SELECT a."IdAbonoCuentaCobrar", a."IdUsuario"
+                SELECT a."IdAbonoCuentaCobrar", a."IdCuentaCobrar", a."IdNotaVenta", a."IdUsuario",
+                       a."MontoAbonado", a."MetodoPago", a."NumeroReferencia", a."IdComprobanteArchivo",
+                       a."IdCuentaBancaria", cxc."IdCliente", COALESCE(cxc."IdSucursal", c."IdSucursal", 1) as id_sucursal,
+                       cxc."NumeroNotaVenta", COALESCE(c."NombreComercial", c."RazonSocial", 'Cliente') as cliente_nombre
                 FROM public."AbonoCuentaCobrar" a
+                JOIN public."CuentaCobrar" cxc ON a."IdCuentaCobrar" = cxc."IdCuentaCobrar"
+                LEFT JOIN public."Cliente" c ON cxc."IdCliente" = c."IdCliente"
                 WHERE a."IdAbonoCuentaCobrar" = :op_id;
             """)
             ab = db.execute(sql_ab, {"op_id": op_id}).fetchone()
             if not ab:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cobro / pago no encontrado")
             chofer_id = ab.IdUsuario
+            monto_ab = float(ab.MontoAbonado or 0.0)
+            metodo_norm = TesoreriaService.normalizar_metodo_pago(ab.MetodoPago)
+            resumen_notif = f"Abono de Bs. {monto_ab:.2f} ({metodo_norm}) de {ab.cliente_nombre}"
+
             db.execute(text("""
                 UPDATE public."AbonoCuentaCobrar"
                 SET "EstadoAprobacion" = :est,
-                    "Observacion" = COALESCE("Observacion", '') || ' [' || :obs || ']',
+                    "Observacion" = CASE WHEN :obs != '' THEN COALESCE("Observacion", '') || ' [' || :obs || ']' ELSE "Observacion" END,
                     "AprobadoPor" = :adm,
                     "FechaAprobacion" = NOW()
                 WHERE "IdAbonoCuentaCobrar" = :op_id;
             """), {"est": estado_norm, "obs": obs_norm, "adm": admin_id, "op_id": op_id})
 
+            if estado_norm == "APROBADO" and monto_ab > 0:
+                from app.Services.Contabilidad.CuentasCobrarService import CuentasCobrarService
+                cxc_srv = CuentasCobrarService(db)
+                cxc_srv.repo.ActualizarSaldoCuentaCobrar(ab.IdCuentaCobrar, monto_ab)
+                if ab.IdNotaVenta:
+                    cxc_srv.repo.ActualizarSaldoNotaVenta(ab.IdNotaVenta, monto_ab)
+                cxc_srv._aplicar_abono_a_plan_pagos(ab.IdCuentaCobrar, monto_ab, op_id)
+
+                mov = TesoreriaService.registrar_movimiento_trazable(
+                    db,
+                    tipo="Ingreso",
+                    monto=monto_ab,
+                    id_sucursal=ab.id_sucursal,
+                    id_usuario=admin_id,
+                    descripcion=f"Abono CxC aprobado desde ruta - {ab.cliente_nombre} ({ab.NumeroNotaVenta or f'CXC-{ab.IdCuentaCobrar}'})",
+                    metodo_pago=metodo_norm,
+                    origen_modulo="CXC_ABONO",
+                    origen_id=op_id,
+                    id_cliente=ab.IdCliente,
+                    id_chofer=chofer_id,
+                    aprobado_por_id=admin_id,
+                    aprobado_por_nombre=aprobador_nombre,
+                    id_comprobante_archivo=ab.IdComprobanteArchivo,
+                    id_cuenta_bancaria=ab.IdCuentaBancaria,
+                    numero_referencia=ab.NumeroReferencia,
+                    solicitante=ab.cliente_nombre,
+                    nota_codigo=ab.NumeroNotaVenta,
+                    detalle_json={"id_abono": op_id, "id_cuenta_cobrar": ab.IdCuentaCobrar, "metodo_pago": metodo_norm},
+                    commit=False,
+                )
+                if mov and mov.get("IdMovimientoCaja"):
+                    id_mov_caja = mov["IdMovimientoCaja"]
+                    db.execute(
+                        text('UPDATE public."AbonoCuentaCobrar" SET "IdMovimientoCaja" = :id_m WHERE "IdAbonoCuentaCobrar" = :id_a;'),
+                        {"id_m": id_mov_caja, "id_a": op_id},
+                    )
+
     elif tipo_norm in ("rendicion", "reintegro"):
         sql_rend = text("""
-            SELECT rr."IdRendicionRuta", rr."IdUsuarioRepartidor", r."IdSucursal"
+            SELECT rr."IdRendicionRuta", rr."IdUsuarioRepartidor",
+                   COALESCE(rr."IdSucursal", r."IdSucursal", 1) as id_sucursal,
+                   COALESCE(rr."MontoEfectivoEntregado", 0) as monto_efectivo,
+                   COALESCE(rr."MontoQrReportado", 0) + COALESCE(rr."MontoTransferenciaReportada", 0) as monto_qr,
+                   COALESCE(rr."MontoTotalCobradoRuta", 0) as monto_total,
+                   r."NombreRuta",
+                   TRIM(CONCAT(COALESCE(u."PrimerNombre", ''), ' ', COALESCE(u."ApellidoPaterno", ''))) as chofer_nombre
             FROM public."RendicionRuta" rr
             LEFT JOIN public."AsignacionRuta" ar ON rr."IdAsignacionRuta" = ar."IdAsignacionRuta"
             LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
+            LEFT JOIN public."Usuario" u ON rr."IdUsuarioRepartidor" = u."IdUsuario"
             WHERE rr."IdRendicionRuta" = :op_id;
         """)
         rend = db.execute(sql_rend, {"op_id": op_id}).fetchone()
         if not rend:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Rendición / reintegro de ruta no encontrado")
         chofer_id = rend.IdUsuarioRepartidor
+        monto_ef = float(rend.monto_efectivo or 0.0)
+        monto_qr = float(rend.monto_qr or 0.0)
+        monto_ingreso = monto_ef if monto_ef > 0 else float(rend.monto_total or 0.0)
+        resumen_notif = f"Rendición de ruta #{op_id} ({rend.NombreRuta or 'Ruta'})"
+
         conciliada_val = (estado_norm == "APROBADO")
         db.execute(text("""
             UPDATE public."RendicionRuta"
@@ -2248,6 +2593,64 @@ async def revisar_operacion_ruta_1a1(
                 "IdUsuarioAprueba" = :adm
             WHERE "IdRendicionRuta" = :op_id;
         """), {"est": estado_norm, "conciliada": conciliada_val, "obs": obs_norm, "adm": admin_id, "op_id": op_id})
+
+        if estado_norm == "APROBADO" and monto_ingreso > 0:
+            metodo_rend = "Mixto" if (monto_ef > 0 and monto_qr > 0) else ("QR / Transferencia" if monto_qr > 0 and monto_ef <= 0 else "Efectivo")
+            mov = TesoreriaService.registrar_movimiento_trazable(
+                db,
+                tipo="Ingreso",
+                monto=monto_ingreso,
+                id_sucursal=rend.id_sucursal,
+                id_usuario=admin_id,
+                descripcion=f"Rendición de ruta aprobada #{op_id} - {rend.chofer_nombre or 'Chofer'} ({rend.NombreRuta or 'Ruta'})",
+                metodo_pago=metodo_rend,
+                origen_modulo="RUTA_RENDICION",
+                origen_id=op_id,
+                id_chofer=chofer_id,
+                aprobado_por_id=admin_id,
+                aprobado_por_nombre=aprobador_nombre,
+                solicitante=rend.chofer_nombre,
+                detalle_json={
+                    "id_rendicion": op_id,
+                    "ruta": rend.NombreRuta,
+                    "monto_efectivo": monto_ef,
+                    "monto_qr_transferencia": monto_qr,
+                    "monto_total_reportado": float(rend.monto_total or 0.0),
+                    "observacion": obs_norm,
+                },
+                commit=False,
+            )
+            if mov:
+                id_mov_caja = mov.get("IdMovimientoCaja")
+
+    # Auditoría formal
+    if admin_id:
+        AuditService(db).RegistrarAccion(
+            id_usuario=admin_id,
+            accion=f"REVISAR_OPERACION_{tipo_norm.upper()}",
+            tabla="OperacionRuta",
+            id_registro=str(op_id),
+            detalles={
+                "tipo": tipo_norm,
+                "estado_revision_web": estado_norm,
+                "observacion": obs_norm,
+                "id_movimiento_caja": id_mov_caja,
+                "id_chofer": chofer_id,
+            },
+        )
+
+    # Notificación interna en BD al chofer
+    if chofer_id:
+        estado_label = "aprobada" if estado_norm == "APROBADO" else ("observada" if estado_norm == "OBSERVADO" else "rechazada")
+        extra_obs = f" Observación: {obs_norm}" if obs_norm else ""
+        NotificationService.crear_notificacion(
+            session=db,
+            titulo=f"Operación {estado_label.capitalize()}",
+            mensaje=f"Su {resumen_notif or tipo_norm} fue {estado_label} por Contabilidad.{extra_obs}",
+            tipo="OPERACION_REVISADA",
+            id_usuario_destinatario=chofer_id,
+            codigo_referencia=op_id,
+        )
 
     db.commit()
     _invalidar_cache_logistica()
@@ -2276,11 +2679,13 @@ async def revisar_operacion_ruta_1a1(
         "codigo": "EXITO",
         "mensaje": f"Operación {tipo_norm} marcada como {estado_norm}",
         "estado_revision_web": estado_norm,
+        "id_movimiento_caja": id_mov_caja,
         "datos": {
             "tipo": tipo_norm,
             "id": op_id,
             "estado_revision_web": estado_norm,
-            "observacion": obs_norm
+            "observacion": obs_norm,
+            "id_movimiento_caja": id_mov_caja,
         }
     }
 
@@ -2537,7 +2942,7 @@ async def solicitar_ubicacion_actual_flota(
             LEFT JOIN public."AsignacionRuta" ar ON (
                 u."IdUsuario" = ar."IdUsuarioRepartidor" 
                 AND ar."FechaAsignacion" = :fecha_hoy
-                AND ar."Estado" = 1
+                AND LOWER(TRIM(COALESCE(ar."Estado", ''))) NOT IN ('cancelada', 'finalizada', 'completada', 'incompleta', 'abandonada')
             )
             LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
             LEFT JOIN public."TrackingChofer" t ON u."IdUsuario" = t."IdUsuarioRepartidor"
@@ -2681,14 +3086,18 @@ def listar_salidas_stock_camion(
 def listar_operaciones_pendientes_globales(
     sucursal: Optional[int] = Query(None),
     tipo: Optional[str] = Query(None),
+    id_chofer: Optional[int] = Query(None),
+    id_cliente: Optional[int] = Query(None),
     db: Session = Depends(get_db),
     usuario: dict = Depends(require_role(PERMISOS_LOGISTICA)),
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
 ):
     """
     Bandeja unificada de aprobaciones para Contador y Admin:
-    Lista cobros en efectivo en ruta pendientes, entregas con incidencias/diferencias pendientes,
-    y rendiciones de choferes pendientes de validación.
+    Lista cobros en ruta pendientes, entregas pendientes, rendiciones de choferes
+    y reintegros de stock aprobados por Despacho pendientes de conciliación contable.
+    Soporta filtros reales por tipo (QR / Transferencia, Efectivo, Mixto, Entrega, COBRO, ENTREGA, RENDICION),
+    id_chofer e id_cliente.
     """
     suc_filtro = alcance.sucursal_efectiva if alcance.sucursal_efectiva is not None else sucursal
 
@@ -2702,6 +3111,17 @@ def listar_operaciones_pendientes_globales(
         filtro_suc_rr = 'AND rr."IdSucursal" = :suc'
         params["suc"] = suc_filtro
 
+    if id_chofer is not None:
+        filtro_suc_pp += ' AND COALESCE(ar."IdUsuarioRepartidor", p."IdUsuarioRepartidor") = :id_chofer'
+        filtro_suc_ped += ' AND COALESCE(ar."IdUsuarioRepartidor", p."IdUsuarioRepartidor") = :id_chofer'
+        filtro_suc_rr += ' AND rr."IdUsuarioRepartidor" = :id_chofer'
+        params["id_chofer"] = id_chofer
+
+    if id_cliente is not None:
+        filtro_suc_pp += ' AND p."IdCliente" = :id_cliente'
+        filtro_suc_ped += ' AND p."IdCliente" = :id_cliente'
+        params["id_cliente"] = id_cliente
+
     # 1. Cobros en ruta pendientes (PagoPedido)
     sql_cobros = text(f"""
         SELECT 
@@ -2709,6 +3129,7 @@ def listar_operaciones_pendientes_globales(
             'COBRO' as tipo_operacion,
             pp."IdPedido" as id_pedido,
             p."NumeroPedido" as numero_pedido,
+            p."IdCliente" as id_cliente,
             COALESCE(c."NombreComercial", c."RazonSocial", 'Cliente Final') as cliente,
             pp."Monto"::float as monto,
             COALESCE(mp."NombreMetodoPago", 'Efectivo') as metodo_pago,
@@ -2719,16 +3140,29 @@ def listar_operaciones_pendientes_globales(
             pp."Observacion" as observacion,
             ar."IdAsignacionRuta" as id_asignacion,
             r."NombreRuta" as ruta_nombre,
-            r."IdSucursal" as id_sucursal,
+            COALESCE(r."IdSucursal", c."IdSucursal", 1) as id_sucursal,
             CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno") as chofer,
-            ar."IdUsuarioRepartidor" as id_chofer
+            COALESCE(ar."IdUsuarioRepartidor", p."IdUsuarioRepartidor") as id_chofer,
+            COALESCE(
+                (SELECT ab."IdComprobanteArchivo" FROM public."AbonoCuentaCobrar" ab
+                 JOIN public."CuentaCobrar" cc ON ab."IdCuentaCobrar" = cc."IdCuentaCobrar"
+                 WHERE cc."IdPedido" = p."IdPedido" AND ab."IdComprobanteArchivo" IS NOT NULL
+                 ORDER BY ab."IdAbonoCuentaCobrar" DESC LIMIT 1),
+                (SELECT nv."ComprobanteQRArchivoId" FROM public."NotaVenta" nv
+                 WHERE nv."NumeroNotaEntrega" = p."NumeroPedido" AND nv."ComprobanteQRArchivoId" IS NOT NULL
+                 ORDER BY nv."IdNotaVenta" DESC LIMIT 1),
+                (SELECT ca."IdComprobante" FROM public."ComprobanteArchivo" ca
+                 WHERE ca."IdRegistroOrigen" IN (p."IdPedido", pp."IdPagoPedido")
+                 ORDER BY ca."IdComprobante" DESC LIMIT 1)
+            ) as id_comprobante_archivo,
+            (SELECT COUNT(DISTINCT pp2."IdMetodoPago") FROM public."PagoPedido" pp2 WHERE pp2."IdPedido" = p."IdPedido") as total_metodos_pedido
         FROM public."PagoPedido" pp
         JOIN public."Pedido" p ON pp."IdPedido" = p."IdPedido"
         LEFT JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
         LEFT JOIN public."MetodoPago" mp ON pp."IdMetodoPago" = mp."IdMetodoPago"
         LEFT JOIN public."AsignacionRuta" ar ON p."IdAsignacionRuta" = ar."IdAsignacionRuta"
         LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
-        LEFT JOIN public."Usuario" u ON ar."IdUsuarioRepartidor" = u."IdUsuario"
+        LEFT JOIN public."Usuario" u ON COALESCE(ar."IdUsuarioRepartidor", p."IdUsuarioRepartidor") = u."IdUsuario"
         WHERE COALESCE(pp."estado_revision_web", 'PENDIENTE') = 'PENDIENTE'
         {filtro_suc_pp}
         ORDER BY pp."IdPagoPedido" DESC;
@@ -2742,6 +3176,7 @@ def listar_operaciones_pendientes_globales(
             'ENTREGA' as tipo_operacion,
             p."IdPedido" as id_pedido,
             p."NumeroPedido" as numero_pedido,
+            p."IdCliente" as id_cliente,
             COALESCE(c."NombreComercial", c."RazonSocial", 'Cliente Final') as cliente,
             p."MontoTotal"::float as monto,
             'Entrega en ruta' as metodo_pago,
@@ -2752,51 +3187,156 @@ def listar_operaciones_pendientes_globales(
             p."Observacion" as observacion,
             ar."IdAsignacionRuta" as id_asignacion,
             r."NombreRuta" as ruta_nombre,
-            r."IdSucursal" as id_sucursal,
+            COALESCE(r."IdSucursal", c."IdSucursal", 1) as id_sucursal,
             CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno") as chofer,
-            ar."IdUsuarioRepartidor" as id_chofer
+            COALESCE(ar."IdUsuarioRepartidor", p."IdUsuarioRepartidor") as id_chofer,
+            COALESCE(
+                (SELECT nv."ComprobanteQRArchivoId" FROM public."NotaVenta" nv
+                 WHERE nv."NumeroNotaEntrega" = p."NumeroPedido" AND nv."ComprobanteQRArchivoId" IS NOT NULL
+                 ORDER BY nv."IdNotaVenta" DESC LIMIT 1),
+                (SELECT ca."IdComprobante" FROM public."ComprobanteArchivo" ca
+                 WHERE ca."IdRegistroOrigen" = p."IdPedido"
+                 ORDER BY ca."IdComprobante" DESC LIMIT 1)
+            ) as id_comprobante_archivo
         FROM public."Pedido" p
         LEFT JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
         LEFT JOIN public."AsignacionRuta" ar ON p."IdAsignacionRuta" = ar."IdAsignacionRuta"
         LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
-        LEFT JOIN public."Usuario" u ON ar."IdUsuarioRepartidor" = u."IdUsuario"
+        LEFT JOIN public."Usuario" u ON COALESCE(ar."IdUsuarioRepartidor", p."IdUsuarioRepartidor") = u."IdUsuario"
         WHERE COALESCE(p."estado_revision_web", 'PENDIENTE') = 'PENDIENTE'
         {filtro_suc_ped}
         ORDER BY p."IdPedido" DESC;
     """)
     entregas = [dict(r) for r in db.execute(sql_entregas, params).mappings().fetchall()]
 
+    # Cargar ítems entregados en lote para cobros y entregas (sin N+1)
+    pedido_ids = list({
+        int(op["id_pedido"])
+        for op in (cobros + entregas)
+        if op.get("id_pedido") is not None
+    })
+    items_por_pedido = {}
+    if pedido_ids:
+        filas_items = db.execute(text("""
+            SELECT dp."IdPedido", dp."IdPresentacion", dp."Cantidad",
+                   dp."PrecioUnitarioAplicado", dp."Subtotal",
+                   COALESCE(prod."NombreProducto", pp."CodigoPresentacion", 'Producto') as nombre_producto,
+                   COALESCE(pp."TipoContenedor", 'Paquete') as unidad
+            FROM public."DetallePedido" dp
+            LEFT JOIN public."PresentacionProducto" pp ON dp."IdPresentacion" = pp."IdPresentacion"
+            LEFT JOIN public."Producto" prod ON pp."IdProducto" = prod."IdProducto"
+            WHERE dp."IdPedido" = ANY(:pids)
+            ORDER BY dp."IdDetallePedido" ASC;
+        """), {"pids": pedido_ids}).mappings().fetchall()
+        for it in filas_items:
+            pid_k = int(it["IdPedido"])
+            items_por_pedido.setdefault(pid_k, []).append({
+                "id_presentacion": it["IdPresentacion"],
+                "nombre_producto": it["nombre_producto"],
+                "unidad": it["unidad"],
+                "cantidad": float(it["Cantidad"] or 0),
+                "precio_unitario": float(it["PrecioUnitarioAplicado"] or 0),
+                "subtotal": float(it["Subtotal"] or 0),
+            })
+
+    for cb in cobros:
+        mp_norm = TesoreriaService.normalizar_metodo_pago(cb.get("metodo_pago"))
+        cb["metodo_pago"] = mp_norm
+        cb["metodo_pago_normalizado"] = mp_norm
+        cb["es_mixto"] = int(cb.get("total_metodos_pedido") or 1) > 1
+        cid = cb.get("id_comprobante_archivo")
+        cb["comprobante_url"] = f"/api/cxc/comprobantes/{cid}/imagen" if cid else None
+        cb["items_entregados"] = items_por_pedido.get(int(cb["id_pedido"]), []) if cb.get("id_pedido") else []
+
+    for ent in entregas:
+        cid = ent.get("id_comprobante_archivo")
+        ent["comprobante_url"] = f"/api/cxc/comprobantes/{cid}/imagen" if cid else None
+        ent["items_entregados"] = items_por_pedido.get(int(ent["id_pedido"]), []) if ent.get("id_pedido") else []
+
     # 3. Rendiciones de choferes pendientes de consolidación (RendicionRuta)
-    sql_rendiciones = text(f"""
-        SELECT 
-            rr."IdRendicionRuta" as id_operacion,
-            'RENDICION' as tipo_operacion,
-            rr."IdAsignacionRuta" as id_asignacion,
-            r."NombreRuta" as ruta_nombre,
-            rr."IdSucursal" as id_sucursal,
-            CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno") as chofer,
-            rr."IdUsuarioRepartidor" as id_chofer,
-            rr."MontoTotalCobradoRuta"::float as monto_cobrado,
-            rr."MontoEfectivoEntregado"::float as monto,
-            rr."MontoQrReportado"::float as monto_qr,
-            rr."Diferencia"::float as diferencia,
-            rr."FechaRendicion"::text as fecha_hora,
-            COALESCE(rr."EstadoConciliacion", 'PENDIENTE') as estado_revision_web,
-            rr."Observacion" as observacion
-        FROM public."RendicionRuta" rr
-        LEFT JOIN public."AsignacionRuta" ar ON rr."IdAsignacionRuta" = ar."IdAsignacionRuta"
-        LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
-        LEFT JOIN public."Usuario" u ON rr."IdUsuarioRepartidor" = u."IdUsuario"
-        WHERE (rr."Conciliada" = false OR COALESCE(rr."EstadoConciliacion", 'PENDIENTE') = 'PENDIENTE')
-        {filtro_suc_rr}
-        ORDER BY rr."IdRendicionRuta" DESC;
-    """)
-    rendiciones = [dict(r) for r in db.execute(sql_rendiciones, params).mappings().fetchall()]
+    rendiciones = []
+    if id_cliente is None:
+        sql_rendiciones = text(f"""
+            SELECT 
+                rr."IdRendicionRuta" as id_operacion,
+                'RENDICION' as tipo_operacion,
+                rr."IdAsignacionRuta" as id_asignacion,
+                r."NombreRuta" as ruta_nombre,
+                rr."IdSucursal" as id_sucursal,
+                CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno") as chofer,
+                rr."IdUsuarioRepartidor" as id_chofer,
+                rr."MontoTotalCobradoRuta"::float as monto_cobrado,
+                rr."MontoEfectivoEntregado"::float as monto,
+                (COALESCE(rr."MontoQrReportado", 0) + COALESCE(rr."MontoTransferenciaReportada", 0))::float as monto_qr,
+                rr."Diferencia"::float as diferencia,
+                rr."FechaRendicion"::text as fecha_hora,
+                COALESCE(rr."EstadoConciliacion", 'PENDIENTE') as estado_revision_web,
+                rr."Observacion" as observacion
+            FROM public."RendicionRuta" rr
+            LEFT JOIN public."AsignacionRuta" ar ON rr."IdAsignacionRuta" = ar."IdAsignacionRuta"
+            LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
+            LEFT JOIN public."Usuario" u ON rr."IdUsuarioRepartidor" = u."IdUsuario"
+            WHERE (rr."Conciliada" = false OR COALESCE(rr."EstadoConciliacion", 'PENDIENTE') = 'PENDIENTE')
+            {filtro_suc_rr}
+            ORDER BY rr."IdRendicionRuta" DESC;
+        """)
+        rendiciones = [dict(r) for r in db.execute(sql_rendiciones, params).mappings().fetchall()]
+
+    # Aplicar filtro real por tipo
+    if tipo and str(tipo).strip() and str(tipo).upper() != "TODOS":
+        t_low = str(tipo).strip().lower()
+        if "qr" in t_low or "transfer" in t_low:
+            cobros = [c for c in cobros if c.get("metodo_pago_normalizado") == "QR / Transferencia"]
+            entregas = []
+            rendiciones = []
+        elif "efectivo" in t_low:
+            cobros = [c for c in cobros if c.get("metodo_pago_normalizado") == "Efectivo"]
+            entregas = []
+            rendiciones = []
+        elif "mixto" in t_low:
+            cobros = [c for c in cobros if c.get("es_mixto") or c.get("metodo_pago_normalizado") == "Mixto"]
+            entregas = []
+            rendiciones = []
+        elif t_low in ("entrega", "entregas"):
+            cobros = []
+            rendiciones = []
+        elif t_low in ("cobro", "cobros"):
+            entregas = []
+            rendiciones = []
+        elif t_low in ("rendicion", "rendiciones"):
+            cobros = []
+            entregas = []
 
     # 4. Reintegros / diferencias pendientes (RendicionRuta con diferencia != 0)
     reintegros = [r for r in rendiciones if abs(float(r.get("diferencia") or 0)) > 0]
 
-    # 5. Salidas de stock aprobadas por Logística (solo lectura para Contabilidad)
+    # 5. Reintegros de stock en paso 2 (ya aprobados por Despacho, listos para Contabilidad)
+    reintegros_stock_contab = []
+    try:
+        where_rs = ["rs.estado = 'APROBADO_DESPACHO'"]
+        params_rs = {}
+        if suc_filtro:
+            where_rs.append("rs.id_sucursal = :suc")
+            params_rs["suc"] = suc_filtro
+        if id_chofer is not None:
+            where_rs.append("rs.id_chofer = :id_chofer")
+            params_rs["id_chofer"] = id_chofer
+        sql_rs = text(f"""
+            SELECT rs.*,
+                   TRIM(CONCAT(COALESCE(u."PrimerNombre", ''), ' ', COALESCE(u."ApellidoPaterno", ''))) as chofer,
+                   r."NombreRuta" as ruta_nombre
+            FROM public.reintegro_stock_flujo rs
+            LEFT JOIN public."Usuario" u ON rs.id_chofer = u."IdUsuario"
+            LEFT JOIN public."AsignacionRuta" ar ON rs.id_asignacion_ruta = ar."IdAsignacionRuta"
+            LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
+            WHERE {' AND '.join(where_rs)}
+            ORDER BY rs.fecha_aprobacion_despacho DESC, rs.id DESC;
+        """)
+        reintegros_stock_contab = [dict(r) for r in db.execute(sql_rs, params_rs).mappings().fetchall()]
+    except Exception as exc_rs:
+        logger.debug(f"[operaciones/pendientes] Reintegros stock omitidos: {exc_rs}")
+
+    # 6. Salidas de stock aprobadas por Logística (solo lectura para Contabilidad)
     salidas_stock = _obtener_salidas_stock_camion(db, suc_filtro)
 
     return {
@@ -2804,13 +3344,15 @@ def listar_operaciones_pendientes_globales(
         "entregas_pendientes": entregas,
         "rendiciones_pendientes": rendiciones,
         "reintegros_pendientes": reintegros,
+        "reintegros_stock_contabilidad": reintegros_stock_contab,
         "salidas_stock": salidas_stock,
         "total_cobros": len(cobros),
         "total_entregas": len(entregas),
         "total_rendiciones": len(rendiciones),
         "total_reintegros": len(reintegros),
+        "total_reintegros_stock_contabilidad": len(reintegros_stock_contab),
         "total_salidas_stock": len(salidas_stock),
-        "total_general": len(cobros) + len(entregas) + len(rendiciones) + len(reintegros)
+        "total_general": len(cobros) + len(entregas) + len(rendiciones) + len(reintegros_stock_contab)
     }
 
 
@@ -3245,11 +3787,24 @@ def aprobar_todas_operaciones_asignacion(
         if not usr_valido:
             admin_id = db.execute(text('SELECT "IdUsuario" FROM public."Usuario" WHERE "IdRol" IN (1, 2, 3) ORDER BY "IdUsuario" ASC LIMIT 1')).scalar()
 
-    # 1. Aprobar cobros pendientes
+    # 1. Consultar y aprobar cobros pendientes (con impacto automático en Caja)
+    cobros_a_aprobar = db.execute(text("""
+        SELECT pp."IdPagoPedido", pp."IdPedido", pp."Monto", pp."NumeroReferencia",
+               COALESCE(mp."NombreMetodoPago", 'Efectivo') as metodo_pago,
+               p."NumeroPedido", p."IdCliente",
+               COALESCE(c."NombreComercial", c."RazonSocial", 'Cliente') as cliente_nombre
+        FROM public."PagoPedido" pp
+        JOIN public."Pedido" p ON pp."IdPedido" = p."IdPedido"
+        LEFT JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
+        LEFT JOIN public."MetodoPago" mp ON pp."IdMetodoPago" = mp."IdMetodoPago"
+        WHERE p."IdAsignacionRuta" = :asig_id
+          AND ("estado_revision_web" IS NULL OR "estado_revision_web" = 'PENDIENTE');
+    """), {"asig_id": id_asignacion}).mappings().fetchall()
+
     res_cobros = db.execute(text("""
         UPDATE public."PagoPedido"
         SET "estado_revision_web" = 'APROBADO',
-            "observacion_revision" = 'Aprobación masiva por supervisor',
+            "observacion_revision" = 'Aprobación masiva por contabilidad',
             "revisado_por_id" = :adm,
             "fecha_revision" = NOW()
         WHERE "IdPedido" IN (
@@ -3259,17 +3814,61 @@ def aprobar_todas_operaciones_asignacion(
     """), {"adm": admin_id, "asig_id": id_asignacion})
     cobros_aprobados = res_cobros.rowcount
 
-    # 2. Aprobar entregas pendientes
+    aprobador_nombre = f"{usuario.get('PrimerNombre', '')} {usuario.get('ApellidoPaterno', '')}".strip() or None
+    for cob in cobros_a_aprobar:
+        monto_c = float(cob.get("Monto") or 0.0)
+        if monto_c > 0:
+            nro_ped_txt = cob.get("NumeroPedido") or f"PED-{cob['IdPedido']}"
+            TesoreriaService.registrar_movimiento_trazable(
+                db,
+                tipo="Ingreso",
+                monto=monto_c,
+                id_sucursal=asig["IdSucursal"],
+                id_usuario=admin_id,
+                descripcion=f"Cobro en ruta aprobado - {cob['cliente_nombre']} ({nro_ped_txt})",
+                metodo_pago=cob.get("metodo_pago"),
+                origen_modulo="RUTA_COBRO",
+                origen_id=cob["IdPagoPedido"],
+                id_cliente=cob.get("IdCliente"),
+                id_chofer=asig["IdUsuarioRepartidor"],
+                aprobado_por_id=admin_id,
+                aprobado_por_nombre=aprobador_nombre,
+                numero_referencia=cob.get("NumeroReferencia"),
+                solicitante=cob.get("cliente_nombre"),
+                nota_codigo=cob.get("NumeroPedido"),
+                detalle_json={"id_pago_pedido": cob["IdPagoPedido"], "id_pedido": cob["IdPedido"], "id_asignacion": id_asignacion},
+                commit=False,
+            )
+
+    # 2. Aprobar entregas pendientes (NO generan movimiento en Caja)
     res_entregas = db.execute(text("""
         UPDATE public."Pedido"
         SET "estado_revision_web" = 'APROBADO',
-            "observacion_revision" = 'Aprobación masiva por supervisor',
+            "observacion_revision" = 'Aprobación masiva por contabilidad',
             "revisado_por_id" = :adm,
             "fecha_revision" = NOW()
         WHERE "IdAsignacionRuta" = :asig_id
         AND ("estado_revision_web" IS NULL OR "estado_revision_web" = 'PENDIENTE');
     """), {"adm": admin_id, "asig_id": id_asignacion})
     entregas_aprobadas = res_entregas.rowcount
+
+    if admin_id:
+        AuditService(db).RegistrarAccion(
+            id_usuario=admin_id,
+            accion="APROBAR_TODO_ASIGNACION",
+            tabla="AsignacionRuta",
+            id_registro=str(id_asignacion),
+            detalles={"cobros_aprobados": cobros_aprobados, "entregas_aprobadas": entregas_aprobadas},
+        )
+    if asig["IdUsuarioRepartidor"] and (cobros_aprobados + entregas_aprobadas) > 0:
+        NotificationService.crear_notificacion(
+            session=db,
+            titulo="Operaciones Aprobadas",
+            mensaje=f"Se aprobaron {cobros_aprobados} cobros y {entregas_aprobadas} entregas de su ruta.",
+            tipo="OPERACION_REVISADA",
+            id_usuario_destinatario=asig["IdUsuarioRepartidor"],
+            codigo_referencia=id_asignacion,
+        )
 
     db.commit()
     _invalidar_cache_logistica()
@@ -3344,25 +3943,84 @@ def aprobar_pedido_completo_asignacion(
         if not usr_valido:
             admin_id = db.execute(text('SELECT "IdUsuario" FROM public."Usuario" WHERE "IdRol" IN (1, 2, 3) ORDER BY "IdUsuario" ASC LIMIT 1')).scalar()
 
-    # 1. Aprobar entrega del pedido
+    # 1. Aprobar entrega del pedido (NO genera movimiento en Caja)
     res_ent = db.execute(text("""
         UPDATE public."Pedido"
         SET "estado_revision_web" = 'APROBADO',
-            "observacion_revision" = 'Aprobación de pedido completo por supervisor',
+            "observacion_revision" = 'Aprobación de pedido completo por contabilidad',
             "revisado_por_id" = :adm,
             "fecha_revision" = NOW()
         WHERE "IdPedido" = :id_ped AND "IdAsignacionRuta" = :asig_id;
     """), {"adm": admin_id, "id_ped": id_pedido, "asig_id": id_asignacion})
 
-    # 2. Aprobar todos los cobros pendientes de este pedido
+    # 2. Consultar y aprobar todos los cobros de este pedido impactando MovimientoCaja
+    cobros_ped = db.execute(text("""
+        SELECT pp."IdPagoPedido", pp."Monto", pp."NumeroReferencia",
+               COALESCE(mp."NombreMetodoPago", 'Efectivo') as metodo_pago,
+               p."IdCliente",
+               COALESCE(c."NombreComercial", c."RazonSocial", 'Cliente') as cliente_nombre,
+               (SELECT nv."ComprobanteQRArchivoId" FROM public."NotaVenta" nv
+                WHERE nv."NumeroNotaEntrega" = p."NumeroPedido" AND nv."ComprobanteQRArchivoId" IS NOT NULL
+                ORDER BY nv."IdNotaVenta" DESC LIMIT 1) as id_comprobante_archivo
+        FROM public."PagoPedido" pp
+        JOIN public."Pedido" p ON pp."IdPedido" = p."IdPedido"
+        LEFT JOIN public."Cliente" c ON p."IdCliente" = c."IdCliente"
+        LEFT JOIN public."MetodoPago" mp ON pp."IdMetodoPago" = mp."IdMetodoPago"
+        WHERE pp."IdPedido" = :id_ped;
+    """), {"id_ped": id_pedido}).mappings().fetchall()
+
     res_cob = db.execute(text("""
         UPDATE public."PagoPedido"
         SET "estado_revision_web" = 'APROBADO',
-            "observacion_revision" = 'Aprobación de pedido completo por supervisor',
+            "observacion_revision" = 'Aprobación de pedido completo por contabilidad',
             "revisado_por_id" = :adm,
             "fecha_revision" = NOW()
         WHERE "IdPedido" = :id_ped;
     """), {"adm": admin_id, "id_ped": id_pedido})
+
+    aprobador_nombre = f"{usuario.get('PrimerNombre', '')} {usuario.get('ApellidoPaterno', '')}".strip() or None
+    for cob in cobros_ped:
+        monto_c = float(cob.get("Monto") or 0.0)
+        if monto_c > 0:
+            TesoreriaService.registrar_movimiento_trazable(
+                db,
+                tipo="Ingreso",
+                monto=monto_c,
+                id_sucursal=asig["IdSucursal"],
+                id_usuario=admin_id,
+                descripcion=f"Cobro pedido {pedido_check['NumeroPedido']} aprobado - {cob['cliente_nombre']}",
+                metodo_pago=cob.get("metodo_pago"),
+                origen_modulo="RUTA_COBRO",
+                origen_id=cob["IdPagoPedido"],
+                id_cliente=cob.get("IdCliente"),
+                id_chofer=asig["IdUsuarioRepartidor"],
+                aprobado_por_id=admin_id,
+                aprobado_por_nombre=aprobador_nombre,
+                id_comprobante_archivo=cob.get("id_comprobante_archivo"),
+                numero_referencia=cob.get("NumeroReferencia"),
+                solicitante=cob.get("cliente_nombre"),
+                nota_codigo=pedido_check["NumeroPedido"],
+                detalle_json={"id_pago_pedido": cob["IdPagoPedido"], "id_pedido": id_pedido, "aprobacion_conjunta": True},
+                commit=False,
+            )
+
+    if admin_id:
+        AuditService(db).RegistrarAccion(
+            id_usuario=admin_id,
+            accion="APROBAR_PEDIDO_COMPLETO",
+            tabla="Pedido",
+            id_registro=str(id_pedido),
+            detalles={"id_asignacion": id_asignacion, "cobros_aprobados": res_cob.rowcount},
+        )
+    if asig["IdUsuarioRepartidor"]:
+        NotificationService.crear_notificacion(
+            session=db,
+            titulo="Entrega y Cobro Aprobados",
+            mensaje=f"El pedido {pedido_check['NumeroPedido']} (entrega y cobros) fue aprobado por Contabilidad.",
+            tipo="OPERACION_REVISADA",
+            id_usuario_destinatario=asig["IdUsuarioRepartidor"],
+            codigo_referencia=id_pedido,
+        )
 
     db.commit()
     _invalidar_cache_logistica()
@@ -3424,50 +4082,103 @@ def listar_notificaciones_web(
 
     items = []
 
-    # 1. Solicitudes de carga pendientes
+    # 1. Solicitudes de carga pendientes y resoluciones recientes (rechazadas/observadas últimas 48h)
     sql_cargas = text(f"""
         SELECT
             s."id_solicitud",
             s."id_asignacion_ruta",
             s."id_chofer",
+            UPPER(COALESCE(s."estado", 'PENDIENTE')) AS estado_solicitud,
             COALESCE(NULLIF(TRIM(CONCAT(u."PrimerNombre", ' ', u."ApellidoPaterno")), ''), 'Chofer') AS nombre_chofer,
             r."IdSucursal" AS id_sucursal,
             COALESCE(r."NombreRuta", CONCAT('Ruta #', s."id_asignacion_ruta")) AS nombre_ruta,
             s."observacion_chofer",
-            COALESCE(s."fecha_solicitud", s."created_at") AS fecha_real
+            s."observacion_admin",
+            COALESCE(
+                CASE WHEN UPPER(COALESCE(s."estado", '')) IN ('RECHAZADA', 'OBSERVADA') THEN s."fecha_revision" END,
+                s."fecha_solicitud",
+                s."created_at"
+            ) AS fecha_real
         FROM public."solicitud_carga_camion" s
         JOIN public."AsignacionRuta" a ON s."id_asignacion_ruta" = a."IdAsignacionRuta"
         JOIN public."RutaDistribucion" r ON a."IdRutaDistribucion" = r."IdRutaDistribucion"
         LEFT JOIN public."Usuario" u ON s."id_chofer" = u."IdUsuario"
-        WHERE s."estado" IN ('PENDIENTE', 'CARGA_SOLICITADA')
+        WHERE (
+            UPPER(COALESCE(s."estado", '')) IN ('PENDIENTE', 'CARGA_SOLICITADA')
+            OR (
+                UPPER(COALESCE(s."estado", '')) IN ('RECHAZADA', 'OBSERVADA')
+                AND COALESCE(s."fecha_revision", s."fecha_solicitud", s."created_at") >= NOW() - INTERVAL '48 hours'
+            )
+        )
         {filtro_suc_carga}
-        ORDER BY COALESCE(s."fecha_solicitud", s."created_at") DESC, s."id_solicitud" DESC
-        LIMIT 20;
+        ORDER BY
+            CASE WHEN UPPER(COALESCE(s."estado", '')) IN ('PENDIENTE', 'CARGA_SOLICITADA') THEN 0 ELSE 1 END ASC,
+            COALESCE(
+                CASE WHEN UPPER(COALESCE(s."estado", '')) IN ('RECHAZADA', 'OBSERVADA') THEN s."fecha_revision" END,
+                s."fecha_solicitud",
+                s."created_at"
+            ) DESC,
+            s."id_solicitud" DESC
+        LIMIT 25;
     """)
     for row in db.execute(sql_cargas, params).mappings().fetchall():
         id_suc = row["id_sucursal"]
         ruta_nombre = row["nombre_ruta"]
         chofer = row["nombre_chofer"]
+        estado_sol = str(row["estado_solicitud"] or "PENDIENTE").upper()
         fecha_iso = _serializar_fecha_iso_utc(row["fecha_real"])
+        obs_admin = str(row["observacion_admin"] or "").strip()
+
+        if estado_sol == "RECHAZADA":
+            item_id = f"carga-{row['id_solicitud']}-rechazada"
+            tipo_item = "carga_rechazada"
+            titulo_item = "Carga rechazada"
+            detalle_item = f"Motivo: {obs_admin}" if obs_admin else f"La solicitud de carga de {chofer} fue rechazada."
+            color_item = "rose"
+            accion_texto = "Ver detalle"
+            leida_item = True
+            estado_norm = "RECHAZADA"
+        elif estado_sol == "OBSERVADA":
+            item_id = f"carga-{row['id_solicitud']}-observada"
+            tipo_item = "carga_observada"
+            titulo_item = "Carga observada"
+            detalle_item = f"Observación: {obs_admin}" if obs_admin else f"La solicitud de carga de {chofer} fue observada."
+            color_item = "amber"
+            accion_texto = "Ver detalle"
+            leida_item = True
+            estado_norm = "OBSERVADA"
+        else:
+            item_id = f"carga-{row['id_solicitud']}"
+            tipo_item = "solicitud_carga"
+            titulo_item = "Solicitud de carga pendiente"
+            detalle_item = row["observacion_chofer"] or f"{chofer} solicitó validación de carga para {ruta_nombre}."
+            color_item = "amber"
+            accion_texto = "Revisar carga"
+            leida_item = False
+            estado_norm = "PENDIENTE"
+
         items.append({
-            "id": f"carga-{row['id_solicitud']}",
-            "tipo": "solicitud_carga",
+            "id": item_id,
+            "tipo": tipo_item,
+            "estado": estado_norm,
             "categoria": "CARGA",
             "idSucursal": int(id_suc) if id_suc is not None else None,
-            "titulo": "Solicitud de carga pendiente",
+            "titulo": titulo_item,
             "nombreChofer": f"{ruta_nombre} · {chofer}",
-            "detalle": row["observacion_chofer"] or f"{chofer} solicitó validación de carga para {ruta_nombre}.",
+            "detalle": detalle_item,
             "creadoEn": fecha_iso,
-            "leida": False,
+            "leida": leida_item,
             "accionUrl": f"/logistica/despachos?tab=aprobaciones{f'&sucursal={id_suc}' if id_suc else ''}",
-            "accionTexto": "Revisar carga",
-            "color": "amber",
+            "accionTexto": accion_texto,
+            "color": color_item,
             "payload": {
                 "id_solicitud": row["id_solicitud"],
                 "id_asignacion": row["id_asignacion_ruta"],
                 "id_sucursal": id_suc,
                 "nombre_ruta": ruta_nombre,
                 "nombre_chofer": chofer,
+                "estado": estado_norm,
+                "observacion_admin": obs_admin or None,
             },
         })
 
@@ -3553,7 +4264,7 @@ def listar_notificaciones_web(
             JOIN public."RutaDistribucion" rd ON ar."IdRutaDistribucion" = rd."IdRutaDistribucion"
         ) ar_sub ON ar_sub."IdAsignacionRuta" = n."CodigoReferencia"
         {filtro_notif}
-          AND n."Tipo" NOT IN ('RUTA_ASIGNADA', 'CARGA_APROBADA', 'CARGA_OBSERVADA', 'CARGA_RECHAZADA', 'RUTA_REORDENADA', 'OPERACION_REVISADA', 'RUTA_FINALIZADA')
+          AND n."Tipo" NOT IN ('RUTA_ASIGNADA', 'SOLICITUD_CARGA', 'CARGA_APROBADA', 'CARGA_OBSERVADA', 'CARGA_RECHAZADA', 'RUTA_REORDENADA', 'OPERACION_REVISADA', 'RUTA_FINALIZADA')
         ORDER BY n."FechaCreacion" DESC NULLS LAST, n."IdNotificacion" DESC
         LIMIT 20;
     """)
@@ -3605,6 +4316,7 @@ def marcar_notificacion_web_leida(
     id_item: str,
     db: Session = Depends(get_db),
     usuario: dict = Depends(get_current_user),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal),
 ):
     """Marca una notificación interna (`notif-<id>`) como leída en BD."""
     if id_item.startswith("notif-"):
@@ -3620,6 +4332,434 @@ def marcar_notificacion_web_leida(
             db.rollback()
             logger.warning(f"[notificaciones-web] No se pudo marcar leída {id_item}: {exc}")
     return {"ok": True, "id": id_item}
+
+
+# -------------------------------------------------------------
+# FLUJO DE REINTEGRO DE STOCK EN 2 PASOS (DESPACHO -> CONTABILIDAD)
+# -------------------------------------------------------------
+@RutaRouter.post("/reintegros-stock", response_model=dict)
+def crear_reintegro_stock(
+    dto: dict,
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role([ROL_AGENTE_REPARTO, ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR])),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal),
+):
+    """Crea una solicitud de reintegro de stock desde camión hacia almacén en estado PENDIENTE_DESPACHO."""
+    import json
+
+    id_asig = dto.get("id_asignacion_ruta") or dto.get("id_asignacion")
+    id_chofer = dto.get("id_chofer") or (usuario["IdUsuario"] if usuario.get("IdRol") == ROL_AGENTE_REPARTO else None)
+    if not id_chofer and id_asig:
+        id_chofer = db.execute(
+            text('SELECT "IdUsuarioRepartidor" FROM public."AsignacionRuta" WHERE "IdAsignacionRuta" = :aid;'),
+            {"aid": int(id_asig)},
+        ).scalar()
+    if not id_chofer:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Debe especificar id_chofer o id_asignacion_ruta.")
+    id_chofer = int(id_chofer)
+
+    id_suc = dto.get("id_sucursal") or dto.get("IdSucursal") or alcance.sucursal_efectiva or usuario.get("IdSucursal") or 1
+    id_suc = int(id_suc)
+
+    raw_items = dto.get("items") or dto.get("items_json") or []
+    if not raw_items:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Debe incluir al menos un producto para reintegrar.")
+
+    items_norm = []
+    total_unidades = 0.0
+    valor_total = 0.0
+    for it in raw_items:
+        pid = it.get("presentacion_id") or it.get("id_presentacion") or it.get("IdPresentacion")
+        cant = float(it.get("cantidad") or it.get("cantidad_reintegrada") or 0.0)
+        if not pid or cant <= 0:
+            continue
+        pid = int(pid)
+        info_p = db.execute(text("""
+            SELECT COALESCE(prod."NombreProducto", pp."CodigoPresentacion", 'Producto') as nombre_producto,
+                   COALESCE(pp."TipoContenedor", 'Paquete') as unidad,
+                   COALESCE((
+                       SELECT pre."PrecioUnitario"
+                       FROM public."PrecioProducto" pre
+                       WHERE pre."IdPresentacion" = pp."IdPresentacion"
+                         AND (pre."IdSucursal" = :sid OR pre."IdSucursal" IS NULL)
+                         AND pre."Activo" = true
+                       ORDER BY (pre."IdSucursal" = :sid) DESC, pre."IdPrecioProducto" DESC
+                       LIMIT 1
+                   ), 0) as precio_unitario
+            FROM public."PresentacionProducto" pp
+            LEFT JOIN public."Producto" prod ON pp."IdProducto" = prod."IdProducto"
+            WHERE pp."IdPresentacion" = :pid
+            LIMIT 1;
+        """), {"pid": pid, "sid": id_suc}).mappings().fetchone()
+        pu = float(it.get("precio_unitario") or (info_p["precio_unitario"] if info_p else 0.0) or 0.0)
+        sub = round(cant * pu, 2)
+        total_unidades += cant
+        valor_total += sub
+        items_norm.append({
+            "presentacion_id": pid,
+            "nombre_producto": it.get("nombre_producto") or (info_p["nombre_producto"] if info_p else f"Presentación #{pid}"),
+            "unidad": it.get("unidad") or (info_p["unidad"] if info_p else "Paquete"),
+            "cantidad": round(cant, 2),
+            "precio_unitario": round(pu, 2),
+            "subtotal": sub,
+        })
+
+    if not items_norm:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No se encontraron ítems válidos con cantidad mayor a cero.")
+
+    row = db.execute(text("""
+        INSERT INTO public.reintegro_stock_flujo (
+            id_asignacion_ruta, id_chofer, id_sucursal, items_json,
+            total_unidades_reintegradas, valor_total_reintegrado,
+            estado, observacion_despacho, created_at, updated_at
+        ) VALUES (
+            :id_asig, :id_chofer, :id_suc, CAST(:items AS JSONB),
+            :tot_u, :val_tot,
+            'PENDIENTE_DESPACHO', :obs, NOW(), NOW()
+        )
+        RETURNING *;
+    """), {
+        "id_asig": int(id_asig) if id_asig else None,
+        "id_chofer": id_chofer,
+        "id_suc": id_suc,
+        "items": json.dumps(items_norm, ensure_ascii=False),
+        "tot_u": round(total_unidades, 2),
+        "val_tot": round(valor_total, 2),
+        "obs": dto.get("observacion"),
+    }).mappings().fetchone()
+
+    AuditService(db).RegistrarAccion(
+        id_usuario=usuario["IdUsuario"],
+        accion="CREAR_REINTEGRO_STOCK",
+        tabla="reintegro_stock_flujo",
+        id_registro=str(row["id"]),
+        detalles={"id_chofer": id_chofer, "total_unidades": round(total_unidades, 2), "valor_total": round(valor_total, 2)},
+    )
+    db.commit()
+    _invalidar_cache_logistica()
+    return dict(row)
+
+
+@RutaRouter.get("/reintegros-stock", response_model=list[dict])
+def listar_reintegros_stock(
+    estado: Optional[str] = Query(None),
+    id_sucursal: Optional[int] = Query(None),
+    id_chofer: Optional[int] = Query(None),
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_LOGISTICA)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal),
+):
+    """Lista solicitudes de reintegro de stock comparando contra la carga inicial y stock a bordo del chofer."""
+    sid_filtro = alcance.sucursal_efectiva if alcance.sucursal_efectiva is not None else id_sucursal
+    where_clauses = []
+    params = {}
+    if estado and str(estado).strip() and str(estado).upper() != "TODOS":
+        where_clauses.append("UPPER(rs.estado) = UPPER(:estado)")
+        params["estado"] = estado.strip()
+    if sid_filtro is not None:
+        where_clauses.append("rs.id_sucursal = :id_suc")
+        params["id_suc"] = sid_filtro
+    if id_chofer is not None:
+        where_clauses.append("rs.id_chofer = :id_chofer")
+        params["id_chofer"] = id_chofer
+
+    where_sql = ("WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
+    sql = text(f"""
+        SELECT rs.*,
+               TRIM(CONCAT(COALESCE(u."PrimerNombre", ''), ' ', COALESCE(u."ApellidoPaterno", ''))) as nombre_chofer,
+               ar."FechaAsignacion" as fecha_asignacion,
+               r."NombreRuta" as nombre_ruta,
+               suc.nombre as nombre_sucursal
+        FROM public.reintegro_stock_flujo rs
+        LEFT JOIN public."Usuario" u ON rs.id_chofer = u."IdUsuario"
+        LEFT JOIN public."AsignacionRuta" ar ON rs.id_asignacion_ruta = ar."IdAsignacionRuta"
+        LEFT JOIN public."RutaDistribucion" r ON ar."IdRutaDistribucion" = r."IdRutaDistribucion"
+        LEFT JOIN public.sucursales suc ON rs.id_sucursal = suc.id
+        {where_sql}
+        ORDER BY rs.created_at DESC, rs.id DESC;
+    """)
+    rows = [dict(r) for r in db.execute(sql, params).mappings().fetchall()]
+
+    # Enriquecer con comparativa de carga inicial / remanente en inventario_chofer por chofer
+    chofer_ids = list({int(r["id_chofer"]) for r in rows if r.get("id_chofer")})
+    stock_por_chofer = {}
+    if chofer_ids:
+        stk_rows = db.execute(text("""
+            SELECT chofer_id, presentacion_id,
+                   SUM(COALESCE(cantidad_cargada, 0)) as cantidad_cargada,
+                   SUM(COALESCE(cantidad_vendida, 0)) as cantidad_vendida,
+                   SUM(COALESCE(cantidad_remanente, 0)) as cantidad_remanente
+            FROM public.inventario_chofer
+            WHERE chofer_id = ANY(:cids)
+            GROUP BY chofer_id, presentacion_id;
+        """), {"cids": chofer_ids}).mappings().fetchall()
+        for s in stk_rows:
+            stock_por_chofer[(int(s["chofer_id"]), int(s["presentacion_id"]))] = {
+                "cargado": float(s["cantidad_cargada"] or 0),
+                "vendido": float(s["cantidad_vendida"] or 0),
+                "remanente": float(s["cantidad_remanente"] or 0),
+            }
+
+    for r in rows:
+        r["total_unidades_reintegradas"] = float(r.get("total_unidades_reintegradas") or 0)
+        r["valor_total_reintegrado"] = float(r.get("valor_total_reintegrado") or 0)
+        cid = int(r["id_chofer"])
+        items = r.get("items_json") or []
+        comparativa = []
+        hay_diferencia = False
+        for it in items:
+            pid = int(it.get("presentacion_id") or 0)
+            cant_reint = float(it.get("cantidad") or 0)
+            info_stk = stock_por_chofer.get((cid, pid), {"cargado": 0.0, "vendido": 0.0, "remanente": 0.0})
+            esperado_disponible = round(max(info_stk["cargado"] - info_stk["vendido"], 0.0), 2)
+            # Si ya fue aprobado por despacho, el remanente ya fue descontado; comparamos contra cargado - vendido
+            diferencia = round(cant_reint - (esperado_disponible if r["estado"] != "PENDIENTE_DESPACHO" else info_stk["remanente"]), 2)
+            if abs(diferencia) > 0.01:
+                hay_diferencia = True
+            comparativa.append({
+                "presentacion_id": pid,
+                "nombre_producto": it.get("nombre_producto"),
+                "cantidad_cargada": info_stk["cargado"],
+                "cantidad_vendida": info_stk["vendido"],
+                "remanente_camion": info_stk["remanente"],
+                "cantidad_reintegrada": cant_reint,
+                "diferencia": diferencia,
+                "cuadra": abs(diferencia) <= 0.01,
+            })
+        r["comparativa_stock"] = comparativa
+        r["cuadra_con_carga"] = not hay_diferencia
+
+    return rows
+
+
+@RutaRouter.post("/reintegros-stock/{id_reintegro}/aprobar-despacho", response_model=dict)
+def aprobar_reintegro_stock_despacho(
+    id_reintegro: int,
+    dto: dict = {},
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_LOGISTICA)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal),
+):
+    """
+    Paso 1 (Logística / Despacho):
+    Aprueba físicamente el ingreso de mercadería devuelta del camión a almacén de sucursal,
+    descuenta inventario_chofer, incrementa inventario_sucursal y pasa a APROBADO_DESPACHO
+    para que aparezca en la bandeja de Contabilidad.
+    """
+    row = db.execute(
+        text("SELECT * FROM public.reintegro_stock_flujo WHERE id = :id FOR UPDATE;"),
+        {"id": id_reintegro},
+    ).mappings().fetchone()
+    if not row:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Solicitud de reintegro de stock no encontrada.")
+    alcance.validar_recurso(row["id_sucursal"], nombre_recurso="reintegro de stock", responder_404=True)
+
+    if str(row["estado"] or "").upper() != "PENDIENTE_DESPACHO":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Este reintegro ya se encuentra en estado '{row['estado']}' y no requiere aprobación de Despacho."
+        )
+
+    items = row["items_json"] or []
+    chofer_id = int(row["id_chofer"])
+    sucursal_id = int(row["id_sucursal"])
+
+    for it in items:
+        pid = int(it.get("presentacion_id") or 0)
+        cant = float(it.get("cantidad") or 0.0)
+        if not pid or cant <= 0:
+            continue
+
+        # 1. Descontar de inventario_chofer (cantidad_remanente)
+        inv_ch = db.execute(text("""
+            SELECT id, cantidad_remanente
+            FROM public.inventario_chofer
+            WHERE chofer_id = :cid AND presentacion_id = :pid
+            ORDER BY id DESC LIMIT 1;
+        """), {"cid": chofer_id, "pid": pid}).fetchone()
+        if inv_ch:
+            db.execute(text("""
+                UPDATE public.inventario_chofer
+                SET cantidad_remanente = GREATEST(COALESCE(cantidad_remanente, 0) - :cant, 0)
+                WHERE id = :id_ic;
+            """), {"cant": cant, "id_ic": inv_ch[0]})
+
+        # 2. Sumar en inventario_sucursal (cantidad_disponible)
+        inv_suc = db.execute(text("""
+            SELECT id FROM public.inventario_sucursal
+            WHERE sucursal_id = :sid AND presentacion_id = :pid
+            LIMIT 1;
+        """), {"sid": sucursal_id, "pid": pid}).fetchone()
+        if inv_suc:
+            db.execute(text("""
+                UPDATE public.inventario_sucursal
+                SET cantidad_disponible = COALESCE(cantidad_disponible, 0) + :cant,
+                    updated_at = NOW()
+                WHERE id = :id_is;
+            """), {"cant": cant, "id_is": inv_suc[0]})
+        else:
+            db.execute(text("""
+                INSERT INTO public.inventario_sucursal (sucursal_id, presentacion_id, cantidad_disponible, cantidad_reservada, updated_at)
+                VALUES (:sid, :pid, :cant, 0, NOW());
+            """), {"sid": sucursal_id, "pid": pid, "cant": cant})
+
+    aprobador_nombre = f"{usuario.get('PrimerNombre', '')} {usuario.get('ApellidoPaterno', '')}".strip() or f"Usuario #{usuario['IdUsuario']}"
+    obs_desp = str((dto or {}).get("observacion") or (dto or {}).get("observacion_despacho") or "").strip() or None
+
+    actualizado = db.execute(text("""
+        UPDATE public.reintegro_stock_flujo
+        SET estado = 'APROBADO_DESPACHO',
+            aprobado_despacho_por_id = :uid,
+            aprobado_despacho_nombre = :unom,
+            fecha_aprobacion_despacho = NOW(),
+            observacion_despacho = COALESCE(:obs, observacion_despacho),
+            updated_at = NOW()
+        WHERE id = :id
+        RETURNING *;
+    """), {
+        "uid": usuario["IdUsuario"],
+        "unom": aprobador_nombre,
+        "obs": obs_desp,
+        "id": id_reintegro,
+    }).mappings().fetchone()
+
+    AuditService(db).RegistrarAccion(
+        id_usuario=usuario["IdUsuario"],
+        accion="APROBAR_REINTEGRO_DESPACHO",
+        tabla="reintegro_stock_flujo",
+        id_registro=str(id_reintegro),
+        detalles={
+            "id_chofer": chofer_id,
+            "id_sucursal": sucursal_id,
+            "total_unidades": float(row["total_unidades_reintegradas"] or 0),
+            "observacion": obs_desp,
+        },
+    )
+    db.commit()
+    _invalidar_cache_logistica()
+    return dict(actualizado)
+
+
+@RutaRouter.post("/reintegros-stock/{id_reintegro}/aprobar-contabilidad", response_model=dict)
+def aprobar_reintegro_stock_contabilidad(
+    id_reintegro: int,
+    dto: dict = {},
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(require_role(PERMISOS_CONTABILIDAD)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal),
+):
+    """
+    Paso 2 (Contabilidad):
+    Solo procede sobre reintegros ya aprobados físicamente por Despacho (APROBADO_DESPACHO).
+    Valida el cuadre contra lo que sacó y vendió el chofer, marca APROBADO_CONTABILIDAD u OBSERVADO,
+    audita y notifica al chofer.
+    """
+    import json
+
+    row = db.execute(
+        text("SELECT * FROM public.reintegro_stock_flujo WHERE id = :id FOR UPDATE;"),
+        {"id": id_reintegro},
+    ).mappings().fetchone()
+    if not row:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Solicitud de reintegro de stock no encontrada.")
+    alcance.validar_recurso(row["id_sucursal"], nombre_recurso="reintegro de stock", responder_404=True)
+
+    if str(row["estado"] or "").upper() != "APROBADO_DESPACHO":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Solo se pueden conciliar en Contabilidad reintegros previamente aprobados por Despacho (estado APROBADO_DESPACHO)."
+        )
+
+    decision_raw = str((dto or {}).get("decision") or (dto or {}).get("estado") or "").strip().upper()
+    aprobado_flag = (dto or {}).get("aprobado")
+    if decision_raw in ("OBSERVADO", "OBSERVADA", "RECHAZADO") or aprobado_flag is False:
+        nuevo_estado = "OBSERVADO"
+    else:
+        nuevo_estado = "APROBADO_CONTABILIDAD"
+
+    obs_contab = str((dto or {}).get("observacion") or (dto or {}).get("observacion_contabilidad") or "").strip() or None
+    chofer_id = int(row["id_chofer"])
+    items = row["items_json"] or []
+
+    diferencias = []
+    diferencia_detectada = False
+    for it in items:
+        pid = int(it.get("presentacion_id") or 0)
+        cant_reint = float(it.get("cantidad") or 0.0)
+        stk = db.execute(text("""
+            SELECT COALESCE(SUM(cantidad_cargada), 0) as cargado,
+                   COALESCE(SUM(cantidad_vendida), 0) as vendido,
+                   COALESCE(SUM(cantidad_remanente), 0) as remanente
+            FROM public.inventario_chofer
+            WHERE chofer_id = :cid AND presentacion_id = :pid;
+        """), {"cid": chofer_id, "pid": pid}).mappings().fetchone()
+        cargado = float(stk["cargado"] or 0.0) if stk else 0.0
+        vendido = float(stk["vendido"] or 0.0) if stk else 0.0
+        esperado_sobrante = round(max(cargado - vendido, 0.0), 2)
+        dif = round(cant_reint - esperado_sobrante, 2)
+        if abs(dif) > 0.01:
+            diferencia_detectada = True
+        diferencias.append({
+            "presentacion_id": pid,
+            "nombre_producto": it.get("nombre_producto"),
+            "cargado": cargado,
+            "vendido": vendido,
+            "esperado_sobrante": esperado_sobrante,
+            "reintegrado": cant_reint,
+            "diferencia": dif,
+        })
+
+    aprobador_nombre = f"{usuario.get('PrimerNombre', '')} {usuario.get('ApellidoPaterno', '')}".strip() or f"Usuario #{usuario['IdUsuario']}"
+
+    actualizado = db.execute(text("""
+        UPDATE public.reintegro_stock_flujo
+        SET estado = :est,
+            aprobado_contabilidad_por_id = :uid,
+            aprobado_contabilidad_nombre = :unom,
+            fecha_aprobacion_contabilidad = NOW(),
+            observacion_contabilidad = :obs,
+            diferencia_detectada = :dif_flag,
+            detalle_diferencias_json = CAST(:dif_json AS JSONB),
+            updated_at = NOW()
+        WHERE id = :id
+        RETURNING *;
+    """), {
+        "est": nuevo_estado,
+        "uid": usuario["IdUsuario"],
+        "unom": aprobador_nombre,
+        "obs": obs_contab,
+        "dif_flag": diferencia_detectada,
+        "dif_json": json.dumps(diferencias, ensure_ascii=False),
+        "id": id_reintegro,
+    }).mappings().fetchone()
+
+    AuditService(db).RegistrarAccion(
+        id_usuario=usuario["IdUsuario"],
+        accion="CONCILIAR_REINTEGRO_CONTABILIDAD",
+        tabla="reintegro_stock_flujo",
+        id_registro=str(id_reintegro),
+        detalles={
+            "estado_final": nuevo_estado,
+            "diferencia_detectada": diferencia_detectada,
+            "observacion": obs_contab,
+            "id_chofer": chofer_id,
+        },
+    )
+
+    estado_txt = "conciliado y aprobado" if nuevo_estado == "APROBADO_CONTABILIDAD" else "observado"
+    extra_txt = f" Observación: {obs_contab}" if obs_contab else ""
+    NotificationService.crear_notificacion(
+        session=db,
+        titulo=f"Reintegro de Stock {estado_txt.capitalize()}",
+        mensaje=f"Su reintegro de stock #{id_reintegro} ({float(row['total_unidades_reintegradas'] or 0):.0f} u.) fue {estado_txt} por Contabilidad.{extra_txt}",
+        tipo="OPERACION_REVISADA",
+        id_usuario_destinatario=chofer_id,
+        codigo_referencia=id_reintegro,
+    )
+
+    db.commit()
+    _invalidar_cache_logistica()
+    return dict(actualizado)
 
 
 

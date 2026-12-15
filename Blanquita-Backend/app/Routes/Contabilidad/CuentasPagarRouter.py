@@ -119,8 +119,12 @@ def obtener_kpis_cxp(
 def listar_cuentas_pagar(
     id_proveedor: Optional[int] = Query(None),
     estado: Optional[str] = Query(None),
+    fecha_desde: Optional[date] = Query(None),
+    fecha_hasta: Optional[date] = Query(None),
     fecha_inicio: Optional[date] = Query(None),
     fecha_fin: Optional[date] = Query(None),
+    id_usuario: Optional[int] = Query(None),
+    id_sucursal: Optional[int] = Query(None),
     busqueda: Optional[str] = Query(None),
     solo_vencidas: bool = Query(False),
     limit: int = Query(25),
@@ -132,37 +136,53 @@ def listar_cuentas_pagar(
     if page is not None and page > 0:
         offset = (page - 1) * limit
 
-    cuentas = CuentasPagarService(db).ListarCuentasPagar(id_proveedor, estado, fecha_inicio, fecha_fin)
+    f_ini = fecha_desde or fecha_inicio
+    f_fin = fecha_hasta or fecha_fin
+
+    cuentas = CuentasPagarService(db).ListarCuentasPagar(
+        id_proveedor=id_proveedor,
+        estado=estado,
+        fecha_inicio=f_ini,
+        fecha_fin=f_fin,
+        id_usuario=id_usuario,
+        id_sucursal=id_sucursal,
+        busqueda=busqueda,
+    )
     
-    # Normalización completa y segura de campos para evitar cualquier TypeError en el frontend
+    hoy = date.today()
     resultado = []
     for c in cuentas:
         monto_total = float(c.get("PrecioFacturado") or c.get("TotalNeto") or c.get("MontoTotal") or 0.0)
         saldo_pendiente = float(c.get("SaldoPendiente") or 0.0)
         total_pagado = float(c.get("TotalPagado") or 0.0)
-        est = "Pagada" if saldo_pendiente <= 0 else ("Parcial" if saldo_pendiente < monto_total else "Pendiente")
-        
+        est_raw = str(c.get("Estado") or "").strip().upper()
+        if est_raw in ("ANULADO", "ANULADA"):
+            est = "Anulada"
+        elif saldo_pendiente <= 0.01:
+            est = "Pagada"
+        elif total_pagado > 0.01 or saldo_pendiente < (monto_total - 0.01):
+            est = "Parcial"
+        else:
+            est = "Pendiente"
+
+        # Cálculo real de EsVencida (SaldoPendiente > 0 y fecha vencida)
+        es_vencida = bool(c.get("EsVencidaCalc", False))
+        if not es_vencida and saldo_pendiente > 0.01 and est != "Anulada":
+            f_venc = c.get("FechaVencimiento")
+            f_rec = c.get("FechaRecepcion")
+            if isinstance(f_venc, date):
+                es_vencida = f_venc < hoy
+            elif isinstance(f_rec, date):
+                es_vencida = (hoy - f_rec).days > 30
+
         c["MontoTotal"] = monto_total
         c["PrecioFacturado"] = monto_total
         c["SaldoPendiente"] = saldo_pendiente
         c["TotalPagado"] = total_pagado
         c["Concepto"] = c.get("ConceptoMaterial", "Compra de Insumos")
         c["FechaEmision"] = c.get("FechaRecepcion")
-        c["EsVencida"] = False
+        c["EsVencida"] = es_vencida
         c["Estado"] = est
-
-        # Filtro de búsqueda
-        if busqueda and busqueda.strip():
-            q = busqueda.strip().lower()
-            prov = str(c.get("NombreProveedor") or "").lower()
-            fac = str(c.get("NumeroFactura") or "").lower()
-            con = str(c.get("Concepto") or "").lower()
-            if q not in prov and q not in fac and q not in con:
-                continue
-
-        # Filtro de estado
-        if estado and estado != "TODOS" and est.lower() != estado.lower():
-            continue
 
         if solo_vencidas and not c["EsVencida"]:
             continue
@@ -206,14 +226,21 @@ def crear_cuenta_pagar(
     db: Session = Depends(get_db),
     usuario: dict = Depends(require_role(PERMISOS_CXP))
 ):
+    precio_facturado = float(
+        dto.get("precio_facturado")
+        or dto.get("PrecioFacturado")
+        or dto.get("monto_total")
+        or dto.get("TotalNeto")
+        or 0.0
+    )
     c_dto = CuentaPagarCrear(
         IdProveedor=int(dto.get("id_proveedor") or dto.get("IdProveedor")),
-        NumeroFactura=dto.get("numero_factura"),
-        ConceptoMaterial=dto.get("concepto") or dto.get("ConceptoMaterial", "Compra Insumo"),
-        TotalNeto=float(dto.get("monto_total") or dto.get("TotalNeto", 0.0)),
-        TotalBruto=float(dto.get("monto_total") or dto.get("TotalBruto", 0.0)),
-        DiasCredito=int(dto.get("dias_credito", 30)),
-        FechaVencimiento=dto.get("fecha_vencimiento") or None
+        NumeroFactura=dto.get("numero_factura") or dto.get("NumeroFactura"),
+        NumeroNota=dto.get("numero_nota") or dto.get("NumeroNota"),
+        ConceptoMaterial=dto.get("concepto") or dto.get("ConceptoMaterial") or "Compra de Insumos",
+        PrecioFacturado=precio_facturado,
+        BancoPago=dto.get("banco_pago") or dto.get("BancoPago"),
+        Observacion=dto.get("observacion") or dto.get("observaciones") or dto.get("Observacion"),
     )
     return CuentasPagarService(db).CrearCuentaPagar(c_dto, usuario["IdUsuario"])
 
@@ -221,17 +248,45 @@ def crear_cuenta_pagar(
 def registrar_pago_proveedor(
     dto: dict,
     db: Session = Depends(get_db),
-    usuario: dict = Depends(require_role(PERMISOS_CXP))
+    usuario: dict = Depends(require_role(PERMISOS_CXP)),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal),
 ):
+    id_cxp = int(dto.get("id_cuenta_pagar") or dto.get("IdCuentaPagar"))
+    tipo_pago = dto.get("tipo_pago") or dto.get("TipoPago") or ("CONTADO" if dto.get("pagar_total") else None)
+    srv = CuentasPagarService(db)
+    cxp_actual = srv.repo.ObtenerCuentaPagarPorId(id_cxp)
+    if not cxp_actual:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cuenta por pagar no encontrada")
+
+    monto_raw = dto.get("monto_pago") if dto.get("monto_pago") is not None else dto.get("MontoPagado")
+    if (monto_raw is None or float(monto_raw or 0) <= 0) and str(tipo_pago or "").upper() in ("CONTADO", "TOTAL", "LIQUIDACION"):
+        monto_val = float(cxp_actual.get("SaldoPendiente") or 0.0)
+    else:
+        monto_val = float(monto_raw or 0.0)
+
+    metodo_pago = dto.get("metodo_pago") or dto.get("MetodoPago")
     p_dto = PagoCuentaPagarCrear(
-        IdCuentaPagar=int(dto.get("id_cuenta_pagar") or dto.get("IdCuentaPagar")),
-        MontoPagado=float(dto.get("monto_pago") or dto.get("MontoPagado")),
-        IdCuentaBancaria=dto.get("id_cuenta_bancaria"),
-        NumeroTransaccion=dto.get("numero_cheque_transferencia") or dto.get("NumeroTransaccion"),
-        EsCompensacion=dto.get("metodo_pago") == "Compensación",
-        Observacion=dto.get("observaciones")
+        IdCuentaPagar=id_cxp,
+        MontoPagado=monto_val,
+        IdCuentaBancaria=dto.get("id_cuenta_bancaria") or dto.get("IdCuentaBancaria"),
+        BancoSigla=dto.get("banco_sigla") or dto.get("BancoSigla"),
+        NumeroTransaccion=dto.get("numero_cheque_transferencia") or dto.get("numero_referencia") or dto.get("NumeroTransaccion"),
+        EsCompensacion=(str(metodo_pago or "").lower() in ("compensación", "compensacion") or bool(dto.get("es_compensacion"))),
+        DetalleCompensacion=dto.get("detalle_compensacion") or dto.get("DetalleCompensacion"),
+        Observacion=dto.get("observaciones") or dto.get("observacion") or dto.get("Observacion"),
     )
-    return CuentasPagarService(db).RegistrarPagoProveedor(p_dto, usuario["IdUsuario"])
+    nombre_aprobador = f"{usuario.get('PrimerNombre', '')} {usuario.get('ApellidoPaterno', '')}".strip() or None
+    id_suc = dto.get("id_sucursal") or dto.get("IdSucursal") or alcance.sucursal_efectiva or 1
+    id_comp = dto.get("id_comprobante_archivo") or dto.get("IdComprobanteArchivo")
+    return srv.RegistrarPagoProveedor(
+        p_dto,
+        id_usuario=usuario["IdUsuario"],
+        metodo_pago=metodo_pago,
+        tipo_pago=tipo_pago,
+        id_sucursal=int(id_suc) if id_suc else 1,
+        usuario_nombre=nombre_aprobador,
+        id_comprobante_archivo=int(id_comp) if id_comp else None,
+    )
 
 @CuentasPagarRouter.get("/devoluciones")
 def listar_devoluciones(

@@ -5,11 +5,25 @@ class CuentasCobrarRepository:
     def __init__(self, db: Session):
         self.caller = DbCaller(db)
 
+    def ObtenerDiasBloqueoMora(self) -> int:
+        try:
+            row = self.caller.LlamarUnRegistro(
+                'SELECT "Valor" FROM public."ConfiguracionLaboral" WHERE "Parametro" = \'DiasBloqueoMora\' LIMIT 1;',
+                commit=False
+            )
+            if row and row.get("Valor") is not None:
+                val = int(float(row["Valor"]))
+                if val > 0:
+                    return val
+        except Exception:
+            pass
+        return 30
+
     # --- Notas de Venta ---
     def ListarNotasVenta(self, id_cliente: int | None = None, destino: str | None = None,
                          fecha_inicio = None, fecha_fin = None, busqueda: str = "",
                          estado_pago: str | None = None, limit: int | None = None, offset: int | None = None,
-                         id_sucursal: int | None = None) -> list[dict]:
+                         id_sucursal: int | None = None, id_chofer: int | None = None) -> list[dict]:
         where_clauses = []
         params = {}
 
@@ -19,6 +33,9 @@ class CuentasCobrarRepository:
         if id_cliente is not None:
             where_clauses.append('nv."IdCliente" = :id_cliente')
             params["id_cliente"] = id_cliente
+        if id_chofer is not None:
+            where_clauses.append('nv."IdChofer" = :id_chofer')
+            params["id_chofer"] = id_chofer
         if destino:
             where_clauses.append('nv."DestinoDepartamento" ILIKE :destino')
             params["destino"] = f"%{destino}%"
@@ -28,14 +45,35 @@ class CuentasCobrarRepository:
         if fecha_fin:
             where_clauses.append('nv."FechaVenta" <= :fecha_fin')
             params["fecha_fin"] = fecha_fin
-        if busqueda:
-            where_clauses.append('(nv."NumeroNotaVenta" ILIKE :busqueda OR nv."NumeroNotaEntrega" ILIKE :busqueda OR nv."ClienteNombreLibre" ILIKE :busqueda OR c."RazonSocial" ILIKE :busqueda)')
-            params["busqueda"] = f"%{busqueda}%"
-        if estado_pago and estado_pago.upper() != "TODOS":
-            if estado_pago.lower() == "pagado":
-                where_clauses.append('nv."SaldoPendiente" <= 0')
-            elif estado_pago.lower() == "pendiente":
-                where_clauses.append('nv."SaldoPendiente" > 0')
+        if busqueda and str(busqueda).strip():
+            where_clauses.append("""
+                (nv."NumeroNotaVenta" ILIKE :busqueda OR
+                 nv."NumeroNotaEntrega" ILIKE :busqueda OR
+                 nv."ClienteNombreLibre" ILIKE :busqueda OR
+                 COALESCE(c."RazonSocial", '') ILIKE :busqueda OR
+                 COALESCE(c."NombreComercial", '') ILIKE :busqueda OR
+                 COALESCE(nv."Chofer", '') ILIKE :busqueda OR
+                 COALESCE(u."PrimerNombre" || ' ' || u."ApellidoPaterno", '') ILIKE :busqueda)
+            """)
+            params["busqueda"] = f"%{str(busqueda).strip()}%"
+        if estado_pago and str(estado_pago).strip() and str(estado_pago).upper() != "TODOS":
+            est_low = str(estado_pago).strip().lower()
+            if est_low in ("anulado", "anulada"):
+                where_clauses.append('UPPER(COALESCE(nv."EstadoCobranza", \'\')) IN (\'ANULADO\', \'ANULADA\')')
+            elif est_low in ("pagado", "pagada", "liquidado"):
+                where_clauses.append('UPPER(COALESCE(nv."EstadoCobranza", \'\')) NOT IN (\'ANULADO\', \'ANULADA\') AND COALESCE(nv."SaldoPendiente", 0) <= 0.01')
+            elif est_low == "parcial":
+                where_clauses.append(
+                    'UPPER(COALESCE(nv."EstadoCobranza", \'\')) NOT IN (\'ANULADO\', \'ANULADA\') '
+                    'AND COALESCE(nv."SaldoPendiente", 0) > 0.01 '
+                    'AND COALESCE(nv."SaldoPendiente", 0) < COALESCE(NULLIF(nv."ImporteNeto", 0), nv."TotalVentaBruto", 0) - 0.01'
+                )
+            elif est_low == "pendiente":
+                where_clauses.append(
+                    'UPPER(COALESCE(nv."EstadoCobranza", \'\')) NOT IN (\'ANULADO\', \'ANULADA\') '
+                    'AND COALESCE(nv."SaldoPendiente", 0) > 0.01 '
+                    'AND COALESCE(nv."SaldoPendiente", 0) >= COALESCE(NULLIF(nv."ImporteNeto", 0), nv."TotalVentaBruto", 0) - 0.01'
+                )
 
         where_sql = ("WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
 
@@ -55,7 +93,10 @@ class CuentasCobrarRepository:
                 nv."ClienteNombreLibre",
                 nv."DestinoDepartamento",
                 nv."IdChofer",
-                nv."Chofer",
+                COALESCE(
+                    NULLIF(TRIM(CONCAT(COALESCE(u."PrimerNombre", ''), ' ', COALESCE(u."ApellidoPaterno", ''))), ''),
+                    nv."Chofer"
+                ) as "Chofer",
                 nv."PlacaCamion",
                 nv."CantidadCamiones",
                 nv."TotalVentaBruto",
@@ -75,12 +116,14 @@ class CuentasCobrarRepository:
                 nv."FirmaClienteUrl",
                 nv."FirmaClienteNombre",
                 nv."FirmaClienteCi",
-                COALESCE(c."RazonSocial", nv."ClienteNombreLibre") as "ClienteNombre",
+                nv."IdSucursal",
+                COALESCE(NULLIF(TRIM(c."NombreComercial"), ''), c."RazonSocial", nv."ClienteNombreLibre") as "ClienteNombre",
                 COUNT(*) OVER() as total_count
             FROM "NotaVenta" nv
             LEFT JOIN "Cliente" c ON nv."IdCliente" = c."IdCliente"
+            LEFT JOIN "Usuario" u ON nv."IdChofer" = u."IdUsuario"
             {where_sql}
-            ORDER BY nv."FechaVenta" DESC, nv."NumeroNotaVenta" DESC
+            ORDER BY nv."FechaVenta" DESC, nv."IdNotaVenta" DESC
             {limit_sql};
         """
         return self.caller.LlamarFuncion(sql, params, commit=False)
@@ -213,26 +256,39 @@ class CuentasCobrarRepository:
     def ListarCuentasCobrar(self, id_cliente: int | None = None, id_estado: int | None = None,
                             solo_con_saldo: bool = True, solo_vencidas: bool = False,
                             busqueda: str | None = None, limit: int | None = None,
-                            offset: int | None = None, id_sucursal: int | None = None) -> list[dict]:
+                            offset: int | None = None, id_sucursal: int | None = None,
+                            id_chofer: int | None = None, fecha_desde = None,
+                            fecha_hasta = None) -> list[dict]:
+        dias_bloqueo = self.ObtenerDiasBloqueoMora()
         where_clauses = []
-        params = {}
+        params = {"dias_bloqueo": dias_bloqueo}
 
         if id_sucursal is not None:
-            where_clauses.append('cxc."IdSucursal" = :id_sucursal')
+            where_clauses.append('COALESCE(cxc."IdSucursal", cli."IdSucursal", 1) = :id_sucursal')
             params["id_sucursal"] = id_sucursal
         if id_cliente is not None:
             where_clauses.append('cxc."IdCliente" = :id_cliente')
             params["id_cliente"] = id_cliente
+        if id_chofer is not None:
+            where_clauses.append('(nv."IdChofer" = :id_chofer OR ped."IdUsuarioRepartidor" = :id_chofer OR cxc."IdUsuarioRegistro" = :id_chofer)')
+            params["id_chofer"] = id_chofer
+        if fecha_desde:
+            where_clauses.append('COALESCE(cxc."FechaEmision", cxc."FechaDespacho") >= :fecha_desde')
+            params["fecha_desde"] = fecha_desde
+        if fecha_hasta:
+            where_clauses.append('COALESCE(cxc."FechaEmision", cxc."FechaDespacho") <= :fecha_hasta')
+            params["fecha_hasta"] = fecha_hasta
         if id_estado is not None:
             where_clauses.append('cxc."IdEstadoCuentaCobrar" = :id_estado')
             params["id_estado"] = id_estado
         if solo_con_saldo:
             where_clauses.append('cxc."SaldoPendiente" > 0')
         if solo_vencidas:
-            where_clauses.append('(cxc."SaldoPendiente" > 0 AND cxc."FechaVencimiento" IS NOT NULL AND (CURRENT_DATE - cxc."FechaVencimiento") > 15)')
+            where_clauses.append('(cxc."SaldoPendiente" > 0 AND ((cxc."FechaVencimiento" IS NOT NULL AND (CURRENT_DATE - cxc."FechaVencimiento") > :dias_bloqueo) OR COALESCE(cxc."DiasMora", 0) > :dias_bloqueo))')
         if busqueda and busqueda.strip():
             where_clauses.append("""
                 (cli."RazonSocial" ILIKE :busqueda OR 
+                 COALESCE(cli."NombreComercial", '') ILIKE :busqueda OR
                  cli."CiudadDestino" ILIKE :busqueda OR 
                  cxc."NumeroNotaVenta" ILIKE :busqueda OR 
                  CAST(cxc."IdNotaVenta" AS TEXT) ILIKE :busqueda OR
@@ -257,13 +313,21 @@ class CuentasCobrarRepository:
                     ELSE COALESCE(cxc."DiasMora", 0)
                 END as "DiasMora",
                 cli."RazonSocial" as "RazonSocialCliente",
+                cli."NombreComercial" as "NombreComercialCliente",
                 cli."CiudadDestino",
                 cli."LimiteCreditoBs",
+                COALESCE(cli."BloqueadoPorMora", false) as "ClienteBloqueadoPorMora",
                 ec."NombreEstado",
+                COALESCE(nv."IdChofer", ped."IdUsuarioRepartidor") as "IdChofer",
+                NULLIF(TRIM(CONCAT(COALESCE(uch."PrimerNombre", ''), ' ', COALESCE(uch."ApellidoPaterno", ''))), '') as "NombreChofer",
+                :dias_bloqueo as "DiasBloqueoMora",
                 COUNT(*) OVER() as total_count
             FROM "CuentaCobrar" cxc
             JOIN "Cliente" cli ON cxc."IdCliente" = cli."IdCliente"
             JOIN "EstadoCuentaCobrar" ec ON cxc."IdEstadoCuentaCobrar" = ec."IdEstadoCuentaCobrar"
+            LEFT JOIN "NotaVenta" nv ON cxc."IdNotaVenta" = nv."IdNotaVenta"
+            LEFT JOIN "Pedido" ped ON cxc."IdPedido" = ped."IdPedido"
+            LEFT JOIN "Usuario" uch ON COALESCE(nv."IdChofer", ped."IdUsuarioRepartidor") = uch."IdUsuario"
             {where_sql}
             ORDER BY cxc."FechaDespacho" DESC, cxc."IdCuentaCobrar" DESC
             {limit_sql};
@@ -390,17 +454,27 @@ class CuentasCobrarRepository:
 
     # Verificación de mora y límite de crédito
     def VerificarEstadoCreditoCliente(self, id_cliente: int, nuevo_monto: float = 0.0) -> dict:
+        dias_bloqueo = self.ObtenerDiasBloqueoMora()
         sql_cli = '''
-            SELECT "IdCliente", "RazonSocial", "NombreComercial", "LimiteCreditoBs", "DiasCredito"
+            SELECT "IdCliente", "RazonSocial", "NombreComercial", "LimiteCreditoBs", "DiasCredito",
+                   COALESCE("BloqueadoPorMora", false) as "BloqueadoPorMora"
             FROM "Cliente"
             WHERE "IdCliente" = :id_cliente;
         '''
         cli = self.caller.LlamarUnRegistro(sql_cli, {"id_cliente": id_cliente}, commit=False)
         if not cli:
-            return {"Bloqueado": False, "Motivo": None, "MaxDiasMora": 0, "SaldoDeuda": 0.0, "LimiteCredito": 0.0}
+            return {
+                "Bloqueado": False,
+                "Motivo": None,
+                "MaxDiasMora": 0,
+                "SaldoDeuda": 0.0,
+                "LimiteCredito": 0.0,
+                "DiasBloqueoMora": dias_bloqueo,
+            }
 
         limite = float(cli.get("LimiteCreditoBs") or 0.0)
         dias_credito = int(cli.get("DiasCredito") or 15)
+        bloqueado_flag = bool(cli.get("BloqueadoPorMora"))
 
         sql_mora = '''
             SELECT 
@@ -411,32 +485,29 @@ class CuentasCobrarRepository:
                     ELSE COALESCE("DiasMora", 0)
                 END), 0) as "MaxDiasMora"
             FROM "CuentaCobrar"
-            WHERE "IdCliente" = :id_cliente AND "SaldoPendiente" > 0;
+            WHERE "IdCliente" = :id_cliente
+              AND "SaldoPendiente" > 0.01
+              AND "IdEstadoCuentaCobrar" NOT IN (3, 5);
         '''
         res_mora = self.caller.LlamarUnRegistro(sql_mora, {"id_cliente": id_cliente}, commit=False)
         saldo_deuda = float(res_mora.get("SaldoTotalDeuda", 0.0)) if res_mora else 0.0
         max_mora = int(res_mora.get("MaxDiasMora", 0)) if res_mora else 0
 
-        # Bloqueo automático si cliente registra facturas vencidas con más de 15 días
-        if max_mora > 15:
+        # Bloqueo automático si el cliente registra cuentas vencidas con más de DiasBloqueoMora (default 30 días) o está marcado BloqueadoPorMora
+        if max_mora > dias_bloqueo or (bloqueado_flag and saldo_deuda > 0.01):
+            motivo = (
+                f"Cliente bloqueado por mora: registra cuentas pendientes con {max_mora} días de vencimiento (límite máximo: {dias_bloqueo} días)."
+                if max_mora > dias_bloqueo
+                else f"Cliente bloqueado por mora vigente (saldo pendiente: Bs. {saldo_deuda:.2f}). Regularice su deuda antes de registrar nuevas ventas."
+            )
             return {
                 "Bloqueado": True,
-                "Motivo": f"Cliente bloqueado por mora: registra cuentas pendientes con {max_mora} días de vencimiento (> 15 días).",
+                "Motivo": motivo,
                 "MaxDiasMora": max_mora,
                 "SaldoDeuda": saldo_deuda,
                 "LimiteCredito": limite,
-                "DiasCredito": dias_credito
-            }
-
-        # Bloqueo si supera límite de crédito configurado
-        if limite > 0 and (saldo_deuda + nuevo_monto) > limite:
-            return {
-                "Bloqueado": True,
-                "Motivo": f"Cliente bloqueado por límite de crédito: saldo deudor (Bs. {saldo_deuda:.2f}) + nuevo monto (Bs. {nuevo_monto:.2f}) supera el límite autorizado de Bs. {limite:.2f}.",
-                "MaxDiasMora": max_mora,
-                "SaldoDeuda": saldo_deuda,
-                "LimiteCredito": limite,
-                "DiasCredito": dias_credito
+                "DiasCredito": dias_credito,
+                "DiasBloqueoMora": dias_bloqueo,
             }
 
         return {
@@ -445,7 +516,8 @@ class CuentasCobrarRepository:
             "MaxDiasMora": max_mora,
             "SaldoDeuda": saldo_deuda,
             "LimiteCredito": limite,
-            "DiasCredito": dias_credito
+            "DiasCredito": dias_credito,
+            "DiasBloqueoMora": dias_bloqueo,
         }
 
     # =========================================================================
@@ -525,24 +597,51 @@ class CuentasCobrarRepository:
         payload.setdefault("FechaAbono", "now()")
         return self.caller.LlamarUnRegistro(sql, payload)
 
-    def ListarAbonosPendientes(self, id_sucursal: int | None = None) -> list[dict]:
+    def ListarAbonosPendientes(
+        self,
+        id_sucursal: int | None = None,
+        id_cliente: int | None = None,
+        id_chofer: int | None = None,
+        metodo_pago: str | None = None,
+    ) -> list[dict]:
         where_clauses = ['a."EstadoAprobacion" = \'PENDIENTE_APROBACION\'']
         params = {}
         if id_sucursal:
             where_clauses.append('COALESCE(cxc."IdSucursal", c."IdSucursal", 1) = :id_sucursal')
             params["id_sucursal"] = id_sucursal
+        if id_cliente is not None:
+            where_clauses.append('cxc."IdCliente" = :id_cliente')
+            params["id_cliente"] = id_cliente
+        if id_chofer is not None:
+            where_clauses.append('a."IdUsuario" = :id_chofer')
+            params["id_chofer"] = id_chofer
+        if metodo_pago and str(metodo_pago).strip() and str(metodo_pago).upper() != "TODOS":
+            mp_low = str(metodo_pago).strip().lower()
+            if "qr" in mp_low or "transfer" in mp_low:
+                where_clauses.append('(UPPER(COALESCE(a."MetodoPago", \'\')) LIKE \'%QR%\' OR UPPER(COALESCE(a."MetodoPago", \'\')) LIKE \'%TRANSFER%\')')
+            else:
+                where_clauses.append('a."MetodoPago" ILIKE :metodo_pago')
+                params["metodo_pago"] = f"%{metodo_pago.strip()}%"
 
         where_sql = "WHERE " + " AND ".join(where_clauses)
         sql = f"""
             SELECT 
                 a.*,
+                cxc."IdCliente" as id_cliente,
+                a."IdUsuario" as id_chofer,
                 COALESCE(cxc."IdSucursal", c."IdSucursal", 1) as "IdSucursal",
                 cxc."NumeroNotaVenta",
                 cxc."SaldoPendiente",
                 COALESCE(NULLIF(TRIM(c."NombreComercial"), ''), c."RazonSocial") as "ClienteNombre",
                 ca."UrlArchivo" as "UrlComprobante",
                 ca."FechaSubida" as "FechaSubidaComprobante",
-                TRIM(CONCAT(COALESCE(u."PrimerNombre", ''), ' ', COALESCE(u."ApellidoPaterno", ''))) as "ChoferNombre"
+                TRIM(CONCAT(COALESCE(u."PrimerNombre", ''), ' ', COALESCE(u."ApellidoPaterno", ''))) as "ChoferNombre",
+                CASE
+                    WHEN UPPER(COALESCE(a."MetodoPago", '')) LIKE '%QR%'
+                      OR UPPER(COALESCE(a."MetodoPago", '')) LIKE '%TRANSFER%'
+                    THEN 'QR / Transferencia'
+                    ELSE COALESCE(NULLIF(TRIM(a."MetodoPago"), ''), 'Efectivo')
+                END as metodo_pago_normalizado
             FROM "AbonoCuentaCobrar" a
             JOIN "CuentaCobrar" cxc ON a."IdCuentaCobrar" = cxc."IdCuentaCobrar"
             JOIN "Cliente" c ON cxc."IdCliente" = c."IdCliente"
@@ -550,11 +649,33 @@ class CuentasCobrarRepository:
             LEFT JOIN "Usuario" u ON a."IdUsuario" = u."IdUsuario"
             {where_sql}
             ORDER BY
-                CASE WHEN UPPER(COALESCE(a."MetodoPago", '')) = 'QR' OR a."IdComprobanteArchivo" IS NOT NULL THEN 0 ELSE 1 END,
+                CASE WHEN UPPER(COALESCE(a."MetodoPago", '')) LIKE '%QR%' OR UPPER(COALESCE(a."MetodoPago", '')) LIKE '%TRANSFER%' OR a."IdComprobanteArchivo" IS NOT NULL THEN 0 ELSE 1 END,
                 a."FechaAbono" DESC,
                 a."IdAbonoCuentaCobrar" DESC;
         """
-        return self.caller.LlamarFuncion(sql, params, commit=False)
+        rows = self.caller.LlamarFuncion(sql, params, commit=False)
+        for r in rows:
+            cid = r.get("IdComprobanteArchivo")
+            r["comprobante_url"] = f"/api/cxc/comprobantes/{cid}/imagen" if cid else r.get("UrlComprobante")
+        return rows
+
+    def ListarPlanPagos(self, id_cxc: int) -> list[dict]:
+        sql = """
+            SELECT
+                "IdPlanPago",
+                "IdCuentaCobrar",
+                "NumeroCuota",
+                "MontoSugerido",
+                "FechaProgramada",
+                COALESCE("Pagada", false) as "Pagada",
+                COALESCE("MontoPagado", 0) as "MontoPagado",
+                "FechaPago",
+                "IdAbonoCuentaCobrar"
+            FROM public."PlanPago"
+            WHERE "IdCuentaCobrar" = :id_cxc
+            ORDER BY "NumeroCuota" ASC;
+        """
+        return self.caller.LlamarFuncion(sql, {"id_cxc": id_cxc}, commit=False)
 
     def ResolverAbono(self, id_abono: int, aprobado: bool, id_usuario_kevin: int, observacion: str = "") -> dict | None:
         estado_nuevo = "APROBADO" if aprobado else "RECHAZADO"

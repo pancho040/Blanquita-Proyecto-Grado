@@ -1,5 +1,8 @@
+from datetime import date
+from decimal import Decimal
 from typing import List, Optional, Any
 from fastapi import APIRouter, Depends, Query, Body, HTTPException, status
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.Config.supabase import get_db
@@ -8,14 +11,32 @@ from app.Auth.AlcanceSucursal import AlcanceUsuario, DependenciaAlcanceSucursal
 from app.Constants.Roles import ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR
 from app.Services.Logistica.EnviosService import EnviosService
 from app.Models.Logistica.EnvioInventarioModel import (
-    EnvioCrearDTO,
+    DetalleEnvioItem,
     EnvioRecepcionarDTO,
-    EnvioResponse,
 )
 
 EnvioRouter = APIRouter(prefix="/logistica/envios", tags=["Logística - Envíos y Traslados"])
 
 PERMISOS_LOGISTICA = [ROL_SUPERVISOR, ROL_GERENTE_GENERAL, ROL_CONTADOR]
+
+
+class DetalleEnvioCrearPayload(DetalleEnvioItem):
+    precio_salida_unitario: Optional[Decimal] = None
+
+
+class EnvioCrearPayload(BaseModel):
+    numero_guia: str
+    origen_tipo: str  # 'PLANTA' | 'SUCURSAL'
+    origen_id: int
+    destino_tipo: str  # 'PLANTA' | 'SUCURSAL'
+    destino_id: int
+    chofer_nombre: Optional[str] = None
+    camion_placa: Optional[str] = None
+    observaciones: Optional[str] = None
+    precio_salida_total: Optional[Decimal] = None
+    receptor_esperado_id: Optional[int] = None
+    receptor_esperado_nombre: Optional[str] = None
+    detalles: List[DetalleEnvioCrearPayload]
 
 
 def _es_envio_visible_para_sucursal(e: Any, id_sucursal: int) -> bool:
@@ -37,23 +58,40 @@ def _verificar_acceso_envio(e: Any, alcance: AlcanceUsuario) -> bool:
     return any(_es_envio_visible_para_sucursal(e, s_id) for s_id in alcance.sucursales_permitidas)
 
 
-@EnvioRouter.get("", response_model=List[EnvioResponse])
+@EnvioRouter.get("")
 def listar_envios(
     estado: Optional[str] = Query(None, description="Filtrar por estado: PENDIENTE, EN_TRANSITO, RECEPCIONADO, ANULADO"),
+    id_sucursal: Optional[int] = Query(None, description="Filtrar por sucursal origen o destino"),
+    busqueda: Optional[str] = Query(None, description="Buscar por guía, chofer, placa, receptor o sucursal"),
+    fecha_desde: Optional[date] = Query(None, description="Fecha inicial (YYYY-MM-DD)"),
+    fecha_hasta: Optional[date] = Query(None, description="Fecha final (YYYY-MM-DD)"),
+    id_usuario: Optional[int] = Query(None, description="Filtrar por usuario de despacho, recepción o aprobación"),
     db: Session = Depends(get_db),
     usuario: dict = Depends(require_role(PERMISOS_LOGISTICA)),
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
 ):
-    """Consulta la lista de traslados/envíos de inventario entre plantas y sucursales."""
-    envios = EnviosService(db).listar_envios(estado)
-    if alcance.sucursal_efectiva is not None:
-        envios = [e for e in envios if _es_envio_visible_para_sucursal(e, alcance.sucursal_efectiva)]
-    elif not alcance.puede_ver_todas:
+    """Consulta la lista de traslados/envíos de inventario entre planta y sucursales con filtros."""
+    sid_filtro = None
+    if id_sucursal is not None:
+        alcance.validar_recurso(id_sucursal, nombre_recurso="sucursal")
+        sid_filtro = id_sucursal
+    elif alcance.sucursal_efectiva is not None:
+        sid_filtro = alcance.sucursal_efectiva
+
+    envios = EnviosService(db).listar_envios(
+        estado=estado,
+        id_sucursal=sid_filtro,
+        busqueda=busqueda,
+        fecha_desde=fecha_desde,
+        fecha_hasta=fecha_hasta,
+        id_usuario=id_usuario,
+    )
+    if sid_filtro is None and not alcance.puede_ver_todas:
         envios = [e for e in envios if _verificar_acceso_envio(e, alcance)]
     return envios
 
 
-@EnvioRouter.get("/{envio_id}", response_model=EnvioResponse)
+@EnvioRouter.get("/{envio_id}")
 def obtener_envio(
     envio_id: int,
     db: Session = Depends(get_db),
@@ -69,9 +107,9 @@ def obtener_envio(
     return e
 
 
-@EnvioRouter.post("", response_model=EnvioResponse, status_code=status.HTTP_201_CREATED)
+@EnvioRouter.post("", status_code=status.HTTP_201_CREATED)
 def crear_envio(
-    dto: EnvioCrearDTO,
+    dto: EnvioCrearPayload,
     db: Session = Depends(get_db),
     usuario: dict = Depends(require_role(PERMISOS_LOGISTICA)),
     alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal)
@@ -87,7 +125,7 @@ def crear_envio(
     return EnviosService(db).crear_envio(dto, usuario["IdUsuario"])
 
 
-@EnvioRouter.post("/{envio_id}/despachar", response_model=EnvioResponse)
+@EnvioRouter.post("/{envio_id}/despachar")
 def despachar_envio(
     envio_id: int,
     db: Session = Depends(get_db),
@@ -114,7 +152,7 @@ def despachar_envio(
     return EnviosService(db).despachar_envio(envio_id, usuario["IdUsuario"])
 
 
-@EnvioRouter.post("/{envio_id}/recepcionar", response_model=EnvioResponse)
+@EnvioRouter.post("/{envio_id}/recepcionar")
 def recepcionar_envio(
     envio_id: int,
     dto: EnvioRecepcionarDTO,
@@ -140,7 +178,7 @@ def recepcionar_envio(
     return EnviosService(db).recepcionar_envio(envio_id, dto, usuario["IdUsuario"])
 
 
-@EnvioRouter.post("/{envio_id}/anular", response_model=EnvioResponse)
+@EnvioRouter.post("/{envio_id}/anular")
 def anular_envio(
     envio_id: int,
     motivo: str = Body(..., embed=True),

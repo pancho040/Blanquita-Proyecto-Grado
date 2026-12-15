@@ -50,6 +50,7 @@ class RutaActualizar(BaseModel):
 
 class PuntoVentaRutaItem(BaseModel):
     IdPuntoVenta: int
+    IdCliente: Optional[int] = None
     NombrePuntoVenta: str
     NombreCliente: str
     Direccion: str
@@ -62,6 +63,11 @@ class PuntoVentaRutaItem(BaseModel):
     dias_visita: Optional[str] = "TODOS"
     ItemsProgramadosJson: Optional[Any] = None
     items_programados_json: Optional[Any] = None
+    saldo_pendiente_cxc: Optional[float] = 0.0
+    cantidad_cuentas_cxc: Optional[int] = 0
+    max_dias_mora: Optional[int] = 0
+    bloqueado_mora: Optional[bool] = False
+    detalle_deudas_cxc: Optional[Any] = None
 
 class RutaResponse(RutaBase):
     IdRutaDistribucion: int

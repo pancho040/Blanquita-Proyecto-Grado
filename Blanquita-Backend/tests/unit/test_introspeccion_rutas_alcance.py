@@ -83,8 +83,13 @@ RUTAS_EXCEPCION_CATEGORIA_B = {
     "/rrhh/turnos",
     "/rrhh/turnos/{id_turno}",
     "/rrhh/configuracion",
+    "/rrhh/configuracion/lote",
     "/rrhh/configuracion/{id_config}",
+    "/rrhh/formulas",
+    "/rrhh/formulas/{id_formula}",
     "/rrhh/periodos",
+    # Stream SSE en tiempo real (sin retención de sesión DB)
+    "/logistica/eventos/stream",
     "/rrhh/asistencia/{id_asistencia}",
     "/rrhh/asistencia/marca-manual",
     "/rrhh/biometrico/importar",

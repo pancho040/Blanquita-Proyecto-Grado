@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File, Response
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from datetime import date
 from typing import Optional
@@ -280,6 +281,28 @@ def ListarMarcasBiometricas(
     service = RRHHService(db)
     return service.repository.ListarMarcasBiometricas(fecha_inicio, fecha_fin, id_usuario)
 
+class FormulaPlanillaCrearPayload(BaseModel):
+    codigo: str = Field(..., min_length=1, max_length=60)
+    nombre: str = Field(..., min_length=1, max_length=140)
+    tipo_personal: str = Field("AMBOS", max_length=20)
+    categoria: str = Field("CALCULO", max_length=30)
+    expresion: str = Field(..., min_length=1)
+    descripcion: Optional[str] = None
+    activa: bool = True
+    orden: int = 10
+
+
+class FormulaPlanillaActualizarPayload(BaseModel):
+    codigo: Optional[str] = Field(None, min_length=1, max_length=60)
+    nombre: Optional[str] = Field(None, min_length=1, max_length=140)
+    tipo_personal: Optional[str] = Field(None, max_length=20)
+    categoria: Optional[str] = Field(None, max_length=30)
+    expresion: Optional[str] = Field(None, min_length=1)
+    descripcion: Optional[str] = None
+    activa: Optional[bool] = None
+    orden: Optional[int] = None
+
+
 # =============================================================================
 # CONFIGURACIÓN LABORAL
 # =============================================================================
@@ -307,6 +330,57 @@ def ActualizarConfiguracion(
 ):
     service = RRHHService(db)
     res = service.ActualizarConfiguracion(id_config, datos.Valor, datos.Descripcion)
+    _invalidar_cache_rrhh()
+    return res
+
+
+# =============================================================================
+# FÓRMULAS EDITABLES DE PLANILLA
+# =============================================================================
+@RRHHRouter.get("/formulas")
+def ListarFormulasPlanilla(
+    tipo_personal: Optional[str] = Query(None, description="Filtrar por INTERNO, EXTERNO o AMBOS"),
+    solo_activas: Optional[bool] = Query(None, description="Si es true, retorna solo fórmulas activas"),
+    db: Session = Depends(get_db),
+):
+    service = RRHHService(db)
+    return service.ListarFormulasPlanilla(tipo_personal=tipo_personal, solo_activas=solo_activas)
+
+
+@RRHHRouter.post("/formulas", status_code=status.HTTP_201_CREATED)
+def CrearFormulaPlanilla(
+    datos: FormulaPlanillaCrearPayload,
+    usuario_actual: dict = Depends(require_admin_db),
+    db: Session = Depends(get_db),
+):
+    service = RRHHService(db)
+    res = service.CrearFormulaPlanilla(datos.model_dump(), usuario_actual["IdUsuario"])
+    _invalidar_cache_rrhh()
+    return res
+
+
+@RRHHRouter.put("/formulas/{id_formula}")
+def ActualizarFormulaPlanilla(
+    id_formula: int,
+    datos: FormulaPlanillaActualizarPayload,
+    usuario_actual: dict = Depends(require_admin_db),
+    db: Session = Depends(get_db),
+):
+    service = RRHHService(db)
+    res = service.ActualizarFormulaPlanilla(id_formula, datos.model_dump(exclude_unset=True), usuario_actual["IdUsuario"])
+    _invalidar_cache_rrhh()
+    return res
+
+
+@RRHHRouter.delete("/formulas/{id_formula}")
+def EliminarFormulaPlanilla(
+    id_formula: int,
+    solo_desactivar: bool = Query(False, description="Si es true, solo marca la fórmula como inactiva"),
+    usuario_actual: dict = Depends(require_admin_db),
+    db: Session = Depends(get_db),
+):
+    service = RRHHService(db)
+    res = service.EliminarFormulaPlanilla(id_formula, usuario_actual["IdUsuario"], solo_desactivar=solo_desactivar)
     _invalidar_cache_rrhh()
     return res
 
@@ -548,3 +622,55 @@ async def ImportarExcelOsvaldo(
     res = service.ImportarAsistenciaExcelOsvaldo(contenido, mes, anio, id_suc)
     _invalidar_cache_rrhh()
     return res
+
+
+@RRHHRouter.get("/asistencias/plantilla-excel-osvaldo")
+def DescargarPlantillaExcelOsvaldo(
+    db: Session = Depends(get_db),
+    alcance: AlcanceUsuario = Depends(DependenciaAlcanceSucursal),
+):
+    """Genera una plantilla .xlsx con CIs reales de empleados para demostrar la importación mensual de asistencia."""
+    import io
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill
+    from fastapi.responses import Response
+
+    service = RRHHService(db)
+    empleados = service.repository.ListarEmpleados(activo=True, id_sucursal=alcance.sucursal_efectiva)[:6]
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Asistencia_Mensual_Demo"
+
+    headers = ["CI", "Empleado", "Area", "HORAS TRABAJADAS"]
+    ws.append(headers)
+    fill = PatternFill(start_color="0F172A", end_color="0F172A", fill_type="solid")
+    font = Font(color="FFFFFF", bold=True, size=10)
+    for col_idx in range(1, len(headers) + 1):
+        c = ws.cell(row=1, column=col_idx)
+        c.fill = fill
+        c.font = font
+
+    valores_demo = [192, 184, -2, 200, 176, -1]
+    if empleados:
+        for idx, emp in enumerate(empleados):
+            ws.append([
+                str(emp.get("Ci") or ""),
+                emp.get("NombreCompleto") or f"{emp.get('PrimerNombre', '')} {emp.get('ApellidoPaterno', '')}".strip(),
+                emp.get("AreaTrabajo") or "Planta",
+                valores_demo[idx % len(valores_demo)],
+            ])
+    else:
+        ws.append(["8001010", "Mateo Morales Ramos", "Rebobinado", 192])
+        ws.append(["8003010", "Roberto Flores Terán", "Servilletas", -2])
+
+    for col in ws.columns:
+        max_len = max(len(str(c.value or "")) for c in col)
+        ws.column_dimensions[col[0].column_letter].width = min(max_len + 4, 34)
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="plantilla_demo_asistencia_osvaldo.xlsx"'},
+    )

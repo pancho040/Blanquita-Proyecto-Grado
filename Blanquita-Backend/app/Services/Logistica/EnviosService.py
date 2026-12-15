@@ -1,7 +1,7 @@
 import os
 import logging
 from decimal import Decimal
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import List, Dict, Any, Optional
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
@@ -11,6 +11,7 @@ from app.Repository.Logistica.EnvioRepository import EnvioRepository
 from app.adapters.planta_fabricio_adapter import FabricioLegacyAdapter
 from app.Models.Logistica.EnvioInventarioModel import EnvioCrearDTO, EnvioRecepcionarDTO
 from app.Services.Common.NotificationService import NotificationService
+from app.Services.Usuario.AuditService import AuditService
 
 logger = logging.getLogger(__name__)
 
@@ -28,8 +29,23 @@ class EnviosService:
         self.repo = EnvioRepository(db)
         self.planta_adapter = FabricioLegacyAdapter()
 
-    def listar_envios(self, estado: Optional[str] = None) -> List[Dict[str, Any]]:
-        return self.repo.listar_envios(estado)
+    def listar_envios(
+        self,
+        estado: Optional[str] = None,
+        id_sucursal: Optional[int] = None,
+        busqueda: Optional[str] = None,
+        fecha_desde: Optional[date] = None,
+        fecha_hasta: Optional[date] = None,
+        id_usuario: Optional[int] = None,
+    ) -> List[Dict[str, Any]]:
+        return self.repo.listar_envios(
+            estado=estado,
+            id_sucursal=id_sucursal,
+            busqueda=busqueda,
+            fecha_desde=fecha_desde,
+            fecha_hasta=fecha_hasta,
+            id_usuario=id_usuario,
+        )
 
     def obtener_envio(self, envio_id: int) -> Dict[str, Any]:
         envio = self.repo.obtener_envio(envio_id)
@@ -37,8 +53,8 @@ class EnviosService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Envío #{envio_id} no encontrado.")
         return envio
 
-    def crear_envio(self, dto: EnvioCrearDTO, usuario_id: int) -> Dict[str, Any]:
-        """Crea el documento de remisión en estado PENDIENTE."""
+    def crear_envio(self, dto: Any, usuario_id: int) -> Dict[str, Any]:
+        """Crea el documento de remisión en estado PENDIENTE con precios de salida y receptor esperado."""
         try:
             # Validar que no exista la guía
             existe = self.db.execute(
@@ -51,15 +67,53 @@ class EnviosService:
                     detail=f"Ya existe un envío con el número de guía '{dto.numero_guia}'."
                 )
 
+            receptor_esperado_id = getattr(dto, "receptor_esperado_id", None)
+            receptor_esperado_nombre = getattr(dto, "receptor_esperado_nombre", None)
+            if receptor_esperado_id and not receptor_esperado_nombre:
+                receptor_esperado_nombre = self.repo.obtener_nombre_usuario(receptor_esperado_id)
+
+            sucursal_precio = dto.origen_id if dto.origen_tipo.upper() == "SUCURSAL" else 1
+            detalles_preparados = []
+            precio_salida_total_calc = Decimal("0")
+
+            for item in dto.detalles:
+                if item.cantidad_enviada <= 0:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=f"La cantidad enviada debe ser mayor a 0 (presentación {item.presentacion_id})."
+                    )
+                p_sal_item = getattr(item, "precio_salida_unitario", None)
+                if p_sal_item is None:
+                    p_sal_dec = self.repo.obtener_precio_salida_vigente(item.presentacion_id, sucursal_precio)
+                else:
+                    p_sal_dec = Decimal(str(p_sal_item))
+                precio_salida_total_calc += Decimal(str(item.cantidad_enviada)) * p_sal_dec
+                detalles_preparados.append({
+                    "pid": item.presentacion_id,
+                    "cant": item.cantidad_enviada,
+                    "precio_salida_unitario": p_sal_dec,
+                })
+
+            precio_salida_total_dto = getattr(dto, "precio_salida_total", None)
+            precio_salida_total = (
+                Decimal(str(precio_salida_total_dto))
+                if precio_salida_total_dto is not None and Decimal(str(precio_salida_total_dto)) > 0
+                else precio_salida_total_calc
+            )
+
             stmt_envio = text("""
                 INSERT INTO public.envios_inventario (
                     numero_guia, origen_tipo, origen_id, destino_tipo, destino_id,
                     estado, descuento_planta_aplicado, chofer_nombre, camion_placa,
-                    usuario_despacho_id, observaciones, created_at
+                    usuario_despacho_id, observaciones,
+                    precio_salida_total, receptor_esperado_id, receptor_esperado_nombre,
+                    created_at
                 ) VALUES (
                     :guia, :ot, :oid, :dt, :did,
                     'PENDIENTE', false, :chofer, :placa,
-                    :uid, :obs, NOW()
+                    :uid, :obs,
+                    :precio_salida_total, :receptor_id, :receptor_nombre,
+                    NOW()
                 ) RETURNING id;
             """)
             envio_id = self.db.execute(stmt_envio, {
@@ -71,27 +125,49 @@ class EnviosService:
                 "chofer": dto.chofer_nombre,
                 "placa": dto.camion_placa,
                 "uid": usuario_id,
-                "obs": dto.observaciones
+                "obs": dto.observaciones,
+                "precio_salida_total": precio_salida_total,
+                "receptor_id": receptor_esperado_id,
+                "receptor_nombre": receptor_esperado_nombre,
             }).fetchone()[0]
 
             stmt_detalle = text("""
                 INSERT INTO public.detalles_envio_inventario (
-                    envio_id, presentacion_id, cantidad_enviada, cantidad_recibida
+                    envio_id, presentacion_id, cantidad_enviada, cantidad_recibida, precio_salida_unitario
                 ) VALUES (
-                    :envio_id, :pid, :cant, 0
+                    :envio_id, :pid, :cant, 0, :precio_salida_unitario
                 );
             """)
-            for item in dto.detalles:
-                if item.cantidad_enviada <= 0:
-                    raise HTTPException(
-                        status_code=status.HTTP_400_BAD_REQUEST,
-                        detail=f"La cantidad enviada debe ser mayor a 0 (presentación {item.presentacion_id})."
-                    )
+            for det in detalles_preparados:
                 self.db.execute(stmt_detalle, {
                     "envio_id": envio_id,
-                    "pid": item.presentacion_id,
-                    "cant": item.cantidad_enviada
+                    "pid": det["pid"],
+                    "cant": det["cant"],
+                    "precio_salida_unitario": det["precio_salida_unitario"],
                 })
+
+            nombre_creador = self.repo.obtener_nombre_usuario(usuario_id) or f"Usuario #{usuario_id}"
+            AuditService.registrar_evento(
+                self.db,
+                id_usuario=usuario_id,
+                usuario_nombre=nombre_creador,
+                rol="Logística",
+                modulo_tabla="envios_inventario",
+                accion="CREAR_ENVIO",
+                id_registro=str(envio_id),
+                detalle=(
+                    f"Envío {dto.numero_guia} creado hacia {dto.destino_tipo} #{dto.destino_id} "
+                    f"(Precio salida total: Bs. {float(precio_salida_total):.2f})"
+                ),
+                datos_nuevos={
+                    "numero_guia": dto.numero_guia,
+                    "destino_tipo": dto.destino_tipo,
+                    "destino_id": dto.destino_id,
+                    "precio_salida_total": float(precio_salida_total),
+                    "receptor_esperado_id": receptor_esperado_id,
+                    "receptor_esperado_nombre": receptor_esperado_nombre,
+                },
+            )
 
             self.db.commit()
             return self.obtener_envio(envio_id)
@@ -273,11 +349,14 @@ class EnviosService:
                         "motivo": motivo
                     })
 
-            # Actualizar estado del envío a RECEPCIONADO
+            # Actualizar estado del envío a RECEPCIONADO con aprobador en sucursal destino
+            aprobador_nombre = self.repo.obtener_nombre_usuario(usuario_id) or f"Usuario #{usuario_id}"
             stmt_fin = text("""
                 UPDATE public.envios_inventario
                 SET estado = 'RECEPCIONADO',
                     usuario_recepcion_id = :uid,
+                    aprobado_por_id = :uid,
+                    aprobado_por_nombre = :aprob_nom,
                     fecha_recepcion = NOW(),
                     observaciones = CASE 
                         WHEN :obs IS NOT NULL AND :obs != '' THEN COALESCE(observaciones || ' | ', '') || :obs
@@ -288,16 +367,44 @@ class EnviosService:
             self.db.execute(stmt_fin, {
                 "id": envio_id,
                 "uid": usuario_id,
+                "aprob_nom": aprobador_nombre,
                 "obs": dto.observaciones
             })
 
-            # Notificación a Don Osvaldo / Kevin
+            # Notificación de recepción en destino
             NotificationService.crear_notificacion(
                 self.db,
                 titulo="Envío Recepcionado Exitosamente",
-                mensaje=f"La guía {envio['numero_guia']} fue recepcionada en {envio['destino_nombre']}.",
+                mensaje=f"La guía {envio['numero_guia']} fue recepcionada y aprobada por {aprobador_nombre} en {envio['destino_nombre']}.",
                 tipo="ENVIO_RECEPCIONADO",
                 codigo_referencia=envio_id
+            )
+
+            AuditService.registrar_evento(
+                self.db,
+                id_usuario=usuario_id,
+                usuario_nombre=aprobador_nombre,
+                rol="Sucursal Destino",
+                modulo_tabla="envios_inventario",
+                accion="RECEPCIONAR_ENVIO",
+                id_registro=str(envio_id),
+                detalle=(
+                    f"Envío {envio['numero_guia']} recepcionado y aprobado por {aprobador_nombre} "
+                    f"en {envio.get('destino_nombre') or envio['destino_id']}"
+                ),
+                datos_anteriores={"estado": envio["estado"]},
+                datos_nuevos={
+                    "estado": "RECEPCIONADO",
+                    "aprobado_por_id": usuario_id,
+                    "aprobado_por_nombre": aprobador_nombre,
+                    "items_recibidos": [
+                        {
+                            "presentacion_id": it.presentacion_id,
+                            "cantidad_recibida": float(it.cantidad_recibida),
+                        }
+                        for it in dto.items
+                    ],
+                },
             )
 
             # UNIDAD DE TRABAJO: Commit único
