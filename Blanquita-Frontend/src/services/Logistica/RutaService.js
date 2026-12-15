@@ -46,6 +46,19 @@ export async function CrearZona(zona) {
   return await response.json();
 }
 
+export async function ActualizarZona(idZona, datos) {
+  const response = await fetch(`/api/logistica/zonas/${idZona}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+  if (!response.ok) {
+    await manejarErrorBackend(response);
+  }
+  invalidarCache("/api/logistica");
+  return await response.json();
+}
+
 export async function ObtenerRutas(idZona = null, idSucursal = null) {
   const params = new URLSearchParams();
   if (idZona !== null) params.append("id_zona", idZona);
@@ -323,6 +336,58 @@ export async function ReasignarRuta(idAsignacion, datos) {
   return await response.json();
 }
 
+export async function CancelarAsignacionRuta(idAsignacion, motivo = "") {
+  const response = await fetch(`/api/logistica/asignaciones/${idAsignacion}/cancelar`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ motivo: motivo || "Cancelada desde gestión logística" }),
+  });
+  if (!response.ok) {
+    await manejarErrorBackend(response);
+  }
+  invalidarCache("/api/logistica");
+  return await response.json();
+}
+
+export async function ListarReintegrosStock(params = {}) {
+  const qs = new URLSearchParams();
+  if (params.estado && params.estado !== "TODOS") qs.append("estado", params.estado);
+  if (params.id_sucursal && params.id_sucursal !== "todas") qs.append("id_sucursal", String(params.id_sucursal));
+  if (params.id_chofer) qs.append("id_chofer", String(params.id_chofer));
+  const query = qs.toString();
+  const response = await fetch(`/api/logistica/reintegros-stock${query ? `?${query}` : ""}`);
+  if (!response.ok) {
+    await manejarErrorBackend(response);
+  }
+  return await response.json();
+}
+
+export async function CrearReintegroStock(datos) {
+  const response = await fetch("/api/logistica/reintegros-stock", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+  if (!response.ok) {
+    await manejarErrorBackend(response);
+  }
+  invalidarCache("/api/logistica");
+  return await response.json();
+}
+
+export async function AprobarReintegroDespacho(id, datos = {}) {
+  const response = await fetch(`/api/logistica/reintegros-stock/${id}/aprobar-despacho`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+  if (!response.ok) {
+    await manejarErrorBackend(response);
+  }
+  invalidarCache("/api/logistica");
+  return await response.json();
+}
+
 export async function SolicitarUbicacionActualChoferes(idSucursal = null) {
   let url = "/api/logistica/telemetria/solicitar-ubicacion-actual";
   if (idSucursal && idSucursal !== "todas") {
@@ -525,10 +590,17 @@ export async function ObtenerOperacionesAsignacion(idAsignacion) {
   return await response.json();
 }
 
-export async function ListarOperacionesPendientesGlobales(sucursal = null) {
-  const url = sucursal && sucursal !== "todas"
-    ? `/api/logistica/operaciones/pendientes?sucursal=${sucursal}`
-    : `/api/logistica/operaciones/pendientes`;
+export async function ListarOperacionesPendientesGlobales(
+  sucursal = null,
+  { tipo = null, idChofer = null, idCliente = null } = {}
+) {
+  const params = new URLSearchParams();
+  if (sucursal && sucursal !== "todas") params.append("sucursal", String(sucursal));
+  if (tipo && tipo !== "TODOS") params.append("tipo", String(tipo));
+  if (idChofer && idChofer !== "TODOS") params.append("id_chofer", String(idChofer));
+  if (idCliente && idCliente !== "TODOS") params.append("id_cliente", String(idCliente));
+  const q = params.toString();
+  const url = `/api/logistica/operaciones/pendientes${q ? `?${q}` : ""}`;
   const response = await fetch(url);
   if (!response.ok) {
     await manejarErrorBackend(response);

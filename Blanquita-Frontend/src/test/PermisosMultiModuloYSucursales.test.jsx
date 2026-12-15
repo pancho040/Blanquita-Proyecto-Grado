@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { onRequest } from '../middleware';
 import * as authServer from '../lib/auth-server';
 import { validarRolServidor } from '../lib/auth-server';
@@ -201,5 +201,97 @@ describe('Permisos Multi-Módulo y Aislamiento por Sucursales', () => {
     expect(screen.queryByText('Lectura / Ver')).toBeNull();
     expect(screen.queryByText('Aprobar / Cerrar')).toBeNull();
     expect(screen.getByText('Sucre (Central)')).toBeTruthy();
+  });
+
+  it('NotificacionesBell muestra la notificación saliendo y volviendo a entrar a la campana fuera de Rutas, pero no dentro de Rutas', () => {
+    vi.useFakeTimers();
+    sessionStorage.clear();
+    mockBranchState.sucursalActiva = 1;
+    mockBranchState.sucursalesPermitidas = [1];
+    mockBranchState.puedeVerTodas = false;
+
+    const iniciales = [
+      {
+        id: 'carga-901',
+        tipo: 'solicitud_carga',
+        categoria: 'CARGA',
+        titulo: 'Solicitud de carga pendiente',
+        nombreChofer: 'Ruta 104 · Marcos Condori',
+        detalle: 'Solicitó validación de carga.',
+        idSucursal: 1,
+        leida: false,
+        creadoEn: Date.now(),
+      },
+    ];
+    localStorage.setItem('blanquita_notificaciones_v2', JSON.stringify(iniciales));
+
+    // 1. Dentro de /logistica/rutas no debe aparecer la tarjeta flotante de la campana
+    window.history.pushState({}, '', '/logistica/rutas');
+    const { unmount } = render(<NotificacionesBell idRol={5} esAdmin={false} />);
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(screen.queryByTestId('bell-peek-notification')).toBeNull();
+    unmount();
+
+    // 2. Fuera de Rutas (/contabilidad/caja) sale de la campana y luego entra a la campana
+    window.history.pushState({}, '', '/contabilidad/caja');
+    render(<NotificacionesBell idRol={3} esAdmin={true} />);
+
+    const peek = screen.getByTestId('bell-peek-notification');
+    expect(peek.getAttribute('data-fase')).toBe('saliendo');
+    expect(screen.getByText('Solicitud de carga pendiente')).toBeTruthy();
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.getByTestId('bell-peek-notification').getAttribute('data-fase')).toBe('visible');
+
+    act(() => {
+      vi.advanceTimersByTime(4300);
+    });
+    expect(screen.getByTestId('bell-peek-notification').getAttribute('data-fase')).toBe('entrando');
+
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(screen.queryByTestId('bell-peek-notification')).toBeNull();
+
+    // 3. También aplica para Cobros/QR/Alertas incluso estando dentro de /logistica/rutas
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('blanquita:notificacion-nueva', {
+          detail: {
+            id: 'cobro-777',
+            tipo: 'cobro_qr',
+            categoria: 'COBROS',
+            titulo: 'Pago QR pendiente',
+            nombreChofer: 'Ruta 202 · Rodrigo Quispe',
+            detalle: 'Bs. 876.00 (Transferencia)',
+            idSucursal: 1,
+            creadoEn: Date.now(),
+          },
+        })
+      );
+    });
+    expect(screen.getByTestId('bell-peek-notification').getAttribute('data-fase')).toBe('saliendo');
+    expect(screen.getByText('Pago QR pendiente')).toBeTruthy();
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.getByTestId('bell-peek-notification').getAttribute('data-fase')).toBe('visible');
+
+    act(() => {
+      vi.advanceTimersByTime(4300);
+    });
+    expect(screen.getByTestId('bell-peek-notification').getAttribute('data-fase')).toBe('entrando');
+
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(screen.queryByTestId('bell-peek-notification')).toBeNull();
+
+    vi.useRealTimers();
   });
 });

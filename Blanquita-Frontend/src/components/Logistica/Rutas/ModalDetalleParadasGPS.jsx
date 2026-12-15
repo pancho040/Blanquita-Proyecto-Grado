@@ -173,6 +173,49 @@ export default function ModalDetalleParadasGPS({
                                 )}
                               </p>
 
+                              {/* PRODUCTOS PROGRAMADOS A ENTREGAR */}
+                              {(() => {
+                                let itemsProg = [];
+                                const rawItems = p.items_programados_json || p.ItemsProgramadosJson;
+                                if (Array.isArray(rawItems)) itemsProg = rawItems;
+                                else if (typeof rawItems === "string" && rawItems.trim()) {
+                                  try {
+                                    const parsed = JSON.parse(rawItems);
+                                    if (Array.isArray(parsed)) itemsProg = parsed;
+                                  } catch {}
+                                }
+                                if (itemsProg.length === 0) return null;
+                                const totalEst = itemsProg.reduce(
+                                  (acc, it) => acc + Number(it.Subtotal ?? (Number(it.Cantidad || 0) * Number(it.PrecioUnitario || 0))),
+                                  0
+                                );
+                                return (
+                                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                    {itemsProg.map((it, idxIt) => (
+                                      <span
+                                        key={`gps-it-${idx}-${idxIt}`}
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 text-[11px] text-slate-800 dark:text-slate-200"
+                                      >
+                                        <strong className="font-mono text-[#157A9E] dark:text-[#38BDF8]">
+                                          {it.Cantidad || it.cantidad || 0}×
+                                        </strong>
+                                        <span>{it.Nombre || it.nombre || "Producto"}</span>
+                                        {Number(it.PrecioUnitario || 0) > 0 && (
+                                          <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                                            (Bs. {Number(it.PrecioUnitario).toFixed(2)})
+                                          </span>
+                                        )}
+                                      </span>
+                                    ))}
+                                    {totalEst > 0 && (
+                                      <span className="text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-300">
+                                        · Est. {formatearMonto(totalEst)}
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              })()}
+
                               {/* AUDITORÍA GPS */}
                               <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px]">
                                 {tieneGPS && (

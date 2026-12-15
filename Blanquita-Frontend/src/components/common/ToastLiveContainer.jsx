@@ -1,23 +1,16 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback } from "react";
 import {
   Truck,
   CheckCircle2,
-  MapPin,
   RefreshCw,
   QrCode,
   DollarSign,
-  AlertCircle,
-  X,
-  ExternalLink,
-  Radio,
   Clock,
   ShieldAlert,
-  User,
 } from "lucide-react";
-import { logisticaSSE, useLogisticaEventos } from "@/services/Logistica/LogisticaSSEClient";
+import { useLogisticaEventos } from "@/services/Logistica/LogisticaSSEClient";
 import { useBranch } from "@/stores/branchStore";
 import { resolverRutaAprobacionesContabilidad } from "@/utils/rutasAprobaciones";
-import { abrirAprobarCarga } from "@/stores/aprobacionCargaStore";
 
 // Sonido sutil y elegante de notificación web sintetizado con Web Audio API (Cero dependencias)
 function reproducirChimeNotificacion() {
@@ -48,13 +41,6 @@ function reproducirChimeNotificacion() {
 
 export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = false }) {
   const { sucursalActiva, sucursalAsignada, puedeVerTodas } = useBranch();
-  const [toasts, setToasts] = useState([]);
-  const toastsRef = useRef([]);
-  toastsRef.current = toasts;
-
-  const removerToast = useCallback((id) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
 
   const extraerSedeEvento = useCallback((datos = {}) => {
     const rawSede =
@@ -106,13 +92,7 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
 
       reproducirChimeNotificacion();
 
-      setToasts((prev) => {
-        // Mantener máximo 5 toasts simultáneos para no saturar pantalla
-        const filtrados = prev.slice(-4);
-        return [...filtrados, nuevo];
-      });
-
-      // Notificar a la campana de notificaciones de NavBar
+      // Notificar a la campana de notificaciones de NavBar (encargada de salir/entrar animado)
       if (typeof window !== "undefined") {
         window.dispatchEvent(
           new CustomEvent("blanquita:notificacion-nueva", {
@@ -120,13 +100,8 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
           })
         );
       }
-
-      // Auto-eliminar a los 7.5 segundos
-      setTimeout(() => {
-        removerToast(id);
-      }, 7500);
     },
-    [removerToast, puedeVerTodas, sucursalAsignada, extraerSedeEvento]
+    [puedeVerTodas, sucursalAsignada, extraerSedeEvento]
   );
 
   // Referencia estable para evitar recrear la suscripción de WebSocket ante cambios en filtros de sede
@@ -154,18 +129,21 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
       case "solicitud_carga_creada":
       case "SOLICITUD_CARGA": {
         const chofer = datos.nombre_chofer || datos.chofer || (datos.id_chofer ? `Chofer #${datos.id_chofer}` : "Chofer en planta");
+        const idSol = datos.id_solicitud || datos.idSolicitud;
         const queryParams = new URLSearchParams();
         queryParams.set("sucursal", sedeEvento);
         if (idAsig) queryParams.set("asignacion", idAsig);
         queryParams.set("tab", "aprobaciones");
 
         agregarToastRef.current({
+          id: idSol ? `carga-${idSol}` : (idAsig ? `carga-asig-${idAsig}` : undefined),
           tipo: "solicitud_carga",
+          estado: "PENDIENTE",
           titulo: "Solicitud de Carga de Camión",
           nombreChofer: `${rutaCorta} · ${chofer}`,
           detalle: datos.mensaje || `Solicitó validación de stock para salir a reparto en ${rutaCorta}.`,
           accionUrl: `/logistica/despachos?${queryParams.toString()}`,
-          accionTexto: "Ver y Aprobar Carga",
+          accionTexto: "Revisar carga",
           color: "amber",
           icono: Truck,
           payload: datos,
@@ -193,6 +171,7 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
         const urlFinal = `/contabilidad/aprobaciones?${queryParams.toString()}`;
 
         agregarToastRef.current({
+          id: idFoco ? `cobro-${idFoco}` : undefined,
           tipo: esCobro ? "cobro_ruta" : "entrega_ruta",
           titulo: esCobro ? "Cobro Registrado en Ruta" : "Entrega Registrada en Ruta",
           nombreChofer: `${rutaCorta} · ${chofer}`,
@@ -235,28 +214,6 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
           accionTexto: "Ver Despachos",
           color: "indigo",
           icono: RefreshCw,
-          payload: datos,
-        });
-        break;
-      }
-
-      case "carga_camion_aprobada":
-      case "CARGA_APROBADA": {
-        const chofer = datos.nombre_chofer || "Administración";
-        const queryParams = new URLSearchParams();
-        queryParams.set("sucursal", sedeEvento);
-        if (idAsig) queryParams.set("asignacion", idAsig);
-        queryParams.set("tab", "paradas");
-
-        agregarToastRef.current({
-          tipo: "carga_aprobada",
-          titulo: "Carga aprobada",
-          nombreChofer: `${rutaCorta} · ${chofer}`,
-          detalle: "Lista para salir a reparto.",
-          accionUrl: `${rutaBase}?${queryParams.toString()}`,
-          accionTexto: "Ver ruta",
-          color: "emerald",
-          icono: CheckCircle2,
           payload: datos,
         });
         break;
@@ -315,8 +272,6 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
       "ubicacion_chofer_actualizada",
       "UBICACION",
       "ruta_reordenada",
-      "carga_camion_aprobada",
-      "CARGA_APROBADA",
       "ruta_finalizada_admin",
       "ASIGNACION_COMPLETADA",
       "cobro_qr_registrado",
@@ -337,113 +292,6 @@ export default function ToastLiveContainer({ basePath = "supervisor", esAdmin = 
     };
   }, []);
 
-  if (toasts.length === 0) return null;
-
-  return (
-    <aside
-      aria-live="polite"
-      aria-label="Notificaciones en vivo de logística"
-      className="fixed top-4 left-4 sm:left-auto right-4 z-[9999] flex flex-col gap-2.5 max-w-[calc(100vw-2rem)] sm:max-w-sm w-full pointer-events-none"
-    >
-      {toasts.map((toast) => {
-        const Icono = toast.icono || Truck;
-
-        // Estilos semánticos por color (superficies sólidas con contraste AA en claro y oscuro)
-        const colorClasses = {
-          amber: "border-[#FDE68A] dark:border-[#92400E] bg-[#FFFBEB] dark:bg-[#451A03] text-slate-900 dark:text-amber-100",
-          emerald: "border-[#86EFAC] dark:border-[#166534] bg-[#F0FDF4] dark:bg-[#052E16] text-slate-900 dark:text-emerald-100",
-          blue: "border-[#BAE6FD] dark:border-[#075985] bg-[#F0F9FF] dark:bg-[#082F49] text-slate-900 dark:text-sky-100",
-          indigo: "border-[#BAE6FD] dark:border-[#075985] bg-[#F0F9FF] dark:bg-[#082F49] text-slate-900 dark:text-sky-100",
-          rose: "border-[#FCA5A5] dark:border-[#991B1B] bg-[#FEF2F2] dark:bg-[#450A0A] text-slate-900 dark:text-rose-100",
-          slate: "border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100",
-        }[toast.color] || "border-[#1C96C5] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100";
-
-        const badgeClasses = {
-          amber: "bg-amber-100 dark:bg-amber-900/80 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800",
-          emerald: "bg-emerald-100 dark:bg-emerald-900/80 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800",
-          blue: "bg-sky-100 dark:bg-sky-900/80 text-[#157A9E] dark:text-[#38BDF8] border-sky-300 dark:border-sky-800",
-          indigo: "bg-sky-100 dark:bg-sky-900/80 text-[#157A9E] dark:text-[#38BDF8] border-sky-300 dark:border-sky-800",
-          rose: "bg-rose-100 dark:bg-rose-900/80 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800",
-          slate: "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-700",
-        }[toast.color] || "bg-sky-100 dark:bg-sky-900/80 text-[#157A9E] dark:text-[#38BDF8] border-sky-300 dark:border-sky-800";
-
-        const buttonClasses = {
-          amber: "bg-amber-700 hover:bg-amber-800 text-white",
-          emerald: "bg-emerald-700 hover:bg-emerald-800 text-white",
-          blue: "bg-[#1C96C5] hover:bg-[#157A9E] text-white",
-          indigo: "bg-[#1C96C5] hover:bg-[#157A9E] text-white",
-          rose: "bg-red-700 hover:bg-red-800 text-white",
-          slate: "bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white",
-        }[toast.color] || "bg-[#1C96C5] hover:bg-[#157A9E] text-white";
-
-        return (
-          <div
-            key={toast.id}
-            role="alert"
-            className={`pointer-events-auto rounded-md border p-3.5 shadow-md transition-colors duration-150 animate-in slide-in-from-top-3 fade-in ${colorClasses}`}
-          >
-            <div className="flex items-start gap-3">
-              <div
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded border ${badgeClasses}`}
-              >
-                <Icono size={18} />
-              </div>
-
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-1">
-                  <h4 className="text-xs font-bold tracking-tight truncate leading-tight">
-                    {toast.titulo}
-                  </h4>
-                  <span className="text-[10px] font-mono tabular-nums opacity-75 shrink-0">
-                    {toast.hora}
-                  </span>
-                </div>
-
-                {toast.nombreChofer && (
-                  <p className="mt-0.5 text-[11px] font-medium opacity-85 truncate">
-                    {toast.nombreChofer}
-                  </p>
-                )}
-
-                <p className="mt-1 text-xs leading-relaxed opacity-85 line-clamp-2">
-                  {toast.detalle}
-                </p>
-
-                {toast.accionUrl && (
-                  <div className="mt-2.5 flex items-center justify-end gap-2">
-                    {toast.tipo === "solicitud_carga" ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          removerToast(toast.id);
-                          abrirAprobarCarga({
-                            idSolicitud: toast.payload?.id_solicitud || toast.payload?.id,
-                            idAsignacion: toast.payload?.id_asignacion || toast.payload?.IdAsignacionRuta,
-                            solicitud: toast.payload?.solicitud || toast.payload,
-                          });
-                        }}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold transition-colors duration-150 cursor-pointer ${buttonClasses}`}
-                      >
-                        <span>{toast.accionTexto || "Ver y Aprobar Stock"}</span>
-                        <ExternalLink size={12} />
-                      </button>
-                    ) : (
-                      <a
-                        href={toast.accionUrl}
-                        onClick={() => removerToast(toast.id)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold transition-colors duration-150 cursor-pointer ${buttonClasses}`}
-                      >
-                        <span>{toast.accionTexto || "Ver"}</span>
-                        <ExternalLink size={12} />
-                      </a>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        );
-      })}
-    </aside>
-  );
+  // La presentación visual animada desde/hacia la campana la gestiona NotificacionesBell
+  return null;
 }

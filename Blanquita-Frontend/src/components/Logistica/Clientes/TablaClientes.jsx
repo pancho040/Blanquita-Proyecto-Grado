@@ -2,7 +2,11 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import PageHeader from "@/components/common/PageHeader";
 import BranchFilter from "@/components/common/BranchFilter";
 import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
-import { ObtenerClientes } from "@/services/Logistica/ClienteService";
+import {
+  ObtenerClientes,
+  SugerirRutasPorUbicacion,
+  AprobarClienteYAsignarRuta,
+} from "@/services/Logistica/ClienteService";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import StatusBadge from "@/components/common/StatusBadge";
@@ -16,10 +20,14 @@ import {
   Users, 
   RotateCcw,
   CheckCircle,
-  CreditCard,
+  Clock,
   Building2,
   Phone,
-  AlertCircle
+  AlertCircle,
+  ShieldAlert,
+  Route,
+  UserCheck,
+  X,
 } from "lucide-react";
 import ModalCliente from "./ModalCliente";
 import DetalleClienteModal from "./DetalleClienteModal";
@@ -58,13 +66,82 @@ export default function TablaClientes({ usuario = null }) {
   
   // Filtros avanzados
   const [filtroMora, setFiltroMora] = useState("TODOS");
-  const [filtroTipoCredito, setFiltroTipoCredito] = useState("TODOS");
+  const [filtroAprobacion, setFiltroAprobacion] = useState("TODOS");
   const [orden, setOrden] = useState("NOMBRE_ASC");
 
   // Modales con renderizado bajo demanda (Lazy Rendering)
   const [modalNuevoAbierto, setModalNuevoAbierto] = useState(false);
   const [clienteEditar, setClienteEditar] = useState(null);
   const [clienteDetalleId, setClienteDetalleId] = useState(null);
+
+  // Modal de aprobación rápida y asignación a ruta
+  const [clienteAprobar, setClienteAprobar] = useState(null);
+  const [rutasSugeridasAprob, setRutasSugeridasAprob] = useState([]);
+  const [zonaDetectadaAprob, setZonaDetectadaAprob] = useState("");
+  const [idRutaSeleccionadaAprob, setIdRutaSeleccionadaAprob] = useState("");
+  const [obsAprobacion, setObsAprobacion] = useState("");
+  const [cargandoRutasAprob, setCargandoRutasAprob] = useState(false);
+  const [aprobandoCliente, setAprobandoCliente] = useState(false);
+
+  const esPendienteAprobacion = (c) => {
+    const est = String(c?.estado_aprobacion_web || c?.EstadoAprobacionWeb || "").toUpperCase();
+    return est === "PENDIENTE" || est === "PENDIENTE_APROBACION";
+  };
+
+  const abrirModalAprobacion = async (cliente) => {
+    setClienteAprobar(cliente);
+    setObsAprobacion("");
+    setIdRutaSeleccionadaAprob("");
+    setZonaDetectadaAprob(cliente.nombre_zona_detectada || cliente.NombreZona || "");
+
+    const rutasGuardadas = Array.isArray(cliente.rutas_sugeridas_json)
+      ? cliente.rutas_sugeridas_json
+      : [];
+    setRutasSugeridasAprob(rutasGuardadas);
+    if (rutasGuardadas.length > 0) {
+      setIdRutaSeleccionadaAprob(String(rutasGuardadas[0].IdRutaDistribucion || rutasGuardadas[0].id || ""));
+    }
+
+    if (cliente.Latitud && cliente.Longitud) {
+      try {
+        setCargandoRutasAprob(true);
+        const res = await SugerirRutasPorUbicacion(cliente.Latitud, cliente.Longitud, cliente.IdSucursal);
+        const rutas = res?.rutas_sugeridas || res?.rutas || [];
+        if (rutas.length > 0) {
+          setRutasSugeridasAprob(rutas);
+          setIdRutaSeleccionadaAprob(String(rutas[0].IdRutaDistribucion || rutas[0].id || ""));
+        }
+        if (res?.zona_detectada?.NombreZona || res?.zona?.NombreZona) {
+          setZonaDetectadaAprob(res.zona_detectada?.NombreZona || res.zona?.NombreZona);
+        }
+      } catch {
+        /* mantener rutas guardadas si existen */
+      } finally {
+        setCargandoRutasAprob(false);
+      }
+    }
+  };
+
+  const handleConfirmarAprobacion = async (idRutaOverride = null) => {
+    if (!clienteAprobar) return;
+    const rutaId = idRutaOverride ?? (idRutaSeleccionadaAprob ? Number(idRutaSeleccionadaAprob) : null);
+    try {
+      setAprobandoCliente(true);
+      await AprobarClienteYAsignarRuta(clienteAprobar.IdCliente, rutaId, obsAprobacion);
+      toast.success(
+        rutaId
+          ? `Cliente "${clienteAprobar.RazonSocial}" aprobado y asignado a la ruta.`
+          : `Cliente "${clienteAprobar.RazonSocial}" aprobado correctamente.`
+      );
+      setClienteAprobar(null);
+      cache.invalidateLogistica();
+      cargarClientes(true);
+    } catch (err) {
+      toast.error(err.message || "No se pudo aprobar el cliente. Intenta nuevamente.");
+    } finally {
+      setAprobandoCliente(false);
+    }
+  };
 
   // Carga inicial y reactiva para no parpadear con soporte de caché
   const cargarClientes = useCallback(async (forzar = false) => {
@@ -119,24 +196,24 @@ export default function TablaClientes({ usuario = null }) {
       result = result.filter(c => c.BloqueadoPorMora);
     }
 
-    // Filtro Crédito
-    if (filtroTipoCredito === "CONTADO") {
-      result = result.filter(c => Number(c.LimiteCreditoBs) <= 0);
-    } else if (filtroTipoCredito === "CON_CREDITO") {
-      result = result.filter(c => Number(c.LimiteCreditoBs) > 0);
+    // Filtro Aprobación Web
+    if (filtroAprobacion === "PENDIENTES") {
+      result = result.filter(c => esPendienteAprobacion(c));
+    } else if (filtroAprobacion === "APROBADOS") {
+      result = result.filter(c => !esPendienteAprobacion(c));
     }
 
     // Ordenación
     if (orden === "NOMBRE_ASC") {
       result.sort((a, b) => (a.RazonSocial || "").localeCompare(b.RazonSocial || ""));
-    } else if (orden === "CREDITO_DESC") {
-      result.sort((a, b) => Number(b.LimiteCreditoBs || 0) - Number(a.LimiteCreditoBs || 0));
     } else if (orden === "TIENDAS_DESC") {
       result.sort((a, b) => (b.TotalPuntosVenta || 1) - (a.TotalPuntosVenta || 1));
+    } else if (orden === "PENDIENTES_PRIMERO") {
+      result.sort((a, b) => Number(esPendienteAprobacion(b)) - Number(esPendienteAprobacion(a)));
     }
 
     return result;
-  }, [clientes, debouncedBusqueda, filtroMora, filtroTipoCredito, orden]);
+  }, [clientes, debouncedBusqueda, filtroMora, filtroAprobacion, orden]);
 
   // Paginación optimizada
   const paginacion = usePaginacion(clientesFiltrados, 10);
@@ -193,18 +270,18 @@ export default function TablaClientes({ usuario = null }) {
           subtexto="Sin bloqueo de mora"
         />
         <KpiCard
-          titulo="Bloqueados por Mora"
+          titulo="Bloqueados (Mora > 30d)"
           valor={clientes.filter(c => c.BloqueadoPorMora).length}
-          icon={<Building2 className="h-4 w-4" />}
+          icon={<ShieldAlert className="h-4 w-4" />}
           variant="red"
-          subtexto="Crédito suspendido"
+          subtexto="Ventas restringidas"
         />
         <KpiCard
-          titulo="Con Línea de Crédito"
-          valor={clientes.filter(c => Number(c.LimiteCreditoBs) > 0).length}
-          icon={<CreditCard className="h-4 w-4" />}
+          titulo="Pendientes de Aprobación"
+          valor={clientes.filter(c => esPendienteAprobacion(c)).length}
+          icon={<Clock className="h-4 w-4" />}
           variant="sky"
-          subtexto="Crédito habilitado"
+          subtexto="Altas desde ruta móvil"
         />
       </div>
 
@@ -230,22 +307,22 @@ export default function TablaClientes({ usuario = null }) {
                 onChange={(e) => setFiltroMora(e.target.value)}
                 className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100"
               >
-                <option value="TODOS">Todos</option>
-                <option value="AL_DIA">Al día</option>
-                <option value="CON_MORA">Con mora</option>
+                <option value="TODOS">Estado Mora: Todos</option>
+                <option value="AL_DIA">Cartera al día</option>
+                <option value="CON_MORA">Bloqueados (Mora &gt; 30 días)</option>
               </select>
             </div>
 
-            {/* Filtro Crédito */}
+            {/* Filtro Aprobación Web */}
             <div>
               <select
-                value={filtroTipoCredito}
-                onChange={(e) => setFiltroTipoCredito(e.target.value)}
+                value={filtroAprobacion}
+                onChange={(e) => setFiltroAprobacion(e.target.value)}
                 className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100"
               >
-                <option value="TODOS">Todas</option>
-                <option value="CON_CREDITO">Con crédito</option>
-                <option value="CONTADO">Contado</option>
+                <option value="TODOS">Aprobación: Todos</option>
+                <option value="PENDIENTES">Pendientes de Aprobación Web</option>
+                <option value="APROBADOS">Aprobados</option>
               </select>
             </div>
 
@@ -257,18 +334,18 @@ export default function TablaClientes({ usuario = null }) {
                 className="w-full h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100"
               >
                 <option value="NOMBRE_ASC">Nombre (A-Z)</option>
-                <option value="CREDITO_DESC">Mayor crédito</option>
-                <option value="TIENDAS_DESC">Más sucursales</option>
+                <option value="PENDIENTES_PRIMERO">Pendientes primero</option>
+                <option value="TIENDAS_DESC">Más puntos de entrega</option>
               </select>
 
-              {(filtroMora !== "TODOS" || filtroTipoCredito !== "TODOS" || busqueda) && (
+              {(filtroMora !== "TODOS" || filtroAprobacion !== "TODOS" || busqueda) && (
                 <Button
                   type="button"
                   size="sm"
                   variant="ghost"
                   onClick={() => {
                     setFiltroMora("TODOS");
-                    setFiltroTipoCredito("TODOS");
+                    setFiltroAprobacion("TODOS");
                     limpiarBusqueda();
                     setOrden("NOMBRE_ASC");
                   }}
@@ -307,7 +384,7 @@ export default function TablaClientes({ usuario = null }) {
                   "NIT / CI",
                   "Teléfono / WhatsApp",
                   "Puntos Entrega",
-                  "Límite Crédito",
+                  "Dirección / Zona",
                   "Estado Cartera",
                   "Acciones",
                 ]}
@@ -335,7 +412,7 @@ export default function TablaClientes({ usuario = null }) {
                       <th className="px-3 py-2">NIT / CI</th>
                       <th className="px-3 py-2">Teléfono / WhatsApp</th>
                       <th className="px-3 py-2 text-center">Puntos Entrega</th>
-                      <th className="px-3 py-2 text-right">Límite Crédito</th>
+                      <th className="px-3 py-2">Dirección / Zona</th>
                       <th className="px-3 py-2 text-center">Estado Cartera</th>
                       <th className="px-3 py-2 text-right">Acciones</th>
                     </tr>
@@ -378,26 +455,59 @@ export default function TablaClientes({ usuario = null }) {
                             <span>{c.TotalPuntosVenta || 1} tiendas</span>
                           </Button>
                         </td>
-                        <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
-                          Bs. {Number(c.LimiteCreditoBs).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
+                        <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-300 max-w-[210px]">
+                          <div className="truncate">{c.Direccion || "Sin dirección registrada"}</div>
+                          {(c.nombre_zona_detectada || c.NombreZona) && (
+                            <div className="text-[11px] text-[#157A9E] dark:text-[#38BDF8] truncate">
+                              {c.nombre_zona_detectada || c.NombreZona}
+                            </div>
+                          )}
                         </td>
                         <td className="px-3 py-2 text-xs text-center">
-                          <StatusBadge
-                            estado={c.BloqueadoPorMora ? "MORA" : (c.NombreEstado || "ACTIVO")}
-                          />
+                          <div className="flex flex-col items-center gap-1">
+                            {c.BloqueadoPorMora ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-red-50 text-red-700 border border-red-300 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800 whitespace-nowrap">
+                                <ShieldAlert className="h-3 w-3" />
+                                Bloqueado (Mora &gt; 30 días)
+                              </span>
+                            ) : (
+                              <StatusBadge estado={c.NombreEstado || "ACTIVO"} />
+                            )}
+                            {esPendienteAprobacion(c) && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 whitespace-nowrap">
+                                <Clock className="h-3 w-3" />
+                                Pendiente de Aprobación Web
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="px-3 py-2 text-xs text-right">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleEditar(c)}
-                            className="h-7 px-2.5 text-xs text-slate-700 dark:text-slate-300 hover:text-[#157A9E] dark:hover:text-[#38BDF8] hover:border-[#1C96C5] dark:hover:border-[#38BDF8] gap-1 font-medium rounded"
-                            title="Editar Datos del Cliente"
-                          >
-                            <Edit2 className="h-3.5 w-3.5" />
-                            <span>Editar</span>
-                          </Button>
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            {esPendienteAprobacion(c) && (
+                              <Button
+                                type="button"
+                                variant="brand"
+                                size="sm"
+                                onClick={() => abrirModalAprobacion(c)}
+                                className="h-7 px-2.5 text-xs gap-1 font-semibold rounded cursor-pointer"
+                                title="Aprobar cliente y asignar a ruta de su zona"
+                              >
+                                <UserCheck className="h-3.5 w-3.5" />
+                                <span>Aprobar y Asignar a Ruta</span>
+                              </Button>
+                            )}
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleEditar(c)}
+                              className="h-7 px-2.5 text-xs text-slate-700 dark:text-slate-300 hover:text-[#157A9E] dark:hover:text-[#38BDF8] hover:border-[#1C96C5] dark:hover:border-[#38BDF8] gap-1 font-medium rounded cursor-pointer"
+                              title="Editar Datos del Cliente"
+                            >
+                              <Edit2 className="h-3.5 w-3.5" />
+                              <span>Editar</span>
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -437,6 +547,131 @@ export default function TablaClientes({ usuario = null }) {
           abierto={clienteDetalleId !== null}
           onCerrar={() => setClienteDetalleId(null)}
         />
+      )}
+
+      {/* Modal Aprobación Rápida + Asignación a Ruta */}
+      {clienteAprobar && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md shadow-xl w-full max-w-md overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <UserCheck className="h-4 w-4 text-[#1C96C5]" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  Aprobar Cliente y Asignar a Ruta
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setClienteAprobar(null)}
+                className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-3 text-xs">
+              <div className="p-2.5 rounded bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
+                <div className="font-bold text-slate-900 dark:text-slate-100">{clienteAprobar.RazonSocial}</div>
+                {clienteAprobar.Direccion && (
+                  <div className="text-slate-600 dark:text-slate-400 mt-0.5">{clienteAprobar.Direccion}</div>
+                )}
+                {zonaDetectadaAprob && (
+                  <div className="text-[#157A9E] dark:text-[#38BDF8] font-medium mt-1">
+                    Zona detectada: {zonaDetectadaAprob}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <div className="font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
+                  <Route className="h-3.5 w-3.5 text-[#1C96C5]" />
+                  <span>Rutas sugeridas de la zona (1 clic para asignar):</span>
+                </div>
+                {cargandoRutasAprob ? (
+                  <div className="py-3 flex items-center gap-2 text-slate-500">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Buscando rutas sugeridas...
+                  </div>
+                ) : rutasSugeridasAprob.length > 0 ? (
+                  <div className="space-y-1.5 max-h-44 overflow-y-auto">
+                    {rutasSugeridasAprob.map((r) => {
+                      const rid = String(r.IdRutaDistribucion || r.id);
+                      const seleccionada = idRutaSeleccionadaAprob === rid;
+                      return (
+                        <button
+                          key={rid}
+                          type="button"
+                          onClick={() => setIdRutaSeleccionadaAprob(rid)}
+                          className={`w-full text-left px-3 py-2 rounded border transition-colors flex items-center justify-between cursor-pointer ${
+                            seleccionada
+                              ? "border-[#1C96C5] bg-sky-50 dark:bg-sky-950/50 text-sky-900 dark:text-sky-100 font-semibold"
+                              : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                          }`}
+                        >
+                          <span>{r.NombreRuta || r.nombre_ruta}</span>
+                          {(r.DiaNombre || r.dia_nombre) && (
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                              {r.DiaNombre || r.dia_nombre}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-slate-500 dark:text-slate-400 italic">
+                    No se encontraron rutas sugeridas para esta ubicación. Puedes aprobar el cliente sin ruta por ahora.
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Observación (opcional)
+                </label>
+                <Input
+                  value={obsAprobacion}
+                  onChange={(e) => setObsAprobacion(e.target.value)}
+                  placeholder="Nota de aprobación..."
+                  className="h-8 text-xs rounded border-slate-300 dark:border-slate-700"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setClienteAprobar(null)}
+                disabled={aprobandoCliente}
+                className="h-8 text-xs rounded cursor-pointer"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                variant="brand"
+                size="sm"
+                disabled={aprobandoCliente}
+                onClick={() => handleConfirmarAprobacion()}
+                className="h-8 text-xs rounded gap-1.5 cursor-pointer"
+              >
+                {aprobandoCliente ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Aprobando...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="h-3.5 w-3.5" />
+                    {idRutaSeleccionadaAprob ? "Aprobar y Asignar" : "Aprobar Cliente"}
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

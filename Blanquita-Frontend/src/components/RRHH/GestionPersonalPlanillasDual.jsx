@@ -174,13 +174,20 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
       toast.error("Seleccione un archivo de Excel (.xlsx / .xls)");
       return;
     }
+    const periodoObj = periodos.find(
+      (p) => String(p.IdPeriodoNomina ?? p.id) === String(periodoSeleccionado)
+    );
+    const ahora = new Date();
+    const mes = Number(periodoObj?.Mes ?? periodoObj?.mes) || (ahora.getMonth() + 1);
+    const anio = Number(periodoObj?.Anio ?? periodoObj?.anio) || ahora.getFullYear();
+    const sid = sucursal && sucursal !== "todas" ? Number(sucursal) : null;
+
     const formData = new FormData();
-    formData.append("archivo", archivoExcel);
-    if (periodoSeleccionado) formData.append("id_periodo", periodoSeleccionado);
+    formData.append("file", archivoExcel);
 
     try {
       setSubiendoExcel(true);
-      const resp = await ImportarExcelOsvaldo(formData);
+      const resp = await ImportarExcelOsvaldo(formData, { mes, anio, idSucursal: sid });
       setResultadoExcel(resp);
       toast.success(`Excel procesado: ${resp.empleados_procesados || 0} empleados actualizados`);
     } catch (err) {
@@ -450,6 +457,14 @@ export default function GestionPersonalPlanillasDual({ usuario = null }) {
                   Procesamiento de horas trabajadas y cálculo automático de deducciones por faltas
                 </p>
               </div>
+              <a
+                href="/api/rrhh/asistencias/plantilla-excel-osvaldo"
+                download="plantilla_demo_asistencia_osvaldo.xlsx"
+                className="ml-auto h-8 px-2.5 rounded border border-sky-300 dark:border-sky-800 text-[#157A9E] dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/50 text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                <span>Plantilla demo (.xlsx)</span>
+              </a>
             </div>
 
             <form onSubmit={handleSubirExcel} className="space-y-4 pt-2">

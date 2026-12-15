@@ -6,13 +6,15 @@ import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
 import { 
   ObtenerZonas, 
   CrearZona, 
+  ActualizarZona,
   ObtenerRutas, 
   CrearRuta, 
   ObtenerRutaDetalle, 
   GuardarPuntosVentaRuta,
   ObtenerRepartidores,
   ObtenerAsignaciones,
-  CrearAsignacion
+  CrearAsignacion,
+  CancelarAsignacionRuta,
 } from "@/services/Logistica/RutaService";
 import { ObtenerTodosPuntosVenta } from "@/services/Logistica/ClienteService";
 import { obtenerFechaHoyBolivia, sumarDiasBolivia } from "@/utils/fechas";
@@ -48,7 +50,9 @@ import {
   FileText,
   CheckCircle2,
   ArrowRightLeft,
-  Users
+  Users,
+  XCircle,
+  Pencil,
 } from "lucide-react";
 import MapaRuta from "./MapaRuta";
 import BuscadorSelect from "../Common/BuscadorSelect";
@@ -56,6 +60,7 @@ import MapaSelectorUbicacion from "../Common/MapaSelectorUbicacion";
 import AlertaSolicitudesCargaBanner from "../Reparto/AlertaSolicitudesCargaBanner";
 import EditorParadasDinamicoModal from "./EditorParadasDinamicoModal";
 import ModalReasignarParadas from "./ModalReasignarParadas";
+import ModalReasignarRuta from "../Asignaciones/ModalReasignarRuta";
 import { usePaginacion } from "@/hooks/usePaginacion";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
 import { PanelErrorBoundary } from "@/components/common/PanelErrorBoundary";
@@ -81,6 +86,36 @@ const OPCIONES_DIAS = Object.entries(DIAS_SEMANA).map(([num, nom]) => ({
   label: nom,
   sublabel: `Día de reparto semanal`
 }));
+
+function obtenerDiaSemanaBolivia(fechaIso) {
+  const [y, m, d] = String(fechaIso || "").split("-").map(Number);
+  if (!y || !m || !d) return 1;
+  const jsDay = new Date(Date.UTC(y, m - 1, d, 12, 0, 0)).getUTCDay();
+  return jsDay === 0 ? 7 : jsDay;
+}
+
+function construirPoligonoDesdeCentro(lat, lng, radioMetros = 1600) {
+  const latNum = Number(lat);
+  const lngNum = Number(lng);
+  const radio = Math.max(200, Number(radioMetros) || 1600);
+  if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return null;
+  const dLat = radio / 111320;
+  const dLng = radio / (111320 * Math.max(0.2, Math.cos((latNum * Math.PI) / 180)));
+  const minLng = Number((lngNum - dLng).toFixed(6));
+  const maxLng = Number((lngNum + dLng).toFixed(6));
+  const minLat = Number((latNum - dLat).toFixed(6));
+  const maxLat = Number((latNum + dLat).toFixed(6));
+  return {
+    type: "Polygon",
+    coordinates: [[
+      [minLng, maxLat],
+      [maxLng, maxLat],
+      [maxLng, minLat],
+      [minLng, minLat],
+      [minLng, maxLat],
+    ]],
+  };
+}
 
 export default function GestorRutas({ usuario = null }) {
   const {
@@ -178,15 +213,22 @@ export default function GestorRutas({ usuario = null }) {
   const [guardandoAsignacion, setGuardandoAsignacion] = useState(false);
   const [modalReasignar, setModalReasignar] = useState(false);
   const [asignacionParaReasignar, setAsignacionParaReasignar] = useState(null);
+  const [modalReasignarChofer, setModalReasignarChofer] = useState(false);
+  const [asignacionParaReasignarChofer, setAsignacionParaReasignarChofer] = useState(null);
+  const [modalCancelarRuta, setModalCancelarRuta] = useState(false);
+  const [asignacionParaCancelar, setAsignacionParaCancelar] = useState(null);
+  const [motivoCancelacion, setMotivoCancelacion] = useState("");
+  const [cancelandoRuta, setCancelandoRuta] = useState(false);
 
-  // Filtros del panel izquierdo de rutas
+  // Filtros del panel izquierdo de rutas (por defecto día actual en Bolivia)
   const [filtroZona, setFiltroZona] = useState("TODAS");
-  const [filtroDia, setFiltroDia] = useState("TODOS");
+  const [filtroDia, setFiltroDia] = useState(() => String(obtenerDiaSemanaBolivia(obtenerFechaHoyBolivia())));
   const [busquedaRuta, setBusquedaRuta] = useState("");
 
-  // Modal Zona
+  // Modal Zona (Crear o Editar área geográfica)
   const [modalZona, setModalZona] = useState(false);
-  const [nuevaZona, setNuevaZona] = useState({ NombreZona: "", Descripcion: "" });
+  const [zonaEditandoId, setZonaEditandoId] = useState(null);
+  const [nuevaZona, setNuevaZona] = useState({ NombreZona: "", Descripcion: "", RadioMetros: 1600 });
   const [zonaCoords, setZonaCoords] = useState({ lat: -19.0345, lng: -65.2530 });
 
   // Modal Ruta
@@ -228,13 +270,54 @@ export default function GestorRutas({ usuario = null }) {
         } catch {}
       }
 
+      const parsearItemsParada = (raw) => {
+        if (!raw) return [];
+        if (Array.isArray(raw)) return raw;
+        if (typeof raw === "string") {
+          try {
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : [];
+          } catch {
+            return [];
+          }
+        }
+        return [];
+      };
+
       const enriquecidos = puntos.map((p, idx) => {
         const pvId = p.IdPuntoVenta || p.id_punto_venta;
         const cfg = paradasConfig[pvId] || {};
+        const itemsProg = parsearItemsParada(p.items_programados_json || p.ItemsProgramadosJson);
+        const totalEst = itemsProg.reduce(
+          (acc, it) => acc + Number(it.Subtotal ?? (Number(it.Cantidad || 0) * Number(it.PrecioUnitario || 0))),
+          0
+        );
+        const textoDesdeItems = itemsProg.length > 0
+          ? itemsProg.map((it) => `${it.Nombre || it.nombre || "Producto"} (${it.Cantidad || it.cantidad || 0} un.)`).join(", ")
+          : "";
+        const saldoCxc = Number(p.saldo_pendiente_cxc || 0);
+        const maxDiasMora = Number(p.max_dias_mora || 0);
+        const bloqueadoMora = Boolean(p.bloqueado_mora || maxDiasMora > 30);
+        const detalleDeudas = parsearItemsParada(p.detalle_deudas_cxc);
+        const tieneVenta = itemsProg.length > 0 || totalEst > 0;
+        const tieneDeuda = saldoCxc > 0.01;
+        const tipoVisita =
+          tieneDeuda && !tieneVenta
+            ? "SOLO_COBRO"
+            : tieneDeuda && tieneVenta
+            ? "VENTA_Y_COBRO"
+            : "VENTA";
         return {
           ...p,
-          frecuencia: p.frecuencia || p.Frecuencia || cfg.frecuencia || "DIARIO",
-          productosHabituales: p.productosHabituales || p.ProductosHabituales || cfg.productosHabituales || "Papel Higiénico Clásico (20 paq), Servilletas (10 paq)",
+          itemsProgramados: itemsProg,
+          totalEstimadoParada: totalEst,
+          saldoCxc,
+          maxDiasMora,
+          bloqueadoMora,
+          detalleDeudas,
+          tipoVisita,
+          frecuencia: p.frecuencia_visita || p.frecuencia || p.Frecuencia || cfg.frecuencia || "DIARIO",
+          productosHabituales: textoDesdeItems || p.productosHabituales || p.ProductosHabituales || cfg.productosHabituales || "Sin productos definidos",
           OrdenVisita: p.OrdenVisita || idx + 1
         };
       });
@@ -421,18 +504,83 @@ export default function GestorRutas({ usuario = null }) {
 
   const paginacionRutas = usePaginacion(rutasFiltradas, 10);
 
+  const abrirModalZona = (zonaExistente = null) => {
+    if (zonaExistente) {
+      setZonaEditandoId(zonaExistente.IdZonaDistribucion);
+      setNuevaZona({
+        NombreZona: zonaExistente.NombreZona || "",
+        Descripcion: zonaExistente.Descripcion || "",
+        RadioMetros: Number(zonaExistente.radio_metros || zonaExistente.RadioMetros || 1600),
+      });
+      setZonaCoords({
+        lat: Number(zonaExistente.centro_lat || zonaExistente.CentroLat || -19.0435),
+        lng: Number(zonaExistente.centro_lng || zonaExistente.CentroLng || -65.2580),
+      });
+    } else {
+      setZonaEditandoId(null);
+      setNuevaZona({ NombreZona: "", Descripcion: "", RadioMetros: 1600 });
+      const centroDefault =
+        sucursal === "2" || sucursal === 2
+          ? { lat: -19.5836, lng: -65.7531 }
+          : sucursal === "3" || sucursal === 3
+          ? { lat: -21.5355, lng: -64.7296 }
+          : { lat: -19.0435, lng: -65.2580 };
+      setZonaCoords(centroDefault);
+    }
+    setModalZona(true);
+  };
+
   const handleCrearZona = async (e) => {
     e.preventDefault();
     if (!nuevaZona.NombreZona.trim()) return;
     try {
-      await CrearZona(nuevaZona);
+      const radioMetros = Math.max(200, Number(nuevaZona.RadioMetros) || 1600);
+      const poligono = construirPoligonoDesdeCentro(zonaCoords.lat, zonaCoords.lng, radioMetros);
+      const payload = {
+        NombreZona: nuevaZona.NombreZona.trim(),
+        Descripcion: nuevaZona.Descripcion.trim(),
+        IdSucursal: sucursal && sucursal !== "todas" ? Number(sucursal) : 1,
+        centro_lat: Number(zonaCoords.lat),
+        centro_lng: Number(zonaCoords.lng),
+        radio_metros: radioMetros,
+        poligono_geojson: poligono,
+      };
+      if (zonaEditandoId) {
+        await ActualizarZona(zonaEditandoId, payload);
+        toast.success("Área y datos de la zona actualizados con éxito.");
+      } else {
+        await CrearZona(payload);
+        toast.success("Zona creada con éxito.");
+      }
       cache.invalidate("logistica:zonas");
-      toast.success("Zona creada con éxito");
-      setNuevaZona({ NombreZona: "", Descripcion: "" });
+      setZonaEditandoId(null);
+      setNuevaZona({ NombreZona: "", Descripcion: "", RadioMetros: 1600 });
       setModalZona(false);
       cargarDatos(false, true);
     } catch (err) {
-      toast.error(err.message || "Error al crear zona");
+      toast.error(err.message || "No se pudo guardar la zona. Intenta nuevamente.");
+    }
+  };
+
+  const handleConfirmarCancelacionRuta = async (e) => {
+    e.preventDefault();
+    if (!asignacionParaCancelar) return;
+    if (!motivoCancelacion.trim() || motivoCancelacion.trim().length < 4) {
+      toast.error("Indica un motivo válido para cancelar la ruta.");
+      return;
+    }
+    try {
+      setCancelandoRuta(true);
+      await CancelarAsignacionRuta(asignacionParaCancelar.IdAsignacionRuta, motivoCancelacion.trim());
+      toast.success("Asignación de ruta cancelada correctamente.");
+      setModalCancelarRuta(false);
+      setAsignacionParaCancelar(null);
+      setMotivoCancelacion("");
+      cargarDatos(true, true);
+    } catch (err) {
+      toast.error(err.message || "No se pudo cancelar la ruta. Intenta nuevamente.");
+    } finally {
+      setCancelandoRuta(false);
     }
   };
 
@@ -627,11 +775,11 @@ export default function GestorRutas({ usuario = null }) {
             <Button 
               variant="outline" 
               size="sm"
-              onClick={() => setModalZona(true)} 
-              className="h-8 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 gap-1.5 font-medium text-xs rounded"
+              onClick={() => abrirModalZona(null)} 
+              className="h-8 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 gap-1.5 font-medium text-xs rounded cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5 text-[#1C96C5]" />
-              <span>Nueva Zona</span>
+              <MapPin className="h-3.5 w-3.5 text-[#1C96C5]" />
+              <span>Zonas y Áreas</span>
             </Button>
             <Button 
               size="sm"
@@ -896,37 +1044,9 @@ export default function GestorRutas({ usuario = null }) {
                         )}
                       </div>
 
-                      {/* Botones de acción rápida por ruta */}
-                      <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-slate-100 dark:border-slate-800" onClick={(e) => e.stopPropagation()}>
+                      {/* Resumen compacto de paradas (la edición vive en el panel derecho) */}
+                      <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-slate-100 dark:border-slate-800">
                         <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">{r.TotalPuntosVenta || 0} paradas</span>
-                        <div className="flex items-center gap-1">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setRutaParaAsignar(r);
-                              setModalAsignarRuta(true);
-                            }}
-                            className="h-6 px-1.5 text-[10px] text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded"
-                            title="Asignar esta ruta a un chofer para la fecha seleccionada"
-                          >
-                            <Truck className="h-3 w-3 mr-0.5" />
-                            <span>Asignar</span>
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setRutaSeleccionada(r);
-                              setModalEditorParadas(true);
-                            }}
-                            className="h-6 px-1.5 text-[10px] text-[#1C96C5] dark:text-sky-400 border-sky-300 dark:border-sky-800 hover:bg-sky-50 dark:hover:bg-sky-950/50 rounded font-semibold"
-                            title="Editar paradas de la ruta"
-                          >
-                            <ListOrdered className="h-3 w-3 mr-0.5" />
-                            <span>Paradas</span>
-                          </Button>
-                        </div>
                       </div>
                     </div>
                   );
@@ -977,9 +1097,40 @@ export default function GestorRutas({ usuario = null }) {
 
                     if (asigActiva) {
                       return (
-                        <div className="flex items-center gap-1.5 px-3 h-8 text-xs font-medium rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300">
-                          <Truck className="h-3.5 w-3.5 text-[#1C96C5]" />
-                          <span>Asignada a: <strong className="text-slate-900 dark:text-slate-100 font-semibold">{asigActiva.NombreRepartidor}</strong> ({asigActiva.Estado})</span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                            <Truck className="h-3.5 w-3.5 text-[#1C96C5]" />
+                            <span>Asignada a: <strong className="text-slate-900 dark:text-slate-100 font-semibold">{asigActiva.NombreRepartidor}</strong> ({asigActiva.Estado})</span>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setAsignacionParaReasignarChofer(asigActiva);
+                              setModalReasignarChofer(true);
+                            }}
+                            className="h-8 px-2.5 text-xs text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/60 gap-1 font-semibold rounded cursor-pointer"
+                            title="Reasignar esta ruta a otro chofer"
+                          >
+                            <ArrowRightLeft className="h-3.5 w-3.5" />
+                            <span>Reasignar Chofer</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setAsignacionParaCancelar(asigActiva);
+                              setMotivoCancelacion("");
+                              setModalCancelarRuta(true);
+                            }}
+                            className="h-8 px-2.5 text-xs text-red-700 dark:text-red-300 border-red-300 dark:border-red-800 bg-red-50/70 dark:bg-red-950/50 hover:bg-red-100 dark:hover:bg-red-900/60 gap-1 font-semibold rounded cursor-pointer"
+                            title="Cancelar esta asignación activa"
+                          >
+                            <XCircle className="h-3.5 w-3.5" />
+                            <span>Cancelar Ruta</span>
+                          </Button>
                         </div>
                       );
                     }
@@ -1086,29 +1237,127 @@ export default function GestorRutas({ usuario = null }) {
                             <p className="text-[11px] text-slate-500 dark:text-slate-400">Usa el buscador superior para agregar clientes a la secuencia.</p>
                           </div>
                         ) : (
-                          puntosRuta.map((p, idx) => (
+                          puntosRuta.map((p, idx) => {
+                            const esSoloCobro = p.tipoVisita === "SOLO_COBRO";
+                            const esVentaYCobro = p.tipoVisita === "VENTA_Y_COBRO";
+                            const tieneDeuda = Number(p.saldoCxc || 0) > 0.01;
+                            const numCls = p.bloqueadoMora
+                              ? "bg-rose-600 text-white border-rose-700"
+                              : esSoloCobro
+                              ? "bg-amber-600 text-white border-amber-700"
+                              : esVentaYCobro
+                              ? "bg-violet-600 text-white border-violet-700"
+                              : "bg-[#1C96C5] text-white border-[#157A9E]";
+                            const rowCls = p.bloqueadoMora
+                              ? "border-rose-300 dark:border-rose-800/80 bg-rose-50/30 dark:bg-rose-950/20"
+                              : esSoloCobro
+                              ? "border-amber-300 dark:border-amber-800/80 bg-amber-50/30 dark:bg-amber-950/20"
+                              : esVentaYCobro
+                              ? "border-violet-300 dark:border-violet-800/80 bg-violet-50/20 dark:bg-violet-950/20"
+                              : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900";
+
+                            return (
                             <div
                               key={p.IdPuntoVenta}
-                              className="p-3 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-3 hover:border-sky-300 transition-colors"
+                              className={`p-3 rounded border flex items-start justify-between gap-3 hover:border-sky-300 transition-colors ${rowCls}`}
                             >
-                              <div className="flex items-center gap-3">
-                                <span className="flex items-center justify-center w-7 h-7 rounded bg-sky-50 dark:bg-sky-950/70 text-[#1C96C5] border border-sky-200 font-mono font-bold text-xs shrink-0">
+                              <div className="flex items-start gap-3 min-w-0 flex-1">
+                                <span className={`flex items-center justify-center w-7 h-7 rounded border font-mono font-bold text-xs shrink-0 ${numCls}`}>
                                   #{idx + 1}
                                 </span>
-                                <div>
-                                  <div className="flex items-center gap-2">
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-2 flex-wrap">
                                     <p className="font-bold text-xs text-slate-900 dark:text-slate-100">{p.NombreCliente}</p>
                                     <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60">
                                       {p.frecuencia || "DIARIO"}
                                     </Badge>
+                                    {esSoloCobro ? (
+                                      <Badge className="bg-amber-600 text-white border-amber-700 text-[10px] px-2 py-0 font-semibold">
+                                        Solo Cobro
+                                      </Badge>
+                                    ) : esVentaYCobro ? (
+                                      <Badge className="bg-violet-600 text-white border-violet-700 text-[10px] px-2 py-0 font-semibold">
+                                        Entrega y Cobro
+                                      </Badge>
+                                    ) : (
+                                      <Badge className="bg-[#1C96C5] text-white border-[#157A9E] text-[10px] px-2 py-0 font-semibold">
+                                        Entrega
+                                      </Badge>
+                                    )}
+                                    {p.bloqueadoMora && (
+                                      <Badge className="bg-rose-600 text-white border-rose-700 text-[10px] px-2 py-0 font-semibold">
+                                        Mora &gt; 30d ({p.maxDiasMora}d)
+                                      </Badge>
+                                    )}
                                   </div>
                                   <p className="text-xs text-slate-700 dark:text-slate-300">{p.Direccion || "Sin dirección"}</p>
                                   <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
                                     Punto: {p.NombrePuntoVenta}
                                   </span>
-                                  <span className="text-[11px] text-[#1C96C5] font-medium block">
-                                    Pedido Programado: <strong className="text-slate-700 dark:text-slate-300 font-normal">{p.productosHabituales || "Papel Higiénico Clásico (20 paq)"}</strong>
-                                  </span>
+                                  {Array.isArray(p.itemsProgramados) && p.itemsProgramados.length > 0 ? (
+                                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                      {p.itemsProgramados.map((it, idxIt) => (
+                                        <span
+                                          key={`${p.IdPuntoVenta}-it-${idxIt}`}
+                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 text-[11px] text-slate-800 dark:text-slate-200"
+                                        >
+                                          <strong className="font-semibold text-[#157A9E] dark:text-[#38BDF8]">
+                                            {it.Cantidad || it.cantidad || 0}×
+                                          </strong>
+                                          <span>{it.Nombre || it.nombre || "Producto"}</span>
+                                          {Number(it.PrecioUnitario || 0) > 0 && (
+                                            <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                                              (Bs. {Number(it.PrecioUnitario).toFixed(2)})
+                                            </span>
+                                          )}
+                                        </span>
+                                      ))}
+                                      {Number(p.totalEstimadoParada || 0) > 0 && (
+                                        <span className="text-[11px] font-mono font-semibold text-sky-700 dark:text-sky-300 ml-0.5">
+                                          · Est. Bs. {Number(p.totalEstimadoParada).toFixed(2)}
+                                        </span>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                                      Entrega: {p.productosHabituales || "Sin productos definidos"}
+                                    </span>
+                                  )}
+
+                                  {tieneDeuda && (
+                                    <div className={`mt-1.5 p-2 rounded border text-[11px] space-y-1 ${
+                                      p.bloqueadoMora
+                                        ? "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200"
+                                        : "bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-950 dark:text-amber-200"
+                                    }`}>
+                                      <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+                                        <span>
+                                          Deuda CxC pendiente: <strong className="font-mono">Bs. {Number(p.saldoCxc).toFixed(2)}</strong>
+                                        </span>
+                                        {p.maxDiasMora > 0 && (
+                                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/70 dark:bg-black/20">
+                                            Mora máx: {p.maxDiasMora} días
+                                          </span>
+                                        )}
+                                      </div>
+                                      {Array.isArray(p.detalleDeudas) && p.detalleDeudas.length > 0 && (
+                                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                                          {p.detalleDeudas.map((d, idxD) => (
+                                            <span
+                                              key={`${p.IdPuntoVenta}-par-cxc-${d.id_cuenta_cobrar || idxD}`}
+                                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/85 dark:bg-slate-900/70 border border-amber-300/70 dark:border-amber-800 text-[10px] font-mono"
+                                            >
+                                              <strong>{d.numero_nota ? `Nota ${d.numero_nota}` : `CxC #${d.id_cuenta_cobrar}`}</strong>
+                                              <span>· Saldo Bs. {Number(d.saldo_pendiente || 0).toFixed(2)}</span>
+                                              {d.fecha_vencimiento && (
+                                                <span className="opacity-75">(Vence {d.fecha_vencimiento})</span>
+                                              )}
+                                            </span>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
 
@@ -1156,7 +1405,8 @@ export default function GestorRutas({ usuario = null }) {
                                 )}
                               </div>
                             </div>
-                          ))
+                            );
+                          })
                         )}
                       </div>
                     </div>
@@ -1229,16 +1479,35 @@ export default function GestorRutas({ usuario = null }) {
                             No hay paradas configuradas en esta ruta.
                           </div>
                         ) : (
-                          puntosRuta.map((p, idx) => (
+                          puntosRuta.map((p, idx) => {
+                            const esSoloCobro = p.tipoVisita === "SOLO_COBRO";
+                            const esVentaYCobro = p.tipoVisita === "VENTA_Y_COBRO";
+                            const tieneDeuda = Number(p.saldoCxc || 0) > 0.01;
+                            const numBadgeClass = p.bloqueadoMora
+                              ? "bg-rose-600 text-white border-rose-700"
+                              : esSoloCobro
+                              ? "bg-amber-600 text-white border-amber-700"
+                              : esVentaYCobro
+                              ? "bg-violet-600 text-white border-violet-700"
+                              : "bg-[#1C96C5] text-white border-[#157A9E]";
+                            const cardBorderClass = p.bloqueadoMora
+                              ? "border-rose-300 dark:border-rose-800/80 bg-rose-50/30 dark:bg-rose-950/20"
+                              : esSoloCobro
+                              ? "border-amber-300 dark:border-amber-800/80 bg-amber-50/30 dark:bg-amber-950/20"
+                              : esVentaYCobro
+                              ? "border-violet-300 dark:border-violet-800/80 bg-violet-50/20 dark:bg-violet-950/20"
+                              : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900";
+
+                            return (
                             <div
                               key={p.IdPuntoVenta}
-                              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:border-slate-300 dark:hover:border-slate-700 transition-all"
+                              className={`border rounded p-3.5 flex flex-col md:flex-row md:items-start justify-between gap-3 transition-all ${cardBorderClass}`}
                             >
-                              <div className="flex items-start gap-3 min-w-0">
-                                <div className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/70 text-[#1C96C5] border border-sky-200 font-bold text-xs flex items-center justify-center shrink-0">
+                              <div className="flex items-start gap-3 min-w-0 flex-1">
+                                <div className={`w-7 h-7 rounded-lg border font-bold text-xs flex items-center justify-center shrink-0 ${numBadgeClass}`}>
                                   #{p.OrdenVisita || idx + 1}
                                 </div>
-                                <div className="min-w-0 space-y-0.5">
+                                <div className="min-w-0 space-y-1 flex-1">
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <span className="font-bold text-xs text-slate-900 dark:text-slate-100 truncate">
                                       {p.NombreCliente}
@@ -1248,29 +1517,127 @@ export default function GestorRutas({ usuario = null }) {
                                         • {p.NombrePuntoVenta}
                                       </span>
                                     )}
-                                    <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-sky-300 text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/70">
+                                    <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-slate-300 text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800">
                                       {p.frecuencia === "DIARIO" ? "Diario" : p.frecuencia === "CADA_2_DIAS" ? "Cada 2 Días" : "Semanal"}
                                     </Badge>
+                                    {esSoloCobro ? (
+                                      <Badge className="bg-amber-600 text-white border-amber-700 text-[10px] px-2 py-0 font-semibold">
+                                        Solo Cobro
+                                      </Badge>
+                                    ) : esVentaYCobro ? (
+                                      <Badge className="bg-violet-600 text-white border-violet-700 text-[10px] px-2 py-0 font-semibold">
+                                        Entrega y Cobro
+                                      </Badge>
+                                    ) : (
+                                      <Badge className="bg-[#1C96C5] text-white border-[#157A9E] text-[10px] px-2 py-0 font-semibold">
+                                        Entrega
+                                      </Badge>
+                                    )}
+                                    {p.bloqueadoMora && (
+                                      <Badge className="bg-rose-600 text-white border-rose-700 text-[10px] px-2 py-0 font-semibold">
+                                        Mora &gt; 30d ({p.maxDiasMora}d)
+                                      </Badge>
+                                    )}
                                   </div>
                                   <div className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 truncate">
                                     <MapPin className="h-3 w-3 text-slate-400 dark:text-slate-500 shrink-0" />
                                     <span className="truncate">{p.Direccion || "Sin dirección exacta"}</span>
                                   </div>
+
+                                  {/* Mercadería programada */}
                                   <div className="text-[11px] text-slate-700 dark:text-slate-300 pt-0.5">
-                                    <span className="font-semibold text-slate-800 dark:text-slate-200">Pedido Programado: </span>
-                                    <span className="font-mono text-[#1C96C5] font-semibold">{p.productosHabituales || "Papel Higiénico Clásico (20 paq)"}</span>
+                                    {Array.isArray(p.itemsProgramados) && p.itemsProgramados.length > 0 ? (
+                                      <div className="flex flex-wrap items-center gap-1.5">
+                                        {p.itemsProgramados.map((it, idxIt) => (
+                                          <span
+                                            key={`${p.IdPuntoVenta}-ped-it-${idxIt}`}
+                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 text-[11px]"
+                                          >
+                                            <strong className="font-mono text-[#157A9E] dark:text-[#38BDF8]">
+                                              {it.Cantidad || it.cantidad || 0}×
+                                            </strong>
+                                            <span>{it.Nombre || it.nombre || "Producto"}</span>
+                                            {Number(it.PrecioUnitario || 0) > 0 && (
+                                              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                                                (Bs. {Number(it.PrecioUnitario).toFixed(2)})
+                                              </span>
+                                            )}
+                                          </span>
+                                        ))}
+                                        {Number(p.totalEstimadoParada || 0) > 0 && (
+                                          <span className="font-mono text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                                            · Pedido est. Bs. {Number(p.totalEstimadoParada).toFixed(2)}
+                                          </span>
+                                        )}
+                                      </div>
+                                    ) : esSoloCobro ? (
+                                      <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                                        Sin pedido programado · Visita enfocada en cobranza de deuda pendiente
+                                      </span>
+                                    ) : (
+                                      <>
+                                        <span className="font-semibold text-slate-800 dark:text-slate-200">Entrega: </span>
+                                        <span className="font-mono text-[#1C96C5] font-semibold">{p.productosHabituales || "Sin productos definidos"}</span>
+                                      </>
+                                    )}
                                   </div>
+
+                                  {/* Detalle de deuda CxC (cuánto debe y de qué nota/vencimiento) */}
+                                  {tieneDeuda && (
+                                    <div className={`mt-1.5 p-2 rounded border text-[11px] space-y-1 ${
+                                      p.bloqueadoMora
+                                        ? "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200"
+                                        : "bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-950 dark:text-amber-200"
+                                    }`}>
+                                      <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+                                        <span>
+                                          Deuda CxC pendiente: <strong className="font-mono">Bs. {Number(p.saldoCxc).toFixed(2)}</strong>
+                                        </span>
+                                        {p.maxDiasMora > 0 && (
+                                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/70 dark:bg-black/20">
+                                            Mora máx: {p.maxDiasMora} días
+                                          </span>
+                                        )}
+                                      </div>
+                                      {Array.isArray(p.detalleDeudas) && p.detalleDeudas.length > 0 && (
+                                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                                          {p.detalleDeudas.map((d, idxD) => (
+                                            <span
+                                              key={`${p.IdPuntoVenta}-cxc-${d.id_cuenta_cobrar || idxD}`}
+                                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/85 dark:bg-slate-900/70 border border-amber-300/70 dark:border-amber-800 text-[10px] font-mono"
+                                            >
+                                              <strong>{d.numero_nota ? `Nota ${d.numero_nota}` : `CxC #${d.id_cuenta_cobrar}`}</strong>
+                                              <span>· Saldo Bs. {Number(d.saldo_pendiente || 0).toFixed(2)}</span>
+                                              {d.fecha_vencimiento && (
+                                                <span className="opacity-75">(Vence {d.fecha_vencimiento})</span>
+                                              )}
+                                            </span>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
 
-                              <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
+                              <div className="flex flex-col items-end gap-1.5 shrink-0 self-end md:self-center">
+                                {tieneDeuda && (
+                                  <span className={`font-mono text-xs font-extrabold px-2 py-0.5 rounded border ${
+                                    p.bloqueadoMora
+                                      ? "bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950 dark:text-rose-300 dark:border-rose-800"
+                                      : "bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
+                                  }`}>
+                                    Debe Bs. {Number(p.saldoCxc).toFixed(2)}
+                                  </span>
+                                )}
                                 <Badge className="bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-300 text-[10px] py-1 px-2">
                                   <CheckCircle2 className="h-3 w-3 mr-1 inline" />
                                   Visita Programada
                                 </Badge>
                               </div>
                             </div>
-                          ))
+                            );
+                          })
                         )}
                       </div>
                     </div>
@@ -1382,16 +1749,57 @@ export default function GestorRutas({ usuario = null }) {
         </div>
       </div>
 
-      {/* MODAL 1: NUEVA ZONA */}
+      {/* MODAL 1: GESTIÓN DE ZONAS Y ÁREAS GEOGRÁFICAS */}
       {modalZona && (
       <Dialog open={modalZona} onOpenChange={setModalZona}>
         <DialogContent className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded border border-slate-200 dark:border-slate-800">
           <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-2">
             <DialogTitle className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <MapPin className="h-4 w-4 text-[#1C96C5]" />
-              <span>Nueva Zona de Distribución en Sucre</span>
+              <span>{zonaEditandoId ? "Editar Área Geográfica de Zona" : "Nueva Zona de Distribución"}</span>
             </DialogTitle>
           </DialogHeader>
+
+          {/* Selector rápido para editar una zona existente */}
+          {zonas.length > 0 && (
+            <div className="pt-2 space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-slate-700 dark:text-slate-300">Zonas registradas ({zonas.length}):</span>
+                {zonaEditandoId && (
+                  <button
+                    type="button"
+                    onClick={() => abrirModalZona(null)}
+                    className="text-[#1C96C5] hover:underline text-xs font-medium cursor-pointer"
+                  >
+                    + Crear nueva zona
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-2 rounded bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
+                {zonas.map((z) => {
+                  const activa = Number(zonaEditandoId) === Number(z.IdZonaDistribucion);
+                  return (
+                    <button
+                      key={z.IdZonaDistribucion}
+                      type="button"
+                      onClick={() => abrirModalZona(z)}
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] border transition-colors cursor-pointer ${
+                        activa
+                          ? "bg-[#1C96C5] text-white border-[#1C96C5] font-semibold"
+                          : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-[#1C96C5]"
+                      }`}
+                    >
+                      <Pencil className="h-3 w-3" />
+                      <span>{z.NombreZona}</span>
+                      {(z.radio_metros || z.RadioMetros) && (
+                        <span className="opacity-75 font-mono">({z.radio_metros || z.RadioMetros}m)</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="pt-2">
             <MapaSelectorUbicacion
@@ -1399,7 +1807,7 @@ export default function GestorRutas({ usuario = null }) {
               lng={zonaCoords.lng}
               onChange={({ lat, lng, referencia }) => {
                 setZonaCoords({ lat, lng });
-                if (referencia) {
+                if (referencia && !zonaEditandoId) {
                   setNuevaZona(prev => ({
                     ...prev,
                     Descripcion: prev.Descripcion || `Cuadrante cercano a ${referencia}`
@@ -1407,20 +1815,42 @@ export default function GestorRutas({ usuario = null }) {
                 }
               }}
               altura="h-56"
-              label="Centra el mapa en el sector comercial de la zona:"
+              label="Haz clic en el mapa para definir el punto central del área de cobertura:"
             />
           </div>
 
           <form onSubmit={handleCrearZona} className="space-y-3 pt-2">
-            <div>
-              <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Nombre de la Zona *</Label>
-              <Input
-                value={nuevaZona.NombreZona}
-                onChange={(e) => setNuevaZona({ ...nuevaZona, NombreZona: e.target.value })}
-                placeholder="Ej. Mercado Campesino y Alrededores"
-                required
-                className="mt-1 h-8 text-xs rounded"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2">
+                <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Nombre de la Zona *</Label>
+                <Input
+                  value={nuevaZona.NombreZona}
+                  onChange={(e) => setNuevaZona({ ...nuevaZona, NombreZona: e.target.value })}
+                  placeholder="Ej. Mercado Campesino y Alrededores"
+                  required
+                  className="mt-1 h-8 text-xs rounded"
+                />
+              </div>
+              <div>
+                <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Radio de Cobertura (m)</Label>
+                <Input
+                  type="number"
+                  min="200"
+                  max="15000"
+                  step="100"
+                  value={nuevaZona.RadioMetros}
+                  onChange={(e) => setNuevaZona({ ...nuevaZona, RadioMetros: e.target.value })}
+                  className="mt-1 h-8 text-xs font-mono rounded"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-[11px] font-mono text-slate-600 dark:text-slate-400">
+              <div className="px-2.5 py-1.5 rounded bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
+                Centro Lat: <strong className="text-slate-900 dark:text-slate-100">{Number(zonaCoords.lat).toFixed(5)}</strong>
+              </div>
+              <div className="px-2.5 py-1.5 rounded bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
+                Centro Lng: <strong className="text-slate-900 dark:text-slate-100">{Number(zonaCoords.lng).toFixed(5)}</strong>
+              </div>
             </div>
             <div>
               <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Descripción o Delimitación Geográfica</Label>
@@ -1435,8 +1865,8 @@ export default function GestorRutas({ usuario = null }) {
               <Button type="button" variant="outline" size="sm" onClick={() => setModalZona(false)} className="rounded h-8 text-xs">
                 Cancelar
               </Button>
-              <Button type="submit" size="sm" className="bg-[#1C96C5] hover:bg-[#157A9E] text-white px-5 font-semibold rounded h-8 text-xs">
-                Crear Zona
+              <Button type="submit" variant="brand" size="sm" className="px-5 font-semibold rounded h-8 text-xs cursor-pointer">
+                {zonaEditandoId ? "Guardar Cambios de Zona" : "Crear Zona"}
               </Button>
             </DialogFooter>
           </form>
@@ -1623,6 +2053,63 @@ export default function GestorRutas({ usuario = null }) {
           repartidores={repartidores}
           alCompletar={() => cargarDatos(true)}
         />
+      )}
+
+      {/* MODAL 6: REASIGNAR CHOFER DE RUTA ACTIVA */}
+      {modalReasignarChofer && asignacionParaReasignarChofer && (
+        <ModalReasignarRuta
+          abierto={modalReasignarChofer}
+          onOpenChange={setModalReasignarChofer}
+          asignacion={asignacionParaReasignarChofer}
+          repartidores={repartidoresFiltrados}
+          alReasignar={() => cargarDatos(true, true)}
+        />
+      )}
+
+      {/* MODAL 7: CANCELAR ASIGNACIÓN DE RUTA */}
+      {modalCancelarRuta && asignacionParaCancelar && (
+        <Dialog open={modalCancelarRuta} onOpenChange={setModalCancelarRuta}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="text-sm font-bold text-red-700 dark:text-red-400 flex items-center gap-2">
+                <XCircle className="h-4 w-4" />
+                <span>Cancelar Asignación de Ruta</span>
+              </DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleConfirmarCancelacionRuta} className="space-y-3 py-2 text-xs">
+              <div className="p-2.5 rounded bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-red-900 dark:text-red-200">
+                Se cancelará la asignación activa de <strong>{asignacionParaCancelar.NombreRepartidor}</strong> en la ruta{" "}
+                <strong>{asignacionParaCancelar.NombreRuta || rutaSeleccionada?.NombreRuta}</strong>.
+              </div>
+              <div>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Motivo de cancelación *
+                </Label>
+                <Input
+                  value={motivoCancelacion}
+                  onChange={(e) => setMotivoCancelacion(e.target.value)}
+                  placeholder="Ej: Cambio de programación, falla mecánica, reasignación total..."
+                  required
+                  className="mt-1 h-8 text-xs rounded"
+                />
+              </div>
+              <DialogFooter className="gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <Button type="button" variant="outline" size="sm" onClick={() => setModalCancelarRuta(false)}>
+                  Volver
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={cancelandoRuta || motivoCancelacion.trim().length < 4}
+                  className="bg-red-600 hover:bg-red-700 text-white font-semibold gap-1.5 cursor-pointer"
+                >
+                  {cancelandoRuta ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <XCircle className="h-3.5 w-3.5" />}
+                  <span>{cancelandoRuta ? "Cancelando..." : "Confirmar Cancelación"}</span>
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
       )}
         </>
       )}

@@ -29,8 +29,12 @@ import {
   PenTool,
   Smartphone,
   KeyRound,
+  BookOpen,
 } from "lucide-react";
 import { toiletRoll } from "@lucide/lab";
+
+// Bandera reversible para ocultar el módulo Planta & Producción del menú sin eliminar sus rutas ni componentes
+export const OCULTAR_MODULO_PLANTA = true;
 
 // =============================================================================
 // MENÚ INTEGRAL DEL ADMINISTRADOR GENERAL (ORGANIZADO POR MÓDULOS COLAPSABLES)
@@ -82,9 +86,9 @@ export const RutasAdmin = [
       { titulo: "Clientes", icono: Users, ruta: "clientes" },
       { titulo: "Rutas", icono: MapPin, ruta: "rutas" },
       { titulo: "Despachos", icono: Truck, ruta: "despachos" },
-      { titulo: "Stock y Precios", icono: Boxes, ruta: "inventario-precios" },
-      { titulo: "Envíos", icono: Truck, ruta: "envios" },
-      { titulo: "Distribuidores", icono: Factory, ruta: "distribuidores" },
+      { titulo: "Almacén", icono: Boxes, ruta: "inventario-precios" },
+      { titulo: "Envíos a Sucursales", icono: Truck, ruta: "envios" },
+      { titulo: "Despachos Externos", icono: Factory, ruta: "distribuidores" },
       { titulo: "Reportes", icono: ClipboardList, ruta: "reportes" },
     ],
   },
@@ -98,24 +102,29 @@ export const RutasAdmin = [
       { titulo: "Caja Chica", icono: Receipt, ruta: "caja-chica" },
       { titulo: "Aprobaciones", icono: ShieldCheck, ruta: "aprobaciones" },
       { titulo: "Cuentas por Cobrar", icono: HandCoins, ruta: "cuentas-cobrar" },
-      { titulo: "Stock y Precios", icono: Boxes, ruta: "inventario-precios" },
+      { titulo: "Camiones y Precios", icono: Boxes, ruta: "inventario-precios" },
       { titulo: "Notas de Venta", icono: Truck, ruta: "notas-venta" },
       { titulo: "Cuentas por Pagar", icono: Layers, ruta: "cuentas-pagar" },
+      { titulo: "Contabilidad General", icono: BookOpen, ruta: "contabilidad-general" },
       { titulo: "Reportes", icono: ClipboardList, ruta: "reportes" },
     ],
   },
-  {
-    titulo: "Planta & Producción",
-    icono: Factory,
-    ruta: "encargado",
-    subrutas: [
-      { titulo: "Inventario Papel", icono: Boxes, ruta: "bobina-papel/inventario" },
-      { titulo: "Inventario Servilleta", icono: SquareStack, ruta: "bobina-servilleta/inventario" },
-      { titulo: "Inventario Rodela", icono: Database, ruta: "rodela/inventario" },
-      { titulo: "Inventario Empaque", icono: Container, ruta: "empaque/bobina-inventario" },
-      { titulo: "Productos Finales", icono: ShelvingUnit, ruta: "producto/inventario" },
-    ],
-  },
+  ...(OCULTAR_MODULO_PLANTA
+    ? []
+    : [
+        {
+          titulo: "Planta & Producción",
+          icono: Factory,
+          ruta: "encargado",
+          subrutas: [
+            { titulo: "Inventario Papel", icono: Boxes, ruta: "bobina-papel/inventario" },
+            { titulo: "Inventario Servilleta", icono: SquareStack, ruta: "bobina-servilleta/inventario" },
+            { titulo: "Inventario Rodela", icono: Database, ruta: "rodela/inventario" },
+            { titulo: "Inventario Empaque", icono: Container, ruta: "empaque/bobina-inventario" },
+            { titulo: "Productos Finales", icono: ShelvingUnit, ruta: "producto/inventario" },
+          ],
+        },
+      ]),
 ];
 
 // =============================================================================
@@ -148,7 +157,7 @@ export const RutasContador = [
     ruta: "cuentas-cobrar",
   },
   {
-    titulo: "Stock y Precios",
+    titulo: "Camiones y Precios",
     icono: Boxes,
     ruta: "inventario-precios",
   },
@@ -161,6 +170,11 @@ export const RutasContador = [
     titulo: "Cuentas por Pagar",
     icono: Layers,
     ruta: "cuentas-pagar",
+  },
+  {
+    titulo: "Contabilidad General",
+    icono: BookOpen,
+    ruta: "/contabilidad/contabilidad-general",
   },
   {
     titulo: "Reportes",
@@ -194,17 +208,17 @@ export const RutasSupervisor = [
     ruta: "despachos",
   },
   {
-    titulo: "Stock y Precios",
+    titulo: "Almacén",
     icono: Boxes,
     ruta: "inventario-precios",
   },
   {
-    titulo: "Envíos",
+    titulo: "Envíos a Sucursales",
     icono: Truck,
     ruta: "envios",
   },
   {
-    titulo: "Distribuidores",
+    titulo: "Despachos Externos",
     icono: Factory,
     ruta: "distribuidores",
   },

@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { Icon, ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, CircleUserRound, Wallet, Truck, Factory, Fingerprint } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { RutasNavBar, RutasReportes, RutasSupervisor, RutasContador, RutasAdmin } from "@/constants/NavBarRoutes";
+import { RutasNavBar, RutasReportes, RutasSupervisor, RutasContador, RutasAdmin, OCULTAR_MODULO_PLANTA } from "@/constants/NavBarRoutes";
 import { esUsuarioGeneral } from "@/lib/sucursalContext";
 import { PREFIJO_POR_ROL, Roles } from "@/constants/Values";
 import { usuarioTieneAccesoRuta, obtenerPermisosEfectivosUsuario, obtenerUsuarioConPermisosGuardados } from "@/constants/RolesPermisos";
@@ -135,12 +135,13 @@ const MAPA_PRECARGA = {
   "/contabilidad/caja": ["/api/tesoreria/categorias-caja"],
   "/contabilidad/bancos": ["/api/tesoreria/bancos?solo_activas=true"],
   "/contabilidad/cuentas-cobrar": ["/api/cxc/cartera-resumen"],
-  "/contabilidad/inventario-precios": ["/api/logistica/inventario/sucursal/1"],
+  "/contabilidad/inventario-precios": ["/api/logistica/repartidores", "/api/logistica/precios?id_sucursal=1"],
   "/contabilidad/cierre-ruta": ["/api/logistica/repartidores"],
   "/contabilidad/precios": ["/api/logistica/precios?id_sucursal=1"],
   "/contabilidad/inventario-camion": ["/api/logistica/repartidores"],
   "/contabilidad/inventario-comercial": ["/api/logistica/inventario/sucursal/1"],
   "/contabilidad/cuentas-pagar": ["/api/cxp/kpis-resumen"],
+  "/contabilidad/contabilidad-general": ["/api/contabilidad-general/gestiones", "/api/contabilidad-general/plan-cuentas"],
   "/logistica/inicio": () => [
     { url: `/api/logistica/inicio-resumen?fecha=${obtenerHoyIso()}`, ttl: 30000 },
   ],
@@ -490,7 +491,7 @@ export default function SideBar({
         subrutas: subrutasRrhh,
       });
     }
-    if (subrutasPlanta.length > 0 && (idRol === Roles.Encargado || idRol === Roles.Operador || usuarioActivo?.personalizado)) {
+    if (!OCULTAR_MODULO_PLANTA && subrutasPlanta.length > 0 && (idRol === Roles.Encargado || idRol === Roles.Operador || usuarioActivo?.personalizado)) {
       agrupadas.push({
         titulo: "Planta & Producción",
         icono: Factory,

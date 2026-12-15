@@ -120,10 +120,13 @@ export default function AlertaSolicitudesCargaBanner({ sucursal = null, onAproba
   const sucursalPrincipal = Number(
     solicitudPrincipal.id_sucursal ||
     solicitudPrincipal.IdSucursal ||
-    (String(solicitudPrincipal.nombre_ruta || "").toLowerCase().includes("potos") ? 2 : 1)
+    (String(solicitudPrincipal.nombre_ruta || "").toLowerCase().includes("potos")
+      ? 2
+      : String(solicitudPrincipal.nombre_ruta || "").toLowerCase().includes("tarij")
+      ? 3
+      : 1)
   );
-  const esPotosi = sucursalPrincipal === 2;
-  const sedeTexto = esPotosi ? "Potosí" : "Sucre";
+  const sedeTexto = { 1: "Sucre", 2: "Potosí", 3: "Tarija" }[sucursalPrincipal] || "Sucre";
 
   const handleAbrirRevision = (sol) => {
     setSolicitudSeleccionada(sol);

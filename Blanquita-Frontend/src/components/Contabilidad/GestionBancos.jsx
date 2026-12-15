@@ -56,14 +56,15 @@ export default function GestionBancos({ usuario }) {
   const [modalEditarOpen, setModalEditarOpen] = useState(false);
 
   // Formulario
-  const [formBanco, setFormBanco] = useState({
+  const FORM_BANCO_INICIAL = {
     nombre_banco: "",
     numero_cuenta: "",
     tipo_cuenta: "Corriente",
     tipo_moneda: "BOB",
     titular: "Shema Asociados S.R.L.",
     saldo_actual: "0",
-  });
+  };
+  const [formBanco, setFormBanco] = useState(FORM_BANCO_INICIAL);
   const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
@@ -199,7 +200,7 @@ export default function GestionBancos({ usuario }) {
       tipo_cuenta: b.TipoCuenta || "Corriente",
       tipo_moneda: b.TipoMoneda || "BOB",
       titular: b.Titular || "Shema Asociados S.R.L.",
-      saldo_actual: b.SaldoActual.toString(),
+      saldo_actual: (b.SaldoActual ?? 0).toString(),
     });
     setModalEditarOpen(true);
   };
@@ -227,7 +228,10 @@ export default function GestionBancos({ usuario }) {
         <Button
           type="button"
           variant="brand"
-          onClick={() => setModalNuevoOpen(true)}
+          onClick={() => {
+            setFormBanco({ ...FORM_BANCO_INICIAL });
+            setModalNuevoOpen(true);
+          }}
           className="flex items-center gap-1.5 font-medium"
         >
           <PlusCircle className="h-3.5 w-3.5" />

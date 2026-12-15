@@ -28,7 +28,8 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
   const [itemEditar, setItemEditar] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const [formPrecio, setFormPrecio] = useState({
-    PrecioUnitario: "",
+    PrecioSalida: "",
+    PrecioVenta: "",
     PrecioMayorista: "",
     CantidadMinimaMayorista: 10,
     VigenteDesde: new Date().toISOString().split("T")[0]
@@ -116,8 +117,9 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
 
   const abrirEditar = (item) => {
     setItemEditar(item);
+    const pVigente = item.PrecioUnitario ?? item.precio_venta ?? item.PrecioVenta;
     setFormPrecio({
-      PrecioUnitario: item.PrecioUnitario != null ? String(item.PrecioUnitario) : "",
+      PrecioVenta: pVigente != null ? String(pVigente) : "",
       PrecioMayorista: item.PrecioMayorista != null ? String(item.PrecioMayorista) : "",
       CantidadMinimaMayorista: item.CantidadMinimaMayorista || 10,
       VigenteDesde: new Date().toISOString().split("T")[0]
@@ -142,8 +144,9 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
 
   const handleGuardar = async (e) => {
     e.preventDefault();
-    if (!formPrecio.PrecioUnitario || Number(formPrecio.PrecioUnitario) <= 0) {
-      toast.error("El precio unitario debe ser mayor a 0");
+    const pVigenteNum = Number(formPrecio.PrecioVenta);
+    if (!formPrecio.PrecioVenta || pVigenteNum <= 0) {
+      toast.error("El precio vigente debe ser mayor a 0.");
       return;
     }
     const sidNum = Number(sucursal);
@@ -152,7 +155,8 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
       await GuardarPrecio({
         IdPresentacion: itemEditar.IdPresentacion,
         IdSucursal: sidNum,
-        PrecioUnitario: Number(formPrecio.PrecioUnitario),
+        PrecioUnitario: pVigenteNum,
+        precio_venta: pVigenteNum,
         PrecioMayorista: formPrecio.PrecioMayorista ? Number(formPrecio.PrecioMayorista) : null,
         CantidadMinimaMayorista: Number(formPrecio.CantidadMinimaMayorista) || 10,
         VigenteDesde: formPrecio.VigenteDesde
@@ -162,7 +166,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
       setModalAbierto(false);
       cargarPrecios(true);
     } catch (err) {
-      toast.error(err.message || "Error al guardar precio");
+      toast.error(err.message || "No se pudo guardar el precio. Intenta nuevamente.");
     } finally {
       setGuardando(false);
     }
@@ -230,7 +234,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
               />
             </div>
 
-            <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
+            <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto overflow-visible">
               <Button
                 type="button"
                 variant={filtroTipo === "TODOS" ? "default" : "outline"}
@@ -279,7 +283,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                     <th className="px-3 py-2.5 font-semibold">Código</th>
                     <th className="px-3 py-2.5 font-semibold">Producto / Presentación</th>
                     <th className="px-3 py-2.5 font-semibold">Contenedor / Unidades</th>
-                    <th className="px-3 py-2.5 font-semibold text-right">Precio Unitario</th>
+                    <th className="px-3 py-2.5 font-semibold text-right">Precio Actual</th>
                     <th className="px-3 py-2.5 font-semibold text-right">Precio Mayorista</th>
                     <th className="px-3 py-2.5 font-semibold text-center">Cant. Mínima</th>
                     <th className="px-3 py-2.5 font-semibold text-center">Última Vigencia</th>
@@ -315,7 +319,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                           {p.TipoContenedor} {p.CantidadRollosUnidades ? `(${p.CantidadRollosUnidades} un.)` : ""}
                         </td>
                         <td className="px-3 py-2.5 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
-                          {tienePrecio ? `Bs. ${Number(p.PrecioUnitario).toFixed(2)}` : (
+                          {tienePrecio ? `Bs. ${Number(p.PrecioUnitario ?? p.precio_venta ?? p.PrecioVenta).toFixed(2)}` : (
                             <span className="text-xs text-amber-700 dark:text-amber-400 font-normal italic">Sin tarifa</span>
                           )}
                         </td>
@@ -398,15 +402,17 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                 </div>
 
                 <div>
-                  <Label htmlFor="PrecioUnitario" className="text-xs font-semibold text-slate-800 dark:text-slate-200">Precio Unitario (Bs) *</Label>
+                  <Label htmlFor="PrecioVenta" className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    Precio Actual / Vigente (Bs) *
+                  </Label>
                   <Input
-                    id="PrecioUnitario"
+                    id="PrecioVenta"
                     type="number"
                     step="0.01"
                     min="0.01"
-                    placeholder="Ej. 18.50"
-                    value={formPrecio.PrecioUnitario}
-                    onChange={(e) => setFormPrecio({ ...formPrecio, PrecioUnitario: e.target.value })}
+                    placeholder="Ej. 26.00"
+                    value={formPrecio.PrecioVenta}
+                    onChange={(e) => setFormPrecio({ ...formPrecio, PrecioVenta: e.target.value })}
                     required
                     className="mt-1 h-8 text-xs font-mono font-bold rounded"
                   />
@@ -455,7 +461,7 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                   <Button type="button" variant="outline" size="sm" onClick={() => setModalAbierto(false)} className="rounded h-8 text-xs">
                     Cancelar
                   </Button>
-                  <Button type="submit" size="sm" className="bg-[#1C96C5] hover:bg-[#157A9E] text-white rounded h-8 text-xs font-semibold" disabled={guardando}>
+                  <Button type="submit" variant="brand" size="sm" className="rounded h-8 text-xs font-semibold cursor-pointer" disabled={guardando}>
                     {guardando && <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />}
                     Guardar Precio
                   </Button>
@@ -506,9 +512,9 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                         <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 font-semibold uppercase text-[11px] border-b border-slate-200 dark:border-slate-800">
                           <tr>
                             <th className="p-2.5">Fecha de Vigencia</th>
-                            <th className="p-2.5 text-right">Precio Unitario</th>
-                            <th className="p-2.5 text-right">Precio Mayorista</th>
-                            <th className="p-2.5 text-center">Cant. Mínima</th>
+                            <th className="p-2.5 text-right">Precio Vigente</th>
+                            <th className="p-2.5 text-right">Mayorista</th>
+                            <th className="p-2.5">Editado por</th>
                             <th className="p-2.5 text-center">Estado</th>
                           </tr>
                         </thead>
@@ -519,13 +525,13 @@ export default function TablaPrecios({ usuario = null, ocultarHeader = false }) 
                                 {h.VigenteDesde ? String(h.VigenteDesde).split("T")[0] : "—"}
                               </td>
                               <td className="p-2.5 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
-                                Bs. {Number(h.PrecioUnitario || 0).toFixed(2)}
+                                Bs. {Number(h.PrecioUnitario ?? h.precio_venta ?? h.PrecioVenta ?? 0).toFixed(2)}
                               </td>
                               <td className="p-2.5 text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400 font-semibold">
                                 {h.PrecioMayorista ? `Bs. ${Number(h.PrecioMayorista).toFixed(2)}` : "—"}
                               </td>
-                              <td className="p-2.5 text-center text-slate-600 dark:text-slate-400 font-mono tabular-nums">
-                                {h.CantidadMinimaMayorista ? `≥ ${h.CantidadMinimaMayorista} un.` : "—"}
+                              <td className="p-2.5 text-slate-700 dark:text-slate-300 font-medium">
+                                {h.editado_por_nombre || h.EditadoPorNombre || "Sistema"}
                               </td>
                               <td className="p-2.5 text-center">
                                 <StatusBadge

@@ -86,3 +86,32 @@ export async function ObtenerTodosPuntosVenta(idSucursal = null) {
   }
   return await response.json();
 }
+
+export async function SugerirRutasPorUbicacion(lat, lng, idSucursal = null) {
+  const params = new URLSearchParams();
+  if (lat !== null && lat !== undefined && lat !== "") params.append("lat", String(lat));
+  if (lng !== null && lng !== undefined && lng !== "") params.append("lng", String(lng));
+  if (idSucursal && idSucursal !== "todas") params.append("id_sucursal", String(idSucursal));
+  const response = await fetch(`/api/logistica/clientes/sugerir-rutas?${params.toString()}`);
+  if (!response.ok) {
+    await manejarErrorBackend(response);
+  }
+  return await response.json();
+}
+
+export async function AprobarClienteYAsignarRuta(idCliente, idRuta = null, observacion = "") {
+  const response = await fetch(`/api/logistica/clientes/${idCliente}/aprobar-y-asignar-ruta`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      id_ruta: idRuta ? Number(idRuta) : null,
+      observacion: observacion || "",
+    }),
+  });
+  if (!response.ok) {
+    await manejarErrorBackend(response);
+  }
+  invalidarCache("/api/logistica/clientes");
+  invalidarCache("/api/logistica/rutas");
+  return await response.json();
+}

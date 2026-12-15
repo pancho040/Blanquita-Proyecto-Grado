@@ -26,7 +26,6 @@ const ESTADOS_ASISTENCIA = [
 ];
 
 export default function ModalEditarAsistencia({ asistencia, abierto, onCerrar, onGuardado }) {
-  if (!abierto || !asistencia) return null;
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     HoraEntrada: "",
@@ -48,7 +47,7 @@ export default function ModalEditarAsistencia({ asistencia, abierto, onCerrar, o
         Justificacion: asistencia.Justificacion || ""
       });
     }
-  }, [asistencia]);
+  }, [asistencia, abierto]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -84,7 +83,7 @@ export default function ModalEditarAsistencia({ asistencia, abierto, onCerrar, o
     }
   };
 
-  if (!asistencia) return null;
+  if (!abierto || !asistencia) return null;
 
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>

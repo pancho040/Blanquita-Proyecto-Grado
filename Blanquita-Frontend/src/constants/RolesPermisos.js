@@ -19,6 +19,7 @@ export const MODULOS_SISTEMA = [
       { id: "inventario-precios", nombre: "Inventario & Precios", ruta: "inventario-precios", descripcion: "Stock en galpón valorizado, auditoría en camiones y tarifario oficial" },
       { id: "notas-venta", nombre: "Notas de Venta", ruta: "notas-venta", descripcion: "Registro y auditoría de notas de despacho" },
       { id: "cuentas-pagar", nombre: "Cuentas por Pagar", ruta: "cuentas-pagar", descripcion: "Obligaciones con proveedores y compras" },
+      { id: "contabilidad-general", nombre: "Contabilidad General", ruta: "contabilidad-general", descripcion: "Plan de cuentas, asientos de partida doble, libro diario, mayor, sumas y saldos, balances y RCV" },
       { id: "reportes", nombre: "Reportes Contables", ruta: "reportes", descripcion: "Centros de análisis y reportes formales" },
     ],
   },

@@ -6,24 +6,16 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SelectField } from "@/components/common";
 import { toast } from "sonner";
-import { CrearCliente, ActualizarCliente } from "@/services/Logistica/ClienteService";
-import { formatearMoneda } from "@/utils/moneda";
+import { CrearCliente, ActualizarCliente, SugerirRutasPorUbicacion } from "@/services/Logistica/ClienteService";
 import { 
   Loader2, 
   Store, 
-  CreditCard, 
   Building2, 
-  MapPin
+  MapPin,
+  Route,
+  Compass,
 } from "lucide-react";
 import MapaSelectorUbicacion from "../Common/MapaSelectorUbicacion";
-
-const PRESETS_CREDITO_BS = [0, 1000, 2500, 5000, 10000];
-const PRESETS_DIAS = [
-  { dias: 0, label: "0 días (Contado)" },
-  { dias: 7, label: "7 días (Semanal)" },
-  { dias: 15, label: "15 días (Quincenal)" },
-  { dias: 30, label: "30 días (Mensual)" }
-];
 
 const TIPOS_COMERCIO = [
   "Minimarket / Abarrotes",
@@ -35,9 +27,10 @@ const TIPOS_COMERCIO = [
 ];
 
 export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuardado, sucursalActiva = null, sucursalesPermitidas = [] }) {
-  if (!abierto) return null;
   const [loading, setLoading] = useState(false);
-  const [tabActiva, setTabActiva] = useState("comercial"); // "comercial" | "ubicacion" | "credito"
+  const [tabActiva, setTabActiva] = useState("comercial"); // "comercial" | "ubicacion"
+  const [sugerenciaZona, setSugerenciaZona] = useState(null);
+  const [cargandoSugerencia, setCargandoSugerencia] = useState(false);
 
   const sucursalInicial = clienteEditar?.IdSucursal
     ? clienteEditar.IdSucursal
@@ -52,8 +45,6 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
     Direccion: "",
     Latitud: -19.0345,
     Longitud: -65.2530,
-    LimiteCreditoBs: 0,
-    DiasCredito: 0,
     Observacion: "",
     TipoNegocio: TIPOS_COMERCIO[0],
     NombrePuntoVentaPrincipal: "Tienda Principal",
@@ -65,6 +56,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
   useEffect(() => {
     if (abierto) {
       setTabActiva("comercial");
+      setSugerenciaZona(null);
       const sid = clienteEditar?.IdSucursal
         ? clienteEditar.IdSucursal
         : (sucursalActiva && sucursalActiva !== "todas" ? Number(sucursalActiva) : "");
@@ -79,8 +71,6 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
           Direccion: clienteEditar.Direccion || "",
           Latitud: Number(clienteEditar.Latitud) || -19.0429,
           Longitud: Number(clienteEditar.Longitud) || -65.2554,
-          LimiteCreditoBs: clienteEditar.LimiteCreditoBs || 0,
-          DiasCredito: clienteEditar.DiasCredito || 0,
           Observacion: clienteEditar.Observacion || "",
           TipoNegocio: TIPOS_COMERCIO[0],
           NombrePuntoVentaPrincipal: "Tienda Principal",
@@ -97,8 +87,6 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
           Direccion: "",
           Latitud: -19.0345,
           Longitud: -65.2530,
-          LimiteCreditoBs: 0,
-          DiasCredito: 0,
           Observacion: "",
           TipoNegocio: TIPOS_COMERCIO[0],
           NombrePuntoVentaPrincipal: "Tienda Principal",
@@ -108,6 +96,36 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
       }
     }
   }, [clienteEditar, abierto, sucursalActiva]);
+
+  // Detectar zona y sugerir rutas al cambiar coordenadas en la pestaña de ubicación
+  useEffect(() => {
+    if (!abierto || tabActiva !== "ubicacion") return;
+    const lat = Number(formData.Latitud);
+    const lng = Number(formData.Longitud);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return;
+
+    let cancelado = false;
+    const timer = setTimeout(async () => {
+      try {
+        setCargandoSugerencia(true);
+        const res = await SugerirRutasPorUbicacion(lat, lng, formData.IdSucursal || null);
+        if (!cancelado) {
+          setSugerenciaZona(res);
+        }
+      } catch {
+        if (!cancelado) setSugerenciaZona(null);
+      } finally {
+        if (!cancelado) setCargandoSugerencia(false);
+      }
+    }, 350);
+
+    return () => {
+      cancelado = true;
+      clearTimeout(timer);
+    };
+  }, [abierto, tabActiva, formData.Latitud, formData.Longitud, formData.IdSucursal]);
+
+  if (!abierto) return null;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -153,27 +171,23 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
           Direccion: formData.Direccion,
           Latitud: Number(formData.Latitud) || null,
           Longitud: Number(formData.Longitud) || null,
-          LimiteCreditoBs: Number(formData.LimiteCreditoBs) || 0,
-          DiasCredito: Number(formData.DiasCredito) || 0,
           Observacion: formData.Observacion,
           IdSucursal: Number(formData.IdSucursal),
         });
-        toast.success("Cliente actualizado exitosamente");
+        toast.success("Cliente actualizado exitosamente.");
       } else {
         await CrearCliente({
           ...formData,
           IdSucursal: Number(formData.IdSucursal),
           Latitud: Number(formData.Latitud) || null,
           Longitud: Number(formData.Longitud) || null,
-          LimiteCreditoBs: Number(formData.LimiteCreditoBs) || 0,
-          DiasCredito: Number(formData.DiasCredito) || 0,
         });
-        toast.success("Cliente y punto de venta creados con éxito");
+        toast.success("Cliente y punto de venta creados con éxito.");
       }
       onGuardado();
       onCerrar();
     } catch (err) {
-      toast.error(err.message || "Error al procesar cliente");
+      toast.error(err.message || "No se pudo guardar los datos del cliente. Intenta nuevamente.");
     } finally {
       setLoading(false);
     }
@@ -213,20 +227,7 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
               }`}
             >
               <MapPin className="h-3.5 w-3.5" />
-              <span>2. Ubicación & Mapa Sucre</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setTabActiva("credito")}
-              className={`px-3 py-2 text-[length:var(--fs-control)] font-semibold border-b-2 transition-colors duration-150 flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                tabActiva === "credito"
-                  ? "border-[var(--brand)] text-[var(--brand-text)]"
-                  : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              <CreditCard className="h-3.5 w-3.5" />
-              <span>3. Condiciones de Crédito</span>
+              <span>2. Ubicación & Mapa</span>
             </button>
           </div>
         </DialogHeader>
@@ -350,6 +351,24 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                   selectClassName="h-[var(--control-height)] font-medium"
                   opciones={TIPOS_COMERCIO.map((t) => ({ value: t, label: t }))}
                 />
+
+                <div>
+                  <Label htmlFor="Observacion" className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)]">
+                    Observaciones Comerciales y Horarios de Descarga
+                  </Label>
+                  <Textarea
+                    id="Observacion"
+                    name="Observacion"
+                    value={formData.Observacion}
+                    onChange={handleChange}
+                    rows={2}
+                    placeholder="Ej. Recibe mercadería únicamente por las mañanas de 08:00 a 11:30..."
+                    className="mt-1 bg-[var(--surface-card)] border-[var(--border-input)] rounded-[var(--radius-control)] text-[length:var(--fs-control)]"
+                  />
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                    Las condiciones de contado o crédito se definen directamente en cada venta o pedido (bloqueo automático ante mora mayor a 30 días).
+                  </p>
+                </div>
               </div>
             </div>
           )}
@@ -366,10 +385,62 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
                   label="Selecciona la ubicación exacta de la tienda en el mapa:"
                 />
 
+                {/* Tarjeta de Zona Detectada y Rutas Sugeridas */}
+                <div className="p-3 rounded border border-sky-200 dark:border-sky-800/80 bg-sky-50/70 dark:bg-sky-950/40 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-900 dark:text-sky-200">
+                      <Compass className="h-3.5 w-3.5 text-[#1C96C5] dark:text-[#38BDF8]" />
+                      <span>Detección Automática de Zona y Rutas</span>
+                    </div>
+                    {cargandoSugerencia && (
+                      <span className="inline-flex items-center gap-1 text-[11px] text-sky-700 dark:text-sky-300">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        Analizando ubicación...
+                      </span>
+                    )}
+                  </div>
+                  {sugerenciaZona ? (
+                    <div className="space-y-1.5 text-xs">
+                      <div className="text-slate-700 dark:text-slate-200">
+                        <span className="text-slate-500 dark:text-slate-400">Zona detectada: </span>
+                        <strong className="text-slate-900 dark:text-white">
+                          {sugerenciaZona.zona_detectada?.NombreZona ||
+                            sugerenciaZona.zona?.NombreZona ||
+                            sugerenciaZona.nombre_zona ||
+                            "Sin zona asignada para estas coordenadas"}
+                        </strong>
+                      </div>
+                      {Array.isArray(sugerenciaZona.rutas_sugeridas || sugerenciaZona.rutas) &&
+                      (sugerenciaZona.rutas_sugeridas || sugerenciaZona.rutas).length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                          {(sugerenciaZona.rutas_sugeridas || sugerenciaZona.rutas).map((r) => (
+                            <span
+                              key={r.IdRutaDistribucion || r.id || r.NombreRuta}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-sky-300 dark:border-sky-700 text-[11px] font-medium text-sky-800 dark:text-sky-200"
+                            >
+                              <Route className="h-3 w-3 text-[#1C96C5]" />
+                              {r.NombreRuta || r.nombre_ruta}
+                              {r.DiaNombre || r.dia_nombre ? ` (${r.DiaNombre || r.dia_nombre})` : ""}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                          No hay rutas activas registradas en esta zona todavía.
+                        </p>
+                      )}
+                    </div>
+                  ) : !cargandoSugerencia ? (
+                    <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                      Mueve el marcador en el mapa para detectar la zona geográfica y las rutas sugeridas.
+                    </p>
+                  ) : null}
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
                   <div>
                     <Label htmlFor="Direccion" className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)]">
-                      Dirección Física Completa en Sucre *
+                      Dirección Física Completa *
                     </Label>
                     <Input
                       id="Direccion"
@@ -414,105 +485,26 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
               </div>
             </div>
           )}
-
-          {/* TAB 3: CONDICIONES DE CRÉDITO */}
-          {tabActiva === "credito" && (
-            <div className="space-y-3">
-              <div className="p-4 rounded-[var(--radius-card)] bg-[var(--surface-subtle)] border border-[var(--border-default)] space-y-3">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="LimiteCreditoBs" className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)]">
-                      Límite de Crédito Autorizado (Bs.)
-                    </Label>
-                    <Input
-                      id="LimiteCreditoBs"
-                      name="LimiteCreditoBs"
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={formData.LimiteCreditoBs}
-                      onChange={handleChange}
-                      className="mt-1 bg-[var(--surface-card)] border-[var(--border-input)] rounded-[var(--radius-control)] text-[length:var(--fs-control)] h-[var(--control-height)] font-mono font-bold text-[var(--text-primary)]"
-                    />
-                    <div className="flex flex-wrap gap-1.5 mt-2">
-                      {PRESETS_CREDITO_BS.map((val) => (
-                        <button
-                          key={val}
-                          type="button"
-                          onClick={() => setFormData((prev) => ({ ...prev, LimiteCreditoBs: val }))}
-                          className="text-[length:var(--fs-helper)] px-2 py-0.5 rounded-[var(--radius-control)] border border-[var(--border-default)] bg-[var(--surface-card)] hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] font-medium"
-                        >
-                          {val === 0 ? "Contado (Bs. 0,00)" : formatearMoneda(val)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="DiasCredito" className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)]">
-                      Días de Crédito Máximos Permitidos
-                    </Label>
-                    <Input
-                      id="DiasCredito"
-                      name="DiasCredito"
-                      type="number"
-                      min="0"
-                      value={formData.DiasCredito}
-                      onChange={handleChange}
-                      className="mt-1 bg-[var(--surface-card)] border-[var(--border-input)] rounded-[var(--radius-control)] text-[length:var(--fs-control)] h-[var(--control-height)] font-mono font-bold text-[var(--text-primary)]"
-                    />
-                    <div className="flex flex-wrap gap-1.5 mt-2">
-                      {PRESETS_DIAS.map((p) => (
-                        <button
-                          key={p.dias}
-                          type="button"
-                          onClick={() => setFormData((prev) => ({ ...prev, DiasCredito: p.dias }))}
-                          className="text-[length:var(--fs-helper)] px-2 py-0.5 rounded-[var(--radius-control)] border border-[var(--border-default)] bg-[var(--surface-card)] hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] font-medium"
-                        >
-                          {p.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <Label htmlFor="Observacion" className="text-[length:var(--fs-label)] font-semibold text-[var(--text-primary)] uppercase tracking-wide">
-                    Observaciones Comerciales y Horarios de Descarga
-                  </Label>
-                  <Textarea
-                    id="Observacion"
-                    name="Observacion"
-                    value={formData.Observacion}
-                    onChange={handleChange}
-                    rows={2}
-                    placeholder="Ej. Recibe mercadería únicamente por las mañanas de 08:00 a 11:30..."
-                    className="mt-1 bg-[var(--surface-card)] border-[var(--border-input)] rounded-[var(--radius-control)] text-[length:var(--fs-control)]"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
           </div>
 
           <DialogFooter className="sm:justify-between">
             <div className="flex gap-1.5">
-              {tabActiva !== "comercial" && (
+              {tabActiva === "ubicacion" && (
                 <Button 
                   type="button" 
                   variant="outline" 
                   size="sm" 
-                  onClick={() => setTabActiva(tabActiva === "credito" ? "ubicacion" : "comercial")}
+                  onClick={() => setTabActiva("comercial")}
                 >
                   Anterior
                 </Button>
               )}
-              {tabActiva !== "credito" && (
+              {tabActiva === "comercial" && (
                 <Button 
                   type="button" 
                   variant="outline" 
                   size="sm" 
-                  onClick={() => setTabActiva(tabActiva === "comercial" ? "ubicacion" : "credito")}
+                  onClick={() => setTabActiva("ubicacion")}
                 >
                   Siguiente
                 </Button>
@@ -525,7 +517,8 @@ export default function ModalCliente({ abierto, onCerrar, clienteEditar, onGuard
               </Button>
               <Button 
                 type="submit" 
-                className="bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-foreground)] px-5 font-semibold"
+                variant="brand"
+                className="px-5 font-semibold"
                 disabled={loading}
               >
                 {loading && <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />}

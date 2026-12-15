@@ -7,7 +7,6 @@ import { SkeletonModal } from "@/components/common/LoadingStates";
 import { Printer, FileText, Truck, UserCheck, Calendar, MapPin, Phone } from "lucide-react";
 
 export default function HojaDeRutaModal({ asignacion, abierto, onCerrar }) {
-  if (!abierto || !asignacion) return null;
   const [puntos, setPuntos] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -29,6 +28,8 @@ export default function HojaDeRutaModal({ asignacion, abierto, onCerrar }) {
       cargarDetalle();
     }
   }, [abierto, asignacion]);
+
+  if (!abierto || !asignacion) return null;
 
   const handleImprimir = () => {
     window.print();
@@ -172,7 +173,9 @@ export default function HojaDeRutaModal({ asignacion, abierto, onCerrar }) {
                 <div className="border-t border-slate-400 dark:border-slate-600 pt-2 w-48 mx-auto font-semibold text-slate-800 dark:text-slate-200">
                   Firma del Conductor
                 </div>
-                <p className="text-[10px] text-slate-600 dark:text-slate-400">C.I. {asignacion?.NombreRepartidor}</p>
+                <p className="text-[10px] text-slate-600 dark:text-slate-400">
+                  C.I. {asignacion?.CiRepartidor || asignacion?.CI || asignacion?.Ci || "S/N"}
+                </p>
               </div>
 
               <div className="space-y-1">

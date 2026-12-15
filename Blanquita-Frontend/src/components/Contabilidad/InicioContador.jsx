@@ -87,7 +87,16 @@ export default function InicioContador({ usuario }) {
   const totalCaja = parseFloat(
     cajaActual?.SaldoActual ?? cajaActual?.Detalle?.SaldoTeorico ?? cajaActual?.TotalEfectivoActual ?? 0
   );
-  const totalCartera = parseFloat(cartera?.TotalPorCobrar || cartera?.SaldoPendienteTotal || 0);
+  const listaCartera = Array.isArray(cartera) ? cartera : [];
+  const totalCartera = Array.isArray(cartera)
+    ? listaCartera.reduce((acc, c) => acc + parseFloat(c?.SaldoPorCobrar || 0), 0)
+    : parseFloat(cartera?.TotalPorCobrar || cartera?.SaldoPendienteTotal || 0);
+  const clientesDeudores = Array.isArray(cartera)
+    ? listaCartera.filter((c) => parseFloat(c?.SaldoPorCobrar || 0) > 0).length
+    : (cartera?.TotalClientesConDeuda || 0);
+  const clientesEnMora = Array.isArray(cartera)
+    ? listaCartera.filter((c) => parseFloat(c?.SaldoPorCobrar || 0) > 0 && Number(c?.DiasMoraPromedio || 0) > 15).length
+    : (cartera?.FacturasVencidas || 0);
   const totalPagar = parseFloat(
     cxp?.TotalDeuda ?? cxp?.TotalSaldoPendiente ?? cxp?.TotalPorPagar ?? 0
   );
@@ -207,9 +216,9 @@ export default function InicioContador({ usuario }) {
               {cargando ? <SkeletonBlock className="h-7 w-24" /> : `Bs. ${totalCartera.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             </div>
             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1">
-              <span>{cartera?.TotalClientesConDeuda || 0} clientes deudores</span>
+              <span>{clientesDeudores} clientes deudores</span>
               <span className="text-[#B45309] dark:text-[#FBBF24] font-medium font-mono">
-                {cartera?.FacturasVencidas || 0} en mora
+                {clientesEnMora} en mora
               </span>
             </div>
           </div>

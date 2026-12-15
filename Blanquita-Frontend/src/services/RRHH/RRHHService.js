@@ -426,12 +426,61 @@ export async function ListarNoVenta(mes = null, anio = null, idSucursal = null) 
   return await response.json();
 }
 
-export async function ImportarExcelOsvaldo(formData) {
-  const response = await fetch("/api/rrhh/asistencias/importar-excel-osvaldo", {
+export async function ImportarExcelOsvaldo(formData, { mes, anio, idSucursal = null } = {}) {
+  const ahora = new Date();
+  const params = new URLSearchParams();
+  params.append("mes", String(mes || ahora.getMonth() + 1));
+  params.append("anio", String(anio || ahora.getFullYear()));
+  if (idSucursal && idSucursal !== "todas") {
+    params.append("id_sucursal", String(idSucursal));
+  }
+  const response = await fetch(`/api/rrhh/asistencias/importar-excel-osvaldo?${params.toString()}`, {
     method: "POST",
     body: formData,
   });
   if (!response.ok) await manejarErrorBackend(response);
   invalidarCache("/api/rrhh");
+  return await response.json();
+}
+
+// 8. FÓRMULAS EDITABLES DE PLANILLA
+export async function ObtenerFormulasPlanilla(tipoPersonal = "") {
+  let url = "/api/rrhh/formulas";
+  if (tipoPersonal && tipoPersonal !== "TODAS") {
+    url += `?tipo_personal=${encodeURIComponent(tipoPersonal)}`;
+  }
+  const response = await fetchConCache(url, {}, 30000);
+  if (!response.ok) await manejarErrorBackend(response);
+  return await response.json();
+}
+
+export async function CrearFormulaPlanilla(datos) {
+  const response = await fetch("/api/rrhh/formulas", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+  if (!response.ok) await manejarErrorBackend(response);
+  invalidarCache("/api/rrhh/formulas");
+  return await response.json();
+}
+
+export async function ActualizarFormulaPlanilla(id, datos) {
+  const response = await fetch(`/api/rrhh/formulas/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+  if (!response.ok) await manejarErrorBackend(response);
+  invalidarCache("/api/rrhh/formulas");
+  return await response.json();
+}
+
+export async function EliminarFormulaPlanilla(id) {
+  const response = await fetch(`/api/rrhh/formulas/${id}`, {
+    method: "DELETE",
+  });
+  if (!response.ok) await manejarErrorBackend(response);
+  invalidarCache("/api/rrhh/formulas");
   return await response.json();
 }

@@ -28,12 +28,20 @@ export default function ModalReasignarParadas({
     });
   }, [asignacion]);
 
-  // Inicializar selección con todas las pendientes
+  // Inicializar selección con todas las pendientes y limpiar estado al cerrar o cambiar ruta
   React.useEffect(() => {
-    if (abierto && paradasPendientes.length > 0) {
-      setParadasSeleccionadas(paradasPendientes.map((p) => p.IdPuntoVenta || p.id_punto_venta));
+    if (!abierto) {
+      setChoferDestinoId("");
+      setParadasSeleccionadas([]);
+      return;
     }
-  }, [abierto, paradasPendientes]);
+    setChoferDestinoId("");
+    if (paradasPendientes.length > 0) {
+      setParadasSeleccionadas(paradasPendientes.map((p) => p.IdPuntoVenta || p.id_punto_venta));
+    } else {
+      setParadasSeleccionadas([]);
+    }
+  }, [abierto, asignacion?.IdAsignacionRuta, paradasPendientes]);
 
   const opcionesRepartidoresDestino = useMemo(() => {
     const choferOrigenId = asignacion?.IdUsuarioRepartidor;

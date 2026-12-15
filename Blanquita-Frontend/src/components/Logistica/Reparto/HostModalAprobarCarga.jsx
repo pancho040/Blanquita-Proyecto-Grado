@@ -22,8 +22,12 @@ export default function HostModalAprobarCarga() {
   useEffect(() => {
     const unsub = suscribirAprobacionCarga((nuevoEstado) => {
       setModalState(nuevoEstado);
-      if (nuevoEstado.solicitud) {
+      if (!nuevoEstado.abierto) {
+        setSolicitudCargada(null);
+      } else if (nuevoEstado.solicitud) {
         setSolicitudCargada(nuevoEstado.solicitud);
+      } else {
+        setSolicitudCargada(null);
       }
     });
     return unsub;
@@ -36,6 +40,7 @@ export default function HostModalAprobarCarga() {
   useEffect(() => {
     if (!modalState.abierto) {
       setCargandoDetalle(false);
+      setSolicitudCargada(null);
       return;
     }
 
@@ -44,6 +49,8 @@ export default function HostModalAprobarCarga() {
       setSolicitudCargada(modalState.solicitud);
       return;
     }
+
+    setSolicitudCargada(null);
 
     let cancelado = false;
     const cargarDatos = async () => {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   PageHeader,
   BranchFilter,
@@ -26,7 +26,12 @@ import {
   PackageCheck,
   RefreshCw,
   Eye,
-  AlertTriangle
+  AlertTriangle,
+  Search,
+  Minus,
+  Plus,
+  RotateCcw,
+  UserCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -44,9 +49,31 @@ export default function GestionEnviosInventario({ usuario = null }) {
   });
 
   const [envios, setEnvios] = useState([]);
-  const paginacion = usePaginacion(envios, 10);
   const [filtroEstado, setFiltroEstado] = useState("TODOS");
+  const [busqueda, setBusqueda] = useState("");
+  const [fechaDesde, setFechaDesde] = useState("");
+  const [fechaHasta, setFechaHasta] = useState("");
   const [cargando, setCargando] = useState(true);
+
+  const enviosFiltrados = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    return (envios || []).filter((env) => {
+      if (q) {
+        const matchGuia = String(env.numero_guia || "").toLowerCase().includes(q);
+        const matchDest = String(env.destino_nombre || "").toLowerCase().includes(q);
+        const matchOrig = String(env.origen_nombre || "").toLowerCase().includes(q);
+        const matchChofer = String(env.chofer_nombre || "").toLowerCase().includes(q);
+        const matchReceptor = String(env.receptor_esperado_nombre || env.aprobado_por_nombre || "").toLowerCase().includes(q);
+        if (!matchGuia && !matchDest && !matchOrig && !matchChofer && !matchReceptor) return false;
+      }
+      const fechaEnv = String(env.fecha_creacion || env.created_at || env.fecha_despacho || "").slice(0, 10);
+      if (fechaDesde && fechaEnv && fechaEnv < fechaDesde) return false;
+      if (fechaHasta && fechaEnv && fechaEnv > fechaHasta) return false;
+      return true;
+    });
+  }, [envios, busqueda, fechaDesde, fechaHasta]);
+
+  const paginacion = usePaginacion(enviosFiltrados, 10);
 
   // Modal Crear
   const [modalCrearAbierto, setModalCrearAbierto] = useState(false);
@@ -58,9 +85,11 @@ export default function GestionEnviosInventario({ usuario = null }) {
     destino_id: 2,
     chofer_nombre: "",
     camion_placa: "",
+    receptor_esperado_nombre: "",
     observaciones: "",
     presentacion_id: 1,
-    cantidad_enviada: 100
+    cantidad_enviada: 100,
+    precio_salida_unitario: "",
   });
   const [guardandoCrear, setGuardandoCrear] = useState(false);
 
@@ -86,14 +115,18 @@ export default function GestionEnviosInventario({ usuario = null }) {
     try {
       const estadoParam = filtroEstado === "TODOS" ? null : filtroEstado;
       const sid = sucursal === "todas" ? null : sucursal;
-      const data = await ListarEnvios(estadoParam, sid);
+      const data = await ListarEnvios(estadoParam, sid, {
+        busqueda: busqueda.trim() || "",
+        fechaDesde: fechaDesde || "",
+        fechaHasta: fechaHasta || "",
+      });
       setEnvios(data || []);
     } catch (err) {
-      toast.error(err.message || "Error al cargar la lista de envíos.");
+      toast.error(err.message || "No se pudo cargar la lista de envíos. Intenta nuevamente.");
     } finally {
       setCargando(false);
     }
-  }, [filtroEstado, sucursal]);
+  }, [filtroEstado, sucursal, busqueda, fechaDesde, fechaHasta]);
 
   useEffect(() => {
     if (!cargandoAlcance) {
@@ -109,6 +142,8 @@ export default function GestionEnviosInventario({ usuario = null }) {
     }
     setGuardandoCrear(true);
     try {
+      const precioSalidaUnit = Number(formCrear.precio_salida_unitario || 0);
+      const cantNum = Math.max(1, Number(formCrear.cantidad_enviada) || 1);
       await CrearEnvio({
         numero_guia: formCrear.numero_guia,
         origen_tipo: formCrear.origen_tipo,
@@ -117,19 +152,22 @@ export default function GestionEnviosInventario({ usuario = null }) {
         destino_id: Number(formCrear.destino_id),
         chofer_nombre: formCrear.chofer_nombre,
         camion_placa: formCrear.camion_placa,
+        receptor_esperado_nombre: formCrear.receptor_esperado_nombre.trim() || null,
+        precio_salida_total: Number((precioSalidaUnit * cantNum).toFixed(2)),
         observaciones: formCrear.observaciones,
         detalles: [
           {
             presentacion_id: Number(formCrear.presentacion_id),
-            cantidad_enviada: Number(formCrear.cantidad_enviada)
+            cantidad_enviada: cantNum,
+            precio_salida_unitario: precioSalidaUnit,
           }
         ]
       });
-      toast.success("Envío registrado exitosamente en estado PENDIENTE.");
+      toast.success("Envío a sucursal registrado exitosamente en estado PENDIENTE.");
       setModalCrearAbierto(false);
       cargarEnvios();
     } catch (err) {
-      toast.error(err.message || "Error al registrar el envío.");
+      toast.error(err.message || "No se pudo registrar el envío. Intenta nuevamente.");
     } finally {
       setGuardandoCrear(false);
     }
@@ -231,7 +269,8 @@ export default function GestionEnviosInventario({ usuario = null }) {
     <div className="space-y-4">
       {/* Header */}
       <PageHeader
-        title="Envíos"
+        title="Envíos a Sucursales"
+        subtitle="Transferencias desde Planta Sucre hacia sucursales del sistema (Potosí, Tarija, etc.) con precio de salida y recepción verificada."
         branchFilter={
           <BranchFilter
             sucursal={sucursal}
@@ -261,18 +300,66 @@ export default function GestionEnviosInventario({ usuario = null }) {
         </button>
       </PageHeader>
 
-      {/* Filtros de Estado */}
-      <FiltroEstadoPills
-        opciones={[
-          { id: "TODOS", label: "Todos los Estados", count: envios.length },
-          { id: "PENDIENTE", label: "Pendiente", count: envios.filter(e => e.estado === "PENDIENTE").length },
-          { id: "EN_TRANSITO", label: "En Tránsito", count: envios.filter(e => e.estado === "EN_TRANSITO").length },
-          { id: "RECEPCIONADO", label: "Recepcionado", count: envios.filter(e => e.estado === "RECEPCIONADO").length },
-          { id: "ANULADO", label: "Anulado", count: envios.filter(e => e.estado === "ANULADO").length },
-        ]}
-        valorSeleccionado={filtroEstado}
-        alSeleccionar={setFiltroEstado}
-      />
+      {/* Filtros de Estado + Búsqueda y Fechas */}
+      <div className="space-y-2.5">
+        <FiltroEstadoPills
+          opciones={[
+            { id: "TODOS", label: "Todos los Estados", count: envios.length },
+            { id: "PENDIENTE", label: "Pendiente", count: envios.filter(e => e.estado === "PENDIENTE").length },
+            { id: "EN_TRANSITO", label: "En Tránsito", count: envios.filter(e => e.estado === "EN_TRANSITO").length },
+            { id: "RECEPCIONADO", label: "Recepcionado", count: envios.filter(e => e.estado === "RECEPCIONADO").length },
+            { id: "ANULADO", label: "Anulado", count: envios.filter(e => e.estado === "ANULADO").length },
+          ]}
+          valorSeleccionado={filtroEstado}
+          alSeleccionar={setFiltroEstado}
+        />
+
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-3 flex flex-wrap items-center gap-2.5 text-xs">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
+            <input
+              type="text"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar por N° guía, sucursal destino, chofer o receptor..."
+              className="w-full h-8 pl-8 pr-3 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded focus:outline-none focus:border-[#1C96C5]"
+            />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Desde:</span>
+            <input
+              type="date"
+              value={fechaDesde}
+              onChange={(e) => setFechaDesde(e.target.value)}
+              className="h-8 px-2 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded"
+            />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Hasta:</span>
+            <input
+              type="date"
+              value={fechaHasta}
+              onChange={(e) => setFechaHasta(e.target.value)}
+              className="h-8 px-2 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded"
+            />
+          </div>
+          {(busqueda || fechaDesde || fechaHasta) && (
+            <button
+              type="button"
+              onClick={() => {
+                setBusqueda("");
+                setFechaDesde("");
+                setFechaHasta("");
+              }}
+              className="h-8 px-2.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded inline-flex items-center gap-1 cursor-pointer"
+              title="Limpiar filtros"
+            >
+              <RotateCcw size={13} />
+              <span>Limpiar</span>
+            </button>
+          )}
+        </div>
+      </div>
 
       {/* Tabla de Envíos */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden">
@@ -282,10 +369,10 @@ export default function GestionEnviosInventario({ usuario = null }) {
               <tr>
                 <th className="px-3 py-2">N° Guía</th>
                 <th className="px-3 py-2">Origen</th>
-                <th className="px-3 py-2">Destino</th>
-                <th className="px-3 py-2">Transporte</th>
+                <th className="px-3 py-2">Sucursal Destino</th>
+                <th className="px-3 py-2">Receptor / Aprobado por</th>
+                <th className="px-3 py-2 text-right">Precio Salida</th>
                 <th className="px-3 py-2 text-center">Estado</th>
-                <th className="px-3 py-2 text-center">Desc. Planta</th>
                 <th className="px-3 py-2 text-right">Acciones</th>
               </tr>
             </thead>
@@ -294,10 +381,10 @@ export default function GestionEnviosInventario({ usuario = null }) {
                 Array.from({ length: 5 }).map((_, idx) => (
                   <SkeletonRow key={idx} cols={7} rowIdx={idx} />
                 ))
-              ) : envios.length === 0 ? (
+              ) : enviosFiltrados.length === 0 ? (
                 <tr>
                   <td colSpan="7" className="py-12 text-center text-slate-600 dark:text-slate-400">
-                    No se encontraron remisiones en este estado.
+                    No se encontraron envíos a sucursales con los filtros actuales.
                   </td>
                 </tr>
               ) : (
@@ -309,18 +396,28 @@ export default function GestionEnviosInventario({ usuario = null }) {
                     </td>
                     <td className="px-3 py-2 text-xs">
                       <span className="font-medium text-slate-900 dark:text-slate-100">{env.destino_nombre || `${env.destino_tipo} #${env.destino_id}`}</span>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {env.chofer_nombre ? `${env.chofer_nombre} (${env.camion_placa || "S/P"})` : "Sin chofer"}
+                      </div>
                     </td>
                     <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400">
-                      {env.chofer_nombre ? `${env.chofer_nombre} (${env.camion_placa || "S/P"})` : "Sin chofer"}
-                    </td>
-                    <td className="px-3 py-2 text-xs text-center">{renderBadgeEstado(env.estado)}</td>
-                    <td className="px-3 py-2 text-xs text-center">
-                      {env.descuento_planta_aplicado ? (
-                        <StatusBadge estado="APROBADO" label="Aplicado" />
-                      ) : (
-                        <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400">No</span>
+                      <div>
+                        <span className="text-[10px] text-slate-400">Esp.: </span>
+                        <span className="font-medium text-slate-800 dark:text-slate-200">{env.receptor_esperado_nombre || "Encargado de Sede"}</span>
+                      </div>
+                      {(env.aprobado_por_nombre || env.recibido_por_nombre) && (
+                        <div className="text-[11px] text-emerald-700 dark:text-emerald-400 flex items-center gap-1 mt-0.5">
+                          <UserCheck size={11} />
+                          <span>Recibió: {env.aprobado_por_nombre || env.recibido_por_nombre}</span>
+                        </div>
                       )}
                     </td>
+                    <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
+                      {Number(env.precio_salida_total || 0) > 0
+                        ? `Bs. ${Number(env.precio_salida_total).toFixed(2)}`
+                        : "—"}
+                    </td>
+                    <td className="px-3 py-2 text-xs text-center">{renderBadgeEstado(env.estado)}</td>
                     <td className="px-3 py-2 text-xs text-right space-x-1 whitespace-nowrap">
                       <button
                         type="button"
@@ -401,7 +498,7 @@ export default function GestionEnviosInventario({ usuario = null }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <SelectField
-                etiqueta="Origen"
+                etiqueta="Origen (Planta / Sucursal)"
                 value={`${formCrear.origen_tipo}_${formCrear.origen_id}`}
                 onValueChange={(val) => {
                   const [tipo, id] = val.split("_");
@@ -411,10 +508,11 @@ export default function GestionEnviosInventario({ usuario = null }) {
                   { value: "PLANTA_1", label: "Planta Sucre" },
                   { value: "SUCURSAL_1", label: "Sucursal Sucre" },
                   { value: "SUCURSAL_2", label: "Sucursal Potosí" },
+                  { value: "SUCURSAL_3", label: "Sucursal Tarija" },
                 ]}
               />
               <SelectField
-                etiqueta="Destino"
+                etiqueta="Sucursal Destino"
                 value={`${formCrear.destino_tipo}_${formCrear.destino_id}`}
                 onValueChange={(val) => {
                   const [tipo, id] = val.split("_");
@@ -422,15 +520,16 @@ export default function GestionEnviosInventario({ usuario = null }) {
                 }}
                 opciones={[
                   { value: "SUCURSAL_2", label: "Sucursal Potosí" },
+                  { value: "SUCURSAL_3", label: "Sucursal Tarija" },
                   { value: "SUCURSAL_1", label: "Sucursal Sucre" },
                   { value: "PLANTA_1", label: "Planta Sucre" },
                 ]}
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="text-xs font-semibold text-slate-800 dark:text-slate-200 block mb-1">Chofer / Repartidor:</label>
+                <label className="text-xs font-semibold text-slate-800 dark:text-slate-200 block mb-1">Chofer / Transporte:</label>
                 <input
                   type="text"
                   placeholder="Ej. Juan Pérez"
@@ -449,9 +548,19 @@ export default function GestionEnviosInventario({ usuario = null }) {
                   className="w-full h-9 px-3 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded focus:outline-none focus:border-[#1C96C5] focus:ring-1 focus:ring-[#1C96C5] font-mono uppercase"
                 />
               </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-800 dark:text-slate-200 block mb-1">Receptor Esperado en Sede:</label>
+                <input
+                  type="text"
+                  placeholder="Ej. Encargado Almacén Potosí"
+                  value={formCrear.receptor_esperado_nombre}
+                  onChange={(e) => setFormCrear({ ...formCrear, receptor_esperado_nombre: e.target.value })}
+                  className="w-full h-9 px-3 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded focus:outline-none focus:border-[#1C96C5] focus:ring-1 focus:ring-[#1C96C5]"
+                />
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="text-xs font-semibold text-slate-800 dark:text-slate-200 block mb-1">Presentación (ID):</label>
                 <input
@@ -466,13 +575,53 @@ export default function GestionEnviosInventario({ usuario = null }) {
               </div>
               <div>
                 <label className="text-xs font-semibold text-slate-800 dark:text-slate-200 block mb-1">Cantidad de Bultos:</label>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormCrear((p) => ({
+                        ...p,
+                        cantidad_enviada: Math.max(1, Number(p.cantidad_enviada || 1) - 1),
+                      }))
+                    }
+                    className="h-9 w-9 inline-flex items-center justify-center rounded border bg-red-50 text-red-700 border-red-300 hover:bg-red-100 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800 cursor-pointer shrink-0"
+                    title="Disminuir cantidad"
+                  >
+                    <Minus size={14} />
+                  </button>
+                  <input
+                    type="number"
+                    min="1"
+                    placeholder="Ej. 100"
+                    required
+                    value={formCrear.cantidad_enviada}
+                    onChange={(e) => setFormCrear({ ...formCrear, cantidad_enviada: e.target.value })}
+                    className="w-full h-9 px-2 text-center text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded focus:outline-none focus:border-[#1C96C5] font-mono font-bold"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormCrear((p) => ({
+                        ...p,
+                        cantidad_enviada: Number(p.cantidad_enviada || 0) + 1,
+                      }))
+                    }
+                    className="h-9 w-9 inline-flex items-center justify-center rounded border bg-sky-50 text-sky-700 border-sky-300 hover:bg-sky-100 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800 cursor-pointer shrink-0"
+                    title="Aumentar cantidad"
+                  >
+                    <Plus size={14} />
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-800 dark:text-slate-200 block mb-1">Precio Salida Unit. (Bs):</label>
                 <input
                   type="number"
-                  min="1"
-                  placeholder="Ej. 100"
-                  required
-                  value={formCrear.cantidad_enviada}
-                  onChange={(e) => setFormCrear({ ...formCrear, cantidad_enviada: e.target.value })}
+                  step="0.01"
+                  min="0"
+                  placeholder="Ej. 15.00"
+                  value={formCrear.precio_salida_unitario}
+                  onChange={(e) => setFormCrear({ ...formCrear, precio_salida_unitario: e.target.value })}
                   className="w-full h-9 px-3 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded focus:outline-none focus:border-[#1C96C5] focus:ring-1 focus:ring-[#1C96C5] font-mono"
                 />
               </div>
@@ -544,17 +693,45 @@ export default function GestionEnviosInventario({ usuario = null }) {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <div>
                             <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-0.5">Recibido:</label>
-                            <input
-                              type="number"
-                              min="0"
-                              max={enviada}
-                              required
-                              value={cantidadesRecibidas[pid] ?? enviada}
-                              onChange={(e) =>
-                                setCantidadesRecibidas({ ...cantidadesRecibidas, [pid]: e.target.value })
-                              }
-                              className="w-full h-8 px-2.5 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded font-mono font-bold focus:outline-none focus:border-[#1C96C5]"
-                            />
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setCantidadesRecibidas((prev) => ({
+                                    ...prev,
+                                    [pid]: Math.max(0, Number(prev[pid] ?? enviada) - 1),
+                                  }))
+                                }
+                                className="h-8 w-8 inline-flex items-center justify-center rounded border bg-red-50 text-red-700 border-red-300 hover:bg-red-100 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800 cursor-pointer shrink-0"
+                                title="Disminuir recibido"
+                              >
+                                <Minus size={13} />
+                              </button>
+                              <input
+                                type="number"
+                                min="0"
+                                max={enviada}
+                                required
+                                value={cantidadesRecibidas[pid] ?? enviada}
+                                onChange={(e) =>
+                                  setCantidadesRecibidas({ ...cantidadesRecibidas, [pid]: e.target.value })
+                                }
+                                className="w-full h-8 px-2 text-center text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded font-mono font-bold focus:outline-none focus:border-[#1C96C5]"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setCantidadesRecibidas((prev) => ({
+                                    ...prev,
+                                    [pid]: Math.min(enviada, Number(prev[pid] ?? enviada) + 1),
+                                  }))
+                                }
+                                className="h-8 w-8 inline-flex items-center justify-center rounded border bg-sky-50 text-sky-700 border-sky-300 hover:bg-sky-100 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800 cursor-pointer shrink-0"
+                                title="Aumentar recibido"
+                              >
+                                <Plus size={13} />
+                              </button>
+                            </div>
                           </div>
                           <div>
                             <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-0.5">Diferencia (Merma):</label>
@@ -653,8 +830,22 @@ export default function GestionEnviosInventario({ usuario = null }) {
                   <span className="font-medium text-slate-800 dark:text-slate-200">{envioDetalle.chofer_nombre || "-"} ({envioDetalle.camion_placa || "-"})</span>
                 </div>
                 <div>
-                  <span className="text-slate-600 dark:text-slate-400 block">Descuento Planta Sucre:</span>
-                  <span className="font-medium text-slate-800 dark:text-slate-200">{envioDetalle.descuento_planta_aplicado ? "Sí (Aplicado)" : "No"}</span>
+                  <span className="text-slate-600 dark:text-slate-400 block">Receptor Esperado:</span>
+                  <span className="font-medium text-slate-800 dark:text-slate-200">{envioDetalle.receptor_esperado_nombre || "Encargado de Sede"}</span>
+                </div>
+                <div>
+                  <span className="text-slate-600 dark:text-slate-400 block">Aprobado / Recibido por:</span>
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                    {envioDetalle.aprobado_por_nombre || envioDetalle.recibido_por_nombre || "Pendiente de recepción"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-600 dark:text-slate-400 block">Precio de Salida Total:</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
+                    {Number(envioDetalle.precio_salida_total || 0) > 0
+                      ? `Bs. ${Number(envioDetalle.precio_salida_total).toFixed(2)}`
+                      : "—"}
+                  </span>
                 </div>
               </div>
 
@@ -668,6 +859,7 @@ export default function GestionEnviosInventario({ usuario = null }) {
                         <tr>
                           <th className="px-3 py-2">Código</th>
                           <th className="px-3 py-2">Producto</th>
+                          <th className="px-3 py-2 text-right">Precio Salida</th>
                           <th className="px-3 py-2 text-right">Enviado</th>
                           <th className="px-3 py-2 text-right">Recibido</th>
                         </tr>
@@ -677,6 +869,9 @@ export default function GestionEnviosInventario({ usuario = null }) {
                           <tr key={d.id}>
                             <td className="px-3 py-2 text-xs font-mono font-medium text-slate-800 dark:text-slate-200">{d.codigo_presentacion}</td>
                             <td className="px-3 py-2 text-xs">{d.nombre_producto} ({d.tipo_contenedor})</td>
+                            <td className="px-3 py-2 text-xs text-right font-mono text-slate-700 dark:text-slate-300">
+                              {Number(d.precio_salida_unitario || 0) > 0 ? `Bs. ${Number(d.precio_salida_unitario).toFixed(2)}` : "—"}
+                            </td>
                             <td className="px-3 py-2 text-xs text-right font-mono font-bold text-slate-900 dark:text-slate-100">{Number(d.cantidad_enviada).toFixed(0)}</td>
                             <td className="px-3 py-2 text-xs text-right font-mono font-bold text-emerald-700 dark:text-emerald-400">{Number(d.cantidad_recibida).toFixed(0)}</td>
                           </tr>

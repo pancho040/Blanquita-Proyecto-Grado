@@ -266,8 +266,6 @@ export default function BoletaPagoModal({
   abierto, 
   onCerrar 
 }) {
-  if (!abierto) return null;
-
   const [boleta, setBoleta] = useState(null);
   const [listaBoletas, setListaBoletas] = useState([]);
   const [cargando, setCargando] = useState(false);
@@ -317,6 +315,8 @@ export default function BoletaPagoModal({
   const handleImprimir = () => {
     window.print();
   };
+
+  if (!abierto) return null;
 
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>

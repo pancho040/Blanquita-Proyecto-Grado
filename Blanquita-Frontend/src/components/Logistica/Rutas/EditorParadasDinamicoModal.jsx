@@ -46,6 +46,7 @@ export default function EditorParadasDinamicoModal({
   const [modalMoverAbierto, setModalMoverAbierto] = useState(false);
   const [rutaDestinoId, setRutaDestinoId] = useState("");
   const [rutasDisponibles, setRutasDisponibles] = useState([]);
+  const [trasladando, setTrasladando] = useState(false);
 
   // Selector para agregar nueva parada
   const [puntoSeleccionado, setPuntoSeleccionado] = useState("");
@@ -73,10 +74,32 @@ export default function EditorParadasDinamicoModal({
       } catch {}
     }
 
-    // Normalizar paradas asegurando OrdenVisita 1..N, frecuencia y productos habituales
+    const parsearItems = (raw) => {
+      if (!raw) return [];
+      if (Array.isArray(raw)) return raw;
+      if (typeof raw === "string") {
+        try {
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+      return [];
+    };
+
+    // Normalizar paradas asegurando OrdenVisita 1..N, frecuencia y productos habituales reales
     const normalizadas = initialParadas.map((p, idx) => {
       const pvId = p.IdPuntoVenta || p.id_punto_venta || p.idPuntoVenta;
       const cfg = paradasConfig[pvId] || {};
+      const itemsProg = parsearItems(p.itemsProgramados || p.items_programados_json || p.ItemsProgramadosJson);
+      const totalEst = itemsProg.reduce(
+        (acc, it) => acc + Number(it.Subtotal ?? (Number(it.Cantidad || 0) * Number(it.PrecioUnitario || 0))),
+        0
+      );
+      const resumenItems = itemsProg.length > 0
+        ? itemsProg.map((it) => `${it.Nombre || it.nombre || "Producto"} (${it.Cantidad || it.cantidad || 0} un.)`).join(", ")
+        : "";
       return {
         ...p,
         IdPuntoVenta: pvId,
@@ -84,8 +107,10 @@ export default function EditorParadasDinamicoModal({
         NombrePuntoVenta: p.NombrePuntoVenta || p.nombre_punto_venta || "",
         Direccion: p.Direccion || p.direccion || "",
         OrdenVisita: idx + 1,
-        frecuencia: p.frecuencia || p.Frecuencia || cfg.frecuencia || "DIARIO",
-        productosHabituales: p.productosHabituales || p.ProductosHabituales || cfg.productosHabituales || "Papel Higiénico Clásico (20 paq), Servilletas (10 paq)",
+        itemsProgramados: itemsProg,
+        totalEstimadoParada: totalEst,
+        frecuencia: p.frecuencia_visita || p.frecuencia || p.Frecuencia || cfg.frecuencia || "DIARIO",
+        productosHabituales: resumenItems || p.productosHabituales || p.ProductosHabituales || cfg.productosHabituales || "",
         // Si ya fue entregada o cobrada hoy
         estado: p.Estado || p.estado || (p.Entregado ? "ENTREGADO" : "PENDIENTE"),
         esEjecutada: Boolean(
@@ -103,13 +128,13 @@ export default function EditorParadasDinamicoModal({
     setParadas(normalizadas);
     setPosicionInsertar(normalizadas.length + 1);
 
-    // Cargar rutas disponibles para opción de mover parada
+    // Cargar rutas disponibles para opción de mover parada (excluyendo la ruta actual)
+    const idActual = ruta?.IdRutaDistribucion || asignacion?.IdRutaDistribucion;
     ObtenerRutas(null, sucursal).then((res) => {
       const lista = Array.isArray(res) ? res : [];
-      setRutasDisponibles(lista);
-      if (lista.length > 0) {
-        setRutaDestinoId(String(lista[0].IdRutaDistribucion));
-      }
+      const otrasRutas = lista.filter((r) => String(r.IdRutaDistribucion) !== String(idActual));
+      setRutasDisponibles(otrasRutas);
+      setRutaDestinoId(otrasRutas.length > 0 ? String(otrasRutas[0].IdRutaDistribucion) : "");
     }).catch(() => {});
   }, [abierto, asignacion, ruta, sucursal]);
 
@@ -244,27 +269,34 @@ export default function EditorParadasDinamicoModal({
   };
 
   const confirmarMoverParada = async () => {
-    if (!paradaParaMover || !rutaDestinoId) return;
+    if (!paradaParaMover || !rutaDestinoId || trasladando) return;
 
     const idRutaOrigen = ruta?.IdRutaDistribucion || asignacion?.IdRutaDistribucion;
-    if (idRutaOrigen) {
-      try {
-        await MoverParadaRuta(paradaParaMover.IdPuntoVenta, idRutaOrigen, rutaDestinoId);
-        toast.success("Cliente trasladado a la ruta destino. Orden recalculado.");
-      } catch (err) {
-        toast.error(err.message || "Error al mover cliente de ruta");
-        return;
-      }
+    if (idRutaOrigen && String(rutaDestinoId) === String(idRutaOrigen)) {
+      toast.error("Seleccione una ruta destino diferente a la ruta actual");
+      return;
     }
 
-    // Remover de la lista local de la ruta actual
-    const filtradas = paradas.filter((p) => p.IdPuntoVenta !== paradaParaMover.IdPuntoVenta);
-    const reordenadas = reordenarCompacto(filtradas);
-    setParadas(reordenadas);
-    setModalMoverAbierto(false);
+    setTrasladando(true);
+    try {
+      if (idRutaOrigen) {
+        await MoverParadaRuta(paradaParaMover.IdPuntoVenta, idRutaOrigen, rutaDestinoId);
+        toast.success("Cliente trasladado a la ruta destino. Orden recalculado.");
+      }
 
-    if (alGuardar) {
-      alGuardar(reordenadas);
+      // Remover de la lista local de la ruta actual
+      const filtradas = paradas.filter((p) => p.IdPuntoVenta !== paradaParaMover.IdPuntoVenta);
+      const reordenadas = reordenarCompacto(filtradas);
+      setParadas(reordenadas);
+      setModalMoverAbierto(false);
+
+      if (alGuardar) {
+        alGuardar(reordenadas);
+      }
+    } catch (err) {
+      toast.error(err.message || "Error al mover cliente de ruta");
+    } finally {
+      setTrasladando(false);
     }
   };
 
@@ -494,16 +526,39 @@ export default function EditorParadasDinamicoModal({
                             </div>
 
                             <div className="flex items-center gap-1 flex-1 min-w-[220px]">
-                              <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">Habitual:</span>
+                              <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">Productos:</span>
                               <input
                                 type="text"
                                 value={parada.productosHabituales || ""}
                                 onChange={(e) => actualizarProductosHabituales(index, e.target.value)}
-                                placeholder="Ej: Clásico (20 paq), Servilletas (10 paq)..."
+                                placeholder="Ej: Económico ECN-P20 (15 un.), EcoPack ECO-J06 (6 un.)"
                                 className="h-6 text-[11px] px-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 w-full focus:outline-none focus:border-sky-500"
                               />
                             </div>
                           </div>
+                          {Array.isArray(parada.itemsProgramados) && parada.itemsProgramados.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                              {parada.itemsProgramados.map((it, idxIt) => (
+                                <span
+                                  key={`${parada.IdPuntoVenta}-ed-it-${idxIt}`}
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 text-[10px] text-slate-700 dark:text-slate-200"
+                                >
+                                  <strong className="font-mono text-[#157A9E] dark:text-[#38BDF8]">{it.Cantidad || it.cantidad}×</strong>
+                                  <span>{it.Nombre || it.nombre}</span>
+                                  {Number(it.PrecioUnitario || 0) > 0 && (
+                                    <span className="font-mono text-slate-500 dark:text-slate-400">
+                                      (Bs. {Number(it.PrecioUnitario).toFixed(2)})
+                                    </span>
+                                  )}
+                                </span>
+                              ))}
+                              {Number(parada.totalEstimadoParada || 0) > 0 && (
+                                <span className="text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-300">
+                                  · Est. Bs. {Number(parada.totalEstimadoParada).toFixed(2)}
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -653,6 +708,7 @@ export default function EditorParadasDinamicoModal({
               type="button"
               variant="outline"
               size="sm"
+              disabled={trasladando}
               onClick={() => setModalMoverAbierto(false)}
             >
               Cancelar
@@ -660,10 +716,11 @@ export default function EditorParadasDinamicoModal({
             <Button
               type="button"
               size="sm"
+              disabled={trasladando || !rutaDestinoId}
               onClick={confirmarMoverParada}
               className="bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-foreground)]"
             >
-              Confirmar Traslado
+              {trasladando ? "Trasladando..." : "Confirmar Traslado"}
             </Button>
           </DialogFooter>
         </DialogContent>

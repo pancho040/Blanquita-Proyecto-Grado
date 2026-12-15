@@ -9,14 +9,17 @@ import {
   Eye,
   Printer,
   FileText,
-  AlertCircle,
   Building,
   Trash2,
   Plus,
+  Minus,
   Sparkles,
   RefreshCw,
   UserCheck,
-  UserPlus
+  UserPlus,
+  FileSpreadsheet,
+  CreditCard,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,7 +37,9 @@ import {
   ObtenerNotaVentaDetalle,
   CrearNotaVenta,
   ObtenerClientesCxC,
+  RegistrarAbonoDirectoCxC,
 } from "@/services/Contabilidad/cuentasCobrarService";
+import { ObtenerRepartidores } from "@/services/Logistica/RutaService";
 import { ObtenerPrecios } from "@/services/Logistica/PrecioService";
 import PaginacionTabla from "@/components/common/PaginacionTabla";
 import FiltroEstadoPills from "@/components/common/FiltroEstadoPills";
@@ -42,7 +47,6 @@ import { SkeletonRow } from "@/components/common/LoadingStates";
 import ModalImportarExcel from "./ModalImportarExcel";
 import StatusBadge from "@/components/common/StatusBadge";
 import { ImportarNotasVenta } from "@/services/Contabilidad/importacionService";
-import { FileSpreadsheet } from "lucide-react";
 import { cache, invalidateContabilidad } from "@/lib/cacheService";
 
 const PRODUCTOS_BASE = [
@@ -71,11 +75,18 @@ export default function GestionNotasVenta({ usuario }) {
 
   const [notas, setNotas] = useState([]);
   const [clientes, setClientes] = useState([]);
+  const [choferes, setChoferes] = useState([]);
   const [cargando, setCargando] = useState(true);
 
-  // Filtros y paginación
+  // Filtros completos
   const [busqueda, setBusqueda] = useState("");
   const [filtroEstadoPago, setFiltroEstadoPago] = useState("TODOS");
+  const [filtroCliente, setFiltroCliente] = useState("TODOS");
+  const [filtroChofer, setFiltroChofer] = useState("TODOS");
+  const [fechaDesde, setFechaDesde] = useState("");
+  const [fechaHasta, setFechaHasta] = useState("");
+
+  // Paginación
   const [pagina, setPagina] = useState(1);
   const [limite, setLimite] = useState(10);
   const [totalRegistros, setTotalRegistros] = useState(0);
@@ -85,36 +96,45 @@ export default function GestionNotasVenta({ usuario }) {
   const [modalNuevaOpen, setModalNuevaOpen] = useState(false);
   const [modalDetalleOpen, setModalDetalleOpen] = useState(false);
   const [modalImportarOpen, setModalImportarOpen] = useState(false);
+  const [modalPagoRapidoOpen, setModalPagoRapidoOpen] = useState(false);
   const [notaSeleccionada, setNotaSeleccionada] = useState(null);
   const [detalleNota, setDetalleNota] = useState(null);
 
+  // Pago rápido sobre nota con saldo pendiente
+  const [montoPagoRapido, setMontoPagoRapido] = useState("");
+  const [metodoPagoRapido, setMetodoPagoRapido] = useState("Efectivo");
+  const [refPagoRapido, setRefPagoRapido] = useState("");
+  const [guardandoPagoRapido, setGuardandoPagoRapido] = useState(false);
+
   // Formulario Nueva Nota
-  const valorInicialForm = useCallback(() => ({
-    numero_nota: "",
-    numero_entrega: "",
-    destino: "Sucre",
-    tipo_cliente: "registrado", // "registrado" | "ocasional"
-    id_cliente: "",
-    cliente_nombre_libre: "",
-    id_sucursal: sucursal !== "todas" && sucursal ? Number(sucursal) : 1,
-    numero_camion: "1",
-    chofer: "",
-    placa: "",
-    flete_chofer: "0",
-    condicion_venta: "Crédito",
-    metodo_pago: "Efectivo",
-    dias_credito: "15",
-    observaciones: "",
-    items: [
-      { id: 1, presentacion: "MEGA 12R", paquetes: "0", precio_unitario: "120.00", es_bonificacion: false }
-    ],
-  }), [sucursal]);
+  const valorInicialForm = useCallback(
+    () => ({
+      numero_nota: "",
+      numero_entrega: "",
+      destino: "Sucre",
+      tipo_cliente: "registrado",
+      id_cliente: "",
+      cliente_nombre_libre: "",
+      id_sucursal: sucursal !== "todas" && sucursal ? Number(sucursal) : 1,
+      numero_camion: "1",
+      chofer: "",
+      placa: "",
+      flete_chofer: "0",
+      condicion_venta: "Crédito",
+      metodo_pago: "Efectivo",
+      dias_credito: "15",
+      observaciones: "",
+      items: [
+        { id: 1, presentacion: "MEGA 12R", paquetes: "1", precio_unitario: "120.00", es_bonificacion: false },
+      ],
+    }),
+    [sucursal]
+  );
 
   const [formNota, setFormNota] = useState(valorInicialForm);
   const [catalogoPrecios, setCatalogoPrecios] = useState([]);
   const [guardandoNota, setGuardandoNota] = useState(false);
 
-  // Cargar catálogo de precios oficial de la sucursal seleccionada
   useEffect(() => {
     if (!modalNuevaOpen) return;
     const sid = Number(formNota.id_sucursal) || (sucursal !== "todas" ? Number(sucursal) : 1);
@@ -126,7 +146,6 @@ export default function GestionNotasVenta({ usuario }) {
       .catch(() => setCatalogoPrecios([]));
   }, [modalNuevaOpen, formNota.id_sucursal, sucursal]);
 
-  // Lista unificada de nombres de presentaciones
   const listaPresentacionesDisponibles = useMemo(() => {
     const nombres = new Set(PRODUCTOS_BASE.map((p) => p.nombre));
     (catalogoPrecios || []).forEach((cp) => {
@@ -136,24 +155,20 @@ export default function GestionNotasVenta({ usuario }) {
     return Array.from(nombres);
   }, [catalogoPrecios]);
 
-  // Cálculo en tiempo real de subtotales y totales
   const calculosNota = useMemo(() => {
     const items = formNota.items || [];
     let totalPaquetes = 0;
     let totalBonificacion = 0;
     let totalNeto = 0;
-
     items.forEach((it) => {
       const cant = parseInt(it.paquetes, 10) || 0;
       const pu = parseFloat(it.precio_unitario) || 0;
-      if (it.es_bonificacion) {
-        totalBonificacion += cant;
-      } else {
+      if (it.es_bonificacion) totalBonificacion += cant;
+      else {
         totalPaquetes += cant;
         totalNeto += cant * pu;
       }
     });
-
     return {
       totalPaquetes,
       totalBonificacion,
@@ -161,19 +176,12 @@ export default function GestionNotasVenta({ usuario }) {
     };
   }, [formNota.items]);
 
-  // Manejadores de filas dinámicas
   const agregarFilaItem = () => {
     setFormNota((prev) => ({
       ...prev,
       items: [
         ...prev.items,
-        {
-          id: Date.now(),
-          presentacion: "MEGA 12R",
-          paquetes: "0",
-          precio_unitario: "120.00",
-          es_bonificacion: false,
-        },
+        { id: Date.now(), presentacion: "MEGA 12R", paquetes: "1", precio_unitario: "120.00", es_bonificacion: false },
       ],
     }));
   };
@@ -181,13 +189,10 @@ export default function GestionNotasVenta({ usuario }) {
   const eliminarFilaItem = (id) => {
     setFormNota((prev) => {
       if (prev.items.length <= 1) {
-        toast.info("Debe haber al menos una fila de producto en la nota.");
+        toast.info("Debe haber al menos un ítem en la nota.");
         return prev;
       }
-      return {
-        ...prev,
-        items: prev.items.filter((it) => it.id !== id),
-      };
+      return { ...prev, items: prev.items.filter((it) => it.id !== id) };
     });
   };
 
@@ -201,16 +206,25 @@ export default function GestionNotasVenta({ usuario }) {
           const matchCat = catalogoPrecios.find(
             (p) => (p.CodigoPresentacion || p.NombreProducto) === valor
           );
-          if (matchCat && matchCat.PrecioUnitario != null) {
-            actualizado.precio_unitario = Number(matchCat.PrecioUnitario).toFixed(2);
+          if (matchCat && (matchCat.precio_venta ?? matchCat.PrecioUnitario) != null) {
+            actualizado.precio_unitario = Number(matchCat.precio_venta ?? matchCat.PrecioUnitario).toFixed(2);
           } else {
             const matchBase = PRODUCTOS_BASE.find((p) => p.nombre === valor);
-            if (matchBase) {
-              actualizado.precio_unitario = Number(matchBase.precio).toFixed(2);
-            }
+            if (matchBase) actualizado.precio_unitario = Number(matchBase.precio).toFixed(2);
           }
         }
         return actualizado;
+      }),
+    }));
+  };
+
+  const ajustarCantidadPaquetes = (id, delta) => {
+    setFormNota((prev) => ({
+      ...prev,
+      items: prev.items.map((it) => {
+        if (it.id !== id) return it;
+        const actual = parseInt(it.paquetes, 10) || 0;
+        return { ...it, paquetes: String(Math.max(0, actual + delta)) };
       }),
     }));
   };
@@ -226,7 +240,6 @@ export default function GestionNotasVenta({ usuario }) {
         es_bonificacion: false,
       })),
     }));
-    toast.info("Se cargaron las 7 presentaciones estándar de Papelera Blanquita.");
   };
 
   const generarNumeroNota = () => {
@@ -238,105 +251,176 @@ export default function GestionNotasVenta({ usuario }) {
     setFormNota((prev) => ({ ...prev, numero_nota: `NV-${yy}${mm}${dd}-${rnd}` }));
   };
 
+  const hayFiltrosActivos = Boolean(
+    busqueda.trim() ||
+      filtroEstadoPago !== "TODOS" ||
+      filtroCliente !== "TODOS" ||
+      filtroChofer !== "TODOS" ||
+      fechaDesde ||
+      fechaHasta
+  );
+
+  const limpiarFiltros = () => {
+    setBusqueda("");
+    setFiltroEstadoPago("TODOS");
+    setFiltroCliente("TODOS");
+    setFiltroChofer("TODOS");
+    setFechaDesde("");
+    setFechaHasta("");
+    setPagina(1);
+  };
+
   const cargarDatos = useCallback(async () => {
     try {
       setCargando(true);
       const sid = sucursal === "todas" ? null : sucursal;
       const cacheKeyClientes = `contabilidad:clientesCxC:${sid || "todas"}`;
+      const cacheKeyChoferes = `contabilidad:choferesNV:${sid || "todas"}`;
 
       let clientesData = cache.get(cacheKeyClientes);
+      let choferesData = cache.get(cacheKeyChoferes);
+
       const peticiones = [
         ObtenerNotasVenta({
           page: pagina,
           limit: limite,
+          idCliente: filtroCliente !== "TODOS" ? Number(filtroCliente) : null,
+          idChofer: filtroChofer !== "TODOS" ? Number(filtroChofer) : null,
           estadoPago: filtroEstadoPago !== "TODOS" ? filtroEstadoPago : null,
+          fechaDesde: fechaDesde || null,
+          fechaHasta: fechaHasta || null,
           busqueda: busqueda.trim(),
           idSucursal: sid,
         }),
       ];
 
-      if (!clientesData) {
-        peticiones.push(ObtenerClientesCxC(sid).catch(() => []));
-      }
+      if (!clientesData) peticiones.push(ObtenerClientesCxC(sid).catch(() => []));
+      if (!choferesData) peticiones.push(ObtenerRepartidores(sid).catch(() => []));
 
       const resultados = await Promise.all(peticiones);
       const notasRes = resultados[0];
 
+      let idx = 1;
       if (!clientesData) {
-        const cRes = resultados[1];
+        const cRes = resultados[idx++];
         clientesData = Array.isArray(cRes) ? cRes : cRes?.items || [];
         cache.set(cacheKeyClientes, clientesData, 300);
       }
+      if (!choferesData) {
+        const chRes = resultados[idx++];
+        choferesData = Array.isArray(chRes) ? chRes : chRes?.items || [];
+        cache.set(cacheKeyChoferes, choferesData, 300);
+      }
 
-      const items = Array.isArray(notasRes) ? notasRes : (notasRes?.items || []);
+      const items = Array.isArray(notasRes) ? notasRes : notasRes?.items || [];
       setNotas(items);
       const total = notasRes?.total != null ? notasRes.total : items.length;
       setTotalRegistros(total);
       setTotalPaginas(notasRes?.total_paginas || Math.max(1, Math.ceil(total / limite)));
-
       setClientes(clientesData);
-    } catch (err) {
-      toast.error("Error al cargar notas de venta: " + err.message);
+      setChoferes(choferesData);
+    } catch {
+      toast.error("No se pudieron cargar las notas de venta. Intenta nuevamente o contacta a soporte.");
     } finally {
       setCargando(false);
     }
-  }, [pagina, limite, filtroEstadoPago, busqueda, sucursal]);
+  }, [pagina, limite, filtroCliente, filtroChofer, filtroEstadoPago, fechaDesde, fechaHasta, busqueda, sucursal]);
 
-  // Sincronización eficiente con debounce de 250 ms para búsqueda
   useEffect(() => {
     if (cargandoAlcance) return;
     const timer = setTimeout(() => {
       cargarDatos();
-    }, 250);
+    }, 220);
     return () => clearTimeout(timer);
   }, [cargarDatos, cargandoAlcance]);
 
-  const verDetalle = async (nota) => {
+  const verDetalle = async (nota, autoImprimir = false) => {
     setNotaSeleccionada(nota);
     try {
       const data = await ObtenerNotaVentaDetalle(nota.IdNotaVenta);
       setDetalleNota(data);
       setModalDetalleOpen(true);
+      if (autoImprimir) {
+        setTimeout(() => window.print(), 250);
+      }
+    } catch {
+      toast.error("No se pudo cargar el detalle de la nota de venta.");
+    }
+  };
+
+  const abrirPagoRapido = (nota) => {
+    setNotaSeleccionada(nota);
+    setMontoPagoRapido(String(Number(nota.SaldoPendiente || 0).toFixed(2)));
+    setMetodoPagoRapido("Efectivo");
+    setRefPagoRapido("");
+    setModalPagoRapidoOpen(true);
+  };
+
+  const handleConfirmarPagoRapido = async (e) => {
+    e.preventDefault();
+    if (!notaSeleccionada) return;
+    const monto = parseFloat(montoPagoRapido);
+    if (isNaN(monto) || monto <= 0) {
+      toast.error("Ingresa un monto válido mayor a 0.");
+      return;
+    }
+    const idCuenta = notaSeleccionada.IdCuentaCobrar || notaSeleccionada.id_cuenta_cobrar;
+    if (!idCuenta) {
+      toast.info("Esta nota no tiene una cuenta por cobrar activa asociada. Revisa su detalle.");
+      setModalPagoRapidoOpen(false);
+      verDetalle(notaSeleccionada);
+      return;
+    }
+
+    try {
+      setGuardandoPagoRapido(true);
+      await RegistrarAbonoDirectoCxC({
+        id_cuenta_cobrar: Number(idCuenta),
+        monto_abono: monto,
+        metodo_pago: metodoPagoRapido,
+        numero_referencia: refPagoRapido.trim() || null,
+        observaciones: `Pago registrado desde Nota de Venta ${notaSeleccionada.NumeroNota}`,
+      });
+      toast.success("Pago registrado correctamente con impacto en Caja.");
+      invalidateContabilidad();
+      setModalPagoRapidoOpen(false);
+      await cargarDatos();
     } catch (err) {
-      toast.error("Error al cargar detalle: " + err.message);
+      toast.error(err?.message || "No se pudo registrar el pago. Intenta nuevamente.");
+    } finally {
+      setGuardandoPagoRapido(false);
     }
   };
 
   const handleCrearNota = async (e) => {
     e.preventDefault();
     if (!formNota.numero_nota.trim()) {
-      toast.error("Ingrese el número correlativo de nota de venta");
+      toast.error("Ingresa el número de nota de venta.");
       return;
     }
 
     let idCli = null;
     let clienteLibre = null;
-
     if (formNota.tipo_cliente === "registrado") {
       idCli = parseInt(formNota.id_cliente, 10);
       if (isNaN(idCli) || !idCli) {
-        toast.error("Seleccione un cliente registrado de la lista");
+        toast.error("Selecciona un cliente registrado.");
         return;
       }
     } else {
       clienteLibre = formNota.cliente_nombre_libre.trim();
       if (!clienteLibre) {
-        toast.error("Ingrese el nombre o razón social del cliente ocasional");
+        toast.error("Ingresa el nombre del cliente ocasional.");
         return;
       }
     }
 
     const sidEmision = Number(formNota.id_sucursal) || (sucursal !== "todas" ? Number(sucursal) : 1);
-    if (!sidEmision) {
-      toast.error("Seleccione una sucursal específica para emitir notas de venta");
-      return;
-    }
-
     const detalles = (formNota.items || [])
       .filter((it) => (parseInt(it.paquetes, 10) || 0) > 0)
       .map((it) => {
         const cant = parseInt(it.paquetes, 10) || 0;
-        const pu = it.es_bonificacion ? 0 : (parseFloat(it.precio_unitario) || 0);
+        const pu = it.es_bonificacion ? 0 : parseFloat(it.precio_unitario) || 0;
         return {
           presentacion: it.presentacion.trim() || "Papel",
           paquetes_entregados: cant,
@@ -347,17 +431,15 @@ export default function GestionNotasVenta({ usuario }) {
       });
 
     if (detalles.length === 0) {
-      toast.error("Debe ingresar al menos una presentación con paquetes despachados (> 0)");
+      toast.error("Ingresa al menos un producto con cantidad mayor a 0.");
       return;
     }
 
     const subtotal = calculosNota.totalNeto;
-
     const obsArray = [];
     if (formNota.numero_entrega.trim()) obsArray.push(`N° Entrega: ${formNota.numero_entrega.trim()}`);
     if (formNota.destino.trim()) obsArray.push(`Destino: ${formNota.destino.trim()}`);
     if (formNota.observaciones.trim()) obsArray.push(formNota.observaciones.trim());
-    const obsCompleta = obsArray.join(" | ");
 
     try {
       setGuardandoNota(true);
@@ -375,40 +457,41 @@ export default function GestionNotasVenta({ usuario }) {
         bonificacion_paquetes: calculosNota.totalBonificacion,
         condicion_venta: formNota.condicion_venta,
         metodo_pago: formNota.condicion_venta === "Contado" ? formNota.metodo_pago : "Credito",
-        dias_credito: formNota.condicion_venta === "Crédito" ? (parseInt(formNota.dias_credito, 10) || 15) : 0,
+        dias_credito: formNota.condicion_venta === "Crédito" ? parseInt(formNota.dias_credito, 10) || 15 : 0,
         subtotal,
         total_neto: subtotal,
         monto_efectivo: formNota.condicion_venta === "Contado" && formNota.metodo_pago === "Efectivo" ? subtotal : 0,
-        monto_qr: formNota.condicion_venta === "Contado" && (formNota.metodo_pago === "QR" || formNota.metodo_pago === "Transferencia") ? subtotal : 0,
+        monto_qr: formNota.condicion_venta === "Contado" && formNota.metodo_pago === "QR / Transferencia" ? subtotal : 0,
         monto_credito: formNota.condicion_venta === "Crédito" ? subtotal : 0,
-        observaciones: obsCompleta || null,
+        observaciones: obsArray.join(" | ") || null,
         detalles,
       });
 
-      toast.success("¡Nota de venta y despacho registrado exitosamente!");
+      toast.success("Nota de venta registrada correctamente.");
       invalidateContabilidad();
       setModalNuevaOpen(false);
       setFormNota(valorInicialForm());
       await cargarDatos();
     } catch (err) {
-      toast.error(err.message || "Error al crear nota de venta");
+      toast.error(err?.message || "No se pudo guardar la nota de venta. Intenta nuevamente.");
     } finally {
       setGuardandoNota(false);
     }
   };
 
-  const esModoTodas = sucursal === "todas";
-
   return (
     <div className="space-y-4">
-      {/* Encabezado Operativo */}
       <PageHeader
         title="Notas de Venta"
+        icono={FileText}
         branchFilter={
           <BranchFilter
             sucursal={sucursal}
-            onChange={setSucursal}
-            sucursales={sucursalesPermitidas}
+            onChange={(val) => {
+              setSucursal(val);
+              setPagina(1);
+            }}
+            sucursales={sucursalesPermitidas || sucursales}
             esMultisede={esMultisede}
             permiteTodas={true}
           />
@@ -418,91 +501,88 @@ export default function GestionNotasVenta({ usuario }) {
           type="button"
           variant="outline"
           onClick={() => setModalImportarOpen(true)}
-          className="h-8 rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 text-xs font-medium"
-          title="Importar control de notas de venta y despachos en camión desde Excel"
+          className="h-8 rounded border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 text-xs font-medium"
         >
           <FileSpreadsheet className="h-3.5 w-3.5 text-[#15803D] dark:text-emerald-400" />
           <span>Importar Excel</span>
         </Button>
         <Button
+          type="button"
+          variant="brand"
           onClick={() => {
             setFormNota((prev) => ({
               ...prev,
-              id_sucursal: sucursal !== "todas" && sucursal ? Number(sucursal) : (prev.id_sucursal || 1),
+              id_sucursal: sucursal !== "todas" && sucursal ? Number(sucursal) : prev.id_sucursal || 1,
             }));
             setModalNuevaOpen(true);
           }}
-          className="h-8 rounded flex items-center gap-1.5 text-xs font-medium shadow-none bg-[#1C96C5] hover:bg-[#157A9E] text-white transition-colors"
-          title="Registrar nueva nota de venta"
+          className="h-8 rounded flex items-center gap-1.5 text-xs font-medium shadow-none"
         >
           <PlusCircle className="h-3.5 w-3.5" />
           <span>Nueva Nota</span>
         </Button>
       </PageHeader>
 
-      {/* Alerta informativa en modo Todas */}
-      {esModoTodas && (
-        <div className="bg-sky-50 dark:bg-sky-950/70 border border-sky-200 text-sky-800 dark:text-sky-300 text-xs px-3.5 py-2.5 rounded flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 text-sky-600 shrink-0" />
-          <span>
-            Visualizando notas de venta consolidadas de todas las sedes (Sucre y Potosí). Puedes emitir una nueva nota pulsando <strong>"Nueva Nota"</strong> y seleccionando la sucursal de emisión.
-          </span>
-        </div>
-      )}
-
-      {/* Tarjetas Resumen */}
+      {/* Tarjetas Resumen compactas */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
-          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Despachos</span>
-          <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-2">{totalRegistros}</div>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">Registros consolidados</span>
-        </div>
-        <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
-          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Contado</span>
-          <div className="text-xl font-bold font-mono tabular-nums text-[#15803D] dark:text-emerald-400 mt-2">
-            {(notas || []).filter((n) => n.CondicionVenta === "Contado").length}
+        <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800">
+          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            Total Notas
+          </span>
+          <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1.5">
+            {totalRegistros}
           </div>
-          <span className="text-[11px] text-[#15803D] dark:text-emerald-400 font-medium mt-0.5 block">Cobro inmediato</span>
         </div>
-        <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
-          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Crédito</span>
-          <div className="text-xl font-bold font-mono tabular-nums text-[#0369A1] dark:text-sky-300 mt-2">
-            {(notas || []).filter((n) => n.CondicionVenta === "Crédito").length}
+        <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800">
+          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            Pagadas
+          </span>
+          <div className="text-xl font-bold font-mono tabular-nums text-[#15803D] dark:text-emerald-400 mt-1.5">
+            {(notas || []).filter((n) => n.EstadoPago === "Pagado").length}
           </div>
-          <span className="text-[11px] text-[#0369A1] dark:text-sky-300 font-medium mt-0.5 block">Plazo de 15 días</span>
         </div>
-        <div className="bg-[#FFFBEB] p-3.5 rounded border border-[#FDE68A] flex flex-col justify-between">
-          <span className="text-[11px] font-semibold text-[#B45309] dark:text-amber-300 uppercase tracking-wider">Por Cobrar</span>
-          <div className="text-xl font-bold font-mono tabular-nums text-[#B45309] dark:text-amber-300 mt-2">
-            {(notas || []).filter((n) => n.EstadoPago === "Pendiente" || n.EstadoPago === "Parcial").length}
+        <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800">
+          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+            Parciales
+          </span>
+          <div className="text-xl font-bold font-mono tabular-nums text-[#0369A1] dark:text-sky-300 mt-1.5">
+            {(notas || []).filter((n) => n.EstadoPago === "Parcial").length}
           </div>
-          <span className="text-[11px] text-[#B45309] dark:text-amber-300 font-medium mt-0.5 block">En seguimiento CxC</span>
+        </div>
+        <div className="bg-[#FFFBEB] dark:bg-amber-950/40 p-3.5 rounded border border-[#FDE68A] dark:border-amber-800">
+          <span className="text-[11px] font-semibold text-[#B45309] dark:text-amber-300 uppercase tracking-wider">
+            Pendientes
+          </span>
+          <div className="text-xl font-bold font-mono tabular-nums text-[#B45309] dark:text-amber-300 mt-1.5">
+            {(notas || []).filter((n) => n.EstadoPago === "Pendiente").length}
+          </div>
         </div>
       </div>
 
-      {/* Tabla */}
+      {/* Tabla + Barra Completa de Filtros */}
       <div className="bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-800 overflow-hidden">
-        <div className="p-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="relative flex-1 sm:w-80 w-full">
-            <Search className="absolute left-2.5 top-2 h-4 w-4 text-slate-400 dark:text-slate-500" />
-            <Input
-              placeholder="Buscar por N° nota, cliente, chofer o placa..."
-              value={busqueda}
-              onChange={(e) => {
-                setBusqueda(e.target.value);
-                setPagina(1);
-              }}
-              className="pl-8 h-8 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-full"
-            />
-          </div>
+        <div className="p-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="relative flex-1 min-w-[220px] max-w-md">
+              <Search className="absolute left-2.5 top-2 h-4 w-4 text-slate-400 dark:text-slate-500" />
+              <Input
+                placeholder="Buscar N° nota, cliente, chofer o placa..."
+                value={busqueda}
+                onChange={(e) => {
+                  setBusqueda(e.target.value);
+                  setPagina(1);
+                }}
+                className="pl-8 h-8 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-full"
+              />
+            </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
             <FiltroEstadoPills
               opciones={[
                 { id: "TODOS", label: "Todos" },
                 { id: "Pagado", label: "Pagado" },
                 { id: "Parcial", label: "Parcial" },
                 { id: "Pendiente", label: "Pendiente" },
+                { id: "Anulado", label: "Anulado" },
               ]}
               valorSeleccionado={filtroEstadoPago}
               alSeleccionar={(val) => {
@@ -510,6 +590,85 @@ export default function GestionNotasVenta({ usuario }) {
                 setPagina(1);
               }}
             />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 items-center">
+            <select
+              aria-label="Filtrar por cliente"
+              value={filtroCliente}
+              onChange={(e) => {
+                setFiltroCliente(e.target.value);
+                setPagina(1);
+              }}
+              className="h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-700 dark:text-slate-200"
+            >
+              <option value="TODOS">Todos los clientes</option>
+              {clientes.map((c) => (
+                <option key={c.IdCliente} value={String(c.IdCliente)}>
+                  {c.RazonSocial || c.NombreComercial || `Cliente #${c.IdCliente}`}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filtrar por chofer"
+              value={filtroChofer}
+              onChange={(e) => {
+                setFiltroChofer(e.target.value);
+                setPagina(1);
+              }}
+              className="h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-700 dark:text-slate-200"
+            >
+              <option value="TODOS">Todos los choferes / vendedores</option>
+              {choferes.map((ch) => {
+                const idCh = ch.IdUsuario ?? ch.id;
+                const nombre =
+                  ch.NombreCompleto ||
+                  [ch.PrimerNombre, ch.ApellidoPaterno].filter(Boolean).join(" ") ||
+                  `Chofer #${idCh}`;
+                return (
+                  <option key={idCh} value={String(idCh)}>
+                    {nombre}
+                  </option>
+                );
+              })}
+            </select>
+
+            <input
+              type="date"
+              aria-label="Fecha desde"
+              value={fechaDesde}
+              onChange={(e) => {
+                setFechaDesde(e.target.value);
+                setPagina(1);
+              }}
+              className="h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-700 dark:text-slate-200"
+            />
+
+            <div className="flex items-center gap-1.5">
+              <input
+                type="date"
+                aria-label="Fecha hasta"
+                value={fechaHasta}
+                onChange={(e) => {
+                  setFechaHasta(e.target.value);
+                  setPagina(1);
+                }}
+                className="h-8 w-full min-w-0 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-700 dark:text-slate-200"
+              />
+              {hayFiltrosActivos && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={limpiarFiltros}
+                  className="h-8 w-8 p-0 shrink-0"
+                  title="Limpiar filtros"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </Button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -519,115 +678,139 @@ export default function GestionNotasVenta({ usuario }) {
               <tr>
                 <th className="px-3 py-2">N° Nota</th>
                 <th className="px-3 py-2">Fecha</th>
-                <th className="px-3 py-2">Cliente / Destino</th>
-                <th className="px-3 py-2">Camión / Chofer</th>
-                <th className="px-3 py-2 text-center">Condición</th>
-                <th className="px-3 py-2 text-right">Flete Chofer</th>
-                <th className="px-3 py-2 text-right">Total Neto</th>
-                <th className="px-3 py-2 text-center">Estado Pago</th>
+                <th className="px-3 py-2">Cliente</th>
+                <th className="px-3 py-2">Chofer / Vendedor</th>
+                <th className="px-3 py-2 text-right">Total</th>
+                <th className="px-3 py-2 text-right">Cobrado / Saldo</th>
+                <th className="px-3 py-2 text-center">Estado</th>
                 <th className="px-3 py-2 text-center">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {cargando ? (
                 Array.from({ length: 6 }).map((_, idx) => (
-                  <SkeletonRow key={idx} cols={9} rowIdx={idx} />
+                  <SkeletonRow key={idx} cols={8} rowIdx={idx} />
                 ))
               ) : notas.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="py-10 text-center text-slate-500 dark:text-slate-400">
-                    <p className="text-sm font-medium text-slate-700 dark:text-slate-300">No se encontraron notas de venta con los filtros seleccionados.</p>
-                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Puedes registrar una nueva nota de venta manual o cambiar de sucursal.</p>
-                    <Button
-                      onClick={() => {
-                        setFormNota((prev) => ({
-                          ...prev,
-                          id_sucursal: sucursal !== "todas" && sucursal ? Number(sucursal) : (prev.id_sucursal || 1),
-                        }));
-                        setModalNuevaOpen(true);
-                      }}
-                      className="mt-3 h-8 bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs font-semibold px-4 rounded inline-flex items-center"
-                    >
-                      <PlusCircle className="h-3.5 w-3.5 mr-1.5" />
-                      Crear Nueva Nota de Venta
-                    </Button>
+                  <td colSpan="8" className="py-10 text-center text-slate-500 dark:text-slate-400">
+                    No se encontraron notas de venta con los filtros seleccionados.
                   </td>
                 </tr>
               ) : (
-                notas.map((n, idx) => (
-                  <tr key={n.IdNotaVenta || n.NumeroNota || `nota-${idx}`} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                    <td className="px-3 py-2 text-xs font-mono font-medium text-[#1C96C5]">
-                      {n.NumeroNota}
-                    </td>
-                    <td className="px-3 py-2 text-xs font-mono text-slate-500 dark:text-slate-400">
-                      {n.FechaEmision ? new Date(n.FechaEmision).toLocaleDateString("es-BO") : "-"}
-                    </td>
-                    <td className="px-3 py-2 text-xs">
-                      <div className="font-semibold text-slate-900 dark:text-slate-100 text-xs">
-                        {n.RazonSocial || n.NombreComercial}
-                      </div>
-                      <div className="text-[11px] text-slate-400 dark:text-slate-500">{n.Ciudad || "Sucre"}</div>
-                    </td>
-                    <td className="px-3 py-2 text-xs">
-                      {n.Chofer ? (
-                        <>
-                          <div className="font-medium text-slate-800 dark:text-slate-200">{n.Chofer}</div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-                            Camión #{n.NumeroCamion || "1"} {n.Placa ? `(${n.Placa})` : ""}
+                notas.map((n, idx) => {
+                  const total = Number(n.TotalNeto || 0);
+                  const saldo = Number(n.SaldoPendiente ?? 0);
+                  const cobrado = Math.max(0, total - saldo);
+                  const estado = n.EstadoPago || (saldo <= 0 ? "Pagado" : cobrado > 0 ? "Parcial" : "Pendiente");
+
+                  return (
+                    <tr
+                      key={n.IdNotaVenta || n.NumeroNota || `nota-${idx}`}
+                      className="hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors"
+                    >
+                      <td className="px-3 py-2 text-xs font-mono font-semibold text-[#157A9E] dark:text-[#38BDF8] whitespace-nowrap">
+                        {n.NumeroNota}
+                      </td>
+                      <td className="px-3 py-2 text-xs font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                        {n.FechaEmision ? new Date(n.FechaEmision).toLocaleDateString("es-BO") : "-"}
+                      </td>
+                      <td className="px-3 py-2 text-xs">
+                        <div className="font-semibold text-slate-900 dark:text-slate-100">
+                          {n.RazonSocial || n.NombreComercial}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {n.Ciudad || "Sucre"}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2 text-xs">
+                        <div className="font-medium text-slate-800 dark:text-slate-200">
+                          {n.Chofer || "Venta Directa"}
+                        </div>
+                        {n.Placa && (
+                          <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                            {n.Placa}
                           </div>
-                        </>
-                      ) : (
-                        <span className="text-slate-400 dark:text-slate-500">Entrega Local</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-xs text-center">
-                      <span
-                        className={`inline-flex px-1.5 py-0.5 rounded border text-[11px] font-medium ${
-                          n.CondicionVenta === "Contado"
-                            ? "border-[#86EFAC] bg-[#F0FDF4] text-[#15803D]"
-                            : "border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1]"
-                        }`}
-                      >
-                        {n.CondicionVenta}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-xs text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
-                      {Number(n.FleteChofer || 0) > 0 ? `Bs. ${Number(n.FleteChofer).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-"}
-                    </td>
-                    <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                      Bs. {Number(n.TotalNeto || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </td>
-                    <td className="px-3 py-2 text-xs text-center">
-                      <StatusBadge
-                        status={
-                          n.EstadoPago === "Pagado"
-                            ? "aprobado"
-                            : n.EstadoPago === "Parcial"
-                            ? "info"
-                            : "pendiente"
-                        }
-                        label={n.EstadoPago}
-                      />
-                    </td>
-                    <td className="px-3 py-2 text-xs text-center">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => verDetalle(n)}
-                        className="h-7 w-7 p-0 rounded text-slate-600 dark:text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800"
-                        title="Ver detalle del despacho"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                      </Button>
-                    </td>
-                  </tr>
-                ))
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                        Bs. {total.toLocaleString("es-BO", { minimumFractionDigits: 2 })}
+                      </td>
+                      <td className="px-3 py-2 text-xs text-right font-mono tabular-nums whitespace-nowrap">
+                        <div className="text-[#15803D] dark:text-[#4ADE80] font-semibold">
+                          Bs. {cobrado.toLocaleString("es-BO", { minimumFractionDigits: 2 })}
+                        </div>
+                        <div
+                          className={`text-[11px] ${
+                            saldo > 0
+                              ? "text-[#B91C1C] dark:text-[#F87171] font-semibold"
+                              : "text-slate-400"
+                          }`}
+                        >
+                          Saldo: Bs. {saldo.toLocaleString("es-BO", { minimumFractionDigits: 2 })}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2 text-xs text-center">
+                        <StatusBadge
+                          estado={estado}
+                          variant={
+                            estado === "Pagado"
+                              ? "success"
+                              : estado === "Parcial"
+                                ? "info"
+                                : estado === "Anulado"
+                                  ? "danger"
+                                  : "warning"
+                          }
+                          label={estado}
+                        />
+                      </td>
+                      <td className="px-3 py-2 text-xs text-center">
+                        <div className="flex items-center justify-center gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => verDetalle(n, false)}
+                            className="h-7 px-2 text-[11px] gap-1 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                            title="Ver Detalle"
+                          >
+                            <Eye className="h-3.5 w-3.5 text-[#1C96C5]" />
+                            <span>Detalle</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => verDetalle(n, true)}
+                            className="h-7 w-7 p-0 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                            title="Imprimir Comprobante"
+                          >
+                            <Printer className="h-3.5 w-3.5" />
+                          </Button>
+                          {saldo > 0 && estado !== "Anulado" && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => abrirPagoRapido(n)}
+                              className="h-7 px-2 text-[11px] gap-1 text-[#15803D] dark:text-[#4ADE80] border-[#86EFAC] dark:border-[#166534] bg-[#F0FDF4] dark:bg-[#052E16]"
+                              title="Registrar o ver pagos"
+                            >
+                              <CreditCard className="h-3 w-3" />
+                              <span>Pagos</span>
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
 
-        {/* Paginación Estandarizada */}
         <PaginacionTabla
           paginaActual={pagina}
           totalPaginas={totalPaginas}
@@ -645,448 +828,461 @@ export default function GestionNotasVenta({ usuario }) {
         />
       </div>
 
-      {/* MODAL REGISTRAR NOTA */}
-      {modalNuevaOpen && (
-      <Dialog open={modalNuevaOpen} onOpenChange={setModalNuevaOpen}>
-        <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-          <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3">
-            <DialogTitle className="flex items-center gap-2 text-slate-900 dark:text-slate-100 text-base font-semibold">
-              <Truck className="h-4 w-4 text-[#1C96C5]" />
-              Registrar Nota de Venta y Despacho Manual
+      {/* MODAL PAGO RÁPIDO DESDE NOTA DE VENTA */}
+      <Dialog open={modalPagoRapidoOpen} onOpenChange={setModalPagoRapidoOpen}>
+        <DialogContent className="w-full sm:max-w-md p-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+          <DialogHeader className="pb-2 border-b border-slate-200 dark:border-slate-800">
+            <DialogTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <CreditCard className="h-4 w-4 text-[#15803D]" />
+              Registrar Pago — {notaSeleccionada?.NumeroNota}
             </DialogTitle>
           </DialogHeader>
-
-          <form onSubmit={handleCrearNota} className="space-y-3.5 pt-1">
-            {/* Selector de Sucursal para Multisede */}
-            <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                Sucursal de Emisión *
+          <form onSubmit={handleConfirmarPagoRapido} className="space-y-3 pt-2 text-xs">
+            <div className="p-2.5 rounded bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex justify-between">
+              <span className="text-slate-600 dark:text-slate-400">Saldo pendiente:</span>
+              <span className="font-mono font-bold text-[#B91C1C] dark:text-[#F87171]">
+                Bs. {Number(notaSeleccionada?.SaldoPendiente || 0).toFixed(2)}
+              </span>
+            </div>
+            <div>
+              <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">
+                Monto a Cobrar (Bs.) *
               </label>
-              {esMultisede ? (
-                <select
-                  required
-                  value={formNota.id_sucursal || 1}
-                  onChange={(e) => setFormNota({ ...formNota, id_sucursal: Number(e.target.value) })}
-                  className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
-                >
-                  {(sucursales || sucursalesPermitidas || []).filter((s) => s.id !== "todas").map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.nombre || `Sucursal ${s.id}`}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <div className="flex items-center gap-1.5 h-8 px-2.5 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 text-xs font-semibold">
-                  <Building size={13} className="text-[#1C96C5]" />
-                  <span>{nombreSucursalActual || "Sucursal Asignada"}</span>
-                </div>
-              )}
-              {sucursal === "todas" && (
-                <span className="text-[10px] text-[#B45309] dark:text-amber-300 font-medium block mt-1">
-                  Nota: El filtro general está en consolidado. Indique expresamente a qué sede pertenece este despacho.
-                </span>
-              )}
+              <Input
+                type="number"
+                step="0.01"
+                min="0.10"
+                required
+                value={montoPagoRapido}
+                onChange={(e) => setMontoPagoRapido(e.target.value)}
+                className="h-8 font-mono text-right font-bold text-xs"
+              />
             </div>
-
-            {/* Datos Generales de la Nota */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                    N° Nota de Venta *
-                  </label>
-                  <button
-                    type="button"
-                    onClick={generarNumeroNota}
-                    className="text-[11px] text-[#1C96C5] hover:underline flex items-center gap-1 font-medium"
-                    title="Auto-generar sugerencia de número correlativo"
-                  >
-                    <Sparkles className="w-3 h-3" />
-                    <span>Auto-generar</span>
-                  </button>
-                </div>
-                <Input
-                  required
-                  value={formNota.numero_nota}
-                  onChange={(e) => setFormNota({ ...formNota, numero_nota: e.target.value })}
-                  placeholder="Ej: NV-2611-001"
-                  className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono font-medium"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
-                  N° Nota de Entrega (Opcional)
-                </label>
-                <Input
-                  value={formNota.numero_entrega}
-                  onChange={(e) => setFormNota({ ...formNota, numero_entrega: e.target.value })}
-                  placeholder="Ej: NE-308"
-                  className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
-                  Destino / Ciudad
-                </label>
-                <select
-                  value={formNota.destino}
-                  onChange={(e) => setFormNota({ ...formNota, destino: e.target.value })}
-                  className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
-                >
-                  <option value="Sucre">Sucre</option>
-                  <option value="Potosí">Potosí</option>
-                  <option value="Cochabamba">Cochabamba</option>
-                  <option value="Tarija">Tarija</option>
-                  <option value="Oruro">Oruro</option>
-                  <option value="La Paz">La Paz</option>
-                  <option value="El Alto">El Alto</option>
-                  <option value="Santa Cruz">Santa Cruz</option>
-                  <option value="Uyuni">Uyuni</option>
-                </select>
-              </div>
+            <div>
+              <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">
+                Método de Pago
+              </label>
+              <select
+                value={metodoPagoRapido}
+                onChange={(e) => setMetodoPagoRapido(e.target.value)}
+                className="w-full h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-900 dark:text-slate-100"
+              >
+                <option value="Efectivo">Efectivo</option>
+                <option value="QR / Transferencia">QR / Transferencia</option>
+              </select>
             </div>
+            <div>
+              <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">
+                Referencia / Comprobante
+              </label>
+              <Input
+                value={refPagoRapido}
+                onChange={(e) => setRefPagoRapido(e.target.value)}
+                placeholder="Opcional en efectivo, recomendado en QR"
+                className="h-8 text-xs font-mono"
+              />
+            </div>
+            <DialogFooter className="gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <Button type="button" variant="outline" onClick={() => setModalPagoRapidoOpen(false)} className="h-8 text-xs">
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={guardandoPagoRapido} className="h-8 text-xs bg-[#15803D] hover:bg-green-800 text-white border-0">
+                {guardandoPagoRapido ? "Registrando..." : "Confirmar Pago"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-            {/* SECCIÓN CLIENTE: REGISTRADO VS OCASIONAL */}
-            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded space-y-2">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider block">
-                  Cliente de la Venta
-                </span>
-                <div className="flex rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5 text-xs font-medium text-slate-600 dark:text-slate-400 self-start">
-                  <button
-                    type="button"
-                    onClick={() => setFormNota({ ...formNota, tipo_cliente: "registrado" })}
-                    className={`h-6 px-2.5 rounded text-[11px] flex items-center gap-1.5 transition-colors ${
-                      formNota.tipo_cliente === "registrado"
-                        ? "bg-[#1C96C5] text-white font-medium"
-                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
-                    }`}
-                  >
-                    <UserCheck className="w-3 h-3" />
-                    <span>Cartera Registrada (CxC)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFormNota({ ...formNota, tipo_cliente: "ocasional" })}
-                    className={`h-6 px-2.5 rounded text-[11px] flex items-center gap-1.5 transition-colors ${
-                      formNota.tipo_cliente === "ocasional"
-                        ? "bg-[#1C96C5] text-white font-medium"
-                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
-                    }`}
-                  >
-                    <UserPlus className="w-3 h-3" />
-                    <span>Cliente Ocasional / Mostrador</span>
-                  </button>
-                </div>
-              </div>
+      {/* MODAL REGISTRAR NOTA (CON BOTÓN - ROJO Y CANTIDADES EDITABLES POR TECLADO) */}
+      {modalNuevaOpen && (
+        <Dialog open={modalNuevaOpen} onOpenChange={setModalNuevaOpen}>
+          <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+            <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3">
+              <DialogTitle className="flex items-center gap-2 text-slate-900 dark:text-slate-100 text-base font-semibold">
+                <Truck className="h-4 w-4 text-[#1C96C5]" />
+                Nueva Nota de Venta
+              </DialogTitle>
+            </DialogHeader>
 
-              {formNota.tipo_cliente === "registrado" ? (
+            <form onSubmit={handleCrearNota} className="space-y-3.5 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="text-[11px] font-medium text-slate-700 dark:text-slate-300 block mb-1">
-                    Seleccione Cliente Registrado *
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+                    Sucursal *
                   </label>
+                  {esMultisede ? (
+                    <select
+                      required
+                      value={formNota.id_sucursal || 1}
+                      onChange={(e) => setFormNota({ ...formNota, id_sucursal: Number(e.target.value) })}
+                      className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-700 dark:text-slate-200"
+                    >
+                      {(sucursalesPermitidas || sucursales || [])
+                        .filter((s) => s.id !== "todas")
+                        .map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.nombre || `Sucursal ${s.id}`}
+                          </option>
+                        ))}
+                    </select>
+                  ) : (
+                    <div className="flex items-center gap-1.5 h-8 px-2.5 rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+                      <Building size={13} className="text-[#1C96C5]" />
+                      <span>{nombreSucursalActual}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      N° Nota *
+                    </label>
+                    <button
+                      type="button"
+                      onClick={generarNumeroNota}
+                      className="text-[11px] text-[#1C96C5] hover:underline flex items-center gap-1 font-medium"
+                    >
+                      <Sparkles className="w-3 h-3" /> Auto
+                    </button>
+                  </div>
+                  <Input
+                    required
+                    value={formNota.numero_nota}
+                    onChange={(e) => setFormNota({ ...formNota, numero_nota: e.target.value })}
+                    placeholder="NV-2612-001"
+                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+                    N° Entrega
+                  </label>
+                  <Input
+                    value={formNota.numero_entrega}
+                    onChange={(e) => setFormNota({ ...formNota, numero_entrega: e.target.value })}
+                    placeholder="Opcional"
+                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+                    Ciudad
+                  </label>
+                  <select
+                    value={formNota.destino}
+                    onChange={(e) => setFormNota({ ...formNota, destino: e.target.value })}
+                    className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-700 dark:text-slate-200"
+                  >
+                    <option value="Sucre">Sucre</option>
+                    <option value="Potosí">Potosí</option>
+                    <option value="Tarija">Tarija</option>
+                    <option value="Cochabamba">Cochabamba</option>
+                    <option value="Oruro">Oruro</option>
+                    <option value="La Paz">La Paz</option>
+                    <option value="Santa Cruz">Santa Cruz</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Cliente */}
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                    Cliente
+                  </span>
+                  <div className="flex rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setFormNota({ ...formNota, tipo_cliente: "registrado" })}
+                      className={`h-6 px-2.5 rounded text-[11px] flex items-center gap-1.5 ${
+                        formNota.tipo_cliente === "registrado"
+                          ? "bg-[#1C96C5] text-white font-medium"
+                          : "text-slate-600 dark:text-slate-400"
+                      }`}
+                    >
+                      <UserCheck className="w-3 h-3" /> Registrado
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormNota({ ...formNota, tipo_cliente: "ocasional" })}
+                      className={`h-6 px-2.5 rounded text-[11px] flex items-center gap-1.5 ${
+                        formNota.tipo_cliente === "ocasional"
+                          ? "bg-[#1C96C5] text-white font-medium"
+                          : "text-slate-600 dark:text-slate-400"
+                      }`}
+                    >
+                      <UserPlus className="w-3 h-3" /> Ocasional
+                    </button>
+                  </div>
+                </div>
+
+                {formNota.tipo_cliente === "registrado" ? (
                   <select
                     required
                     value={formNota.id_cliente}
                     onChange={(e) => {
                       const id = e.target.value;
-                      const cli = clientes.find((c) => c.IdCliente.toString() === id);
+                      const cli = clientes.find((c) => String(c.IdCliente) === id);
                       setFormNota({
                         ...formNota,
                         id_cliente: id,
                         destino: cli?.Ciudad || formNota.destino,
                       });
                     }}
-                    className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
+                    className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-700 dark:text-slate-200"
                   >
                     <option value="">Seleccione Cliente...</option>
                     {(clientes || []).map((c) => (
                       <option key={c.IdCliente} value={c.IdCliente}>
-                        {c.RazonSocial || c.NombreComercial} ({c.Ciudad})
+                        {c.RazonSocial || c.NombreComercial} ({c.Ciudad || "Sucre"})
                       </option>
                     ))}
                   </select>
-                </div>
-              ) : (
-                <div>
-                  <label className="text-[11px] font-medium text-slate-700 dark:text-slate-300 block mb-1">
-                    Nombre o Razón Social del Cliente Ocasional *
-                  </label>
+                ) : (
                   <Input
                     required
                     value={formNota.cliente_nombre_libre}
                     onChange={(e) => setFormNota({ ...formNota, cliente_nombre_libre: e.target.value })}
-                    placeholder="Ej: Tienda Don Pepe / Venta de Mostrador"
-                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-medium"
+                    placeholder="Nombre o razón social del cliente"
+                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
                   />
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block">
-                    No requiere registro previo en base de datos.
-                  </span>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
 
-            {/* CONDICIONES DE VENTA Y PAGO */}
-            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded space-y-2.5">
-              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider block">
-                Condición Comercial & Pago
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {/* Condición & Transporte */}
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Condición de Venta</label>
+                  <label className="text-[11px] text-slate-600 dark:text-slate-400 block mb-1">Condición</label>
                   <select
                     value={formNota.condicion_venta}
                     onChange={(e) => setFormNota({ ...formNota, condicion_venta: e.target.value })}
-                    className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
+                    className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-700 dark:text-slate-200"
                   >
-                    <option value="Contado">Contado (Cobro Inmediato)</option>
-                    <option value="Crédito">Crédito (A Plazo)</option>
+                    <option value="Contado">Contado</option>
+                    <option value="Crédito">Crédito</option>
                   </select>
                 </div>
 
                 {formNota.condicion_venta === "Contado" ? (
                   <div>
-                    <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Método de Pago</label>
+                    <label className="text-[11px] text-slate-600 dark:text-slate-400 block mb-1">Método de Pago</label>
                     <select
                       value={formNota.metodo_pago}
                       onChange={(e) => setFormNota({ ...formNota, metodo_pago: e.target.value })}
-                      className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:border-[#1C96C5]"
+                      className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-700 dark:text-slate-200"
                     >
                       <option value="Efectivo">Efectivo</option>
-                      <option value="QR">Código QR</option>
-                      <option value="Transferencia">Transferencia Bancaria</option>
+                      <option value="QR / Transferencia">QR / Transferencia</option>
                     </select>
                   </div>
                 ) : (
                   <div>
-                    <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Días de Crédito</label>
+                    <label className="text-[11px] text-slate-600 dark:text-slate-400 block mb-1">Días de Crédito</label>
                     <Input
                       type="number"
                       min="1"
                       max="180"
                       value={formNota.dias_credito}
                       onChange={(e) => setFormNota({ ...formNota, dias_credito: e.target.value })}
-                      className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono text-right"
+                      className="text-xs h-8 font-mono text-right"
                     />
                   </div>
                 )}
 
                 <div>
-                  <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Flete Chofer (Bs.)</label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={formNota.flete_chofer}
-                    onChange={(e) => setFormNota({ ...formNota, flete_chofer: e.target.value })}
-                    placeholder="0.00"
-                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono text-right"
-                  />
-                </div>
-              </div>
-
-              {/* Transporte y Despacho */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 border-t border-slate-200 dark:border-slate-800">
-                <div>
-                  <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">N° Camión</label>
-                  <Input
-                    value={formNota.numero_camion}
-                    onChange={(e) => setFormNota({ ...formNota, numero_camion: e.target.value })}
-                    placeholder="Camión 1"
-                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Chofer</label>
+                  <label className="text-[11px] text-slate-600 dark:text-slate-400 block mb-1">Chofer / Vendedor</label>
                   <Input
                     value={formNota.chofer}
                     onChange={(e) => setFormNota({ ...formNota, chofer: e.target.value })}
-                    placeholder="Ej: Roberto Flores"
-                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700"
+                    placeholder="Nombre del chofer"
+                    className="text-xs h-8"
                   />
                 </div>
+
                 <div>
-                  <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Placa Camión</label>
+                  <label className="text-[11px] text-slate-600 dark:text-slate-400 block mb-1">Placa</label>
                   <Input
                     value={formNota.placa}
                     onChange={(e) => setFormNota({ ...formNota, placa: e.target.value })}
-                    placeholder="Ej: 3021-XRT"
-                    className="text-xs h-8 rounded border-slate-300 dark:border-slate-700 font-mono"
+                    placeholder="3021-XRT"
+                    className="text-xs h-8 font-mono"
                   />
                 </div>
               </div>
-            </div>
 
-            {/* TABLA DINÁMICA DE PRODUCTOS */}
-            <div className="border border-slate-200 dark:border-slate-800 rounded p-3 space-y-2.5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
-                    Ítems y Productos a Despachar
+              {/* Tabla dinámica de productos con botón - ROJO y cantidad editable por teclado */}
+              <div className="border border-slate-200 dark:border-slate-800 rounded p-3 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                    Productos a Despachar
                   </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                    Agrega, edita presentaciones, ajusta precios unitarios o marca bonificaciones sin cargo.
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={cargarPresentacionesEstandar}
+                      className="h-7 text-[11px] px-2.5 rounded gap-1"
+                    >
+                      <RefreshCw className="w-3 h-3 text-[#1C96C5]" />
+                      <span>Cargar Estándar</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={agregarFilaItem}
+                      className="h-7 text-[11px] px-2.5 rounded bg-[#15803D] hover:bg-green-800 text-white border-0 gap-1"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Agregar Fila</span>
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={cargarPresentacionesEstandar}
-                    className="h-7 text-[11px] px-2.5 rounded border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1"
-                  >
-                    <RefreshCw className="w-3 h-3 text-[#1C96C5]" />
-                    <span>Cargar Estándar (7)</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={agregarFilaItem}
-                    className="h-7 text-[11px] px-2.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1"
-                  >
-                    <Plus className="w-3 h-3" />
-                    <span>+ Agregar Fila</span>
-                  </Button>
-                </div>
-              </div>
 
-              <div className="border border-slate-200 dark:border-slate-800 rounded overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                    <tr>
-                      <th className="px-3 py-2">Presentación / Producto</th>
-                      <th className="px-3 py-2 text-center w-28">Cant. Paq.</th>
-                      <th className="px-3 py-2 text-right w-28">P. Unit (Bs.)</th>
-                      <th className="px-3 py-2 text-center w-20">Bonif.</th>
-                      <th className="px-3 py-2 text-right w-28">Subtotal</th>
-                      <th className="px-3 py-2 text-center w-10"></th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {formNota.items.map((it) => {
-                      const cant = parseInt(it.paquetes, 10) || 0;
-                      const pu = parseFloat(it.precio_unitario) || 0;
-                      const sub = it.es_bonificacion ? 0 : cant * pu;
-                      return (
-                        <tr key={it.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/70">
-                          <td className="px-3 py-2 text-xs">
-                            <select
-                              value={it.presentacion}
-                              onChange={(e) => actualizarFilaItem(it.id, "presentacion", e.target.value)}
-                              className="w-full text-xs h-7 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#1C96C5]"
-                            >
-                              {listaPresentacionesDisponibles.map((nom) => (
-                                <option key={nom} value={nom}>
-                                  {nom}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                          <td className="px-3 py-2 text-xs">
-                            <Input
-                              type="number"
-                              min="0"
-                              value={it.paquetes}
-                              onChange={(e) => actualizarFilaItem(it.id, "paquetes", e.target.value)}
-                              className="text-xs h-7 rounded border-slate-300 dark:border-slate-700 font-mono text-center"
-                            />
-                          </td>
-                          <td className="px-3 py-2 text-xs">
-                            <Input
-                              type="number"
-                              step="0.01"
-                              min="0"
-                              disabled={it.es_bonificacion}
-                              value={it.es_bonificacion ? "0.00" : it.precio_unitario}
-                              onChange={(e) => actualizarFilaItem(it.id, "precio_unitario", e.target.value)}
-                              className="text-xs h-7 rounded border-slate-300 dark:border-slate-700 font-mono text-right"
-                            />
-                          </td>
-                          <td className="px-3 py-2 text-xs text-center">
-                            <label className="inline-flex items-center gap-1 cursor-pointer">
+                <div className="border border-slate-200 dark:border-slate-800 rounded overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                      <tr>
+                        <th className="px-3 py-2">Presentación</th>
+                        <th className="px-3 py-2 text-center w-40">Cantidad</th>
+                        <th className="px-3 py-2 text-right w-28">P. Unit (Bs.)</th>
+                        <th className="px-3 py-2 text-center w-20">Bonif.</th>
+                        <th className="px-3 py-2 text-right w-28">Subtotal</th>
+                        <th className="px-3 py-2 text-center w-10"></th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {formNota.items.map((it) => {
+                        const cant = parseInt(it.paquetes, 10) || 0;
+                        const pu = parseFloat(it.precio_unitario) || 0;
+                        const sub = it.es_bonificacion ? 0 : cant * pu;
+                        return (
+                          <tr key={it.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/70">
+                            <td className="px-3 py-2">
+                              <select
+                                value={it.presentacion}
+                                onChange={(e) => actualizarFilaItem(it.id, "presentacion", e.target.value)}
+                                className="w-full text-xs h-7 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 font-medium text-slate-800 dark:text-slate-200"
+                              >
+                                {listaPresentacionesDisponibles.map((nom) => (
+                                  <option key={nom} value={nom}>
+                                    {nom}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="px-3 py-2">
+                              <div className="flex items-center justify-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => ajustarCantidadPaquetes(it.id, -1)}
+                                  aria-label="Disminuir cantidad"
+                                  className="h-7 w-7 inline-flex items-center justify-center rounded border bg-red-50 text-red-700 border-red-300 hover:bg-red-100 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800 shrink-0 transition-colors"
+                                >
+                                  <Minus className="h-3.5 w-3.5" />
+                                </button>
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  inputMode="numeric"
+                                  value={it.paquetes}
+                                  onChange={(e) => actualizarFilaItem(it.id, "paquetes", e.target.value)}
+                                  className="text-xs h-7 w-16 rounded border-slate-300 dark:border-slate-700 font-mono text-center font-bold px-1"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => ajustarCantidadPaquetes(it.id, 1)}
+                                  aria-label="Aumentar cantidad"
+                                  className="h-7 w-7 inline-flex items-center justify-center rounded border bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 shrink-0 transition-colors"
+                                >
+                                  <Plus className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                            <td className="px-3 py-2">
+                              <Input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                disabled={it.es_bonificacion}
+                                value={it.es_bonificacion ? "0.00" : it.precio_unitario}
+                                onChange={(e) => actualizarFilaItem(it.id, "precio_unitario", e.target.value)}
+                                className="text-xs h-7 rounded border-slate-300 dark:border-slate-700 font-mono text-right"
+                              />
+                            </td>
+                            <td className="px-3 py-2 text-center">
                               <input
                                 type="checkbox"
                                 checked={it.es_bonificacion}
                                 onChange={(e) => actualizarFilaItem(it.id, "es_bonificacion", e.target.checked)}
-                                className="rounded text-[#1C96C5] focus:ring-[#1C96C5] w-3.5 h-3.5"
+                                className="rounded text-[#1C96C5] w-3.5 h-3.5"
                               />
-                              <span className="text-[10px] text-slate-500 dark:text-slate-400">Gratis</span>
-                            </label>
-                          </td>
-                          <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
-                            Bs. {sub.toFixed(2)}
-                          </td>
-                          <td className="px-3 py-2 text-xs text-center">
-                            <button
-                              type="button"
-                              onClick={() => eliminarFilaItem(it.id)}
-                              className="text-slate-400 dark:text-slate-500 hover:text-red-600 p-1 rounded transition-colors"
-                              title="Eliminar fila"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Resumen de Totales en Tiempo Real */}
-              <div className="bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800 p-2.5 flex flex-col sm:flex-row justify-between items-center text-xs gap-2">
-                <div className="flex items-center gap-4 text-slate-600 dark:text-slate-400">
-                  <span>
-                    Total Paquetes: <strong className="text-slate-900 dark:text-slate-100 font-mono">{calculosNota.totalPaquetes}</strong>
-                  </span>
-                  {calculosNota.totalBonificacion > 0 && (
-                    <span className="text-emerald-700 dark:text-emerald-400">
-                      Bonificación: <strong className="font-mono">{calculosNota.totalBonificacion} paq.</strong>
-                    </span>
-                  )}
+                            </td>
+                            <td className="px-3 py-2 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
+                              Bs. {sub.toFixed(2)}
+                            </td>
+                            <td className="px-3 py-2 text-center">
+                              <button
+                                type="button"
+                                onClick={() => eliminarFilaItem(it.id)}
+                                className="text-slate-400 hover:text-red-600 p-1 rounded"
+                                title="Eliminar fila"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-slate-600 dark:text-slate-400 font-medium">Total Neto Operación:</span>
-                  <span className="font-mono tabular-nums font-bold text-base text-[#1C96C5]">
-                    Bs. {calculosNota.totalNeto.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+
+                <div className="bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800 p-2.5 flex justify-between items-center text-xs">
+                  <span className="text-slate-600 dark:text-slate-400">
+                    Total Paquetes: <strong className="font-mono text-slate-900 dark:text-slate-100">{calculosNota.totalPaquetes}</strong>
+                  </span>
+                  <span className="font-mono tabular-nums font-bold text-base text-[#157A9E] dark:text-[#38BDF8]">
+                    Total: Bs. {calculosNota.totalNeto.toLocaleString("es-BO", { minimumFractionDigits: 2 })}
                   </span>
                 </div>
               </div>
-            </div>
 
-            <div>
-              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
-                Observaciones del Despacho
-              </label>
-              <Textarea
-                rows={2}
-                value={formNota.observaciones}
-                onChange={(e) => setFormNota({ ...formNota, observaciones: e.target.value })}
-                placeholder="Ruta Sucre-Santa Cruz, entrega directa en almacén..."
-                className="text-xs rounded border-slate-300 dark:border-slate-700"
-              />
-            </div>
+              <div>
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">
+                  Observaciones
+                </label>
+                <Textarea
+                  rows={2}
+                  value={formNota.observaciones}
+                  onChange={(e) => setFormNota({ ...formNota, observaciones: e.target.value })}
+                  placeholder="Observaciones del despacho..."
+                  className="text-xs rounded border-slate-300 dark:border-slate-700"
+                />
+              </div>
 
-            <DialogFooter className="gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-              <Button type="button" variant="outline" onClick={() => setModalNuevaOpen(false)} className="h-8 rounded text-xs border-slate-300 dark:border-slate-700">
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={guardandoNota} className="h-8 rounded bg-[#1C96C5] hover:bg-[#157A9E] text-white text-xs font-medium">
-                {guardandoNota ? "Guardando..." : "Confirmar y Emitir Nota de Venta"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+              <DialogFooter className="gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <Button type="button" variant="outline" onClick={() => setModalNuevaOpen(false)} className="h-8 rounded text-xs">
+                  Cancelar
+                </Button>
+                <Button type="submit" variant="brand" disabled={guardandoNota} className="h-8 rounded text-xs font-medium">
+                  {guardandoNota ? "Guardando..." : "Emitir Nota de Venta"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* MODAL IMPORTAR EXCEL */}
       <ModalImportarExcel
         abierto={modalImportarOpen}
         onCerrar={() => setModalImportarOpen(false)}
-        titulo="Importar Notas de Venta (Camiones y Despachos)"
-        descripcion="Sube tu archivo Excel o procesa el control oficial predeterminado para registrar despachos en camión, fletes y paquetes entregados."
+        titulo="Importar Notas de Venta"
+        tipoImportacion="notas-venta"
+        descripcion="Sube tu archivo Excel o procesa el control oficial predeterminado para registrar notas de venta."
         archivoPredeterminadoNombre="5_CONTROL NOTAS DE VENTA AGOSTO_2026.XLSX"
         onImportar={ImportarNotasVenta}
         onCompletado={async () => {
@@ -1094,126 +1290,98 @@ export default function GestionNotasVenta({ usuario }) {
         }}
       />
 
-      {/* MODAL DETALLE DE LA NOTA */}
+      {/* MODAL DETALLE IMPRIMIBLE DE LA NOTA */}
       {modalDetalleOpen && (
-      <Dialog open={modalDetalleOpen} onOpenChange={setModalDetalleOpen}>
-        <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
-          <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3 flex flex-row items-center justify-between print:hidden">
-            <DialogTitle className="flex items-center gap-2 text-slate-900 dark:text-slate-100 text-base font-semibold">
-              <FileText className="h-4 w-4 text-[#1C96C5]" />
-              <span>Nota Oficial de Venta & Despacho: {detalleNota?.NumeroNota || notaSeleccionada?.NumeroNota}</span>
-            </DialogTitle>
-            <Button
-              type="button"
-              onClick={() => window.print()}
-              className="bg-[#1C96C5] hover:bg-[#157A9E] text-white gap-1.5 h-8 text-xs font-medium px-3 rounded"
-            >
-              <Printer className="h-3.5 w-3.5" />
-              <span>Imprimir Nota / Recibo</span>
-            </Button>
-          </DialogHeader>
+        <Dialog open={modalDetalleOpen} onOpenChange={setModalDetalleOpen}>
+          <DialogContent className="w-full sm:max-w-4xl max-h-[92vh] overflow-y-auto p-5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+            <DialogHeader className="border-b border-slate-200 dark:border-slate-800 pb-3 flex flex-row items-center justify-between print:hidden">
+              <DialogTitle className="flex items-center gap-2 text-slate-900 dark:text-slate-100 text-base font-semibold">
+                <FileText className="h-4 w-4 text-[#1C96C5]" />
+                <span>Nota de Venta: {detalleNota?.NumeroNota || notaSeleccionada?.NumeroNota}</span>
+              </DialogTitle>
+              <Button
+                type="button"
+                variant="brand"
+                onClick={() => window.print()}
+                className="gap-1.5 h-8 text-xs font-medium px-3 rounded"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>Imprimir Comprobante</span>
+              </Button>
+            </DialogHeader>
 
-          {detalleNota && (
-            <div className="space-y-4 print:p-0 pt-1">
-              {/* MEMBRETE CORPORATIVO FORMAL */}
-              <div className="border-b-2 border-slate-900 pb-3 flex justify-between items-start">
-                <div>
-                  <h1 className="text-base font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100">
-                    Empresa de Papel Blanquita (Shema Asociados S.R.L.)
-                  </h1>
-                  <p className="text-[11px] font-medium text-slate-600 dark:text-slate-400 uppercase">
-                    División Comercial, Despacho y Facturación • Sucre, Bolivia
-                  </p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Calle Regimiento Charcas N° 37 • Tel: (4) 64-51234 • NIT: 1024589028
-                  </p>
+            {detalleNota && (
+              <div className="space-y-4 print:p-0 pt-1">
+                <div className="border-b-2 border-slate-900 dark:border-slate-700 pb-3 flex justify-between items-start">
+                  <div>
+                    <h1 className="text-base font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100">
+                      Empresa de Papel Blanquita (Shema Asociados S.R.L.)
+                    </h1>
+                    <p className="text-[11px] font-medium text-slate-600 dark:text-slate-400 uppercase">
+                      División Comercial y Despacho • Sucre, Bolivia
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[11px] font-semibold uppercase text-slate-500 block">NOTA N°</span>
+                    <span className="text-base font-mono font-bold text-[#157A9E] dark:text-[#38BDF8]">
+                      {detalleNota.NumeroNota || "NV-000"}
+                    </span>
+                    <span className="text-xs font-mono text-slate-700 dark:text-slate-300 block">
+                      {detalleNota.FechaVenta ? new Date(detalleNota.FechaVenta).toLocaleDateString("es-BO") : "-"}
+                    </span>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
-                    NOTA DE VENTA N°
-                  </span>
-                  <span className="text-base font-mono font-bold text-[#1C96C5]">
-                    {detalleNota.NumeroNota || "NV-000"}
-                  </span>
-                  <span className="text-xs font-mono text-slate-700 dark:text-slate-300 block mt-0.5">
-                    Fecha: {detalleNota.FechaVenta ? new Date(detalleNota.FechaVenta).toLocaleDateString("es-BO") : new Date().toLocaleDateString("es-BO")}
-                  </span>
-                </div>
-              </div>
 
-              {/* DATOS DE LA OPERACIÓN Y CLIENTE */}
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                <div>
-                  <strong className="text-slate-500 dark:text-slate-400 block font-medium uppercase text-[10px]">Cliente / Razón Social:</strong>
-                  <span className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 block">{detalleNota.Cliente?.RazonSocial}</span>
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                  <div>
+                    <strong className="text-slate-500 block uppercase text-[10px]">Cliente:</strong>
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">{detalleNota.Cliente?.RazonSocial}</span>
+                  </div>
+                  <div>
+                    <strong className="text-slate-500 block uppercase text-[10px]">Ciudad:</strong>
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">{detalleNota.Cliente?.Ciudad || "Sucre"}</span>
+                  </div>
+                  <div>
+                    <strong className="text-slate-500 block uppercase text-[10px]">Chofer / Vendedor:</strong>
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">{detalleNota.Chofer || "Venta Directa"}</span>
+                  </div>
+                  <div>
+                    <strong className="text-slate-500 block uppercase text-[10px]">Condición:</strong>
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">{detalleNota.CondicionVenta}</span>
+                  </div>
                 </div>
-                <div>
-                  <strong className="text-slate-500 dark:text-slate-400 block font-medium uppercase text-[10px]">Destino / Ciudad:</strong>
-                  <span className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 block">{detalleNota.Cliente?.Ciudad || "Sucre"}</span>
-                </div>
-                <div>
-                  <strong className="text-slate-500 dark:text-slate-400 block font-medium uppercase text-[10px]">Transportista / Chofer:</strong>
-                  <span className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 block">{detalleNota.Chofer || "No asignado"}</span>
-                </div>
-                <div>
-                  <strong className="text-slate-500 dark:text-slate-400 block font-medium uppercase text-[10px]">Placa Camión:</strong>
-                  <span className="font-mono text-slate-900 dark:text-slate-100 mt-0.5 block">{detalleNota.Placa || "-"}</span>
-                </div>
-                <div>
-                  <strong className="text-slate-500 dark:text-slate-400 block font-medium uppercase text-[10px]">Condición de Venta:</strong>
-                  <span className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 block">{detalleNota.CondicionVenta}</span>
-                </div>
-                <div>
-                  <strong className="text-slate-500 dark:text-slate-400 block font-medium uppercase text-[10px]">Flete de Chofer:</strong>
-                  <span className="font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-0.5 block">Bs. {Number(detalleNota.FleteChofer || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                </div>
-                <div className="sm:col-span-2">
-                  <strong className="text-slate-500 dark:text-slate-400 block font-medium uppercase text-[10px]">Observaciones:</strong>
-                  <span className="text-slate-700 dark:text-slate-300 mt-0.5 block">{detalleNota.Observacion || "Despacho regular conforme a pedido."}</span>
-                </div>
-              </div>
 
-              {/* TABLA DE ÍTEMS */}
-              <div>
-                <h4 className="font-semibold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
-                  Ítems y Productos Despachados
-                </h4>
                 <div className="border border-slate-200 dark:border-slate-800 rounded overflow-x-auto">
                   <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
-                    <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider">
                       <tr>
-                        <th className="px-3 py-2">Presentación / Producto</th>
-                        <th className="px-3 py-2 text-center">Cantidad Paquetes</th>
+                        <th className="px-3 py-2">Presentación</th>
+                        <th className="px-3 py-2 text-center">Cantidad</th>
                         <th className="px-3 py-2 text-right">Precio Unitario</th>
                         <th className="px-3 py-2 text-right">Subtotal</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {(!detalleNota.Detalles || detalleNota.Detalles.length === 0) ? (
+                      {!detalleNota.Detalles || detalleNota.Detalles.length === 0 ? (
                         <tr>
-                          <td colSpan={4} className="py-4 text-center text-slate-400 dark:text-slate-500">
-                            No se encontraron ítems detallados para esta nota de venta.
+                          <td colSpan={4} className="py-4 text-center text-slate-400">
+                            Sin ítems detallados.
                           </td>
                         </tr>
                       ) : (
                         detalleNota.Detalles.map((d, idx) => (
-                          <tr key={d.IdDetalleNotaVenta || d.IdDetalleNota || d.id || `det-${idx}`} className="hover:bg-slate-50 dark:hover:bg-slate-800">
-                            <td className="px-3 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
-                              {d.Presentacion || d.NombreProducto || d.presentacion || d.nombre_producto || "Producto"}
-                              {d.EsBonificacionBandeo && (
-                                <span className="ml-2 inline-flex px-1.5 py-0.5 rounded text-[10px] bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 font-semibold">
-                                  Bandeo Promocional
-                                </span>
-                              )}
+                          <tr key={d.IdDetalleNota || d.IdDetalleNotaVenta || idx}>
+                            <td className="px-3 py-2 font-semibold text-slate-900 dark:text-slate-100">
+                              {d.Presentacion || d.NombreProducto || "Producto"}
                             </td>
-                            <td className="px-3 py-2 text-xs text-center font-mono tabular-nums font-bold">
-                              {d.PaquetesEntregados ?? d.Cantidad ?? d.paquetes_entregados ?? d.cantidad ?? 1}
+                            <td className="px-3 py-2 text-center font-mono font-bold">
+                              {d.PaquetesEntregados ?? d.Cantidad ?? 1}
                             </td>
-                            <td className="px-3 py-2 text-xs text-right font-mono tabular-nums">
-                              Bs. {Number(d.PrecioUnitario || d.precio_unitario || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            <td className="px-3 py-2 text-right font-mono">
+                              Bs. {Number(d.PrecioUnitario || 0).toFixed(2)}
                             </td>
-                            <td className="px-3 py-2 text-xs text-right font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">
-                              Bs. {Number(d.Subtotal || d.subtotal || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            <td className="px-3 py-2 text-right font-mono font-bold text-slate-900 dark:text-slate-100">
+                              Bs. {Number(d.Subtotal || 0).toFixed(2)}
                             </td>
                           </tr>
                         ))
@@ -1221,37 +1389,23 @@ export default function GestionNotasVenta({ usuario }) {
                     </tbody>
                   </table>
                 </div>
-              </div>
 
-              {/* TOTALES */}
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-3 bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800 text-xs gap-2">
-                <span className="font-semibold text-slate-700 dark:text-slate-300">Total Importe Neto de la Operación:</span>
-                <span className="font-mono tabular-nums font-bold text-base text-[#1C96C5]">
-                  Bs. {Number(detalleNota.TotalNeto || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
-              </div>
-
-              {/* SECCIÓN FORMAL DE FIRMAS IMPRIMIBLE */}
-              <div className="pt-6 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-8 text-center text-xs text-slate-600 dark:text-slate-400">
-                <div className="border-t border-slate-400 pt-1.5">
-                  <p className="font-semibold text-slate-800 dark:text-slate-200">Entregado Conforme</p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Firma Transportista / Despacho</p>
-                </div>
-                <div className="border-t border-slate-400 pt-1.5">
-                  <p className="font-semibold text-slate-800 dark:text-slate-200">Recibido Conforme</p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Firma y Sello del Cliente</p>
+                <div className="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800/60 rounded border border-slate-200 dark:border-slate-800 text-xs">
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">Total Neto:</span>
+                  <span className="font-mono tabular-nums font-bold text-base text-[#157A9E] dark:text-[#38BDF8]">
+                    Bs. {Number(detalleNota.TotalNeto || 0).toLocaleString("es-BO", { minimumFractionDigits: 2 })}
+                  </span>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          <DialogFooter className="border-t border-slate-200 dark:border-slate-800 pt-3 print:hidden">
-            <Button variant="outline" onClick={() => setModalDetalleOpen(false)} className="h-8 rounded text-xs border-slate-300 dark:border-slate-700">
-              Cerrar
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            <DialogFooter className="border-t border-slate-200 dark:border-slate-800 pt-3 print:hidden">
+              <Button variant="outline" onClick={() => setModalDetalleOpen(false)} className="h-8 rounded text-xs">
+                Cerrar
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );

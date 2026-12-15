@@ -8,7 +8,10 @@ import {
   ActualizarAsignacion, 
   ObtenerRutas, 
   ObtenerRepartidores, 
-  ObtenerRutaDetalle 
+  ObtenerRutaDetalle,
+  CancelarAsignacionRuta,
+  ListarReintegrosStock,
+  AprobarReintegroDespacho,
 } from "@/services/Logistica/RutaService";
 import { ObtenerTodosPuntosVenta } from "@/services/Logistica/ClienteService";
 import { Button } from "@/components/ui/button";
@@ -44,7 +47,10 @@ import {
   History,
   ShieldCheck,
   MoreVertical,
-  SlidersHorizontal
+  SlidersHorizontal,
+  PackageCheck,
+  XCircle,
+  AlertTriangle,
 } from "lucide-react";
 import MapaRuta from "../Rutas/MapaRuta";
 import BuscadorSelect from "../Common/BuscadorSelect";
@@ -54,9 +60,7 @@ import GestionChoferesModal from "./GestionChoferesModal";
 import HojaDeRutaModal from "./HojaDeRutaModal";
 import ModalActaDespachoCarga from "../Reparto/ModalActaDespachoCarga";
 import EntregaChoferMovil from "../Reparto/EntregaChoferMovil";
-import CierreTurnoChoferComponent from "../Reparto/CierreTurnoChofer";
 import InventarioCamionTab from "../Reparto/InventarioCamionTab";
-import HistorialRepartoTab from "../Reparto/HistorialRepartoTab";
 import EditorParadasDinamicoModal from "../Rutas/EditorParadasDinamicoModal";
 import ModalReasignarParadas from "../Rutas/ModalReasignarParadas";
 import ModalReasignarRuta from "./ModalReasignarRuta";
@@ -104,7 +108,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
     permiteTodas: false,
   });
 
-  const esVistaChofer = vistaInicial === "entregas" || vistaInicial === "cierre" || usuario?.IdRol === 6;
+  const esVistaChofer = vistaInicial === "entregas" || usuario?.IdRol === 6;
 
   const hoyStr = obtenerFechaHoyBolivia();
   const [fecha, setFecha] = useState(hoyStr);
@@ -120,15 +124,14 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
       const params = new URLSearchParams(window.location.search);
       const tabParam = params.get("tab");
       if (tabParam === "aprobaciones" || tabParam === "carga") return "aprobaciones";
+      if (tabParam === "reintegros" || tabParam === "reintegro") return "reintegros";
       if (tabParam === "entregas" || tabParam === "entrega") return "entregas";
-      if (tabParam === "cierre" || tabParam === "turnos") return "cierre";
       if (tabParam === "inventario" || tabParam === "camion") return "inventario";
       if (tabParam === "historial" || tabParam === "reporte") return "historial";
     }
-    return vistaInicial;
+    return vistaInicial === "cierre" ? "despachos" : vistaInicial;
   });
   const [modalEntregaAbierto, setModalEntregaAbierto] = useState(false);
-  const [modalCierreAbierto, setModalCierreAbierto] = useState(false);
   const [choferAccionRapida, setChoferAccionRapida] = useState(null);
 
   // Catálogos precargados en memoria para apertura INSTANTÁNEA (0 ms)
@@ -181,6 +184,19 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
   const [asignacionParaReasignar, setAsignacionParaReasignar] = useState(null);
   const [modalReasignarRuta, setModalReasignarRuta] = useState(false);
   const [asignacionParaReasignarRuta, setAsignacionParaReasignarRuta] = useState(null);
+  const [modalConfirmarReasignarActiva, setModalConfirmarReasignarActiva] = useState(false);
+  const [modalCancelarAsignacion, setModalCancelarAsignacion] = useState(false);
+  const [asignacionParaCancelar, setAsignacionParaCancelar] = useState(null);
+  const [motivoCancelacion, setMotivoCancelacion] = useState("");
+  const [cancelandoAsignacion, setCancelandoAsignacion] = useState(false);
+
+  // Reintegros de Stock Paso 1 (Despacho -> Contabilidad)
+  const [reintegros, setReintegros] = useState([]);
+  const [cargandoReintegros, setCargandoReintegros] = useState(false);
+  const [filtroEstadoReintegro, setFiltroEstadoReintegro] = useState("PENDIENTE_DESPACHO");
+  const [filtroChoferReintegro, setFiltroChoferReintegro] = useState("TODOS");
+  const [aprobandoReintegroId, setAprobandoReintegroId] = useState(null);
+  const [observacionReintegroMap, setObservacionReintegroMap] = useState({});
   const [modalStockCamion, setModalStockCamion] = useState(false);
   const [choferStockData, setChoferStockData] = useState(null);
   const [modalSolicitudCarga, setModalSolicitudCarga] = useState(false);
@@ -290,8 +306,83 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
     }
   }, [fecha, sucursal]);
 
+  const cargarReintegros = useCallback(async () => {
+    try {
+      setCargandoReintegros(true);
+      const sid = (!sucursal || sucursal === "todas") ? null : sucursal;
+      const res = await ListarReintegrosStock({
+        estado: filtroEstadoReintegro,
+        id_sucursal: sid,
+        id_chofer: filtroChoferReintegro !== "TODOS" ? filtroChoferReintegro : null,
+      });
+      const lista = Array.isArray(res) ? res : res?.items || res?.reintegros || [];
+      setReintegros(lista);
+    } catch (err) {
+      console.error(err);
+      toast.error("No se pudieron cargar los reintegros de stock. Intenta nuevamente.");
+    } finally {
+      setCargandoReintegros(false);
+    }
+  }, [sucursal, filtroEstadoReintegro, filtroChoferReintegro]);
+
+  useEffect(() => {
+    if (listoParaConsultar && vistaActiva === "reintegros") {
+      cargarReintegros();
+    }
+  }, [listoParaConsultar, vistaActiva, cargarReintegros]);
+
+  const handleAprobarReintegroPaso1 = async (reintegro) => {
+    try {
+      setAprobandoReintegroId(reintegro.id);
+      const obs = (observacionReintegroMap[reintegro.id] || "").trim() || "Verificación física de stock reintegrado conforme en galpón.";
+      await AprobarReintegroDespacho(reintegro.id, { observacion: obs, observacion_despacho: obs });
+      toast.success("Reintegro aprobado en Despacho (Paso 1). Enviado a Contabilidad para conciliación.");
+      await cargarReintegros();
+    } catch (err) {
+      toast.error(err.message || "No se pudo aprobar el reintegro de stock. Intenta nuevamente.");
+    } finally {
+      setAprobandoReintegroId(null);
+    }
+  };
+
+  const iniciarReasignacionSegura = (asig) => {
+    setAsignacionParaReasignarRuta(asig);
+    if (asig?.Estado === "En Ruta") {
+      setModalConfirmarReasignarActiva(true);
+    } else {
+      setModalReasignarRuta(true);
+    }
+  };
+
+  const handleConfirmarCancelacion = async (e) => {
+    e.preventDefault();
+    if (!asignacionParaCancelar) return;
+    if (!motivoCancelacion.trim() || motivoCancelacion.trim().length < 4) {
+      toast.error("Ingresa un motivo claro para cancelar la ruta.");
+      return;
+    }
+    try {
+      setCancelandoAsignacion(true);
+      await CancelarAsignacionRuta(asignacionParaCancelar.IdAsignacionRuta, motivoCancelacion.trim());
+      toast.success("Ruta cancelada correctamente.");
+      setModalCancelarAsignacion(false);
+      setAsignacionParaCancelar(null);
+      setMotivoCancelacion("");
+      cargarAsignaciones(true, true);
+    } catch (err) {
+      toast.error(err.message || "No se pudo cancelar la ruta. Intenta nuevamente.");
+    } finally {
+      setCancelandoAsignacion(false);
+    }
+  };
+
   const cambiarChoferManualmente = async (asignacion, nuevoChoferId) => {
     if (!asignacion || !nuevoChoferId) return;
+    if (asignacion.Estado === "En Ruta") {
+      toast.error("Esta ruta está En Ruta. Cancela o usa 'Reasignar a otro chofer' con motivo formal.");
+      iniciarReasignacionSegura(asignacion);
+      return;
+    }
     try {
       await ActualizarAsignacion(asignacion.IdAsignacionRuta, {
         IdUsuarioRepartidor: Number(nuevoChoferId)
@@ -300,7 +391,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
       toast.success(`Chofer cambiado a: ${repObj?.NombreCompleto || "Nuevo repartidor"}`);
       cargarAsignaciones(true);
     } catch (err) {
-      toast.error(err.message || "Error al cambiar chofer");
+      toast.error(err.message || "No se pudo cambiar el chofer. Intenta nuevamente.");
     }
   };
 
@@ -534,7 +625,8 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
         const enRep = a.NombreRepartidor?.toLowerCase().includes(query);
         const enZona = a.NombreZona?.toLowerCase().includes(query);
         const enObs = a.Observacion?.toLowerCase().includes(query);
-        if (!enRuta && !enRep && !enZona && !enObs) return false;
+        const enCliente = String(a.NombreCliente || a.Clientes || "").toLowerCase().includes(query);
+        if (!enRuta && !enRep && !enZona && !enObs && !enCliente) return false;
       }
       return true;
     });
@@ -746,10 +838,169 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
             label: "Aprobaciones",
             icono: ShieldCheck,
           },
+          {
+            id: "reintegros",
+            label: "Reintegros de Stock (Paso 1)",
+            icono: PackageCheck,
+            count: reintegros.filter((r) => r.estado === "PENDIENTE_DESPACHO").length || undefined,
+          },
         ]}
         tabActiva={vistaActiva}
         alCambiarTab={cambiarVista}
       />
+
+      {vistaActiva === "reintegros" && (
+        <div className="space-y-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <PackageCheck className="h-4 w-4 text-[#1C96C5]" />
+                  <span>Reintegros de Stock de Camión — Paso 1 (Logística / Despachos)</span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Verifica y aprueba físicamente el stock sobrante devuelto a galpón antes de que pase a Contabilidad para conciliación final.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={filtroEstadoReintegro}
+                  onChange={(e) => setFiltroEstadoReintegro(e.target.value)}
+                  className="h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100"
+                >
+                  <option value="PENDIENTE_DESPACHO">Pendientes de Despacho (Paso 1)</option>
+                  <option value="APROBADO_DESPACHO">Aprobados por Despacho (En Contabilidad)</option>
+                  <option value="APROBADO_CONTABILIDAD">Conciliados por Contabilidad</option>
+                  <option value="TODOS">Todos los estados</option>
+                </select>
+                <select
+                  value={filtroChoferReintegro}
+                  onChange={(e) => setFiltroChoferReintegro(e.target.value)}
+                  className="h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs text-slate-900 dark:text-slate-100"
+                >
+                  <option value="TODOS">Todos los Choferes</option>
+                  {repartidores.map((r) => (
+                    <option key={r.IdUsuario} value={r.IdUsuario}>{r.NombreCompleto}</option>
+                  ))}
+                </select>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={cargarReintegros}
+                  disabled={cargandoReintegros}
+                  className="h-8 text-xs gap-1.5 rounded cursor-pointer"
+                >
+                  <RotateCcw className={`h-3.5 w-3.5 ${cargandoReintegros ? "animate-spin" : ""}`} />
+                  <span>Actualizar</span>
+                </Button>
+              </div>
+            </div>
+
+            {cargandoReintegros ? (
+              <div className="py-10 flex items-center justify-center gap-2 text-xs text-slate-500">
+                <Loader2 className="h-4 w-4 animate-spin text-[#1C96C5]" />
+                <span>Cargando reintegros de stock...</span>
+              </div>
+            ) : reintegros.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded">
+                No existen reintegros de stock para los filtros seleccionados.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {reintegros.map((r) => {
+                  const items = Array.isArray(r.items_json) ? r.items_json : Array.isArray(r.items) ? r.items : [];
+                  const esPendiente = r.estado === "PENDIENTE_DESPACHO";
+                  return (
+                    <div
+                      key={r.id}
+                      className="p-3.5 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/50 space-y-2.5 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-bold text-slate-900 dark:text-slate-100">
+                            Reintegro #{r.id}
+                          </span>
+                          <span className="text-slate-600 dark:text-slate-300">
+                            Chofer: <strong>{r.nombre_chofer || r.NombreChofer || `Chofer #${r.id_chofer}`}</strong>
+                          </span>
+                          {r.nombre_ruta && (
+                            <span className="text-slate-500 dark:text-slate-400">· {r.nombre_ruta}</span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
+                            {Number(r.total_unidades_reintegradas || 0)} u · Bs. {Number(r.valor_total_reintegrado || 0).toFixed(2)}
+                          </span>
+                          <Badge
+                            variant="outline"
+                            className={
+                              esPendiente
+                                ? "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800"
+                                : r.estado === "APROBADO_CONTABILIDAD"
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800"
+                                : "bg-sky-50 text-sky-700 border-sky-300 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800"
+                            }
+                          >
+                            {r.estado}
+                          </Badge>
+                        </div>
+                      </div>
+
+                      {items.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {items.map((it, idx) => (
+                            <span
+                              key={idx}
+                              className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-700 dark:text-slate-300"
+                            >
+                              {it.nombre_producto || it.producto || `Pres. #${it.presentacion_id || it.id_presentacion}`}:{" "}
+                              <strong className="font-mono">{it.cantidad ?? it.cantidad_reintegrada ?? 0}</strong>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {esPendiente ? (
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1 border-t border-slate-200 dark:border-slate-800">
+                          <Input
+                            value={observacionReintegroMap[r.id] || ""}
+                            onChange={(e) =>
+                              setObservacionReintegroMap((prev) => ({ ...prev, [r.id]: e.target.value }))
+                            }
+                            placeholder="Observación de verificación física en almacén (opcional)..."
+                            className="h-8 text-xs flex-1 bg-white dark:bg-slate-900"
+                          />
+                          <Button
+                            type="button"
+                            variant="brand"
+                            size="sm"
+                            disabled={aprobandoReintegroId === r.id}
+                            onClick={() => handleAprobarReintegroPaso1(r)}
+                            className="h-8 text-xs gap-1.5 shrink-0 cursor-pointer"
+                          >
+                            {aprobandoReintegroId === r.id ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <CheckCircle className="h-3.5 w-3.5" />
+                            )}
+                            <span>Aprobar Reintegro (Paso 1)</span>
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200 dark:border-slate-800">
+                          Aprobado en Despacho por: <strong>{r.aprobado_despacho_nombre || "Supervisor"}</strong>
+                          {r.observacion_despacho ? ` — "${r.observacion_despacho}"` : ""}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {vistaActiva === "aprobaciones" && (
         <div className="space-y-4">
@@ -764,36 +1015,6 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
               </p>
             </div>
             <AlertaSolicitudesCargaBanner sucursal={sucursal} onAprobado={() => cargarAsignaciones(true)} />
-          </div>
-        </div>
-      )}
-
-      {vistaActiva === "cierre" && (
-        <div className="space-y-6">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4 shadow-2xs">
-            <CierreTurnoChoferComponent
-              usuario={usuario}
-              choferPreseleccionado={choferAccionRapida?.idChofer}
-              alCompletar={recargarAsignacionesSilencioso}
-            />
-          </div>
-
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-4 shadow-2xs">
-            <div className="border-b border-slate-200 dark:border-slate-800 pb-2 mb-3">
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                <span>Historial de Ruta</span>
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Verificación de liquidación sin operaciones pendientes.
-              </p>
-            </div>
-            <HistorialRepartoTab
-              usuario={usuario}
-              choferPreseleccionado={choferAccionRapida?.idChofer}
-              fechaInicial={fecha}
-              alActualizar={recargarAsignacionesSilencioso}
-            />
           </div>
         </div>
       )}
@@ -875,7 +1096,7 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
             <div className="relative">
               <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
               <Input
-                placeholder="Buscar ruta, conductor..."
+                placeholder="Buscar ruta, conductor o cliente..."
                 value={busquedaTexto}
                 onChange={(e) => setBusquedaTexto(e.target.value)}
                 className="pl-8 h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
@@ -1252,14 +1473,31 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
                           const asig = menuKebabAsignacion;
                           setMenuKebabAsignacion(null);
                           setMenuKebabAnchor(null);
-                          setAsignacionParaReasignarRuta(asig);
-                          setModalReasignarRuta(true);
+                          iniciarReasignacionSegura(asig);
                         }}
-                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-amber-800 font-medium cursor-pointer"
+                        className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-amber-800 dark:text-amber-300 font-medium cursor-pointer"
                       >
                         <Users className="h-4 w-4 text-amber-600 shrink-0" />
                         <span>Reasignar a otro chofer</span>
                       </button>
+
+                      {!["Cancelada", "Finalizada"].includes(menuKebabAsignacion.Estado) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const asig = menuKebabAsignacion;
+                            setMenuKebabAsignacion(null);
+                            setMenuKebabAnchor(null);
+                            setAsignacionParaCancelar(asig);
+                            setMotivoCancelacion("");
+                            setModalCancelarAsignacion(true);
+                          }}
+                          className="w-full px-3.5 py-2 text-left flex items-center gap-2 hover:bg-red-50 dark:hover:bg-red-950/50 text-red-700 dark:text-red-300 font-medium cursor-pointer"
+                        >
+                          <XCircle className="h-4 w-4 text-red-600 shrink-0" />
+                          <span>Cancelar Ruta</span>
+                        </button>
+                      )}
 
                       <button
                         type="button"
@@ -1687,24 +1925,6 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
         </Dialog>
       )}
 
-      {/* MODAL CIERRE DE TURNO Y ARQUEO */}
-      {modalCierreAbierto && (
-        <Dialog open={modalCierreAbierto} onOpenChange={setModalCierreAbierto}>
-          <DialogContent className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto p-3 sm:p-5">
-            <CierreTurnoChoferComponent
-              usuario={usuario}
-              choferPreseleccionado={choferAccionRapida?.idChofer}
-              enModal={true}
-              alCompletar={() => {
-                setModalCierreAbierto(false);
-                cargarAsignaciones(true);
-              }}
-              onCerrar={() => setModalCierreAbierto(false)}
-            />
-          </DialogContent>
-        </Dialog>
-      )}
-
       {/* MODAL EDITOR DINÁMICO DE PARADAS 1..N */}
       <EditorParadasDinamicoModal
         abierto={modalEditorParadas}
@@ -1784,6 +2004,112 @@ export default function TablaAsignaciones({ usuario = null, vistaInicial = "desp
             }}
           />
         </PanelErrorBoundary>
+      )}
+
+      {/* MODAL ADVERTENCIA AL REASIGNAR RUTA ACTIVA (EN RUTA) */}
+      {modalConfirmarReasignarActiva && asignacionParaReasignarRuta && (
+        <Dialog open={modalConfirmarReasignarActiva} onOpenChange={setModalConfirmarReasignarActiva}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="text-sm font-bold text-amber-800 dark:text-amber-300 flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 text-amber-600" />
+                <span>Ruta actualmente En Ruta</span>
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3 py-2 text-xs text-slate-700 dark:text-slate-300">
+              <p>
+                La ruta <strong>{asignacionParaReasignarRuta.NombreRuta}</strong> asignada a{" "}
+                <strong>{asignacionParaReasignarRuta.NombreRepartidor}</strong> se encuentra <strong>En Ruta</strong>.
+              </p>
+              <div className="p-2.5 rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200">
+                Para evitar inconsistencias de inventario o entregas en curso, se recomienda <strong>Cancelar la Ruta</strong> primero o proceder a una reasignación formal registrando el motivo obligatorio.
+              </div>
+            </div>
+            <DialogFooter className="gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 flex-wrap">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setModalConfirmarReasignarActiva(false)}
+              >
+                Volver
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  const asig = asignacionParaReasignarRuta;
+                  setModalConfirmarReasignarActiva(false);
+                  setAsignacionParaCancelar(asig);
+                  setMotivoCancelacion("");
+                  setModalCancelarAsignacion(true);
+                }}
+                className="bg-red-600 hover:bg-red-700 text-white font-semibold gap-1.5 cursor-pointer"
+              >
+                <XCircle className="h-3.5 w-3.5" />
+                <span>Cancelar Ruta</span>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  setModalConfirmarReasignarActiva(false);
+                  setModalReasignarRuta(true);
+                }}
+                className="bg-amber-600 hover:bg-amber-700 text-white font-semibold gap-1.5 cursor-pointer"
+              >
+                <Users className="h-3.5 w-3.5" />
+                <span>Continuar a Reasignación</span>
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* MODAL CANCELAR RUTA DESDE DESPACHOS */}
+      {modalCancelarAsignacion && asignacionParaCancelar && (
+        <Dialog open={modalCancelarAsignacion} onOpenChange={setModalCancelarAsignacion}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="text-sm font-bold text-red-700 dark:text-red-400 flex items-center gap-2">
+                <XCircle className="h-4 w-4" />
+                <span>Cancelar Ruta de Despacho</span>
+              </DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleConfirmarCancelacion} className="space-y-3 py-2 text-xs">
+              <div className="p-2.5 rounded bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-red-900 dark:text-red-200">
+                Se cancelará la asignación de <strong>{asignacionParaCancelar.NombreRepartidor}</strong> en{" "}
+                <strong>{asignacionParaCancelar.NombreRuta}</strong>.
+              </div>
+              <div>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Motivo de cancelación *
+                </Label>
+                <Input
+                  value={motivoCancelacion}
+                  onChange={(e) => setMotivoCancelacion(e.target.value)}
+                  placeholder="Ej: Falla mecánica, reprogramación, cambio de chofer..."
+                  required
+                  className="mt-1 h-8 text-xs rounded"
+                />
+              </div>
+              <DialogFooter className="gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <Button type="button" variant="outline" size="sm" onClick={() => setModalCancelarAsignacion(false)}>
+                  Volver
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={cancelandoAsignacion || motivoCancelacion.trim().length < 4}
+                  className="bg-red-600 hover:bg-red-700 text-white font-semibold gap-1.5 cursor-pointer"
+                >
+                  {cancelandoAsignacion ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <XCircle className="h-3.5 w-3.5" />}
+                  <span>{cancelandoAsignacion ? "Cancelando..." : "Confirmar Cancelación"}</span>
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* MODAL STOCK CAMIÓN DEL CHOFER */}

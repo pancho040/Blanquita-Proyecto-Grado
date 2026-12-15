@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,6 +18,12 @@ export default function ModalReasignarRuta({
   const [motivo, setMotivo] = useState("");
   const [transferirStock, setTransferirStock] = useState(true);
   const [guardando, setGuardando] = useState(false);
+
+  useEffect(() => {
+    setNuevoChoferId("");
+    setMotivo("");
+    setTransferirStock(true);
+  }, [abierto, asignacion?.IdAsignacionRuta]);
 
   if (!asignacion) return null;
 
@@ -52,6 +58,7 @@ export default function ModalReasignarRuta({
       onOpenChange(false);
       setMotivo("");
       setNuevoChoferId("");
+      setTransferirStock(true);
     } catch (err) {
       toast.error(err.message || "Error al reasignar la ruta");
     } finally {

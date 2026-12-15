@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 
 export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado }) {
-  if (!abierto) return null;
   const [archivoFile, setArchivoFile] = useState(null);
   const [archivoNombre, setArchivoNombre] = useState("");
   const [textoCrudo, setTextoCrudo] = useState("");
@@ -25,8 +24,31 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
   const [loading, setLoading] = useState(false);
   const [resumen, setResumen] = useState(null);
 
+  const mapearEstadoBiometrico = (rawValor, fallback) => {
+    const raw = String(rawValor ?? "").trim().toUpperCase();
+    if (!raw) return fallback;
+    if (raw === "0" || raw === "3" || raw === "4" || raw === "IN" || raw.includes("ENTRADA")) {
+      return "ENTRADA";
+    }
+    if (raw === "1" || raw === "2" || raw === "5" || raw === "OUT" || raw.includes("SALIDA")) {
+      return "SALIDA";
+    }
+    return fallback;
+  };
+
+  const mapearModoVerificacion = (rawValor) => {
+    const raw = String(rawValor ?? "").trim();
+    if (raw === "1") return "Huella";
+    if (raw === "15" || raw === "3") return "Rostro";
+    if (raw === "4" || raw === "2") return "Tarjeta RFID";
+    if (raw === "0") return "PIN";
+    return null;
+  };
+
   // Parser robusto para salidas de Biométricos NGTeco / ZKTeco / Anviz
-  const parsearTextoMarcas = (texto) => {
+  // Soporta formato nativo 6 columnas (1_attlog.dat): [ID] \t [FechaHora] \t [DeviceID] \t [InOutState] \t [VerifyMode] \t [WorkCode]
+  // y formatos simplificados de 2-3 columnas (CSV/TXT).
+  const parsearTextoMarcas = (texto, modoForzado = tipoDefecto) => {
     if (!texto || !texto.trim()) {
       setRegistrosParseados([]);
       return;
@@ -38,40 +60,59 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
     for (const linea of lineas) {
       const limpia = linea.trim();
       if (!limpia || limpia.startsWith("#") || limpia.startsWith("//")) continue;
+      // Omitir posible cabecera CSV (ej. "ID,FechaHora,Estado" o "UserID\tTimestamp...")
+      if (/^(id|userid|ci|codigo|empleado|pin)\b/i.test(limpia)) continue;
 
-      // Intentar dividir por tabulación, coma, punto y coma o espacios múltiples
+      // Intentar dividir por tabulación, coma o punto y coma
       let partes = limpia.split(/\t+|,|;/);
+      let separadoPorEspacios = false;
       if (partes.length < 2) {
-        // Separación por espacios
-        partes = limpia.split(/\s{2,}|\s+/);
+        partes = limpia.split(/\s+/);
+        separadoPorEspacios = true;
       }
 
-      partes = partes.map(p => p.trim()).filter(Boolean);
+      partes = partes.map((p) => p.trim()).filter(Boolean);
 
       if (partes.length >= 2) {
         let identificador = partes[0];
         let fechaHoraStr = "";
-        let tipo = tipoDefecto;
+        let tipo = modoForzado;
+        let metodoVerificacion = null;
 
-        // Caso común: partes[1] es fecha "2026-10-21" y partes[2] es hora "06:05:00"
-        if (partes.length >= 3 && /^\d{4}-\d{2}-\d{2}$|^\d{2}\/\d{2}\/\d{4}$/.test(partes[1]) && /^\d{2}:\d{2}/.test(partes[2])) {
+        // Caso A: partes[1] es fecha ("2026-12-15") y partes[2] es hora ("06:05:00")
+        if (
+          partes.length >= 3 &&
+          /^\d{4}-\d{2}-\d{2}$|^\d{2}\/\d{2}\/\d{4}$/.test(partes[1]) &&
+          /^\d{2}:\d{2}/.test(partes[2])
+        ) {
           fechaHoraStr = `${partes[1]} ${partes[2]}`;
-          if (partes[3]) {
-            const rawTipo = partes[3].toUpperCase();
-            if (rawTipo === "0" || rawTipo === "IN" || rawTipo.includes("ENTRADA")) tipo = "ENTRADA";
-            else if (rawTipo === "1" || rawTipo === "OUT" || rawTipo.includes("SALIDA")) tipo = "SALIDA";
+          if (modoForzado === "AUTO") {
+            // Si hay >= 6 tokens (separado por espacios de 1_attlog.dat: ID Fecha Hora DeviceID InOutState VerifyMode WorkCode)
+            if (partes.length >= 6 && /^\d+$/.test(partes[3]) && /^[0-5]$/.test(partes[4])) {
+              tipo = mapearEstadoBiometrico(partes[4], modoForzado);
+              metodoVerificacion = mapearModoVerificacion(partes[5]);
+            } else if (partes[3]) {
+              tipo = mapearEstadoBiometrico(partes[3], modoForzado);
+            }
+          } else if (partes.length >= 6) {
+            metodoVerificacion = mapearModoVerificacion(partes[5]);
           }
-        } 
-        // Caso: partes[1] ya contiene fecha y hora juntas: "2026-10-21 06:05:00"
-        else if (partes[1].includes(" ") || partes[1].includes("T")) {
-          fechaHoraStr = partes[1];
-          if (partes[2]) {
-            const rawTipo = partes[2].toUpperCase();
-            if (rawTipo === "0" || rawTipo === "IN" || rawTipo.includes("ENTRADA")) tipo = "ENTRADA";
-            else if (rawTipo === "1" || rawTipo === "OUT" || rawTipo.includes("SALIDA")) tipo = "SALIDA";
+        }
+        // Caso B: partes[1] ya contiene fecha y hora juntas ("2026-12-15 06:05:00")
+        else if (!separadoPorEspacios && (partes[1].includes(" ") || partes[1].includes("T"))) {
+          fechaHoraStr = partes[1].replace("T", " ");
+          // Formato nativo ZKTeco/NGTeco 1_attlog.dat (5-6 columnas):
+          // [0]=ID, [1]=FechaHora, [2]=DeviceID, [3]=InOutState, [4]=VerifyMode, [5]=WorkCode
+          if (partes.length >= 5 && /^\d+$/.test(partes[2]) && /^[0-5]$/.test(partes[3])) {
+            if (modoForzado === "AUTO") {
+              tipo = mapearEstadoBiometrico(partes[3], modoForzado);
+            }
+            metodoVerificacion = mapearModoVerificacion(partes[4]);
+          } else if (partes[2] && modoForzado === "AUTO") {
+            tipo = mapearEstadoBiometrico(partes[2], modoForzado);
           }
-        } 
-        // Caso con fecha en partes[0] e ID en partes[1]
+        }
+        // Caso C: fecha en partes[0] e ID en partes[1]
         else if (/^\d{4}-\d{2}-\d{2}/.test(partes[0])) {
           fechaHoraStr = partes[0];
           identificador = partes[1];
@@ -90,8 +131,9 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
             FechaHora: fechaHoraStr,
             Estado: tipo,
             Tipo: tipo,
+            MetodoVerificacion: metodoVerificacion,
             Dispositivo: dispositivo,
-            IdDispositivo: dispositivo
+            IdDispositivo: dispositivo,
           });
         }
       }
@@ -136,18 +178,18 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
 
   const handleCargarEjemplo = () => {
     const hoy = new Date().toISOString().split("T")[0];
-    const ejemplo = 
-`10000001\t${hoy} 05:58:30\t0
-10000002\t${hoy} 06:12:15\t0
-10000003\t${hoy} 07:28:00\t0
-10000004\t${hoy} 07:35:10\t0
-10000005\t${hoy} 07:44:00\t0
-10000001\t${hoy} 15:02:40\t1
-10000002\t${hoy} 16:30:00\t1
-10000003\t${hoy} 15:35:12\t1
-10000004\t${hoy} 17:00:00\t1`;
+    // Formato nativo ZKTeco / NGTeco MB20 (1_attlog.dat): ID \t FechaHora \t DeviceID \t InOutState \t VerifyMode \t WorkCode
+    const ejemplo =
+`8001010\t${hoy} 05:58:30\t1\t0\t1\t0
+8003010\t${hoy} 06:18:15\t1\t0\t15\t0
+8003050\t${hoy} 07:28:00\t1\t0\t1\t0
+5660389\t${hoy} 07:35:10\t1\t0\t4\t0
+8001010\t${hoy} 15:02:40\t1\t1\t1\t0
+8003010\t${hoy} 16:30:00\t1\t1\t15\t0
+8003050\t${hoy} 15:35:12\t1\t1\t1\t0
+5660389\t${hoy} 17:00:00\t1\t1\t4\t0`;
     setTextoCrudo(ejemplo);
-    setArchivoNombre("ejemplo_ngteco_export.dat");
+    setArchivoNombre("1_attlog.dat");
     parsearTextoMarcas(ejemplo);
   };
 
@@ -160,9 +202,21 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
     try {
       setLoading(true);
       const res = await ImportarBiometrico(registrosParseados);
-      setResumen(res);
-      toast.success(`Se importaron ${res.registros_guardados || 0} marcas y se procesaron ${res.asistencias_procesadas || 0} registros de asistencia.`);
+      const guardadas = res?.registros_guardados ?? res?.total_procesadas ?? 0;
+      const asistencias = res?.asistencias_procesadas ?? guardadas;
+      const ignoradas = res?.total_ignoradas ?? 0;
+      setResumen({
+        ...res,
+        registros_guardados: guardadas,
+        asistencias_procesadas: asistencias,
+        total_ignoradas: ignoradas,
+      });
+      toast.success(
+        `Se importaron ${guardadas} marcas (${asistencias} asistencias actualizadas${ignoradas > 0 ? `, ${ignoradas} ignoradas` : ""}).`
+      );
       if (onImportado) onImportado();
+      handleLimpiar();
+      if (onCerrar) onCerrar();
     } catch (err) {
       console.error(err);
       toast.error(err.message || "Error al procesar archivo biométrico");
@@ -170,6 +224,8 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
       setLoading(false);
     }
   };
+
+  if (!abierto) return null;
 
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>
@@ -199,7 +255,7 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
               value={tipoDefecto}
               onValueChange={(val) => {
                 setTipoDefecto(val);
-                parsearTextoMarcas(textoCrudo);
+                parsearTextoMarcas(textoCrudo, val);
               }}
               selectClassName="h-8 text-xs"
               opciones={[
@@ -316,6 +372,11 @@ export default function ModalImportarBiometrico({ abierto, onCerrar, onImportado
               </p>
               <p className="text-emerald-800 dark:text-emerald-300">
                 Marcaciones guardadas en BD: <strong>{resumen.registros_guardados || 0}</strong> | Asistencias diarias recalculadas: <strong>{resumen.asistencias_procesadas || 0}</strong>
+                {(resumen.total_ignoradas || 0) > 0 && (
+                  <span className="text-amber-700 dark:text-amber-300">
+                    {" "}| Ignoradas (CI no encontrado): <strong>{resumen.total_ignoradas}</strong>
+                  </span>
+                )}
               </p>
             </div>
           )}

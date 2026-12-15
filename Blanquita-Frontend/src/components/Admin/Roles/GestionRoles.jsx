@@ -251,38 +251,42 @@ export default function GestionRoles({ usuario: usuarioActual }) {
         permisosPersonalizados: null,
       };
 
-      try {
-        const resCrear = await fetch("/api/Usuario/crear", {
-          method: "POST",
+      const resCrear = await fetch("/api/Usuario/crear", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          IdRol: Number(nuevoUsuario.idRol),
+          Ci: usuarioCreado.ci,
+          PrimerNombre: nuevoUsuario.nombre.split(" ")[0] || "Usuario",
+          ApellidoPaterno: nuevoUsuario.nombre.split(" ")[1] || "Blanquita",
+          Celular: usuarioCreado.celular,
+          Clave: nuevoUsuario.clave,
+          IdSucursal: sid,
+          IsAdmin: Number(nuevoUsuario.idRol) === 3,
+        }),
+      });
+
+      if (!resCrear.ok) {
+        const errData = await resCrear.json().catch(() => null);
+        const msg =
+          (typeof errData?.detail === "string" && errData.detail) ||
+          errData?.message ||
+          `Error del servidor (${resCrear.status}) al crear el usuario`;
+        throw new Error(msg);
+      }
+
+      const creadoData = await resCrear.json().catch(() => null);
+      const idCreado = creadoData?.IdUsuario || creadoData?.id;
+      if (idCreado) {
+        usuarioCreado.id = Number(idCreado);
+        await fetch(`/api/rrhh/empleados/${idCreado}`, {
+          method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            IdRol: Number(nuevoUsuario.idRol),
-            Ci: usuarioCreado.ci,
-            PrimerNombre: nuevoUsuario.nombre.split(" ")[0] || "Usuario",
-            ApellidoPaterno: nuevoUsuario.nombre.split(" ")[1] || "Blanquita",
-            Celular: usuarioCreado.celular,
-            Clave: nuevoUsuario.clave,
+            EsAsegurado: Boolean(nuevoUsuario.esAsegurado),
             IdSucursal: sid,
-            IsAdmin: Number(nuevoUsuario.idRol) === 3,
           }),
-        });
-        if (resCrear.ok) {
-          const creadoData = await resCrear.json().catch(() => null);
-          const idCreado = creadoData?.IdUsuario || creadoData?.id;
-          if (idCreado) {
-            usuarioCreado.id = Number(idCreado);
-            await fetch(`/api/rrhh/empleados/${idCreado}`, {
-              method: "PUT",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                EsAsegurado: Boolean(nuevoUsuario.esAsegurado),
-                IdSucursal: sid,
-              }),
-            }).catch(() => {});
-          }
-        }
-      } catch {
-        /* Fallback local */
+        }).catch(() => {});
       }
 
       setUsuarios((prev) => [usuarioCreado, ...prev]);

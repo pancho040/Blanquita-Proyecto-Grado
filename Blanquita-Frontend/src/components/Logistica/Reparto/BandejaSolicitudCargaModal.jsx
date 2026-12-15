@@ -16,6 +16,7 @@ import {
   X,
   Building2,
   Plus,
+  Minus,
   Trash2
 } from "lucide-react";
 import { ResolverSolicitudCarga, ObtenerTrackingAsignacion } from "@/services/Logistica/RutaService";
@@ -135,8 +136,12 @@ export default function BandejaSolicitudCargaModal({
     asignacion?.IdSucursal ||
     datosAsignacionAuto?.id_sucursal ||
     (sucursalSupervisor && sucursalSupervisor !== "todas" ? Number(sucursalSupervisor) : null) ||
-    (rutaNombre.toLowerCase().includes("potosí") || rutaNombre.toLowerCase().includes("potosi") ? 2 : 2);
-  const nombreSede = idSucursal === 2 ? "Potosí" : "Sucre";
+    (rutaNombre.toLowerCase().includes("potosí") || rutaNombre.toLowerCase().includes("potosi")
+      ? 2
+      : rutaNombre.toLowerCase().includes("tarija")
+      ? 3
+      : 1);
+  const nombreSede = idSucursal === 2 ? "Potosí" : idSucursal === 3 ? "Tarija" : "Sucre";
 
   // Carga automática de datos de la asignación si faltan nombres
   useEffect(() => {
@@ -267,10 +272,19 @@ export default function BandejaSolicitudCargaModal({
   }, [abierto, solicitud, asignacion, idSucursal, idAsignacion]);
 
   const handleActualizarCantidadAprobada = (index, nuevaCantidad) => {
-    const val = Math.max(0, parseFloat(nuevaCantidad) || 0);
+    const limpio = nuevaCantidad === "" ? "" : Math.max(0, parseFloat(nuevaCantidad) || 0);
     setItemsEditables((prev) => {
       const copia = [...prev];
-      copia[index] = { ...copia[index], cantidad_aprobada: val };
+      copia[index] = { ...copia[index], cantidad_aprobada: limpio };
+      return copia;
+    });
+  };
+
+  const handleAjustarCantidad = (index, delta) => {
+    setItemsEditables((prev) => {
+      const copia = [...prev];
+      const actual = Number(copia[index]?.cantidad_aprobada || 0);
+      copia[index] = { ...copia[index], cantidad_aprobada: Math.max(0, actual + delta) };
       return copia;
     });
   };
@@ -337,9 +351,14 @@ export default function BandejaSolicitudCargaModal({
   }, [itemsEditables]);
 
   const totalFinal = totalRemanente + totalAdicional;
+  const sinSolicitudPendiente = !solicitud && itemsEditables.length === 0;
 
   // 1. Despachar Aprobación
   const handleAprobar = async () => {
+    if (sinSolicitudPendiente) {
+      toast.error("No existe una solicitud de carga pendiente para aprobar.");
+      return;
+    }
     if (!idAsignacion) {
       toast.error("No se encontró el ID de asignación para aprobar la carga");
       return;
@@ -515,10 +534,39 @@ export default function BandejaSolicitudCargaModal({
               <span>Acta de Despacho</span>
             </Button>
 
-            <Badge variant="outline" className="border-[var(--status-warning-border)] text-[var(--status-warning-text)] bg-[var(--status-warning-bg)] text-[length:var(--fs-badge)] px-2.5 py-1 font-medium">
-              <Clock className="h-3 w-3 mr-1.5 shrink-0 inline" />
-              Pendiente
-            </Badge>
+            {(() => {
+              const est = String(solicitud?.estado || "PENDIENTE").toUpperCase();
+              if (est === "RECHAZADA" || est === "RECHAZADO") {
+                return (
+                  <Badge variant="outline" className="border-rose-300 text-rose-700 bg-rose-50 dark:border-rose-800 dark:text-rose-300 dark:bg-rose-950/60 text-[length:var(--fs-badge)] px-2.5 py-1 font-medium">
+                    <XCircle className="h-3 w-3 mr-1.5 shrink-0 inline" />
+                    Rechazada
+                  </Badge>
+                );
+              }
+              if (est === "OBSERVADA" || est === "OBSERVADO") {
+                return (
+                  <Badge variant="outline" className="border-amber-300 text-amber-700 bg-amber-50 dark:border-amber-800 dark:text-amber-300 dark:bg-amber-950/60 text-[length:var(--fs-badge)] px-2.5 py-1 font-medium">
+                    <AlertTriangle className="h-3 w-3 mr-1.5 shrink-0 inline" />
+                    Observada
+                  </Badge>
+                );
+              }
+              if (est === "APROBADA" || est === "APROBADO") {
+                return (
+                  <Badge variant="outline" className="border-emerald-300 text-emerald-700 bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:bg-emerald-950/60 text-[length:var(--fs-badge)] px-2.5 py-1 font-medium">
+                    <ShieldCheck className="h-3 w-3 mr-1.5 shrink-0 inline" />
+                    Aprobada
+                  </Badge>
+                );
+              }
+              return (
+                <Badge variant="outline" className="border-[var(--status-warning-border)] text-[var(--status-warning-text)] bg-[var(--status-warning-bg)] text-[length:var(--fs-badge)] px-2.5 py-1 font-medium">
+                  <Clock className="h-3 w-3 mr-1.5 shrink-0 inline" />
+                  Pendiente
+                </Badge>
+              );
+            })()}
 
             <button
               type="button"
@@ -660,6 +708,19 @@ export default function BandejaSolicitudCargaModal({
                     {resumenRuta.EstadoMovimiento || "Activo"}
                   </strong>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* Aviso de bloqueo si no hay solicitud de carga pendiente */}
+          {sinSolicitudPendiente && (
+            <div className="p-3.5 rounded border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 flex items-start gap-2.5 text-xs">
+              <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold">Aprobación bloqueada — Sin solicitud pendiente</p>
+                <p className="mt-0.5">
+                  No existe una solicitud de carga pendiente para aprobar. Agrega productos manualmente o espera la solicitud del chofer.
+                </p>
               </div>
             </div>
           )}
@@ -820,16 +881,34 @@ export default function BandejaSolicitudCargaModal({
                             {item.cantidad_solicitada} {item.unidad || "u"}
                           </td>
                           <td className="px-3 py-2 text-xs text-center">
-                            <div className="flex items-center justify-center gap-1.5">
+                            <div className="flex items-center justify-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => handleAjustarCantidad(idx, -1)}
+                                className="h-7 w-7 inline-flex items-center justify-center rounded border bg-red-50 text-red-700 border-red-300 hover:bg-red-100 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800 dark:hover:bg-red-900/60 cursor-pointer shrink-0"
+                                title="Disminuir cantidad"
+                                aria-label="Disminuir cantidad"
+                              >
+                                <Minus className="h-3.5 w-3.5" />
+                              </button>
                               <Input
                                 type="number"
                                 min="0"
                                 step="1"
                                 value={item.cantidad_aprobada}
                                 onChange={(e) => handleActualizarCantidadAprobada(idx, e.target.value)}
-                                className="h-7 w-20 text-center font-bold text-xs bg-white dark:bg-slate-900 border-sky-300 text-[#1C96C5]"
+                                className="h-7 w-16 text-center font-bold text-xs bg-white dark:bg-slate-900 border-sky-300 dark:border-sky-700 text-[#1C96C5] dark:text-[#38BDF8] px-1"
                               />
-                              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">{item.unidad || "u"}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleAjustarCantidad(idx, 1)}
+                                className="h-7 w-7 inline-flex items-center justify-center rounded border bg-sky-50 text-sky-700 border-sky-300 hover:bg-sky-100 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800 cursor-pointer shrink-0"
+                                title="Aumentar cantidad"
+                                aria-label="Aumentar cantidad"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                              </button>
+                              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium ml-0.5">{item.unidad || "u"}</span>
                             </div>
                           </td>
                           <td className="px-3 py-2 text-xs text-right font-bold text-emerald-700 dark:text-emerald-400 font-mono">
@@ -891,7 +970,7 @@ export default function BandejaSolicitudCargaModal({
               setModoAccion("RECHAZAR");
               setMotivoAccion("");
             }}
-            disabled={resolviendo}
+            disabled={resolviendo || sinSolicitudPendiente}
             className="text-[length:var(--fs-control)] border-[var(--status-danger-border)] text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)] gap-1.5"
           >
             <XCircle className="h-4 w-4 shrink-0" />
@@ -907,7 +986,7 @@ export default function BandejaSolicitudCargaModal({
               setModoAccion("OBSERVAR");
               setMotivoAccion("");
             }}
-            disabled={resolviendo}
+            disabled={resolviendo || sinSolicitudPendiente}
             className="text-[length:var(--fs-control)] border-[var(--status-warning-border)] text-[var(--status-warning-text)] hover:bg-[var(--status-warning-bg)] gap-1.5"
           >
             <AlertTriangle className="h-4 w-4 shrink-0" />
@@ -919,8 +998,8 @@ export default function BandejaSolicitudCargaModal({
             type="button"
             size="sm"
             onClick={handleAprobar}
-            disabled={resolviendo || (totalRemanente === 0 && totalAdicional === 0)}
-            className="bg-[var(--status-success-solid)] hover:bg-[var(--status-success-solid-hover)] text-white text-[length:var(--fs-control)] font-semibold gap-1.5 shadow-xs"
+            disabled={resolviendo || sinSolicitudPendiente || (totalRemanente === 0 && totalAdicional === 0)}
+            className="bg-[var(--status-success-solid)] hover:bg-[var(--status-success-solid-hover)] text-white text-[length:var(--fs-control)] font-semibold gap-1.5 shadow-xs disabled:opacity-50"
           >
             <ShieldCheck className="h-4 w-4 shrink-0" />
             <span>

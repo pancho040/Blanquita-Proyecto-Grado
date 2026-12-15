@@ -5,12 +5,14 @@ import {
   DollarSign,
   QrCode,
   AlertTriangle,
+  XCircle,
   Check,
   CheckCheck,
   Trash2,
   Inbox,
   Radio,
   ArrowUpRight,
+  ArrowRight,
 } from "lucide-react";
 import { useBranch } from "@/stores/branchStore";
 import {
@@ -22,6 +24,38 @@ import { abrirAprobarCarga } from "@/stores/aprobacionCargaStore";
 const STORAGE_KEY = "blanquita_notificaciones_v2";
 const READ_IDS_KEY = "blanquita_notif_leidas_v1";
 const HIDDEN_IDS_KEY = "blanquita_notif_ocultas_v1";
+const PEEK_SESSION_KEY = "blanquita_bell_peek_vistos_v1";
+
+function esRutaDeRutas(pathname = "") {
+  return /^\/(logistica\/rutas|supervisor\/rutas|rutas)(\/|$)/i.test(String(pathname || ""));
+}
+
+function obtenerNombreSede(idSucursal) {
+  if (idSucursal == null || idSucursal === "") return null;
+  const num = Number(idSucursal);
+  if (num === 1) return "Sucre";
+  if (num === 2) return "Potosí";
+  if (num === 3) return "Tarija";
+  return null;
+}
+
+function leerSessionSet(key) {
+  if (typeof window === "undefined" || typeof sessionStorage === "undefined") return new Set();
+  try {
+    const raw = sessionStorage.getItem(key);
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr.map(String) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function guardarSessionSet(key, set) {
+  if (typeof window === "undefined" || typeof sessionStorage === "undefined") return;
+  try {
+    sessionStorage.setItem(key, JSON.stringify(Array.from(set).slice(-100)));
+  } catch {}
+}
 
 function parsearTimestampMs(valor) {
   if (valor == null || valor === "") return null;
@@ -126,8 +160,110 @@ export default function NotificacionesBell({
   const [filtroSucursal, setFiltroSucursal] = useState("TODAS");
   const [notificaciones, setNotificaciones] = useState([]);
   const [ahoraMs, setAhoraMs] = useState(() => Date.now());
+  const [peekNotif, setPeekNotif] = useState(null);
+  const [peekPausado, setPeekPausado] = useState(false);
+  const [campanaAnim, setCampanaAnim] = useState(null);
   const contenedorRef = useRef(null);
   const fetchAbortRef = useRef(null);
+  const peekTimersRef = useRef([]);
+  const peekColaRef = useRef([]);
+  const peekActivaRef = useRef(false);
+  const lanzarPeekRef = useRef(null);
+  const abiertoRef = useRef(false);
+  abiertoRef.current = abierto;
+
+  const limpiarTimersPeek = useCallback(() => {
+    peekTimersRef.current.forEach((t) => clearTimeout(t));
+    peekTimersRef.current = [];
+  }, []);
+
+  const programarAbsorcionPeek = useCallback(
+    (esperaMs = 4200) => {
+      limpiarTimersPeek();
+      const tAbsorb = setTimeout(() => {
+        setPeekNotif((prev) => (prev ? { ...prev, fase: "entrando" } : null));
+        const tPulse = setTimeout(() => {
+          setCampanaAnim("absorber");
+        }, 360);
+        const tHide = setTimeout(() => {
+          peekActivaRef.current = false;
+          setPeekNotif(null);
+          setPeekPausado(false);
+          if (!abiertoRef.current && peekColaRef.current.length > 0 && lanzarPeekRef.current) {
+            const siguiente = peekColaRef.current.shift();
+            const tSig = setTimeout(() => {
+              lanzarPeekRef.current?.(siguiente.notif, siguiente.extras);
+            }, 180);
+            peekTimersRef.current.push(tSig);
+          }
+        }, 500);
+        const tResetAnim = setTimeout(() => {
+          setCampanaAnim(null);
+        }, 1020);
+        peekTimersRef.current.push(tPulse, tHide, tResetAnim);
+      }, esperaMs);
+      peekTimersRef.current.push(tAbsorb);
+    },
+    [limpiarTimersPeek]
+  );
+
+  const lanzarPeekCampana = useCallback(
+    (notif, extras = 0) => {
+      if (!notif || abiertoRef.current) return;
+      limpiarTimersPeek();
+      peekActivaRef.current = true;
+      setPeekPausado(false);
+      setCampanaAnim("expulsar");
+      setPeekNotif({ notif, fase: "saliendo", extras });
+
+      const tVisible = setTimeout(() => {
+        setPeekNotif((prev) => (prev ? { ...prev, fase: "visible" } : null));
+        setCampanaAnim(null);
+      }, 480);
+
+      peekTimersRef.current.push(tVisible);
+
+      const tAuto = setTimeout(() => {
+        programarAbsorcionPeek(4200);
+      }, 480);
+      peekTimersRef.current.push(tAuto);
+    },
+    [limpiarTimersPeek, programarAbsorcionPeek]
+  );
+  lanzarPeekRef.current = lanzarPeekCampana;
+
+  const encolarOLanzarPeek = useCallback(
+    (notif, extras = 0) => {
+      if (!notif || abiertoRef.current) return;
+      if (peekActivaRef.current) {
+        const yaEnCola = peekColaRef.current.some((x) => String(x.notif?.id) === String(notif.id));
+        if (!yaEnCola) {
+          peekColaRef.current = [...peekColaRef.current.slice(-4), { notif, extras }];
+        }
+        return;
+      }
+      lanzarPeekCampana(notif, extras);
+    },
+    [lanzarPeekCampana]
+  );
+
+  useEffect(() => {
+    if (abierto) {
+      limpiarTimersPeek();
+      peekColaRef.current = [];
+      peekActivaRef.current = false;
+      setPeekNotif(null);
+      setPeekPausado(false);
+    }
+  }, [abierto, limpiarTimersPeek]);
+
+  useEffect(() => {
+    return () => {
+      limpiarTimersPeek();
+      peekColaRef.current = [];
+      peekActivaRef.current = false;
+    };
+  }, [limpiarTimersPeek]);
 
   // 1. Cargar notificaciones locales (excluyendo semillas heredadas de versiones anteriores)
   useEffect(() => {
@@ -140,7 +276,17 @@ export default function NotificacionesBell({
           const ocultas = leerConjuntoStorage(HIDDEN_IDS_KEY);
           const leidas = leerConjuntoStorage(READ_IDS_KEY);
           const limpias = parsed
-            .filter((n) => n && !String(n.id || "").startsWith("semilla-") && !ocultas.has(String(n.id)))
+            .filter((n) => {
+              if (!n) return false;
+              const idStr = String(n.id || "");
+              const tipoStr = String(n.tipo || "").toLowerCase();
+              if (idStr.startsWith("semilla-") || ocultas.has(idStr)) return false;
+              // Purgar notificaciones fantasma heredadas de cargas ya aprobadas
+              if (tipoStr === "carga_aprobada" || (idStr.startsWith("toast-") && tipoStr.includes("carga"))) {
+                return false;
+              }
+              return true;
+            })
             .map((n) => ({
               ...normalizarNotificacion(n),
               leida: Boolean(n.leida) || leidas.has(String(n.id)),
@@ -201,8 +347,15 @@ export default function NotificacionesBell({
           if (serverIds.has(idStr)) return false;
           if (idStr.startsWith("semilla-")) return false;
           if (ocultas.has(idStr)) return false;
-          // Si provenía del servidor y ya no figura (ej. carga aprobada o cobro aprobado), retirarlo
-          if (item.origenServidor || idStr.startsWith("carga-") || idStr.startsWith("cobro-")) {
+          // Si provenía del servidor o es una carga/cobro ya resuelto (o toast fantasma de carga), retirarlo
+          const tipoStr = String(item.tipo || "").toLowerCase();
+          if (
+            item.origenServidor ||
+            idStr.startsWith("carga-") ||
+            idStr.startsWith("cobro-") ||
+            tipoStr === "carga_aprobada" ||
+            (idStr.startsWith("toast-") && tipoStr.includes("carga"))
+          ) {
             return false;
           }
           return true;
@@ -291,14 +444,16 @@ export default function NotificacionesBell({
       const itemFormateado = {
         id: nuevo.id || `notif-live-${Date.now()}`,
         tipo: nuevo.tipo || "alerta",
+        estado: nuevo.estado || nuevo.payload?.estado || null,
         categoria,
         idSucursal: idSede,
         titulo: nuevo.titulo || "Aviso de logística",
         nombreChofer: nuevo.nombreChofer || null,
         detalle: nuevo.detalle || "Actualización recibida.",
         creadoEn: tsReal,
-        leida: false,
+        leida: Boolean(nuevo.leida),
         accionUrl: resolvedAccionUrl,
+        accionTexto: nuevo.accionTexto || null,
         color: nuevo.color || "amber",
         payload: nuevo.payload || nuevo,
       };
@@ -312,6 +467,15 @@ export default function NotificacionesBell({
         return actualizadas;
       });
       setAhoraMs(Date.now());
+
+      const enRutas = typeof window !== "undefined" ? esRutaDeRutas(window.location.pathname) : false;
+      const esCargaEnRutas = itemFormateado.categoria === "CARGA" && enRutas;
+      if (!esCargaEnRutas) {
+        const vistos = leerSessionSet(PEEK_SESSION_KEY);
+        vistos.add(String(itemFormateado.id));
+        guardarSessionSet(PEEK_SESSION_KEY, vistos);
+        encolarOLanzarPeek(itemFormateado, 0);
+      }
     };
 
     const handleSseOrCarga = () => {
@@ -327,7 +491,7 @@ export default function NotificacionesBell({
       window.removeEventListener("blanquita:sse-event", handleSseOrCarga);
       window.removeEventListener("blanquita:carga-actualizada", handleSseOrCarga);
     };
-  }, [puedeVerTodas, sedeEfectiva, cargarNotificacionesServidor]);
+  }, [puedeVerTodas, sedeEfectiva, cargarNotificacionesServidor, encolarOLanzarPeek]);
 
   // 4. Cerrar dropdown al hacer clic afuera
   useEffect(() => {
@@ -393,6 +557,42 @@ export default function NotificacionesBell({
     () => notificaciones.filter((n) => tieneSucursalNotificacion(n) && tieneModuloNotificacion(n)),
     [notificaciones, tieneSucursalNotificacion, tieneModuloNotificacion]
   );
+
+  // Animación de campana aplicada a TODAS las notificaciones no leídas (en Rutas omite CARGA porque ya tiene banner fijo)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const enRutas = esRutaDeRutas(window.location.pathname);
+    const vistos = leerSessionSet(PEEK_SESSION_KEY);
+
+    if (enRutas) {
+      let cambio = false;
+      Array.from(vistos).forEach((idVisto) => {
+        if (String(idVisto).startsWith("carga-")) {
+          vistos.delete(idVisto);
+          cambio = true;
+        }
+      });
+      if (cambio) guardarSessionSet(PEEK_SESSION_KEY, vistos);
+    }
+
+    if (abierto) return;
+
+    const candidatas = notificacionesVisibles.filter((n) => {
+      if (n.leida) return false;
+      if (enRutas && n.categoria === "CARGA") return false;
+      return true;
+    });
+    if (candidatas.length === 0) return;
+
+    const sinAnunciar = candidatas.filter((n) => !vistos.has(String(n.id)));
+    if (sinAnunciar.length === 0) return;
+
+    const principal = sinAnunciar[0];
+    sinAnunciar.forEach((n) => vistos.add(String(n.id)));
+    guardarSessionSet(PEEK_SESSION_KEY, vistos);
+
+    encolarOLanzarPeek(principal, Math.max(0, sinAnunciar.length - 1));
+  }, [notificacionesVisibles, abierto, encolarOLanzarPeek]);
 
   const cantidadNoLeidas = useMemo(
     () => notificacionesVisibles.filter((n) => !n.leida).length,
@@ -476,6 +676,11 @@ export default function NotificacionesBell({
   };
 
   const abrirNotificacion = (notif) => {
+    limpiarTimersPeek();
+    peekColaRef.current = [];
+    peekActivaRef.current = false;
+    setPeekNotif(null);
+    setPeekPausado(false);
     marcarComoLeida(notif.id);
     setAbierto(false);
     if (notif.tipo === "solicitud_carga" || notif.categoria === "CARGA") {
@@ -492,6 +697,8 @@ export default function NotificacionesBell({
   };
 
   const getIcono = (notif) => {
+    if (notif.tipo === "carga_rechazada" || notif.estado === "RECHAZADA") return XCircle;
+    if (notif.tipo === "carga_observada" || notif.estado === "OBSERVADA") return AlertTriangle;
     if (notif.categoria === "CARGA") return Truck;
     if (notif.tipo === "cobro_qr") return QrCode;
     if (notif.categoria === "COBROS") return DollarSign;
@@ -500,6 +707,8 @@ export default function NotificacionesBell({
   };
 
   const getColorIcono = (notif) => {
+    if (notif.tipo === "carga_rechazada" || notif.estado === "RECHAZADA") return "text-rose-600 dark:text-rose-400";
+    if (notif.tipo === "carga_observada" || notif.estado === "OBSERVADA") return "text-amber-600 dark:text-amber-400";
     if (notif.categoria === "CARGA") return "text-amber-600 dark:text-amber-400";
     if (notif.tipo === "cobro_qr") return "text-sky-600 dark:text-sky-400";
     if (notif.categoria === "COBROS") return "text-emerald-600 dark:text-emerald-400";
@@ -531,7 +740,9 @@ export default function NotificacionesBell({
         aria-label="Campana de notificaciones de logística"
         aria-expanded={abierto}
         title="Notificaciones"
-        className="rounded bg-white dark:bg-slate-900/90 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-300/90 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-[#1C96C5] dark:hover:text-[#38BDF8] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5]"
+        className={`rounded bg-white dark:bg-slate-900/90 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-300/90 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-[#1C96C5] dark:hover:text-[#38BDF8] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C96C5] ${
+          campanaAnim === "absorber" ? "bell-btn-absorb border-amber-400 dark:border-amber-500 text-amber-600 dark:text-amber-400" : ""
+        }`}
         style={{
           position: "relative",
           display: "inline-flex",
@@ -542,7 +753,10 @@ export default function NotificacionesBell({
           flexShrink: 0,
         }}
       >
-        <Bell style={{ width: "18px", height: "18px", flexShrink: 0, display: "block" }} />
+        <Bell
+          className={campanaAnim ? "bell-icon-swing" : ""}
+          style={{ width: "18px", height: "18px", flexShrink: 0, display: "block" }}
+        />
 
         {cantidadNoLeidas > 0 && (
           <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded bg-red-700 text-white text-[10px] font-bold font-mono leading-[18px] text-center pointer-events-none z-20 ring-2 ring-white dark:ring-slate-900">
@@ -551,8 +765,120 @@ export default function NotificacionesBell({
         )}
       </button>
 
+      {!abierto && peekNotif && (() => {
+        const pNotif = peekNotif.notif;
+        const IconoPeek = getIcono(pNotif);
+        const esCarga = pNotif.categoria === "CARGA" || pNotif.tipo === "solicitud_carga";
+        const sedePeek = obtenerNombreSede(pNotif.idSucursal);
+        const tiempoPeek = formatearTiempoRelativo(pNotif.creadoEn, ahoraMs);
+        const claseAnim = peekNotif.fase === "entrando" ? "bell-notif-absorb" : "bell-notif-emerge";
+        const bordeFondo = esCarga
+          ? "bg-amber-50 dark:bg-amber-950/95 border-amber-400 dark:border-amber-600 text-amber-950 dark:text-amber-100"
+          : pNotif.categoria === "COBROS"
+          ? "bg-emerald-50 dark:bg-emerald-950/95 border-emerald-400 dark:border-emerald-700 text-emerald-950 dark:text-emerald-100"
+          : "bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100";
+        const iconoCaja = esCarga
+          ? "bg-amber-100 dark:bg-amber-900/80 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700"
+          : pNotif.categoria === "COBROS"
+          ? "bg-emerald-100 dark:bg-emerald-900/80 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700"
+          : "bg-sky-100 dark:bg-sky-900/80 text-[#157A9E] dark:text-[#38BDF8] border-sky-300 dark:border-sky-800";
+        const btnAccion = esCarga
+          ? "bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950"
+          : "bg-[#1C96C5] hover:bg-[#157A9E] text-white";
+        const barraProg = esCarga ? "bg-amber-500 dark:bg-amber-400" : "bg-[#1C96C5]";
+
+        return (
+          <div
+            role="status"
+            data-testid="bell-peek-notification"
+            data-fase={peekNotif.fase}
+            onMouseEnter={() => {
+              setPeekPausado(true);
+              limpiarTimersPeek();
+            }}
+            onMouseLeave={() => {
+              setPeekPausado(false);
+              if (peekNotif.fase !== "entrando") {
+                programarAbsorcionPeek(1800);
+              }
+            }}
+            className={`fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-16 sm:top-full mt-2.5 sm:w-[370px] rounded-md border shadow-lg z-[95] select-none ${bordeFondo} ${claseAnim}`}
+          >
+            {/* Puntero conectado al centro de la campana */}
+            <span
+              aria-hidden="true"
+              className={`hidden sm:block absolute -top-1.5 right-3.5 h-3 w-3 rotate-45 border-l border-t ${
+                esCarga
+                  ? "bg-amber-50 dark:bg-amber-950 border-amber-400 dark:border-amber-600"
+                  : pNotif.categoria === "COBROS"
+                  ? "bg-emerald-50 dark:bg-emerald-950 border-emerald-400 dark:border-emerald-700"
+                  : "bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700"
+              }`}
+            />
+
+            <div className="p-3 flex items-start gap-2.5">
+              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded border ${iconoCaja}`}>
+                <IconoPeek size={16} />
+              </div>
+
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-xs font-bold truncate">{pNotif.titulo}</span>
+                    {sedePeek && (
+                      <span className="text-[10px] font-semibold opacity-80 shrink-0">· {sedePeek}</span>
+                    )}
+                  </div>
+                  {tiempoPeek && (
+                    <span className="text-[10px] tabular-nums opacity-75 shrink-0">{tiempoPeek}</span>
+                  )}
+                </div>
+
+                {pNotif.nombreChofer && (
+                  <p className="mt-0.5 text-[11px] font-semibold truncate">{pNotif.nombreChofer}</p>
+                )}
+
+                {pNotif.detalle && (
+                  <p className="mt-0.5 text-[11px] opacity-85 line-clamp-2 leading-snug">{pNotif.detalle}</p>
+                )}
+
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  {peekNotif.extras > 0 ? (
+                    <span className="text-[11px] font-semibold opacity-80">
+                      (+{peekNotif.extras} más)
+                    </span>
+                  ) : (
+                    <span className="text-[10px] opacity-65">Se guardará en la campana</span>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => abrirNotificacion(pNotif)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer ${btnAccion}`}
+                  >
+                    <span>{pNotif.accionTexto || (esCarga ? "Revisar carga" : "Ver detalle")}</span>
+                    <ArrowRight size={12} className="shrink-0" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {peekNotif.fase !== "entrando" && (
+              <div className="h-0.5 w-full bg-black/5 dark:bg-white/10 overflow-hidden rounded-b-md">
+                <div
+                  className={`h-full w-full ${barraProg} bell-peek-progress`}
+                  style={{ animationPlayState: peekPausado ? "paused" : "running" }}
+                />
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
       {abierto && (
-        <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-16 sm:top-full mt-2 sm:w-80 md:w-96 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md z-[100] text-slate-800 dark:text-slate-100 overflow-hidden select-text">
+        <div
+          className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-16 sm:top-full mt-2 sm:w-80 md:w-96 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg z-[100] text-slate-800 dark:text-slate-100 overflow-hidden select-text bell-notif-emerge"
+        >
           {/* Cabecera limpia */}
           <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
             <div className="flex items-baseline gap-2">
@@ -591,6 +917,7 @@ export default function NotificacionesBell({
                     { id: "TODAS", label: "Todas" },
                     { id: "1", label: "Sucre" },
                     { id: "2", label: "Potosí" },
+                    { id: "3", label: "Tarija" },
                   ].map((s) => (
                     <button
                       key={s.id}
@@ -660,8 +987,7 @@ export default function NotificacionesBell({
               notificacionesFiltradas.map((notif) => {
                 const IconoComp = getIcono(notif);
                 const noLeida = !notif.leida;
-                const sedeLabel =
-                  notif.idSucursal == null ? null : Number(notif.idSucursal) === 2 ? "Potosí" : "Sucre";
+                const sedeLabel = obtenerNombreSede(notif.idSucursal);
                 const tiempoTexto = formatearTiempoRelativo(notif.creadoEn, ahoraMs);
 
                 return (
@@ -685,10 +1011,20 @@ export default function NotificacionesBell({
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-baseline justify-between gap-2">
-                        <div className="flex items-baseline gap-1.5 min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                           <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                             {notif.titulo}
                           </span>
+                          {(notif.estado === "RECHAZADA" || notif.tipo === "carga_rechazada") && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200 dark:border-rose-800 shrink-0">
+                              Rechazada
+                            </span>
+                          )}
+                          {(notif.estado === "OBSERVADA" || notif.tipo === "carga_observada") && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                              Observada
+                            </span>
+                          )}
                           {sedeLabel && (
                             <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
                               · {sedeLabel}
@@ -716,7 +1052,7 @@ export default function NotificacionesBell({
 
                       <div className="mt-1.5 flex items-center justify-between">
                         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#157A9E] dark:text-[#38BDF8] group-hover:underline">
-                          <span>{notif.categoria === "CARGA" ? "Revisar carga" : "Abrir detalle"}</span>
+                          <span>{notif.accionTexto || (notif.categoria === "CARGA" ? "Revisar carga" : "Abrir detalle")}</span>
                           <ArrowUpRight size={12} className="shrink-0" />
                         </span>
 

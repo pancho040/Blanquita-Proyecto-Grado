@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,6 +36,26 @@ export default function ModalSimuladorGPS({
   const [estadoMovimiento, setEstadoMovimiento] = useState("En Ruta");
   const [direccion, setDireccion] = useState("Av. Jaime Mendoza, Sucre");
   const [procesando, setProcesando] = useState(false);
+
+  useEffect(() => {
+    if (!abierto) {
+      setIdRepartidor("");
+      return;
+    }
+    const inicialId =
+      repartidorSeleccionado?.IdUsuarioRepartidor ||
+      repartidores[0]?.IdUsuarioRepartidor ||
+      "";
+    setIdRepartidor(inicialId ? String(inicialId) : "");
+    setLatitud(repartidorSeleccionado?.Latitud?.toString() || "-19.0320");
+    setLongitud(repartidorSeleccionado?.Longitud?.toString() || "-65.2510");
+  }, [abierto, repartidorSeleccionado]);
+
+  useEffect(() => {
+    if (abierto && !idRepartidor && repartidores.length > 0 && repartidores[0]?.IdUsuarioRepartidor) {
+      setIdRepartidor(String(repartidores[0].IdUsuarioRepartidor));
+    }
+  }, [abierto, repartidores, idRepartidor]);
 
   const repartidorActual = repartidores.find(
     (r) => r.IdUsuarioRepartidor === parseInt(idRepartidor, 10)

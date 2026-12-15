@@ -6,7 +6,9 @@ export default function GestionInventarioPreciosLogistica({ usuario = null, vist
     <HubInventarioPrecios
       usuario={usuario}
       vistaInicial={vistaInicial}
-      title="Stock y Precios"
+      title="Almacén"
+      subtitle="Control de existencias, lotes y movimientos en galpón y almacén comercial."
+      tabsPermitidos={["almacen"]}
     />
   );
 }

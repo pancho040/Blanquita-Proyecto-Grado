@@ -31,6 +31,7 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
   const [observacion, setObservacion] = useState("");
 
   useEffect(() => {
+    setErrorBackend(null);
     if (!abierto || !idAsignacion) {
       setData(null);
       return;
@@ -372,7 +373,7 @@ export default function ModalLiquidacionRuta({ idAsignacion, abierto, onCerrar, 
                             {formatearMonto(p.CobradoTransferenciaQr)}
                           </td>
                           <td className="py-2 px-3 text-center">
-                            <StatusBadge estado="ENTREGADO" />
+                            <StatusBadge estado={p.Estado || p.estado || "ENTREGADO"} />
                           </td>
                         </tr>
                       ))

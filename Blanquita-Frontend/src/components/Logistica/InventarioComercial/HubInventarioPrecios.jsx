@@ -8,11 +8,18 @@ import GestionInventarioComercial from "@/components/Logistica/InventarioComerci
 import InventarioCamionTab from "@/components/Logistica/Reparto/InventarioCamionTab";
 import TablaPrecios from "@/components/Logistica/Precios/TablaPrecios";
 
+const TODOS_LOS_TABS = [
+  { id: "almacen", label: "Stock en Galpón / Almacén", icon: Boxes },
+  { id: "camiones", label: "Stock a Bordo de Camiones", icon: Truck },
+  { id: "precios", label: "Lista Oficial de Precios", icon: Tag },
+];
+
 export default function HubInventarioPrecios({
   usuario = null,
   vistaInicial = "almacen",
   title = "Inventario & Precios",
   subtitle = "Gestión unificada de existencias en galpón, inventario a bordo de camiones y tarifas vigentes.",
+  tabsPermitidos = ["almacen", "camiones", "precios"],
 }) {
   const {
     sucursal,
@@ -24,17 +31,28 @@ export default function HubInventarioPrecios({
     permiteTodas: false,
   });
 
-  const [vistaActiva, setVistaActiva] = useState(vistaInicial);
+  const tabsVisibles = TODOS_LOS_TABS.filter((t) => tabsPermitidos.includes(t.id));
+  const tabInicialValida = tabsPermitidos.includes(vistaInicial)
+    ? vistaInicial
+    : tabsVisibles[0]?.id || "almacen";
+
+  const [vistaActiva, setVistaActiva] = useState(tabInicialValida);
+
+  useEffect(() => {
+    if (!tabsPermitidos.includes(vistaActiva)) {
+      setVistaActiva(tabInicialValida);
+    }
+  }, [tabsPermitidos, tabInicialValida, vistaActiva]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const tabParam = params.get("tab");
-      if (tabParam && ["almacen", "camiones", "precios"].includes(tabParam)) {
+      if (tabParam && tabsPermitidos.includes(tabParam)) {
         setVistaActiva(tabParam);
       }
     }
-  }, []);
+  }, [tabsPermitidos]);
 
   return (
     <div className="w-full space-y-4">
@@ -52,25 +70,23 @@ export default function HubInventarioPrecios({
         }
       />
 
-      <TabPills
-        tabs={[
-          { id: "almacen", label: "Stock en Galpón / Almacén", icon: Boxes },
-          { id: "camiones", label: "Stock a Bordo de Camiones", icon: Truck },
-          { id: "precios", label: "Lista Oficial de Precios", icon: Tag },
-        ]}
-        tabActiva={vistaActiva}
-        alCambiarTab={setVistaActiva}
-      />
+      {tabsVisibles.length > 1 && (
+        <TabPills
+          tabs={tabsVisibles}
+          tabActiva={vistaActiva}
+          alCambiarTab={setVistaActiva}
+        />
+      )}
 
-      {vistaActiva === "almacen" && (
+      {vistaActiva === "almacen" && tabsPermitidos.includes("almacen") && (
         <GestionInventarioComercial usuario={usuario} ocultarHeader={true} />
       )}
 
-      {vistaActiva === "camiones" && (
+      {vistaActiva === "camiones" && tabsPermitidos.includes("camiones") && (
         <InventarioCamionTab usuario={usuario} sucursalProp={sucursal} />
       )}
 
-      {vistaActiva === "precios" && (
+      {vistaActiva === "precios" && tabsPermitidos.includes("precios") && (
         <TablaPrecios usuario={usuario} ocultarHeader={true} />
       )}
     </div>

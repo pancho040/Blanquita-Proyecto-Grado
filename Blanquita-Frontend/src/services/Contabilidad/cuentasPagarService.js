@@ -1,5 +1,5 @@
 import { manejarErrorBackend } from "@/utils/validators";
-import { fetchConCache } from "@/lib/api-cache";
+import { fetchConCache, invalidarCache } from "@/lib/api-cache";
 
 // ==========================================
 // PROVEEDORES CONTABLES
@@ -38,6 +38,10 @@ export async function ObtenerKpisCxP() {
 export async function ObtenerCuentasPagar({
   idProveedor = null,
   estado = null,
+  idUsuario = null,
+  fechaDesde = null,
+  fechaHasta = null,
+  idSucursal = null,
   busqueda = "",
   soloVencidas = false,
   limit = 25,
@@ -45,8 +49,18 @@ export async function ObtenerCuentasPagar({
   page = 1,
 } = {}) {
   const params = new URLSearchParams();
-  if (idProveedor) params.append("id_proveedor", idProveedor);
+  if (idProveedor && idProveedor !== "TODOS") params.append("id_proveedor", idProveedor);
   if (estado && estado !== "TODOS") params.append("estado", estado);
+  if (idUsuario && idUsuario !== "TODOS") params.append("id_usuario", idUsuario);
+  if (fechaDesde) {
+    params.append("fecha_desde", fechaDesde);
+    params.append("fecha_inicio", fechaDesde);
+  }
+  if (fechaHasta) {
+    params.append("fecha_hasta", fechaHasta);
+    params.append("fecha_fin", fechaHasta);
+  }
+  if (idSucursal && idSucursal !== "todas") params.append("id_sucursal", idSucursal);
   if (busqueda) params.append("busqueda", busqueda);
   if (soloVencidas) params.append("solo_vencidas", "true");
   params.append("limit", limit);
@@ -84,6 +98,8 @@ export async function RegistrarPagoCxP(datos) {
     body: JSON.stringify(datos),
   });
   if (!res.ok) await manejarErrorBackend(res);
+  invalidarCache("/api/cxp");
+  invalidarCache("/api/tesoreria");
   return await res.json();
 }
 

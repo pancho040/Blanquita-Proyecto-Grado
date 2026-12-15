@@ -1487,7 +1487,22 @@ export default function DashboardGerencialDonOsvaldo({ usuario }) {
                           {f.Observaciones || f.observaciones || "-"}
                         </td>
                         <td className="px-3 py-2 text-xs text-center">
-                          <StatusBadge estado="AUTORIZADO" variant="success" />
+                          {(() => {
+                            const estadoFirma =
+                              f.Estado ||
+                              f.estado ||
+                              f.EstadoFirma ||
+                              f.estado_firma ||
+                              f.Accion ||
+                              f.accion ||
+                              "AUTORIZADO";
+                            const norm = String(estadoFirma).trim().toUpperCase();
+                            const variant =
+                              norm === "AUTORIZADO" || norm === "AUTORIZADA"
+                                ? "success"
+                                : undefined;
+                            return <StatusBadge estado={estadoFirma} variant={variant} />;
+                          })()}
                         </td>
                       </tr>
                     ))

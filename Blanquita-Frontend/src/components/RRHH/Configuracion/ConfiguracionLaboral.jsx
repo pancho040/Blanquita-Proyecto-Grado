@@ -2,6 +2,10 @@ import { useState, useEffect, useMemo } from "react";
 import {
   ObtenerConfiguracionLaboral,
   ActualizarConfiguracionLaboralLote,
+  ObtenerFormulasPlanilla,
+  CrearFormulaPlanilla,
+  ActualizarFormulaPlanilla,
+  EliminarFormulaPlanilla,
 } from "@/services/RRHH/RRHHService";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +21,23 @@ import {
   Scale,
   Calculator,
   RotateCcw,
+  Plus,
+  Pencil,
+  Trash2,
+  X,
+  Search,
 } from "lucide-react";
+
+const FORMULA_VACIA = {
+  codigo: "",
+  nombre: "",
+  tipo_personal: "AMBOS",
+  categoria: "CALCULO",
+  expresion: "",
+  descripcion: "",
+  orden: 10,
+  activa: true,
+};
 
 const DEFAULTS_EXCEL = {
   ToleranciaAtrasoMinutos: 10,
@@ -37,6 +57,31 @@ export default function ConfiguracionLaboral() {
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [formData, setFormData] = useState(DEFAULTS_EXCEL);
+
+  // Gestor de fórmulas dinámicas
+  const [formulas, setFormulas] = useState([]);
+  const [cargandoFormulas, setCargandoFormulas] = useState(false);
+  const [filtroTipoFormula, setFiltroTipoFormula] = useState("TODAS");
+  const [busquedaFormula, setBusquedaFormula] = useState("");
+  const [modalFormulaAbierto, setModalFormulaAbierto] = useState(false);
+  const [formulaEditandoId, setFormulaEditandoId] = useState(null);
+  const [formulaForm, setFormulaForm] = useState(FORMULA_VACIA);
+  const [guardandoFormula, setGuardandoFormula] = useState(false);
+  const [eliminandoFormulaId, setEliminandoFormulaId] = useState(null);
+
+  const cargarFormulas = async () => {
+    try {
+      setCargandoFormulas(true);
+      const res = await ObtenerFormulasPlanilla();
+      const lista = Array.isArray(res) ? res : res?.formulas || res?.data || [];
+      setFormulas(lista);
+    } catch (err) {
+      console.error(err);
+      toast.error("No se pudieron cargar las fórmulas de planilla. Intenta nuevamente.");
+    } finally {
+      setCargandoFormulas(false);
+    }
+  };
 
   const cargarConfiguracion = async () => {
     try {
@@ -73,7 +118,92 @@ export default function ConfiguracionLaboral() {
 
   useEffect(() => {
     cargarConfiguracion();
+    cargarFormulas();
   }, []);
+
+  const formulasFiltradas = useMemo(() => {
+    const q = busquedaFormula.trim().toLowerCase();
+    return formulas.filter((f) => {
+      const tipo = (f.tipo_personal || "AMBOS").toUpperCase();
+      if (filtroTipoFormula !== "TODAS" && tipo !== filtroTipoFormula) return false;
+      if (!q) return true;
+      return (
+        (f.nombre || "").toLowerCase().includes(q) ||
+        (f.codigo || "").toLowerCase().includes(q) ||
+        (f.expresion || "").toLowerCase().includes(q) ||
+        (f.descripcion || "").toLowerCase().includes(q)
+      );
+    });
+  }, [formulas, filtroTipoFormula, busquedaFormula]);
+
+  const abrirNuevaFormula = () => {
+    setFormulaEditandoId(null);
+    setFormulaForm({ ...FORMULA_VACIA, orden: (formulas.length + 1) * 10 });
+    setModalFormulaAbierto(true);
+  };
+
+  const abrirEditarFormula = (f) => {
+    setFormulaEditandoId(f.id);
+    setFormulaForm({
+      codigo: f.codigo || "",
+      nombre: f.nombre || "",
+      tipo_personal: (f.tipo_personal || "AMBOS").toUpperCase(),
+      categoria: (f.categoria || "CALCULO").toUpperCase(),
+      expresion: f.expresion || "",
+      descripcion: f.descripcion || "",
+      orden: Number(f.orden ?? 10),
+      activa: f.activa !== false,
+    });
+    setModalFormulaAbierto(true);
+  };
+
+  const handleGuardarFormula = async () => {
+    if (!formulaForm.nombre.trim() || !formulaForm.codigo.trim() || !formulaForm.expresion.trim()) {
+      toast.error("Completa el código, el nombre y la expresión de la fórmula.");
+      return;
+    }
+    try {
+      setGuardandoFormula(true);
+      const payload = {
+        codigo: formulaForm.codigo.trim().toUpperCase().replace(/\s+/g, "_"),
+        nombre: formulaForm.nombre.trim(),
+        tipo_personal: formulaForm.tipo_personal,
+        categoria: formulaForm.categoria,
+        expresion: formulaForm.expresion.trim(),
+        descripcion: formulaForm.descripcion.trim(),
+        orden: Number(formulaForm.orden || 10),
+        activa: Boolean(formulaForm.activa),
+      };
+      if (formulaEditandoId) {
+        await ActualizarFormulaPlanilla(formulaEditandoId, payload);
+        toast.success("Fórmula actualizada correctamente.");
+      } else {
+        await CrearFormulaPlanilla(payload);
+        toast.success("Fórmula agregada correctamente.");
+      }
+      setModalFormulaAbierto(false);
+      await cargarFormulas();
+    } catch (err) {
+      console.error(err);
+      toast.error("No se pudo guardar la fórmula. Verifica los datos o intenta nuevamente.");
+    } finally {
+      setGuardandoFormula(false);
+    }
+  };
+
+  const handleEliminarFormula = async (f) => {
+    try {
+      setEliminandoFormulaId(f.id);
+      await EliminarFormulaPlanilla(f.id);
+      toast.success(`Fórmula "${f.nombre}" eliminada.`);
+      await cargarFormulas();
+    } catch (err) {
+      console.error(err);
+      toast.error("No se pudo eliminar la fórmula. Intenta nuevamente.");
+    } finally {
+      setEliminandoFormulaId(null);
+    }
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -382,46 +512,164 @@ export default function ConfiguracionLaboral() {
           </div>
         </div>
 
-        {/* 3. Resumen de Fórmulas Activas del Motor de Planillas */}
-        <div className="bg-slate-50 dark:bg-slate-900/70 p-4 sm:p-5 rounded border border-slate-200 dark:border-slate-800 space-y-3">
-          <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2.5">
-            <Calculator className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
-            <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-              Fórmulas Activas de Liquidación Mensual
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            <div className="p-3 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
-              <p className="font-semibold text-slate-800 dark:text-slate-100">Personal Interno (Asegurado)</p>
-              <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
-                • Haber Ganado = (Haber Básico / {formData.DiasMesComercial}) × Días Trabajados
-              </p>
-              <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
-                • Descuentos Ley = {Number(formData.AfpAplicaSobreHorasExtras) > 0 ? "Total Ganado" : "Haber Ganado"} × {totalAfpPct}%
-              </p>
-              <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
-                • Horas Extras = Horas × (Haber / {horasMes}) × {factorHoraExtra}
-              </p>
-              <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
-                • Líquido = Haber + H. Extras + Bonos − Ley − Faltas − Adelantos − Multas
-              </p>
+        {/* 3. Gestor Interactivo de Fórmulas Activas del Motor de Planillas */}
+        <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center gap-2">
+              <Calculator className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
+              <div>
+                <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                  Fórmulas Activas de Liquidación Mensual
+                </h2>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Administra, agrega o personaliza las fórmulas de cálculo de planillas por tipo de personal.
+                </p>
+              </div>
             </div>
-            <div className="p-3 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
-              <p className="font-semibold text-slate-800 dark:text-slate-100">Personal Externo</p>
-              <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
-                • Haber Ganado = (Haber Básico / {formData.DiasMesComercial}) × Días Pagados
-              </p>
-              <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
-                • Descuentos Ley (AFP/Gestora) = 0.00 Bs. (Exento)
-              </p>
-              <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
-                • Faltas / Atrasos = Días × (Haber / {formData.DiasMesComercial}) + Horas × (Haber / {horasMes})
-              </p>
-              <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
-                • Líquido = Haber + H. Extras + Bonos/Comis. − Descuentos − Adelantos − Multas
-              </p>
+            <Button
+              type="button"
+              variant="brand"
+              size="sm"
+              onClick={abrirNuevaFormula}
+              className="h-8 text-xs rounded gap-1.5 cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Agregar Fórmula
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { id: "TODAS", label: "Todas" },
+                { id: "INTERNO", label: "Personal Interno" },
+                { id: "EXTERNO", label: "Personal Externo" },
+                { id: "AMBOS", label: "Ambos" },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFiltroTipoFormula(tab.id)}
+                  className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors cursor-pointer ${
+                    filtroTipoFormula === tab.id
+                      ? "bg-[#1C96C5] text-white border-[#1C96C5]"
+                      : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            <div className="relative w-full sm:w-64">
+              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Input
+                type="text"
+                value={busquedaFormula}
+                onChange={(e) => setBusquedaFormula(e.target.value)}
+                placeholder="Buscar fórmula o código..."
+                className="pl-8 h-8 text-xs rounded border-slate-300 dark:border-slate-700"
+              />
             </div>
           </div>
+
+          {cargandoFormulas ? (
+            <div className="py-6 flex items-center justify-center gap-2 text-xs text-slate-500">
+              <Loader2 className="h-4 w-4 animate-spin text-[#1C96C5]" />
+              Cargando fórmulas de planilla...
+            </div>
+          ) : formulasFiltradas.length === 0 ? (
+            <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded">
+              No se encontraron fórmulas para el filtro seleccionado.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              {formulasFiltradas.map((f) => {
+                const tipo = (f.tipo_personal || "AMBOS").toUpperCase();
+                const categoria = (f.categoria || "CALCULO").toUpperCase();
+                const badgeTipo =
+                  tipo === "INTERNO"
+                    ? "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800"
+                    : tipo === "EXTERNO"
+                    ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800"
+                    : "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700";
+                const badgeCat =
+                  categoria === "INGRESO"
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800"
+                    : categoria === "DESCUENTO"
+                    ? "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800"
+                    : categoria === "LIQUIDO"
+                    ? "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800"
+                    : "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700";
+                return (
+                  <div
+                    key={f.id || f.codigo}
+                    className={`p-3 rounded bg-slate-50/70 dark:bg-slate-950/50 border space-y-2 ${
+                      f.activa === false
+                        ? "border-slate-200/60 dark:border-slate-800/60 opacity-60"
+                        : "border-slate-200 dark:border-slate-800"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                            {f.nombre}
+                          </span>
+                          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                            {f.codigo}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                          <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${badgeTipo}`}>
+                            {tipo}
+                          </span>
+                          <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${badgeCat}`}>
+                            {categoria}
+                          </span>
+                          {f.activa === false && (
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                              Inactiva
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => abrirEditarFormula(f)}
+                          title="Editar fórmula"
+                          className="p-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-[#1C96C5] hover:text-[#1C96C5] cursor-pointer"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleEliminarFormula(f)}
+                          disabled={eliminandoFormulaId === f.id}
+                          title="Eliminar fórmula"
+                          className="p-1.5 rounded border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/60 cursor-pointer disabled:opacity-50"
+                        >
+                          {eliminandoFormulaId === f.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Trash2 className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="px-2.5 py-1.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono text-[11px] text-slate-800 dark:text-slate-200 break-all">
+                      {f.expresion}
+                    </div>
+                    {f.descripcion && (
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                        {f.descripcion}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* 4. Membrete Oficial para Papeletas de Pago (Excel SHEMA) */}
@@ -477,6 +725,170 @@ export default function ConfiguracionLaboral() {
           </Button>
         </div>
       </form>
+
+      {/* Modal Agregar / Editar Fórmula de Planilla */}
+      {modalFormulaAbierto && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md shadow-xl w-full max-w-lg overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <Calculator className="h-4 w-4 text-[#1C96C5] dark:text-[#38BDF8]" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  {formulaEditandoId ? "Editar Fórmula de Planilla" : "Nueva Fórmula de Planilla"}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalFormulaAbierto(false)}
+                className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-3.5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Código *
+                  </Label>
+                  <Input
+                    value={formulaForm.codigo}
+                    onChange={(e) => setFormulaForm((p) => ({ ...p, codigo: e.target.value }))}
+                    placeholder="Ej: BONO_ANTIGUEDAD"
+                    className="mt-1 h-8 text-xs font-mono uppercase rounded border-slate-300 dark:border-slate-700"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Nombre *
+                  </Label>
+                  <Input
+                    value={formulaForm.nombre}
+                    onChange={(e) => setFormulaForm((p) => ({ ...p, nombre: e.target.value }))}
+                    placeholder="Ej: Bono de Antigüedad"
+                    className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Tipo de Personal
+                  </Label>
+                  <select
+                    value={formulaForm.tipo_personal}
+                    onChange={(e) => setFormulaForm((p) => ({ ...p, tipo_personal: e.target.value }))}
+                    className="mt-1 w-full h-8 px-2 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                  >
+                    <option value="AMBOS">Ambos</option>
+                    <option value="INTERNO">Interno (Asegurado)</option>
+                    <option value="EXTERNO">Externo</option>
+                  </select>
+                </div>
+                <div>
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Categoría
+                  </Label>
+                  <select
+                    value={formulaForm.categoria}
+                    onChange={(e) => setFormulaForm((p) => ({ ...p, categoria: e.target.value }))}
+                    className="mt-1 w-full h-8 px-2 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+                  >
+                    <option value="CALCULO">Cálculo Base</option>
+                    <option value="INGRESO">Ingreso</option>
+                    <option value="DESCUENTO">Descuento</option>
+                    <option value="LIQUIDO">Líquido Pagable</option>
+                  </select>
+                </div>
+                <div>
+                  <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Orden
+                  </Label>
+                  <Input
+                    type="number"
+                    min="1"
+                    value={formulaForm.orden}
+                    onChange={(e) => setFormulaForm((p) => ({ ...p, orden: e.target.value }))}
+                    className="mt-1 h-8 text-xs font-mono rounded border-slate-300 dark:border-slate-700"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Expresión Matemática / Regla *
+                </Label>
+                <textarea
+                  rows={3}
+                  value={formulaForm.expresion}
+                  onChange={(e) => setFormulaForm((p) => ({ ...p, expresion: e.target.value }))}
+                  placeholder="Ej: (haber_basico / dias_mes) * dias_trabajados"
+                  className="mt-1 w-full p-2 text-xs font-mono rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1C96C5]"
+                />
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                  Variables comunes: haber_basico, dias_mes, horas_jornada, dias_trabajados, valor_dia, valor_hora, horas_extra, porcentaje_afp.
+                </p>
+              </div>
+
+              <div>
+                <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Descripción
+                </Label>
+                <Input
+                  value={formulaForm.descripcion}
+                  onChange={(e) => setFormulaForm((p) => ({ ...p, descripcion: e.target.value }))}
+                  placeholder="Explica qué calcula esta fórmula..."
+                  className="mt-1 h-8 text-xs rounded border-slate-300 dark:border-slate-700"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(formulaForm.activa)}
+                  onChange={(e) => setFormulaForm((p) => ({ ...p, activa: e.target.checked }))}
+                  className="h-4 w-4 rounded border-slate-300 dark:border-slate-700"
+                />
+                <span>Fórmula activa en el motor de liquidación</span>
+              </label>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setModalFormulaAbierto(false)}
+                className="h-8 text-xs rounded cursor-pointer"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                variant="brand"
+                size="sm"
+                disabled={guardandoFormula}
+                onClick={handleGuardarFormula}
+                className="h-8 text-xs rounded gap-1.5 cursor-pointer"
+              >
+                {guardandoFormula ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Guardando...
+                  </>
+                ) : (
+                  <>
+                    <Save className="h-3.5 w-3.5" />
+                    {formulaEditandoId ? "Guardar Cambios" : "Agregar Fórmula"}
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -29,8 +29,6 @@ export default function ModalPermisosUsuario({
   usuario,
   onGuardar,
 }) {
-  if (!abierto || !usuario) return null;
-
   const [rolSeleccionado, setRolSeleccionado] = useState(3);
   const [sucursalSeleccionada, setSucursalSeleccionada] = useState(null);
   const [sucursalesPermitidasSel, setSucursalesPermitidasSel] = useState([]);
@@ -204,47 +202,56 @@ export default function ModalPermisosUsuario({
         permisosPersonalizados: personalizado ? permisos : null,
       };
 
-      // Sincronizar en localStorage y Cookie para SSR y vistas
-      guardarPermisosUsuarioEnCliente(usuario.id, permisos, personalizado);
-
       // Si existe el usuario en la base de datos, sincronizar sucursal territorial y permisos en BD
       if (usuario.id) {
-        try {
-          const params = new URLSearchParams();
-          if (!puedeVerTodasSel) {
-            params.append("id_sucursal", String(sucsFinales[0]));
-            sucsFinales.forEach((s) => params.append("sucursales_ids", String(s)));
-            params.append("puede_ver_todas", "false");
-          } else {
-            params.append("puede_ver_todas", "true");
-          }
-          await Promise.all([
-            fetch(`/api/Usuario/${usuario.id}/sucursal?${params.toString()}`, { method: "PUT" }),
-            fetch(`/api/Usuario/${usuario.id}/permisos`, {
-              method: "PUT",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                personalizado,
-                permisos: personalizado ? permisos : {},
-              }),
+        const params = new URLSearchParams();
+        if (!puedeVerTodasSel) {
+          params.append("id_sucursal", String(sucsFinales[0]));
+          sucsFinales.forEach((s) => params.append("sucursales_ids", String(s)));
+          params.append("puede_ver_todas", "false");
+        } else {
+          params.append("puede_ver_todas", "true");
+        }
+        const [resSucursal, resPermisos] = await Promise.all([
+          fetch(`/api/Usuario/${usuario.id}/sucursal?${params.toString()}`, { method: "PUT" }),
+          fetch(`/api/Usuario/${usuario.id}/permisos`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              personalizado,
+              permisos: personalizado ? permisos : {},
             }),
-          ]);
-        } catch {
-          /* Fallback local */
+          }),
+        ]);
+
+        if (!resSucursal.ok || !resPermisos.ok) {
+          const resFallida = !resSucursal.ok ? resSucursal : resPermisos;
+          const errData = await resFallida.json().catch(() => null);
+          const msg =
+            (typeof errData?.detail === "string" && errData.detail) ||
+            errData?.message ||
+            "No se pudieron guardar los permisos o sucursales en el servidor";
+          toast.error(msg);
+          return;
         }
       }
+
+      // Sincronizar en localStorage y Cookie para SSR y vistas
+      guardarPermisosUsuarioEnCliente(usuario.id, permisos, personalizado);
 
       await onGuardar(datosActualizados);
       toast.success("Rol y permisos granulares actualizados exitosamente", {
         description: `Usuario: ${usuario.nombre} (${personalizado ? "Personalizado" : "Estándar"})`,
       });
       onCerrar();
-    } catch {
-      toast.error("Error al guardar permisos del usuario");
+    } catch (err) {
+      toast.error(err?.message || "Error al guardar permisos del usuario");
     } finally {
       setGuardando(false);
     }
   };
+
+  if (!abierto || !usuario) return null;
 
   const rolActualCfg = ROLES_CONFIG.find((r) => r.id === rolSeleccionado);
 

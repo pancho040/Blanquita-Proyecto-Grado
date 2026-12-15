@@ -22,7 +22,6 @@ const COLORES_TURNO = [
 const AREAS_TURNO = ["General", "Rebobinado", "Servilletas", "Rodela", "Empaque", "Logística"];
 
 export default function ModalTurno({ turno, abierto, onCerrar, onGuardado }) {
-  if (!abierto) return null;
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     NombreTurno: "",
@@ -53,7 +52,7 @@ export default function ModalTurno({ turno, abierto, onCerrar, onGuardado }) {
         DescripcionTurno: ""
       });
     }
-  }, [turno]);
+  }, [turno, abierto]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -79,6 +78,8 @@ export default function ModalTurno({ turno, abierto, onCerrar, onGuardado }) {
       setLoading(false);
     }
   };
+
+  if (!abierto) return null;
 
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>

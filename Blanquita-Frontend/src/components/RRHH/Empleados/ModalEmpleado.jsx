@@ -82,7 +82,7 @@ export default function ModalEmpleado({
         Activo: empleado.Activo ?? true
       });
     }
-  }, [empleado, sucursalActiva]);
+  }, [empleado, sucursalActiva, abierto]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;

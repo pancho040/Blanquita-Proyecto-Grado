@@ -19,7 +19,6 @@ import {
 import MapaSelectorUbicacion from "../Common/MapaSelectorUbicacion";
 
 export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
-  if (!abierto || !idCliente) return null;
   const [cliente, setCliente] = useState(null);
   const [loading, setLoading] = useState(false);
   const [mostrandoFormPV, setMostrandoFormPV] = useState(false);
@@ -52,6 +51,8 @@ export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
       setMostrandoFormPV(false);
     }
   }, [abierto, idCliente]);
+
+  if (!abierto || !idCliente) return null;
 
   const handleCoordsChange = ({ lat, lng, referencia }) => {
     setNuevoPV((prev) => ({
@@ -283,7 +284,7 @@ export default function DetalleClienteModal({ idCliente, abierto, onCerrar }) {
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-xs text-slate-900 dark:text-slate-100">{pv.NombrePuntoVenta}</span>
-                          <StatusBadge estado="ACTIVA" label="Activa" />
+                          <StatusBadge estado={pv.Estado || (pv.Activo === false ? "INACTIVA" : "ACTIVA")} />
                         </div>
                         <p className="text-xs text-slate-700 dark:text-slate-300 mt-0.5">{pv.Direccion}</p>
                         {pv.Referencia && (

@@ -80,3 +80,21 @@ export async function AprobarDespachoKevin(pedidoId, { observacion = "" } = {}) 
   invalidarCache("/api/distribuidores");
   return await res.json();
 }
+
+export async function RegistrarPagoPedidoDistribuidor(pedidoId, datos) {
+  const res = await fetch(`/api/distribuidores/pedidos/${pedidoId}/pagos`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+  if (!res.ok) await manejarErrorBackend(res);
+  invalidarCache("/api/distribuidores");
+  invalidarCache("/api/tesoreria");
+  return await res.json();
+}
+
+export async function ListarPagosPedidoDistribuidor(pedidoId) {
+  const res = await fetch(`/api/distribuidores/pedidos/${pedidoId}/pagos`);
+  if (!res.ok) await manejarErrorBackend(res);
+  return await res.json();
+}

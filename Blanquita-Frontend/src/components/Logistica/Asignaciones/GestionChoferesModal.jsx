@@ -24,6 +24,16 @@ import {
   IdCard
 } from "lucide-react";
 
+const CHOFER_INICIAL = {
+  Ci: "",
+  PrimerNombre: "",
+  SegundoNombre: "",
+  ApellidoPaterno: "",
+  ApellidoMaterno: "",
+  Celular: "",
+  Clave: ""
+};
+
 export default function GestionChoferesModal({ abierto, onCerrar, onActualizado, sucursal = null }) {
   const { sucursalActiva } = useBranch();
   const sucursalEfectiva = sucursal ?? sucursalActiva;
@@ -37,15 +47,7 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado,
   const [mostrandoFormulario, setMostrandoFormulario] = useState(false);
   const [guardando, setGuardando] = useState(false);
 
-  const [nuevoChofer, setNuevoChofer] = useState({
-    Ci: "",
-    PrimerNombre: "",
-    SegundoNombre: "",
-    ApellidoPaterno: "",
-    ApellidoMaterno: "",
-    Celular: "",
-    Clave: ""
-  });
+  const [nuevoChofer, setNuevoChofer] = useState(CHOFER_INICIAL);
 
   const cargarChoferes = async () => {
     try {
@@ -60,9 +62,10 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado,
   };
 
   useEffect(() => {
+    setNuevoChofer(CHOFER_INICIAL);
+    setMostrandoFormulario(false);
     if (abierto) {
       cargarChoferes();
-      setMostrandoFormulario(false);
     }
   }, [abierto, sidFiltro]);
 
@@ -84,15 +87,7 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado,
       setGuardando(true);
       await CrearRepartidor(nuevoChofer);
       toast.success(`Chofer ${nuevoChofer.PrimerNombre} ${nuevoChofer.ApellidoPaterno} registrado con éxito`);
-      setNuevoChofer({
-        Ci: "",
-        PrimerNombre: "",
-        SegundoNombre: "",
-        ApellidoPaterno: "",
-        ApellidoMaterno: "",
-        Celular: "",
-        Clave: ""
-      });
+      setNuevoChofer(CHOFER_INICIAL);
       setMostrandoFormulario(false);
       await cargarChoferes();
       if (onActualizado) onActualizado();
@@ -128,7 +123,10 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado,
 
           <Button
             type="button"
-            onClick={() => setMostrandoFormulario(!mostrandoFormulario)}
+            onClick={() => {
+              if (mostrandoFormulario) setNuevoChofer(CHOFER_INICIAL);
+              setMostrandoFormulario(!mostrandoFormulario);
+            }}
             className="bg-[#1C96C5] hover:bg-[#157A9E] text-white gap-1.5 h-9 text-xs font-semibold px-3"
           >
             <UserPlus className="h-4 w-4" />
@@ -238,7 +236,10 @@ export default function GestionChoferesModal({ abierto, onCerrar, onActualizado,
                   type="button" 
                   variant="outline" 
                   size="sm" 
-                  onClick={() => setMostrandoFormulario(false)}
+                  onClick={() => {
+                    setNuevoChofer(CHOFER_INICIAL);
+                    setMostrandoFormulario(false);
+                  }}
                 >
                   Cancelar
                 </Button>

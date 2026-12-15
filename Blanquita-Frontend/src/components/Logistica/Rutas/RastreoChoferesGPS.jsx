@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import PageHeader from "@/components/common/PageHeader";
 import BranchFilter from "@/components/common/BranchFilter";
 import { usePaginaSucursal } from "@/hooks/usePaginaSucursal";
@@ -15,7 +15,6 @@ import { logisticaSSE, useLogisticaEventos, useEstadoConexionLogistica, ESTADO_E
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import StatusBadge from "@/components/common/StatusBadge";
-import ModalLiquidacionRuta from "./ModalLiquidacionRuta";
 import ModalDetalleParadasGPS from "./ModalDetalleParadasGPS";
 import ModalSimuladorGPS from "./ModalSimuladorGPS";
 import PanelErrorBoundary from "@/components/common/PanelErrorBoundary";
@@ -27,17 +26,20 @@ import {
   Gauge,
   Clock,
   Radio,
-  FileCheck,
   Navigation,
   Maximize2
 } from "lucide-react";
 
 const SUCRE_CENTER = [-19.0435, -65.2580];
 const POTOSI_CENTER = [-19.5836, -65.7531];
+const TARIJA_CENTER = [-21.5355, -64.7296];
 
 function obtenerCentroSucursal(sucursalId) {
   if (sucursalId === "2" || sucursalId === 2) {
     return POTOSI_CENTER;
+  }
+  if (sucursalId === "3" || sucursalId === 3) {
+    return TARIJA_CENTER;
   }
   return SUCRE_CENTER;
 }
@@ -52,6 +54,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
   const mapInstanceRef = useRef(null);
   const markersLayerRef = useRef(null);
   const routePolylineRef = useRef(null);
+  const osrmCacheRef = useRef(new Map());
   const LRef = useRef(null);
 
   // Estados de telemetría y datos
@@ -60,6 +63,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
   const [fechaFiltro, setFechaFiltro] = useState(obtenerFechaHoyBolivia());
   const esHoy = esHoyBolivia(fechaFiltro);
   const [busqueda, setBusqueda] = useState("");
+  const [filtroChoferId, setFiltroChoferId] = useState("TODOS");
   const [choferSeleccionado, setChoferSeleccionado] = useState(null);
   const [detalleAsignacion, setDetalleAsignacion] = useState(null);
   const [autoRefresh] = useState(true);
@@ -71,7 +75,6 @@ export default function RastreoChoferesGPS({ usuario = null }) {
   const [mostrarPruebas, setMostrarPruebas] = useState(false);
 
   // Modales
-  const [modalLiquidacionAbierto, setModalLiquidacionAbierto] = useState(false);
   const [modalParadasAbierto, setModalParadasAbierto] = useState(false);
   const [modalSimuladorAbierto, setModalSimuladorAbierto] = useState(false);
   const [idAsignacionParaModal, setIdAsignacionParaModal] = useState(null);
@@ -113,10 +116,44 @@ export default function RastreoChoferesGPS({ usuario = null }) {
     ? choferes.choferes
     : [];
 
-  const choferesFiltrados = listaBase.filter((c) => {
+  const esMismaAsignacion = (a, b) => {
+    if (!a || !b) return false;
+    if (a.IdAsignacionRuta != null && b.IdAsignacionRuta != null) {
+      return Number(a.IdAsignacionRuta) === Number(b.IdAsignacionRuta);
+    }
+    return Number(a.IdUsuarioRepartidor) === Number(b.IdUsuarioRepartidor);
+  };
+
+  const choferesVisiblesBase = listaBase.filter((c) => {
     const nombre = (c?.NombreRepartidor || c?.NombreCompleto || "").toUpperCase();
     const esPrueba = nombre.startsWith("TEST_") || nombre.includes("PRUEBA");
     if (esPrueba && (!import.meta.env?.DEV || !mostrarPruebas)) {
+      return false;
+    }
+    return true;
+  });
+
+  const opcionesChoferes = useMemo(() => {
+    const mapa = new Map();
+    choferesVisiblesBase.forEach((c) => {
+      const uid = String(c?.IdUsuarioRepartidor ?? "");
+      if (!uid) return;
+      const actual = mapa.get(uid);
+      if (actual) {
+        actual.rutas += 1;
+      } else {
+        mapa.set(uid, {
+          id: uid,
+          nombre: c?.NombreRepartidor || c?.NombreCompleto || `Chofer #${uid}`,
+          rutas: 1,
+        });
+      }
+    });
+    return Array.from(mapa.values()).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  }, [choferesVisiblesBase]);
+
+  const choferesFiltrados = choferesVisiblesBase.filter((c) => {
+    if (filtroChoferId !== "TODOS" && String(c?.IdUsuarioRepartidor) !== String(filtroChoferId)) {
       return false;
     }
     const q = (busqueda || "").toLowerCase();
@@ -491,7 +528,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
       const lng = parseFloat(ch.Longitud);
       if (isNaN(lat) || isNaN(lng)) return;
 
-      const esSeleccionado = choferSeleccionado?.IdUsuarioRepartidor === ch.IdUsuarioRepartidor;
+      const esSeleccionado = esMismaAsignacion(choferSeleccionado, ch);
       const frescura = formatearFrescuraSenal(ch.SegundosDesdeUltimoReporte, ch.FechaHoraPing);
 
       // Icono sobrio industrial para el camión
@@ -575,15 +612,19 @@ export default function RastreoChoferesGPS({ usuario = null }) {
       });
     });
 
+    let cancelado = false;
+    let osrmController = null;
+
     // Si hay detalle de paradas para el chofer seleccionado, dibujarlas
     if (detalleAsignacion?.Paradas?.length > 0) {
       const puntosCoords = [];
 
       if (choferSeleccionado?.Latitud && choferSeleccionado?.Longitud) {
-        puntosCoords.push([
-          parseFloat(choferSeleccionado.Latitud),
-          parseFloat(choferSeleccionado.Longitud)
-        ]);
+        const cLat = parseFloat(choferSeleccionado.Latitud);
+        const cLng = parseFloat(choferSeleccionado.Longitud);
+        if (!isNaN(cLat) && !isNaN(cLng)) {
+          puntosCoords.push([cLat, cLng]);
+        }
       }
 
       detalleAsignacion.Paradas.forEach((p, idx) => {
@@ -638,14 +679,58 @@ export default function RastreoChoferesGPS({ usuario = null }) {
         `);
       });
 
-      // Trazar línea de ruta
+      // Trazar ruta vial real por calles con OSRM (fallback a línea punteada si OSRM no responde)
       if (puntosCoords.length > 1) {
-        routePolylineRef.current = L.polyline(puntosCoords, {
-          color: detalleAsignacion.ColorHex || "#0369A1",
-          weight: 3,
-          opacity: 0.85,
-          dashArray: "6, 8"
-        }).addTo(mapInstanceRef.current);
+        const colorRuta = detalleAsignacion.ColorHex || "#0369A1";
+        const dibujarPolyline = (coordsLatLng, esFallback = false) => {
+          if (cancelado || !mapInstanceRef.current) return;
+          if (routePolylineRef.current) {
+            try {
+              mapInstanceRef.current.removeLayer(routePolylineRef.current);
+            } catch {}
+            routePolylineRef.current = null;
+          }
+          routePolylineRef.current = L.polyline(coordsLatLng, {
+            color: colorRuta,
+            weight: esFallback ? 3 : 4,
+            opacity: esFallback ? 0.75 : 0.9,
+            dashArray: esFallback ? "6, 8" : undefined,
+          }).addTo(mapInstanceRef.current);
+        };
+
+        const osrmCoords = puntosCoords
+          .map(([lt, lg]) => `${Number(lg).toFixed(5)},${Number(lt).toFixed(5)}`)
+          .join(";");
+
+        if (osrmCacheRef.current.has(osrmCoords)) {
+          dibujarPolyline(osrmCacheRef.current.get(osrmCoords), false);
+        } else {
+          osrmController = new AbortController();
+          const timeoutId = setTimeout(() => osrmController?.abort(), 3000);
+          fetch(
+            `https://router.project-osrm.org/route/v1/driving/${osrmCoords}?overview=full&geometries=geojson`,
+            { signal: osrmController.signal }
+          )
+            .then((res) => (res.ok ? res.json() : null))
+            .then((json) => {
+              clearTimeout(timeoutId);
+              if (cancelado) return;
+              const geom = json?.routes?.[0]?.geometry?.coordinates;
+              if (Array.isArray(geom) && geom.length > 1) {
+                const latLngs = geom.map(([lg, lt]) => [lt, lg]);
+                osrmCacheRef.current.set(osrmCoords, latLngs);
+                dibujarPolyline(latLngs, false);
+              } else {
+                dibujarPolyline(puntosCoords, true);
+              }
+            })
+            .catch(() => {
+              clearTimeout(timeoutId);
+              if (!cancelado) {
+                dibujarPolyline(puntosCoords, true);
+              }
+            });
+        }
       }
     }
 
@@ -663,6 +748,11 @@ export default function RastreoChoferesGPS({ usuario = null }) {
         }
       }
     }
+
+    return () => {
+      cancelado = true;
+      if (osrmController) osrmController.abort();
+    };
   }, [choferesFiltrados, choferSeleccionado, detalleAsignacion, leafletLoaded, sucursal]);
 
   return (
@@ -771,19 +861,43 @@ export default function RastreoChoferesGPS({ usuario = null }) {
         {/* PANEL LATERAL: LISTA DE CHOFERES */}
         <div className="lg:col-span-4 space-y-3">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-3 space-y-2.5">
-            <div className="relative">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
-              <Input
-                type="text"
-                placeholder="Buscar chofer o ruta..."
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-                className="pl-8 h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
-              />
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
+                <Input
+                  type="text"
+                  placeholder="Buscar chofer o ruta..."
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  className="pl-8 h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                />
+              </div>
+              <select
+                aria-label="Filtrar por chofer"
+                value={filtroChoferId}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFiltroChoferId(val);
+                  if (val === "TODOS") {
+                    setChoferSeleccionado(null);
+                  } else {
+                    const primera = choferesVisiblesBase.find((c) => String(c.IdUsuarioRepartidor) === val);
+                    if (primera) setChoferSeleccionado(primera);
+                  }
+                }}
+                className="h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[#1C96C5] sm:max-w-[175px]"
+              >
+                <option value="TODOS">Todos los choferes</option>
+                {opcionesChoferes.map((op) => (
+                  <option key={op.id} value={op.id}>
+                    {op.nombre}{op.rutas > 1 ? ` (${op.rutas})` : ""}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-medium px-0.5">
-              <span>{choferesFiltrados.length} repartidores activos</span>
+              <span>{choferesFiltrados.length} {choferesFiltrados.length === 1 ? "ruta activa" : "rutas activas"}</span>
               <span className="font-mono tabular-nums text-[11px] text-slate-500 dark:text-slate-400" title={`Hora: ${ultimaActualizacion.toLocaleTimeString()}`}>
                 actualizado {tiempoRelativo} ({ultimaActualizacion.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})
               </span>
@@ -797,8 +911,8 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                 No hay repartidores disponibles.
               </div>
             ) : (
-              choferesFiltrados.map((ch) => {
-                const esSeleccionado = choferSeleccionado?.IdUsuarioRepartidor === ch.IdUsuarioRepartidor;
+              choferesFiltrados.map((ch, idxCard) => {
+                const esSeleccionado = esMismaAsignacion(choferSeleccionado, ch);
                 const porcentaje = ch.TotalParadas > 0 ? Math.round((ch.ParadasCompletadas / ch.TotalParadas) * 100) : 0;
                 const frescura = formatearFrescuraSenal(ch.SegundosDesdeUltimoReporte, ch.FechaHoraPing);
                 const horaReporte = ch.FechaHoraPing
@@ -807,7 +921,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
 
                 return (
                   <div
-                    key={ch.IdUsuarioRepartidor}
+                    key={ch.IdAsignacionRuta ? `asig-${ch.IdAsignacionRuta}` : `usr-${ch.IdUsuarioRepartidor}-${idxCard}`}
                     onClick={() => centrarEnChofer(ch)}
                     className={`p-3 bg-white dark:bg-slate-900 border rounded cursor-pointer transition-all ${
                       esSeleccionado
@@ -871,50 +985,32 @@ export default function RastreoChoferesGPS({ usuario = null }) {
                       </div>
                     </div>
 
-                    {/* RECAUDACIÓN Y BOTONES DE ACCIÓN */}
+                    {/* ESTADO OPERATIVO Y BOTONES DE RUTA (Cierre/liquidación pertenece a Contabilidad) */}
                     <div className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
                       <div>
-                        <span className="text-xs text-slate-500 dark:text-slate-400 block">Cobrado en Ruta:</span>
-                        <span className="text-xs font-semibold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
-                          {formatearMonto(ch.MontoCobradoTotal)}
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Estado operativo:</span>
+                        <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                          {ch.EstadoAsignacion || (ch.IdAsignacionRuta ? "En Ruta" : "Disponible")}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-1.5">
                         {ch.IdAsignacionRuta && (
-                          <>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setIdAsignacionParaModal(ch.IdAsignacionRuta);
-                                setModalParadasAbierto(true);
-                              }}
-                              className="h-7 text-xs font-medium px-2 rounded border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-[#1C96C5]"
-                              title="Ver paradas de la ruta"
-                            >
-                              <Navigation className="h-3 w-3 mr-1" />
-                              Paradas
-                            </Button>
-
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setIdAsignacionParaModal(ch.IdAsignacionRuta);
-                                setModalLiquidacionAbierto(true);
-                              }}
-                              className="h-7 text-xs font-medium px-2 rounded text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/70 border-emerald-200"
-                              title="Liquidar ruta para caja"
-                            >
-                              <FileCheck className="h-3 w-3 mr-1" />
-                              Liquidar
-                            </Button>
-                          </>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setIdAsignacionParaModal(ch.IdAsignacionRuta);
+                              setModalParadasAbierto(true);
+                            }}
+                            className="h-7 text-xs font-medium px-2.5 rounded border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-[#1C96C5]"
+                            title="Ver paradas de la ruta"
+                          >
+                            <Navigation className="h-3 w-3 mr-1" />
+                            Paradas
+                          </Button>
                         )}
                       </div>
                     </div>
@@ -926,7 +1022,7 @@ export default function RastreoChoferesGPS({ usuario = null }) {
         </div>
 
         {/* CONTENEDOR DEL MAPA LEAFLET */}
-        <div className="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden relative h-[660px]">
+        <div className="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded overflow-hidden relative isolate z-0 h-[660px]">
           <div
             ref={mapContainerRef}
             className="w-full h-full z-0"
@@ -1000,17 +1096,6 @@ export default function RastreoChoferesGPS({ usuario = null }) {
       </div>
 
       {/* MODALES */}
-      <PanelErrorBoundary titulo="Liquidación de Ruta" onClose={() => setModalLiquidacionAbierto(false)}>
-        <ModalLiquidacionRuta
-          idAsignacion={idAsignacionParaModal}
-          abierto={modalLiquidacionAbierto}
-          onCerrar={() => setModalLiquidacionAbierto(false)}
-          onLiquidacionExitosa={() => {
-            cargarTelemetria();
-          }}
-        />
-      </PanelErrorBoundary>
-
       <PanelErrorBoundary titulo="Detalle de Paradas GPS" onClose={() => setModalParadasAbierto(false)}>
         <ModalDetalleParadasGPS
           idAsignacion={idAsignacionParaModal}

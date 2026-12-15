@@ -41,13 +41,9 @@ import { ObtenerInventarioChofer } from "@/services/Logistica/InventarioComercia
 import {
   ObtenerRutaDetalle,
   ResolverSolicitudCarga,
-  RevisarOperacionRuta,
-  FinalizarRutaAdmin,
   ObtenerAsignaciones,
   ListarSolicitudesCarga,
-  ObtenerOperacionesAsignacion,
-  AprobarTodasOperacionesAsignacion,
-  AprobarPedidoCompletoAsignacion
+  ObtenerOperacionesAsignacion
 } from "@/services/Logistica/RutaService";
 import { useLogisticaEventos } from "@/services/Logistica/LogisticaSSEClient";
 import { SkeletonList } from "@/components/common/LoadingStates";
@@ -73,11 +69,10 @@ export default function ExpedienteChoferModal({
     const s = String(t).toLowerCase();
     if (s.includes("cobro") || s.includes("entrega") || s.includes("aprob")) return "aprobaciones";
     if (s.includes("parada")) return "paradas";
-    if (s.includes("cierre") || s.includes("rendicion")) return "cierre";
     return "carga";
   }, []);
 
-  // Pestañas integradas del Expediente: 'carga' | 'paradas' | 'aprobaciones' | 'cierre'
+  // Pestañas integradas del Expediente: 'carga' | 'paradas' | 'aprobaciones'
   const [tabActivo, setTabActivo] = useState(() => normalizarTab(tabInicial));
 
   useEffect(() => {
@@ -151,11 +146,6 @@ export default function ExpedienteChoferModal({
   const [textoRechazarOp, setTextoRechazarOp] = useState("");
 
   const focoElementRef = useRef(null);
-
-  // Estados Tab 4: Cierre de jornada
-  const [finalizandoRuta, setFinalizandoRuta] = useState(false);
-  const [obsCierre, setObsCierre] = useState("");
-  const [rutaFinalizadaExitosa, setRutaFinalizadaExitosa] = useState(false);
 
   // -------------------------------------------------------------------------
   // 1. Cargar Datos del Chofer y Asignación
@@ -492,7 +482,9 @@ export default function ExpedienteChoferModal({
       copia[index] = { ...copia[index], estadoVisita: nuevoEstado };
       return copia;
     });
-    toast.success(`Parada #${index + 1} marcada como: ${nuevoEstado}`);
+    toast.info(
+      `Parada #${index + 1} marcada como ${nuevoEstado} (vista previa local, no se guarda en base de datos)`
+    );
   };
 
   // -------------------------------------------------------------------------
@@ -588,37 +580,31 @@ export default function ExpedienteChoferModal({
     }
   };
 
-  // -------------------------------------------------------------------------
-  // Handlers Tab 4: Cierre de jornada
-  // -------------------------------------------------------------------------
-  const handleFinalizarRutaChofer = async () => {
-    if (operacionesPendientesCount > 0) {
-      toast.error(`No es posible finalizar: quedan ${operacionesPendientesCount} operaciones pendientes por aprobar`);
-      return;
+  const resumenStockCamion = useMemo(() => {
+    let cargado = 0;
+    let vendido = 0;
+    let remanente = 0;
+    for (const item of inventarioCamion || []) {
+      cargado += Number(item.cantidad_cargada || 0);
+      vendido += Number(item.cantidad_vendida || 0);
+      remanente += Number(item.cantidad_remanente || 0);
     }
-    if (!idAsignacion) {
-      toast.error("No se localizó la asignación activa de la ruta");
-      return;
-    }
-
-    try {
-      setFinalizandoRuta(true);
-      await FinalizarRutaAdmin(
-        idAsignacion,
-        obsCierre || `Ruta de ${nombreChofer} finalizada y conciliada conforme por supervisor`,
-        "APROBADA"
+    const completadas = (paradasRuta || []).filter((p) => {
+      const estadoNorm = String(p.estadoVisita || p.Estado || p.estado || "").toUpperCase();
+      return (
+        Boolean(p.Entregado || p.completado) ||
+        ["ENTREGADO", "ENTREGADA", "VISITADO", "COMPLETADO"].includes(estadoNorm) ||
+        estadoNorm.includes("ENTREG")
       );
-      toast.success(`Ruta de ${nombreChofer} finalizada con éxito`);
-      setRutaFinalizadaExitosa(true);
-
-      if (alActualizar) alActualizar();
-      if (onOpenChange) onOpenChange(false);
-    } catch (err) {
-      toast.error(err.message || "Error al finalizar la ruta");
-    } finally {
-      setFinalizandoRuta(false);
-    }
-  };
+    }).length;
+    return {
+      cargado,
+      vendido,
+      remanente,
+      paradasCompletadas: completadas,
+      totalParadas: (paradasRuta || []).length,
+    };
+  }, [inventarioCamion, paradasRuta]);
 
   return (
     <Dialog open={abierto} onOpenChange={onOpenChange}>
@@ -648,8 +634,8 @@ export default function ExpedienteChoferModal({
                     {fechaEfectiva}
                   </span>
                   <span>•</span>
-                  <span>Estado: <strong className={asignacion?.Estado === "Finalizada" || rutaFinalizadaExitosa ? "text-[var(--status-success-text)]" : "text-[var(--status-warning-text)] font-bold"}>
-                    {rutaFinalizadaExitosa ? "Finalizada" : asignacion?.Estado || "En Reparto"}
+                  <span>Estado: <strong className={asignacion?.Estado === "Finalizada" ? "text-[var(--status-success-text)]" : "text-[var(--status-warning-text)] font-bold"}>
+                    {asignacion?.Estado || "En Reparto"}
                   </strong></span>
                 </div>
               </div>
@@ -679,29 +665,31 @@ export default function ExpedienteChoferModal({
             </div>
           </div>
 
-          {/* Franja Superior de Resumen de KPIs */}
+          {/* Franja Superior de Resumen Operativo de Despacho */}
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-3 pt-3 border-t border-[var(--border-subtle)] text-[length:var(--fs-helper)]">
             <div className="flex items-baseline gap-1.5">
+              <span className="text-[var(--text-muted)]">Stock Inicial:</span>
+              <span className="font-bold text-[var(--text-primary)] font-mono tabular-nums">{resumenStockCamion.cargado} u.</span>
+            </div>
+            <div className="flex items-baseline gap-1.5">
               <span className="text-[var(--text-muted)]">Entregado:</span>
-              <span className="font-bold text-[var(--text-primary)] font-mono tabular-nums">Bs. {arqueo.totalEntregado.toFixed(2)}</span>
+              <span className="font-bold text-[var(--status-success-text)] font-mono tabular-nums">{resumenStockCamion.vendido} u.</span>
             </div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-[var(--text-muted)]">Efectivo:</span>
-              <span className="font-bold text-[var(--status-success-text)] font-mono tabular-nums">Bs. {arqueo.ef.toFixed(2)}</span>
+              <span className="text-[var(--text-muted)]">Remanente en Camión:</span>
+              <span className="font-bold text-[var(--brand-text)] font-mono tabular-nums">{resumenStockCamion.remanente} u.</span>
             </div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-[var(--text-muted)]">QR / Transf.:</span>
-              <span className="font-bold text-[var(--brand-text)] font-mono tabular-nums">Bs. {arqueo.qr.toFixed(2)}</span>
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-[var(--text-muted)]">Diferencia:</span>
-              <span className="font-bold text-[var(--status-warning-text)] font-mono tabular-nums">Bs. {arqueo.saldoPendiente.toFixed(2)}</span>
+              <span className="text-[var(--text-muted)]">Paradas:</span>
+              <span className="font-bold text-[var(--text-primary)] font-mono tabular-nums">
+                {resumenStockCamion.paradasCompletadas} / {resumenStockCamion.totalParadas}
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Barra de Pestañas Limpias */}
-        <div className="shrink-0 grid grid-cols-2 md:grid-cols-4 border-b border-[var(--border-default)] bg-[var(--surface-subtle)] px-[var(--modal-pad)] py-2 gap-2">
+        {/* Barra de Pestañas Operativas (Cierre y conciliación pertenecen a Contabilidad) */}
+        <div className="shrink-0 grid grid-cols-1 sm:grid-cols-3 border-b border-[var(--border-default)] bg-[var(--surface-subtle)] px-[var(--modal-pad)] py-2 gap-2">
           <button
             type="button"
             onClick={() => setTabActivo("carga")}
@@ -753,22 +741,6 @@ export default function ExpedienteChoferModal({
               <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-[var(--status-success-bg)] text-[var(--status-success-text)] shrink-0">
                 Al día
               </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTabActivo("cierre")}
-            className={`w-full justify-center px-3 py-2 text-[length:var(--fs-control)] font-semibold rounded-[var(--radius-control)] flex items-center gap-2 transition-all cursor-pointer ${
-              tabActivo === "cierre"
-                ? "bg-[var(--brand)] text-[var(--brand-foreground)]"
-                : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
-            }`}
-          >
-            <ShieldCheck className="h-4 w-4 shrink-0" />
-            <span className="truncate">Cierre de jornada</span>
-            {(asignacion?.Estado === "Finalizada" || rutaFinalizadaExitosa) && (
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
             )}
           </button>
         </div>
@@ -1381,71 +1353,6 @@ export default function ExpedienteChoferModal({
                   })}
                 </div>
               )}
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/* PESTAÑA 4: CIERRE DE JORNADA */}
-          {/* ========================================================================= */}
-          {tabActivo === "cierre" && (
-            <div className="space-y-6">
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded p-5 space-y-4">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <ShieldCheck className="h-5 w-5 text-[#1C96C5]" />
-                  <span>Resumen de Cierre y Conciliación del Chofer</span>
-                </h3>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded">
-                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Total ventas y entregas</span>
-                    <p className="text-base font-bold text-slate-900 dark:text-slate-100 font-mono mt-0.5">Bs. {arqueo.totalEntregado.toFixed(2)}</p>
-                  </div>
-                  <div className="p-3 bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 rounded">
-                    <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">Total cobrado rendido</span>
-                    <p className="text-base font-bold text-emerald-700 dark:text-emerald-400 font-mono mt-0.5">Bs. {arqueo.totalCobrado.toFixed(2)}</p>
-                  </div>
-                  <div className="p-3 bg-amber-50 dark:bg-amber-950/70 border border-amber-200 dark:border-amber-800 rounded">
-                    <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">Diferencia pendiente</span>
-                    <p className="text-base font-bold text-amber-700 dark:text-amber-400 font-mono mt-0.5">Bs. {arqueo.saldoPendiente.toFixed(2)}</p>
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Observaciones finales de cierre (opcional):
-                  </label>
-                  <Input
-                    value={obsCierre}
-                    onChange={(e) => setObsCierre(e.target.value)}
-                    placeholder="Escribe comentarios sobre la jornada, rendición o novedades..."
-                    className="h-9 text-xs"
-                  />
-                </div>
-
-                <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs text-slate-600 dark:text-slate-400">
-                    {operacionesPendientesCount > 0 ? (
-                      <span className="text-amber-700 dark:text-amber-400 font-semibold">
-                        Debes aprobar las {operacionesPendientesCount} operaciones antes de cerrar la jornada.
-                      </span>
-                    ) : (
-                      <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
-                        Todas las operaciones están aprobadas. Puedes proceder al cierre.
-                      </span>
-                    )}
-                  </span>
-
-                  <Button
-                    size="sm"
-                    onClick={handleFinalizarRutaChofer}
-                    disabled={finalizandoRuta || operacionesPendientesCount > 0 || asignacion?.Estado === "Finalizada" || rutaFinalizadaExitosa}
-                    className="bg-[#1C96C5] hover:bg-[#157A9E] text-white font-bold text-xs h-9 px-5 gap-1.5 cursor-pointer"
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    <span>Finalizar y Liberar Chofer</span>
-                  </Button>
-                </div>
-              </div>
             </div>
           )}
         </div>

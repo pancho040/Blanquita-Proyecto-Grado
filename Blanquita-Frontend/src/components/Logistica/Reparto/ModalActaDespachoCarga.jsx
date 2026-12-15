@@ -20,8 +20,6 @@ export default function ModalActaDespachoCarga({
   itemsManuales = null,
   usuario = null,
 }) {
-  if (!abierto) return null;
-
   const [cargando, setCargando] = useState(false);
   const [datosCarga, setDatosCarga] = useState(null);
 
@@ -111,6 +109,8 @@ export default function ModalActaDespachoCarga({
       cargarDetalles();
     }
   }, [abierto, idAsig, solicitud, itemsManuales, asignacion]);
+
+  if (!abierto) return null;
 
   const handleImprimir = () => {
     window.print();

@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 
 export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar, onGuardado }) {
-  if (!abierto || !detalle) return null;
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     DiasTrabajados: 30,
@@ -49,14 +48,17 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
         Observaciones: detalle.Observaciones || ""
       });
     }
-  }, [detalle]);
+  }, [detalle, abierto]);
+
+  const resolverDiasTrabajados = (val) => (val === "" || val == null ? 30 : Number(val));
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     if (type === "checkbox") {
       setFormData(prev => {
         const nextEsAseg = checked;
-        const haberProp = Number(((Number(prev.HaberBasico || 0) / 30) * Number(prev.DiasTrabajados || 30)).toFixed(2));
+        const dias = resolverDiasTrabajados(prev.DiasTrabajados);
+        const haberProp = Number(((Number(prev.HaberBasico || 0) / 30) * dias).toFixed(2));
         return {
           ...prev,
           EsAsegurado: nextEsAseg,
@@ -64,11 +66,12 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
         };
       });
     } else {
-      const nextVal = name === "Observaciones" ? value : Number(value);
+      const nextVal = name === "Observaciones" ? value : (value === "" ? "" : Number(value));
       setFormData(prev => {
         const next = { ...prev, [name]: nextVal };
         if (name === "HaberBasico" || name === "DiasTrabajados") {
-          const haberProp = Number(((Number(next.HaberBasico || 0) / 30) * Number(next.DiasTrabajados || 30)).toFixed(2));
+          const dias = resolverDiasTrabajados(next.DiasTrabajados);
+          const haberProp = Number(((Number(next.HaberBasico || 0) / 30) * dias).toFixed(2));
           next.DescuentoAFP = next.EsAsegurado ? Number((haberProp * 0.1271).toFixed(2)) : 0;
         }
         return next;
@@ -77,7 +80,8 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
   };
 
   // Cálculo en tiempo real de subtotales (fórmula oficial Excel: Haber Proporcional = (Haber/30) * Días)
-  const haberProporcional = Number(((Number(formData.HaberBasico || 0) / 30) * Number(formData.DiasTrabajados || 30)).toFixed(2));
+  const diasTrabajadosEfectivos = resolverDiasTrabajados(formData.DiasTrabajados);
+  const haberProporcional = Number(((Number(formData.HaberBasico || 0) / 30) * diasTrabajadosEfectivos).toFixed(2));
   const totalGanado = Number((
     haberProporcional +
     Number(formData.BonoAntiguedad || 0) +
@@ -104,7 +108,7 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
       setLoading(true);
       await EditarDetallePlanilla(detalle.IdDetallePlanilla, {
         ...formData,
-        DiasTrabajados: Number(formData.DiasTrabajados),
+        DiasTrabajados: diasTrabajadosEfectivos,
         EsAsegurado: Boolean(formData.EsAsegurado),
         HaberBasico: Number(formData.HaberBasico),
         SueldoBasico: Number(formData.HaberBasico),
@@ -137,7 +141,7 @@ export default function ModalEditarDetallePlanilla({ detalle, abierto, onCerrar,
     }
   };
 
-  if (!detalle) return null;
+  if (!abierto || !detalle) return null;
 
   return (
     <Dialog open={abierto} onOpenChange={onCerrar}>

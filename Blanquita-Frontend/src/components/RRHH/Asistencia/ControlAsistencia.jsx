@@ -68,13 +68,38 @@ export default function ControlAsistencia({ usuario = null }) {
     usuario
   });
 
-  // Rango de fechas por defecto: desde el primer día del mes actual para ver historial reciente
-  const [fechaInicio, setFechaInicio] = useState(() => {
+  const obtenerFechaLocalISO = (offsetDias = 0) => {
     const d = new Date();
-    const primerDia = new Date(d.getFullYear(), d.getMonth(), 1);
-    return primerDia.toISOString().split("T")[0];
-  });
-  const [fechaFin, setFechaFin] = useState(() => new Date().toISOString().split("T")[0]);
+    d.setDate(d.getDate() + offsetDias);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+
+  const hoyISO = obtenerFechaLocalISO(0);
+  const ayerISO = obtenerFechaLocalISO(-1);
+  const inicioMesISO = `${hoyISO.slice(0, 8)}01`;
+
+  // Rango de fechas por defecto: desde el primer día del mes actual para ver historial reciente
+  const [fechaInicio, setFechaInicio] = useState(inicioMesISO);
+  const [fechaFin, setFechaFin] = useState(hoyISO);
+
+  const aplicarRangoRapido = (desde, hasta) => {
+    setFechaInicio(desde);
+    setFechaFin(hasta);
+  };
+
+  const rangoActivo =
+    fechaInicio === hoyISO && fechaFin === hoyISO
+      ? "hoy"
+      : fechaInicio === ayerISO && fechaFin === ayerISO
+      ? "ayer"
+      : fechaInicio === obtenerFechaLocalISO(-6) && fechaFin === hoyISO
+      ? "7dias"
+      : fechaInicio === inicioMesISO && fechaFin === hoyISO
+      ? "mes"
+      : "custom";
 
   const [areaFiltro, setAreaFiltro] = useState("TODAS");
   const [estadoFiltro, setEstadoFiltro] = useState("TODOS");
@@ -232,6 +257,16 @@ export default function ControlAsistencia({ usuario = null }) {
           Exportar CSV
         </Button>
 
+        <a
+          href="/simulador-biometrico"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 text-xs font-medium px-3 h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors"
+        >
+          <Clock className="h-3.5 w-3.5 text-[#1C96C5]" />
+          Biométrico Virtual
+        </a>
+
         <Button
           type="button"
           variant="brand"
@@ -278,6 +313,50 @@ export default function ControlAsistencia({ usuario = null }) {
 
       {/* Barra de Filtros */}
       <div className="bg-white dark:bg-slate-900 p-3.5 rounded border border-slate-200 dark:border-slate-800 space-y-3">
+        {/* Filtro rápido por día / período */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mr-1">
+              Período:
+            </span>
+            {[
+              { id: "hoy", label: "Hoy", desde: hoyISO, hasta: hoyISO },
+              { id: "ayer", label: "Ayer", desde: ayerISO, hasta: ayerISO },
+              { id: "7dias", label: "Últimos 7 días", desde: obtenerFechaLocalISO(-6), hasta: hoyISO },
+              { id: "mes", label: "Este mes", desde: inicioMesISO, hasta: hoyISO },
+            ].map((op) => {
+              const activo = rangoActivo === op.id;
+              return (
+                <button
+                  key={op.id}
+                  type="button"
+                  onClick={() => aplicarRangoRapido(op.desde, op.hasta)}
+                  className={`h-7 px-2.5 rounded text-xs font-medium transition-colors cursor-pointer ${
+                    activo
+                      ? "bg-[#1C96C5] text-white"
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  {op.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">Ver solo un día:</span>
+            <Input
+              type="date"
+              aria-label="Filtrar por un solo día"
+              value={fechaInicio === fechaFin ? fechaInicio : ""}
+              onChange={(e) => {
+                if (e.target.value) aplicarRangoRapido(e.target.value, e.target.value);
+              }}
+              className="h-7 w-36 text-xs rounded border-slate-300 dark:border-slate-700"
+            />
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
           {/* Fecha Inicio */}
           <div>

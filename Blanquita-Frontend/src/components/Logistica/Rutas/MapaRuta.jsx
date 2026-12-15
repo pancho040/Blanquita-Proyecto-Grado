@@ -376,7 +376,7 @@ export default function MapaRuta({
   }, [puntosRuta, todosPuntosVenta, rutaSeleccionada, leafletLoaded, mostrarOtrosComercios]);
 
   return (
-    <div className={`relative w-full ${altura} rounded overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800`}>
+    <div className={`relative isolate z-0 w-full ${altura} rounded overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800`}>
       {/* Contenedor del mapa Leaflet */}
       <div
         ref={mapContainerRef}

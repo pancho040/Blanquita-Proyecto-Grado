@@ -107,17 +107,37 @@ export default function InicioSupervisor({ usuario }) {
     };
   }, [sucursal, listoParaConsultar, cargarLogistica]);
 
-  const repartidoresEnRuta = repartidores.filter(
-    (r) => r.Estado === "EN_RUTA" || r.IdEstadoRepartidor === 2
-  ).length;
+  const choferesEnRutaIds = new Set(
+    asignaciones
+      .filter((a) => {
+        const est = String(a?.Estado || "").toUpperCase();
+        return est === "EN RUTA" || est === "EN_RUTA";
+      })
+      .map((a) => a.IdUsuarioRepartidor)
+      .filter(Boolean)
+  );
+  const repartidoresEnRuta = Math.max(
+    choferesEnRutaIds.size,
+    repartidores.filter((r) => r.Estado === "EN_RUTA" || r.IdEstadoRepartidor === 2).length
+  );
 
   const totalDespachos = asignaciones.length;
   const despachosEntregados = asignaciones.filter(
     (a) => a.Estado === "ENTREGADO" || a.Completado
   ).length;
 
-  const totalMontoRecaudadoRuta = asignaciones.reduce(
-    (acc, a) => acc + (parseFloat(a.TotalCobrado || a.MontoCobrado || 0) || 0),
+  const mapaParadasPorRuta = new Map(
+    (rutas || []).map((r) => [
+      r.IdRutaDistribucion || r.IdRuta,
+      Number(r.TotalParadas || r.CantidadParadas || (Array.isArray(r.Paradas) ? r.Paradas.length : 0) || 0),
+    ])
+  );
+  const totalParadasHoy = asignaciones.reduce(
+    (acc, a) => acc + (Number(a.TotalParadas || 0) || mapaParadasPorRuta.get(a.IdRutaDistribucion) || 0),
+    0
+  );
+  const paradasCompletadasHoy = asignaciones.reduce(
+    (acc, a) => acc + (Number(a.ParadasCompletadas || 0) || 0),
     0
   );
 
@@ -260,31 +280,31 @@ export default function InicioSupervisor({ usuario }) {
           </div>
         </div>
 
-        {/* Recaudación en Ruta */}
+        {/* Cobertura de Entregas en Ruta */}
         <div className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded p-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-slate-600 dark:text-slate-400">
-              Cobranza en Tránsito
+              Paradas en Ruta Hoy
             </span>
             <div className="p-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-              <CircleDollarSign className="h-4 w-4" />
+              <Navigation className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-2">
             <div className="text-2xl font-bold font-mono tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
-              {cargando ? <SkeletonBlock className="h-7 w-24" /> : `Bs. ${totalMontoRecaudadoRuta.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              {cargando ? <SkeletonBlock className="h-7 w-24" /> : `${paradasCompletadasHoy} / ${totalParadasHoy}`}
             </div>
             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mt-1">
-              <span>Cobrado en campo hoy</span>
-              <span className="text-amber-700 dark:text-amber-400 font-medium">
-                Pendiente liquidación
+              <span>{rutas.length} rutas registradas</span>
+              <span className="text-[#157A9E] dark:text-[#38BDF8] font-medium">
+                {Math.max(0, totalParadasHoy - paradasCompletadasHoy)} pendientes
               </span>
             </div>
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
-            <span className="text-slate-600 dark:text-slate-400">Rendición a caja</span>
-            <a href="/contabilidad/caja" className="font-medium text-[#157A9E] dark:text-[#38BDF8] hover:underline flex items-center">
-              Caja <ChevronRight className="h-3 w-3 ml-0.5" />
+            <span className="text-slate-600 dark:text-slate-400">Seguimiento en mapa</span>
+            <a href="/logistica/rutas?vista=vivo" className="font-medium text-[#157A9E] dark:text-[#38BDF8] hover:underline flex items-center">
+              Rutas <ChevronRight className="h-3 w-3 ml-0.5" />
             </a>
           </div>
         </div>
@@ -407,7 +427,7 @@ export default function InicioSupervisor({ usuario }) {
                         <div className="font-medium text-slate-900 dark:text-slate-100">{z.NombreZona}</div>
                         <div className="text-[11px] text-slate-600 dark:text-slate-400">{z.Ciudad || "Sucre"} · {z.TotalRutas || 1} rutas</div>
                       </div>
-                      <StatusBadge estado="ACTIVA" label="Activa" />
+                      <StatusBadge estado={z.Estado || (z.Activo === false ? "INACTIVA" : "ACTIVA")} />
                     </div>
                   ))}
                 </div>

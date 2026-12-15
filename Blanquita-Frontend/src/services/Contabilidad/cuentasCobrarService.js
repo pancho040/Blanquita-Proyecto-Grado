@@ -6,6 +6,7 @@ import { fetchConCache, invalidarCache } from "@/lib/api-cache";
 // ==========================================
 export async function ObtenerNotasVenta({
   idCliente = null,
+  idChofer = null,
   estadoPago = null,
   fechaDesde = null,
   fechaHasta = null,
@@ -16,7 +17,8 @@ export async function ObtenerNotasVenta({
   idSucursal = null,
 } = {}) {
   const params = new URLSearchParams();
-  if (idCliente) params.append("id_cliente", idCliente);
+  if (idCliente && idCliente !== "TODOS") params.append("id_cliente", idCliente);
+  if (idChofer && idChofer !== "TODOS") params.append("id_chofer", idChofer);
   if (estadoPago && estadoPago !== "TODOS") params.append("estado_pago", estadoPago);
   if (fechaDesde) params.append("fecha_desde", fechaDesde);
   if (fechaHasta) params.append("fecha_hasta", fechaHasta);
@@ -46,6 +48,7 @@ export async function CrearNotaVenta(datos) {
   });
   if (!res.ok) await manejarErrorBackend(res);
   invalidarCache("/api/cxc");
+  invalidarCache("/api/tesoreria");
   return await res.json();
 }
 
@@ -54,7 +57,10 @@ export async function CrearNotaVenta(datos) {
 // ==========================================
 export async function ObtenerCuentasCobrar({
   idCliente = null,
+  idChofer = null,
   estado = null,
+  fechaDesde = null,
+  fechaHasta = null,
   busqueda = "",
   soloVencidas = false,
   limit = 25,
@@ -63,8 +69,11 @@ export async function ObtenerCuentasCobrar({
   idSucursal = null,
 } = {}) {
   const params = new URLSearchParams();
-  if (idCliente) params.append("id_cliente", idCliente);
+  if (idCliente && idCliente !== "TODOS") params.append("id_cliente", idCliente);
+  if (idChofer && idChofer !== "TODOS") params.append("id_chofer", idChofer);
   if (estado && estado !== "TODOS") params.append("id_estado", estado);
+  if (fechaDesde) params.append("fecha_desde", fechaDesde);
+  if (fechaHasta) params.append("fecha_hasta", fechaHasta);
   if (busqueda) params.append("busqueda", busqueda);
   if (soloVencidas) params.append("solo_vencidas", "true");
   if (idSucursal && idSucursal !== "todas") params.append("id_sucursal", idSucursal);
@@ -106,6 +115,36 @@ export async function RegistrarAbono(datos) {
   });
   if (!res.ok) await manejarErrorBackend(res);
   invalidarCache("/api/cxc");
+  invalidarCache("/api/tesoreria");
+  return await res.json();
+}
+
+export async function RegistrarAbonoDirectoCxC(datos) {
+  const res = await fetch("/api/cxc/abonos/directo", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+  if (!res.ok) await manejarErrorBackend(res);
+  invalidarCache("/api/cxc");
+  invalidarCache("/api/tesoreria");
+  return await res.json();
+}
+
+export async function ObtenerPlanPagosCxC(idCuenta) {
+  const res = await fetchConCache(`/api/cxc/cuentas/${idCuenta}/plan-pagos`, {}, 15000);
+  if (!res.ok) await manejarErrorBackend(res);
+  return await res.json();
+}
+
+export async function GenerarPlanPagosCxC(idCuenta, datos = {}) {
+  const res = await fetch(`/api/cxc/cuentas/${idCuenta}/plan-pagos`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+  if (!res.ok) await manejarErrorBackend(res);
+  invalidarCache("/api/cxc");
   return await res.json();
 }
 
@@ -135,6 +174,7 @@ export async function ResolverAbonoKevin(idAbono, { aprobado, observacion = "" }
   });
   if (!res.ok) await manejarErrorBackend(res);
   invalidarCache("/api/cxc");
+  invalidarCache("/api/tesoreria");
   return await res.json();
 }
 

@@ -44,19 +44,24 @@ export default function ArqueoCajaModal({ isOpen, onClose, cajaActual, onCajaCer
   };
 
   // Calcular subtotales
-  const subtotalBilletes = CORTES_BILLETES.reduce(
-    (acc, corte) => acc + corte * (cantidades[corte] || 0),
-    0
+  const subtotalBilletes = Number(
+    CORTES_BILLETES.reduce(
+      (acc, corte) => acc + corte * (cantidades[corte] || 0),
+      0
+    ).toFixed(2)
   );
 
-  const subtotalMonedas = CORTES_MONEDAS.reduce(
-    (acc, corte) => acc + corte * (cantidades[corte] || 0),
-    0
+  const subtotalMonedas = Number(
+    CORTES_MONEDAS.reduce(
+      (acc, corte) => acc + corte * (cantidades[corte] || 0),
+      0
+    ).toFixed(2)
   );
 
-  const totalFisico = subtotalBilletes + subtotalMonedas;
-  const saldoTeorico = cajaActual?.SaldoFinalTeorico ?? cajaActual?.SaldoInicial ?? 0;
-  const diferencia = totalFisico - saldoTeorico;
+  const totalFisico = Number((subtotalBilletes + subtotalMonedas).toFixed(2));
+  const saldoTeorico = Number(cajaActual?.SaldoFinalTeorico ?? cajaActual?.SaldoInicial ?? 0);
+  const diferencia = Number((totalFisico - saldoTeorico).toFixed(2));
+  const tieneDiferencia = Math.abs(diferencia) >= 0.01;
 
   const handleConfirmarCierre = async () => {
     if (!cajaActual?.IdAperturaCierre) {
@@ -64,7 +69,7 @@ export default function ArqueoCajaModal({ isOpen, onClose, cajaActual, onCajaCer
       return;
     }
 
-    if (diferencia !== 0 && (!observaciones || observaciones.trim().length < 5)) {
+    if (tieneDiferencia && (!observaciones || observaciones.trim().length < 5)) {
       toast.warning("Existe una diferencia de arqueo. Debe ingresar una justificación detallada (mínimo 5 caracteres)");
       return;
     }
@@ -235,7 +240,7 @@ export default function ArqueoCajaModal({ isOpen, onClose, cajaActual, onCajaCer
         <div className="mt-3">
           <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
             Observaciones y Justificación del Arqueo
-            {diferencia !== 0 && (
+            {tieneDiferencia && (
               <span className="text-[#B91C1C] dark:text-[#F87171] ml-1 font-bold">
                 (Obligatorio si existe diferencia)
               </span>
