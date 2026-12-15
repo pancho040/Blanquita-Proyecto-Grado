@@ -11,6 +11,7 @@ $MobileConfigPath = Join-Path $MobileDir "src\constants\Config.js"
 $VenvPython = Join-Path $BackendDir ".venv\Scripts\python.exe"
 $VenvUvicorn = Join-Path $BackendDir ".venv\Scripts\uvicorn.exe"
 $RenderUrl = "https://blanquita-proyecto-grado-9f7j.onrender.com"
+$PhoneConfigPath = Join-Path $RootDir ".scrcpy-phone.local.json"
 
 # Evitar que la consola se congele al hacer clic (QuickEdit)
 $DisableQuickEditCode = @'
@@ -412,6 +413,212 @@ function Start-Mobile {
         -Command "npx expo start"
 }
 
+function Resolve-ToolPath {
+    param([string]$ToolName)
+    $cmd = Get-Command $ToolName -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    $fallback = Join-Path "C:\tools\scrcpy" "$ToolName.exe"
+    if (Test-Path $fallback) { return $fallback }
+    return $null
+}
+
+function Load-PhoneConfig {
+    if (Test-Path $PhoneConfigPath) {
+        try {
+            $raw = Get-Content $PhoneConfigPath -Raw | ConvertFrom-Json
+            return @{
+                Ip = [string]$raw.Ip
+                Port = [string]$raw.Port
+                PairAddr = [string]$raw.PairAddr
+            }
+        } catch {}
+    }
+    return @{ Ip = ""; Port = "5555"; PairAddr = "" }
+}
+
+function Save-PhoneConfig {
+    param([string]$Ip, [string]$Port, [string]$PairAddr = "")
+    $obj = [PSCustomObject]@{ Ip = $Ip; Port = $Port; PairAddr = $PairAddr }
+    try {
+        $obj | ConvertTo-Json | Set-Content -Path $PhoneConfigPath -Encoding ASCII
+    } catch {}
+}
+
+function Ensure-ScrcpyTools {
+    $adb = Resolve-ToolPath "adb"
+    $scrcpy = Resolve-ToolPath "scrcpy"
+    if ($adb -and $scrcpy) {
+        return @{ Adb = $adb; Scrcpy = $scrcpy }
+    }
+    Write-Host ""
+    Write-Host "[AVISO] No se encontro adb y/o scrcpy en esta PC." -ForegroundColor Yellow
+    if (Get-Command "winget" -ErrorAction SilentlyContinue) {
+        $r = (Read-Host "Deseas instalar scrcpy (incluye adb) automaticamente con winget? (S/N)").Trim().ToUpper()
+        if ($r -eq "S" -or $r -eq "SI") {
+            & winget install --id Genymobile.scrcpy -e --accept-package-agreements --accept-source-agreements
+            Refresh-SessionPath
+            $adb = Resolve-ToolPath "adb"
+            $scrcpy = Resolve-ToolPath "scrcpy"
+            if ($adb -and $scrcpy) {
+                return @{ Adb = $adb; Scrcpy = $scrcpy }
+            }
+            Write-Host "[AVISO] Instalado. Si Windows aun no actualiza el PATH, cierra y vuelve a abrir setup-blanquita.bat." -ForegroundColor Yellow
+        }
+    } else {
+        Write-Host "Descarga scrcpy (trae adb incluido): https://github.com/Genymobile/scrcpy/releases" -ForegroundColor Cyan
+    }
+    return $null
+}
+
+function Start-ScrcpyWindow {
+    param([string]$ScrcpyPath, [string]$TargetSerial)
+    $argsList = @("--window-title", "POCO")
+    if (-not [string]::IsNullOrWhiteSpace($TargetSerial)) {
+        $argsList = @("-s", $TargetSerial) + $argsList
+    }
+    Start-Process -FilePath $ScrcpyPath -ArgumentList $argsList
+    Write-Host "Ventana de pantalla (scrcpy) iniciada para: $TargetSerial" -ForegroundColor Green
+}
+
+function Show-PhoneMirrorMenu {
+    $tools = Ensure-ScrcpyTools
+    if (-not $tools) {
+        Read-Host "`nPresiona Enter para volver al menu"
+        return
+    }
+    $adb = $tools.Adb
+    $scrcpy = $tools.Scrcpy
+
+    while ($true) {
+        $cfg = Load-PhoneConfig
+        $savedConn = if ($cfg.Ip) { "$($cfg.Ip):$($cfg.Port)" } else { "(sin guardar)" }
+
+        Write-Host ""
+        Write-Host "==========================================================" -ForegroundColor Cyan
+        Write-Host "   COMPARTIR PANTALLA TELEFONO (POCO / ADB Wi-Fi + scrcpy)" -ForegroundColor White
+        Write-Host "==========================================================" -ForegroundColor Cyan
+        Write-Host "  Ultima IP:Puerto normal guardada : $savedConn" -ForegroundColor Gray
+        Write-Host ""
+        Write-Host "  [1] Conectar por IP normal y abrir pantalla (scrcpy)" -ForegroundColor Green
+        Write-Host "  [2] Vincular por primera vez (adb pair IP:PUERTO + codigo)"
+        Write-Host "  [3] Activar puerto fijo 5555 por cable USB (recomendado)" -ForegroundColor Yellow
+        Write-Host "  [4] Abrir pantalla directo por cable USB"
+        Write-Host "  [0] Volver al menu principal"
+        Write-Host ""
+        $sub = (Read-Host "Elige una opcion").Trim()
+
+        if ($sub -eq "0" -or $sub -eq "") { return }
+
+        if ($sub -eq "1") {
+            Write-Host ""
+            Write-Host "Tip: Puedes escribir IP:PUERTO completo, solo el nuevo PUERTO (mantiene tu IP $($cfg.Ip)), o Enter para usar $savedConn" -ForegroundColor Gray
+            $entrada = (Read-Host "IP:PUERTO de conexion normal [$savedConn]").Trim()
+            if ([string]::IsNullOrWhiteSpace($entrada)) {
+                if (-not $cfg.Ip) {
+                    Write-Host "[ERROR] No hay IP guardada. Ingresa IP:PUERTO." -ForegroundColor Red
+                    continue
+                }
+                $targetIp = $cfg.Ip
+                $targetPort = $cfg.Port
+            } elseif ($entrada -match '^\d{2,5}$' -and $cfg.Ip) {
+                $targetIp = $cfg.Ip
+                $targetPort = $entrada
+            } elseif ($entrada -match '^([0-9\.]+):(\d{2,5})$') {
+                $targetIp = $Matches[1]
+                $targetPort = $Matches[2]
+            } elseif ($entrada -match '^[0-9\.]+$') {
+                $targetIp = $entrada
+                $targetPort = if ($cfg.Port) { $cfg.Port } else { "5555" }
+            } else {
+                Write-Host "[ERROR] Formato invalido. Ejemplo: 192.168.1.25:41235 o 192.168.1.25:5555" -ForegroundColor Red
+                continue
+            }
+
+            $target = "${targetIp}:${targetPort}"
+            Save-PhoneConfig -Ip $targetIp -Port $targetPort -PairAddr $cfg.PairAddr
+            Write-Host "Conectando ADB a $target..." -ForegroundColor Cyan
+            & $adb connect $target
+            if ($LASTEXITCODE -eq 0) {
+                Start-ScrcpyWindow -ScrcpyPath $scrcpy -TargetSerial $target
+            }
+            Read-Host "`nPresiona Enter para continuar"
+        }
+        elseif ($sub -eq "2") {
+            Write-Host ""
+            Write-Host "En tu POCO: Ajustes > Opciones de desarrollador > Depuracion inalambrica > Vincular con codigo" -ForegroundColor Gray
+            $pairAddr = (Read-Host "IP:PUERTO de vinculacion (ej. 192.168.1.25:37451)").Trim()
+            if ($pairAddr -notmatch '^([0-9\.]+):(\d{2,5})$') {
+                Write-Host "[ERROR] Formato invalido. Debe ser IP:PUERTO." -ForegroundColor Red
+                continue
+            }
+            $pairIp = $Matches[1]
+            $pairCode = (Read-Host "Codigo de vinculacion (6 digitos)").Trim()
+            Write-Host "Ejecutando adb pair $pairAddr..." -ForegroundColor Cyan
+            & $adb pair $pairAddr $pairCode
+            if ($LASTEXITCODE -ne 0) {
+                Write-Host "[ERROR] Fallo la vinculacion. Verifica codigo y que PC y telefono esten en el mismo Wi-Fi." -ForegroundColor Red
+                Read-Host "`nPresiona Enter para continuar"
+                continue
+            }
+            Write-Host "Vinculacion exitosa." -ForegroundColor Green
+            $connInput = (Read-Host "Ahora ingresa IP:PUERTO normal (o solo PUERTO para usar $pairIp)").Trim()
+            if ($connInput -match '^\d{2,5}$') {
+                $connTarget = "${pairIp}:${connInput}"
+                Save-PhoneConfig -Ip $pairIp -Port $connInput -PairAddr $pairAddr
+            } elseif ($connInput -match '^([0-9\.]+):(\d{2,5})$') {
+                $connTarget = $connInput
+                Save-PhoneConfig -Ip $Matches[1] -Port $Matches[2] -PairAddr $pairAddr
+            } else {
+                Save-PhoneConfig -Ip $pairIp -Port $cfg.Port -PairAddr $pairAddr
+                Read-Host "`nPresiona Enter para continuar"
+                continue
+            }
+            Write-Host "Conectando a $connTarget..." -ForegroundColor Cyan
+            & $adb connect $connTarget
+            if ($LASTEXITCODE -eq 0) {
+                Start-ScrcpyWindow -ScrcpyPath $scrcpy -TargetSerial $connTarget
+            }
+            Read-Host "`nPresiona Enter para continuar"
+        }
+        elseif ($sub -eq "3") {
+            Write-Host ""
+            Write-Host "Conecta tu POCO por cable USB (con Depuracion USB activa) y presiona Enter." -ForegroundColor Yellow
+            Read-Host "Presiona Enter cuando este conectado por USB"
+            & $adb tcpip 5555
+            if ($LASTEXITCODE -ne 0) {
+                Write-Host "[ERROR] No se detecto el telefono por USB." -ForegroundColor Red
+                Read-Host "`nPresiona Enter para continuar"
+                continue
+            }
+            Start-Sleep -Seconds 2
+            $routeOut = (& $adb shell ip route 2>&1 | Out-String)
+            $detectedIp = ""
+            if ($routeOut -match 'src\s+([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)') {
+                $detectedIp = $Matches[1]
+            }
+            if (-not $detectedIp) {
+                $detectedIp = (Read-Host "Ingresa la IP Wi-Fi de tu telefono").Trim()
+            } else {
+                Write-Host "IP Wi-Fi detectada automaticamente: $detectedIp" -ForegroundColor Green
+            }
+            if ($detectedIp) {
+                $target = "${detectedIp}:5555"
+                Save-PhoneConfig -Ip $detectedIp -Port "5555" -PairAddr $cfg.PairAddr
+                Write-Host "Ya puedes desconectar el cable USB. Conectando a $target..." -ForegroundColor Cyan
+                & $adb connect $target
+                if ($LASTEXITCODE -eq 0) {
+                    Start-ScrcpyWindow -ScrcpyPath $scrcpy -TargetSerial $target
+                }
+            }
+            Read-Host "`nPresiona Enter para continuar"
+        }
+        elseif ($sub -eq "4") {
+            Start-ScrcpyWindow -ScrcpyPath $scrcpy -TargetSerial ""
+            Read-Host "`nPresiona Enter para continuar"
+        }
+    }
+}
+
 function Show-Panel {
     Clear-Host
     $Host.UI.RawUI.WindowTitle = "Blanquita - Instalador y Lanzador"
@@ -436,6 +643,7 @@ function Show-Panel {
     Write-Host ""
     Write-Host "  URLs locales:" -ForegroundColor Gray
     Write-Host "    Frontend : http://localhost:4321" -ForegroundColor Gray
+    Write-Host "    Biometrico: http://localhost:4321/bio" -ForegroundColor Gray
     Write-Host "    API Docs : http://localhost:8000/documentacion" -ForegroundColor Gray
     Write-Host "    Red LAN  : http://${lanIp}:8000" -ForegroundColor Gray
     Write-Host ""
@@ -447,7 +655,8 @@ function Show-Panel {
     Write-Host "  [5] Iniciar TODO (Backend + Frontend + Movil)" -ForegroundColor Green
     Write-Host "  [6] Abrir Frontend en navegador"
     Write-Host "  [7] Verificar .env / Cambiar API del Movil (Render vs Local)"
-    Write-Host "  [8] Detener todos los servicios y salir"
+    Write-Host "  [8] Compartir pantalla telefono (POCO / ADB Wi-Fi + scrcpy)" -ForegroundColor Cyan
+    Write-Host "  [9] Detener todos los servicios y salir"
     Write-Host "  [R] Actualizar estado"
     Write-Host "----------------------------------------------------------" -ForegroundColor DarkGray
     Write-Host ""
@@ -476,7 +685,8 @@ try {
                 Show-EnvSummary
                 Set-MobileApiTarget
             }
-            "8" {
+            "8" { Show-PhoneMirrorMenu }
+            "9" {
                 Write-Host "Cerrando Backend, Frontend y Movil..." -ForegroundColor Yellow
                 Stop-ServiceTree "Mobile"
                 Stop-ServiceTree "Frontend"
@@ -492,7 +702,7 @@ try {
             }
         }
 
-        if ($opt -eq "8") { break }
+        if ($opt -eq "9") { break }
     }
 } finally {
     Stop-ServiceTree "Mobile"

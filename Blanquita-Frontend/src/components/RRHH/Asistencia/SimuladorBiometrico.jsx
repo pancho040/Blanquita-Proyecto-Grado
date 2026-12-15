@@ -459,6 +459,50 @@ export default function SimuladorBiometrico() {
               </div>
             )}
           </div>
+
+          {/* Estructura del archivo plano 1_attlog.dat */}
+          <div className="rounded-xl bg-slate-900 border border-slate-800 p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-white inline-flex items-center gap-1.5">
+                <Code2 className="h-3.5 w-3.5 text-sky-400" />
+                Estructura del archivo plano (1_attlog.dat)
+              </span>
+              <span className="text-[11px] font-mono text-slate-400">
+                6 columnas · separador TAB (\t)
+              </span>
+            </div>
+
+            <div className="rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-[11px] font-mono text-emerald-300 overflow-x-auto whitespace-nowrap">
+              {empleadoActivo?.ci || "8001010"}&#9;{usarHoraManual ? fechaCustom : ahora.fecha} {usarHoraManual ? (horaCustom.length === 5 ? `${horaCustom}:00` : horaCustom) : ahora.hora}&#9;1&#9;{estadoMarca}&#9;1&#9;0
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
+              <div className="rounded bg-slate-950/70 border border-slate-800/80 px-2.5 py-1.5">
+                <span className="font-mono text-sky-400">1. CI / ID</span>
+                <p className="text-slate-400">Código del empleado</p>
+              </div>
+              <div className="rounded bg-slate-950/70 border border-slate-800/80 px-2.5 py-1.5">
+                <span className="font-mono text-sky-400">2. Fecha y Hora</span>
+                <p className="text-slate-400">YYYY-MM-DD HH:MM:SS</p>
+              </div>
+              <div className="rounded bg-slate-950/70 border border-slate-800/80 px-2.5 py-1.5">
+                <span className="font-mono text-sky-400">3. Equipo</span>
+                <p className="text-slate-400">1 = Terminal NGTeco</p>
+              </div>
+              <div className="rounded bg-slate-950/70 border border-slate-800/80 px-2.5 py-1.5">
+                <span className="font-mono text-sky-400">4. Tipo Marca</span>
+                <p className="text-slate-400">0 = Entrada · 1 = Salida</p>
+              </div>
+              <div className="rounded bg-slate-950/70 border border-slate-800/80 px-2.5 py-1.5">
+                <span className="font-mono text-sky-400">5. Verificación</span>
+                <p className="text-slate-400">1 = Huella · 4 = Tarjeta</p>
+              </div>
+              <div className="rounded bg-slate-950/70 border border-slate-800/80 px-2.5 py-1.5">
+                <span className="font-mono text-sky-400">6. WorkCode</span>
+                <p className="text-slate-400">0 = Turno normal</p>
+              </div>
+            </div>
+          </div>
         </section>
       </main>
     </div>
