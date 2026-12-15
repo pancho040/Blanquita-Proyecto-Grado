@@ -77,21 +77,28 @@ const assert = require("assert");
   assert.strictEqual(valEfectivo.valido, true, "Efectivo debe ser válido sin comprobante");
   console.log("   -> [PASS] Pago en EFECTIVO aprobado sin foto obligatoria.");
 
-  // Caso 2B: QR sin comprobante -> BLOQUEADO
-  const valQrSinFoto = validarPagoComprobante("QR", null);
-  assert.strictEqual(valQrSinFoto.valido, false, "QR sin foto debe ser inválido");
-  assert.strictEqual(valQrSinFoto.error, "Los pagos con QR requieren capturar foto del comprobante");
-  console.log("   -> [PASS] Pago con QR sin foto bloqueado correctamente.");
+  // Caso 2B: QR / Transferencia sin comprobante -> BLOQUEADO
+  const valQrSinFoto = validarPagoComprobante("QR_TRANSFERENCIA", null);
+  assert.strictEqual(valQrSinFoto.valido, false, "QR / Transferencia sin foto debe ser inválido");
+  assert.ok(
+    String(valQrSinFoto.error).includes("QR / Transferencia"),
+    "El error debe mencionar QR / Transferencia"
+  );
+  console.log("   -> [PASS] Pago con QR / Transferencia sin foto bloqueado correctamente.");
 
-  // Caso 2C: QR con comprobante -> APROBADO
-  const valQrConFoto = validarPagoComprobante("QR", { uri: "file:///mock/foto_qr.jpg" });
-  assert.strictEqual(valQrConFoto.valido, true, "QR con foto debe ser aprobado");
-  console.log("   -> [PASS] Pago con QR con foto de comprobante aprobado.");
+  // Caso 2C: QR / Transferencia con comprobante -> APROBADO
+  const valQrConFoto = validarPagoComprobante("QR_TRANSFERENCIA", { uri: "file:///mock/foto_qr.jpg" });
+  assert.strictEqual(valQrConFoto.valido, true, "QR / Transferencia con foto debe ser aprobado");
+  console.log("   -> [PASS] Pago con QR / Transferencia con foto de comprobante aprobado.");
 
-  // Caso 2D: Transferencia sin comprobante -> BLOQUEADO
+  // Caso 2D: Compatibilidad legado QR / Transferencia y MIXTO con monto digital > 0 -> BLOQUEADO sin foto
   const valTrSinFoto = validarPagoComprobante("TRANSFERENCIA", null);
   assert.strictEqual(valTrSinFoto.valido, false);
-  console.log("   -> [PASS] Pago con Transferencia sin foto bloqueado correctamente.");
+  const valMixtoSinFoto = validarPagoComprobante("MIXTO", null, { montoQrTransferencia: 50 });
+  assert.strictEqual(valMixtoSinFoto.valido, false, "MIXTO con QR/Transferencia > 0 exige comprobante");
+  const valMixtoConFoto = validarPagoComprobante("MIXTO", { uri: "file:///mock/foto_mixto.jpg" }, { montoQrTransferencia: 50 });
+  assert.strictEqual(valMixtoConFoto.valido, true, "MIXTO con foto debe aprobarse");
+  console.log("   -> [PASS] Pago Transferencia legado y Mixto con tramo digital validados correctamente.");
 
   // -------------------------------------------------------------
   // 3. PUNTO 18: Frescura de Datos (Tiempo transcurrido y advertencia > 30 min)

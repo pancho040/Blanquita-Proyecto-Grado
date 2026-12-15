@@ -1,9 +1,10 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Linking } from "react-native";
-import { MapPin, Phone, ChevronRight } from "lucide-react-native";
+import { MapPin, Phone, ChevronRight, AlertTriangle, Wallet } from "lucide-react-native";
 import { useThemeColors } from "../../context/ThemeContext";
 import { Card } from "../common/Card";
 import { Badge } from "../common/Badge";
+import { resolverInfoVisitaParada, obtenerColoresTipoVisita } from "./MapaRutaSvg";
 
 export const ParadaCard = ({ parada, onPress, onDetalle, onLlamar, _onEntregar, _onCobrar }) => {
   const colors = useThemeColors();
@@ -31,14 +32,13 @@ export const ParadaCard = ({ parada, onPress, onDetalle, onLlamar, _onEntregar, 
   const direccion =
     parada.Direccion || parada.cliente?.direccion || "Sucre, Bolivia";
   const telefono = parada.Telefono || parada.cliente?.telefono;
+  const infoVisita = resolverInfoVisitaParada(parada);
   const monto = Number(
-    parada.MontoPedido || parada.pedido?.monto_total || parada.monto_total || 0
+    infoVisita.montoPedido || parada.MontoPedido || parada.pedido?.monto_total || parada.monto_total || 0
   );
-  const items = parada.pedido?.items || parada.PedidosPendientes || [];
-  const totalPaquetes = items.reduce(
-    (sum, it) => sum + Number(it.cantidad || it.Cantidad || 0),
-    0
-  );
+  const totalPaquetes = infoVisita.totalPaquetes || 0;
+  const paleta = obtenerColoresTipoVisita(infoVisita, esEntregado);
+  const esSoloCobro = infoVisita.tipoVisitaCodigo === "SOLO_COBRO";
 
   const llamarCliente = () => {
     if (onLlamar) {
@@ -59,6 +59,10 @@ export const ParadaCard = ({ parada, onPress, onDetalle, onLlamar, _onEntregar, 
           borderWidth: 1.5,
           backgroundColor: colors.dangerLight,
         },
+        !esRequiereCorreccion && {
+          borderColor: paleta.cardBorder,
+          borderWidth: 1.25,
+        },
       ]}
       onPress={handlePress}
     >
@@ -68,15 +72,15 @@ export const ParadaCard = ({ parada, onPress, onDetalle, onLlamar, _onEntregar, 
           style={[
             styles.ordenBadge,
             {
-              backgroundColor: esRequiereCorreccion ? colors.dangerLight : colors.primaryLight,
-              borderColor: esRequiereCorreccion ? colors.dangerBorder : colors.primaryBorder,
+              backgroundColor: esRequiereCorreccion ? colors.dangerLight : paleta.pillBg,
+              borderColor: esRequiereCorreccion ? colors.dangerBorder : paleta.pillBorder,
             },
           ]}
         >
           <Text
             style={[
               styles.ordenText,
-              { color: esRequiereCorreccion ? colors.danger : colors.primaryText },
+              { color: esRequiereCorreccion ? colors.danger : paleta.pillText },
             ]}
           >
             #{orden}
@@ -110,8 +114,15 @@ export const ParadaCard = ({ parada, onPress, onDetalle, onLlamar, _onEntregar, 
               {direccion}
             </Text>
           </View>
-          <Text style={[styles.montoText, { color: colors.success }]}>
-            {totalPaquetes > 0 ? `${totalPaquetes} paq. · ` : ""}Bs. {monto.toFixed(2)}
+          <Text
+            style={[
+              styles.montoText,
+              { color: colors.isDark && esSoloCobro ? "#FBBF24" : paleta.montoColor },
+            ]}
+          >
+            {esSoloCobro
+              ? `Por cobrar: Bs. ${infoVisita.saldoCxc.toFixed(2)}`
+              : `${totalPaquetes > 0 ? `${totalPaquetes} paq. · ` : ""}Bs. ${monto.toFixed(2)}`}
           </Text>
         </View>
 
@@ -135,6 +146,54 @@ export const ParadaCard = ({ parada, onPress, onDetalle, onLlamar, _onEntregar, 
           )}
           <ChevronRight size={18} color={colors.textMuted} />
         </View>
+      </View>
+
+      {/* Fila 3: Badges de tipo de visita, cuota/saldo CxC y alerta mora > 30 días */}
+      <View style={styles.visitBadgesRow}>
+        <View
+          style={[
+            styles.visitPill,
+            { backgroundColor: paleta.pillBg, borderColor: paleta.pillBorder },
+          ]}
+        >
+          <Text style={[styles.visitPillText, { color: paleta.pillText }]}>
+            {infoVisita.tipoVisitaLabel}
+          </Text>
+        </View>
+
+        {(infoVisita.saldoCxc > 0 || infoVisita.cuotasPendientes > 0) && (
+          <View
+            style={[
+              styles.visitPill,
+              {
+                backgroundColor: colors.isDark ? "#451A03" : "#FEF3C7",
+                borderColor: "#F59E0B",
+              },
+            ]}
+          >
+            <Wallet size={11} color={colors.isDark ? "#FCD34D" : "#92400E"} />
+            <Text style={[styles.visitPillText, { color: colors.isDark ? "#FCD34D" : "#92400E" }]}>
+              {infoVisita.cuotasPendientes > 0
+                ? `${infoVisita.cuotasPendientes} cuota(s) · `
+                : "Deuda CxC: "}
+              Bs. {infoVisita.saldoCxc.toFixed(2)}
+            </Text>
+          </View>
+        )}
+
+        {infoVisita.bloqueadoMora && (
+          <View
+            style={[
+              styles.visitPill,
+              { backgroundColor: "#DC2626", borderColor: "#B91C1C" },
+            ]}
+          >
+            <AlertTriangle size={11} color="#FFFFFF" />
+            <Text style={[styles.visitPillText, { color: "#FFFFFF" }]}>
+              Bloqueado mora &gt; 30d
+            </Text>
+          </View>
+        )}
       </View>
     </Card>
   );
@@ -208,6 +267,26 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
+  },
+  visitBadgesRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 8,
+  },
+  visitPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 4,
+    borderWidth: 1,
+  },
+  visitPillText: {
+    fontSize: 10.5,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
   },
 });
 

@@ -114,9 +114,9 @@ console.log("=== INICIANDO PRUEBAS DE COMPONENTES CON REACT-TEST-RENDERER ===");
 
   // Verificar métodos renderizados
   const textoEfectivo = tree.root.findAll((el) => el.type === "Text" && el.props.children === "Efectivo");
-  const textoQR = tree.root.findAll((el) => el.type === "Text" && el.props.children === "QR Bancario");
+  const textoQR = tree.root.findAll((el) => el.type === "Text" && el.props.children === "QR / Transferencia");
   assert.strictEqual(textoEfectivo.length, 1, "Debe contener opción 'Efectivo'");
-  assert.strictEqual(textoQR.length, 1, "Debe contener opción 'QR Bancario'");
+  assert.strictEqual(textoQR.length, 1, "Debe contener opción 'QR / Transferencia'");
 
   // Verificar badge obligatorio para QR
   const badgeQR = tree.root.findAll((el) => el.type === "Text" && el.props.children === "Foto Obligatoria");

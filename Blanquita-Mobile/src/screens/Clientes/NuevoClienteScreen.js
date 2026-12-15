@@ -28,13 +28,16 @@ import {
   Phone,
   RotateCw,
   AlertCircle,
+  AlertTriangle,
   Calendar,
   Zap,
   UserCheck,
   Check,
+  CheckCircle2,
   ArrowRight,
   Clock,
   Package,
+  Compass,
 } from "lucide-react-native";
 
 const TIPOS_NEGOCIO = [
@@ -121,6 +124,9 @@ export const NuevoClienteScreen = ({ navigation }) => {
   const [refreshingGps, setRefreshingGps] = useState(false);
   const [gpsManualActivado, setGpsManualActivado] = useState(false);
   const [mostrarFallbackGps, setMostrarFallbackGps] = useState(false);
+  const [zonaDetectadaGps, setZonaDetectadaGps] = useState(null);
+  const [rutasSugeridasGps, setRutasSugeridasGps] = useState([]);
+  const [zonaEditadaManual, setZonaEditadaManual] = useState(false);
 
   const fallbackTimerRef = useRef(null);
 
@@ -218,6 +224,38 @@ export const NuevoClienteScreen = ({ navigation }) => {
     location ||
     (gpsManualActivado ? { latitude: -19.0431, longitude: -65.2592, accuracy: 50 } : null);
 
+  // Detección automática de zona y rutas sugeridas según ubicación GPS
+  useEffect(() => {
+    const lat = coordenadasEfectivas?.latitude;
+    const lng = coordenadasEfectivas?.longitude;
+    if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) return;
+    let activo = true;
+    ClientesApi.detectarZonaPorCoordenadas?.(lat, lng)
+      ?.then((info) => {
+        if (!activo || !info) return;
+        const nombreZona =
+          info.zona_detectada?.nombre ||
+          info.zona_detectada ||
+          info.zona?.nombre ||
+          info.nombre_zona ||
+          null;
+        const rutas = Array.isArray(info.rutas_sugeridas) ? info.rutas_sugeridas : [];
+        if (nombreZona) {
+          setZonaDetectadaGps(String(nombreZona));
+          if (!zonaEditadaManual) {
+            setZona(String(nombreZona));
+          }
+        }
+        if (rutas.length > 0) {
+          setRutasSugeridasGps(rutas);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      activo = false;
+    };
+  }, [coordenadasEfectivas?.latitude, coordenadasEfectivas?.longitude, zonaEditadaManual]);
+
   const handleToggleDiaSemana = (diaId) => {
     setDiasSemanaSeleccionados((prev) => {
       if (prev.includes(diaId)) {
@@ -232,7 +270,11 @@ export const NuevoClienteScreen = ({ navigation }) => {
   };
 
   const handleSetCantidad = (presentacionId, nuevaCantidad) => {
-    const val = Math.max(0, Number(nuevaCantidad) || 0);
+    let val = Math.max(0, Number(nuevaCantidad) || 0);
+    if (modalidad === "ENTREGA_INMEDIATA") {
+      const stockDisp = Number(stockPorProducto[presentacionId] || 0);
+      val = Math.min(val, stockDisp);
+    }
     setCantidadesProgramadas((prev) => {
       if (val === 0) {
         const copia = { ...prev };
@@ -274,6 +316,55 @@ export const NuevoClienteScreen = ({ navigation }) => {
     return itemsSeleccionados.reduce((sum, it) => sum + it.subtotal, 0);
   }, [itemsSeleccionados]);
 
+  const evaluacionStockHoy = useMemo(() => {
+    const faltantes = itemsSeleccionados
+      .map((it) => {
+        const disponible = Number(stockPorProducto[it.presentacion_id] || 0);
+        return {
+          nombre: it.nombre,
+          solicitado: it.cantidad,
+          disponible,
+          faltante: Math.max(0, it.cantidad - disponible),
+        };
+      })
+      .filter((f) => f.faltante > 0);
+
+    const stockRestanteTrasEntrega = Math.max(0, stockCamionTotal - totalBultosProgramados);
+    return {
+      tieneStock: stockCamionTotal > 0,
+      faltantes,
+      stockCamionTotal,
+      totalSolicitado: totalBultosProgramados,
+      stockRestanteTrasEntrega,
+    };
+  }, [itemsSeleccionados, stockPorProducto, stockCamionTotal, totalBultosProgramados]);
+
+  const formatearMensajeZonaYRutas = (serverData) => {
+    const zDet =
+      serverData?.zona_detectada?.nombre ||
+      serverData?.zona_detectada ||
+      zonaDetectadaGps ||
+      null;
+    const rSug = Array.isArray(serverData?.rutas_sugeridas) && serverData.rutas_sugeridas.length > 0
+      ? serverData.rutas_sugeridas
+      : rutasSugeridasGps;
+
+    const extras = [];
+    if (zDet) {
+      extras.push(`Zona detectada: ${zDet}`);
+    }
+    if (Array.isArray(rSug) && rSug.length > 0) {
+      const nombresRutas = rSug
+        .map((r) => (typeof r === "string" ? r : r.nombre || r.NombreRuta || r.ruta || `Ruta #${r.id || ""}`))
+        .filter(Boolean)
+        .join(", ");
+      if (nombresRutas) {
+        extras.push(`Rutas sugeridas para aprobación en Web: ${nombresRutas}`);
+      }
+    }
+    return extras.length > 0 ? `\n\n${extras.join("\n")}` : "";
+  };
+
   const handleGuardarOContinuar = async () => {
     if (!razonSocial.trim()) {
       Alert.alert("Falta Información", "Ingrese el nombre o razón social del cliente.");
@@ -314,6 +405,17 @@ export const NuevoClienteScreen = ({ navigation }) => {
         Alert.alert(
           "Seleccione Productos",
           "Indique qué productos y cuántas unidades entregará hoy al cliente en la sección de productos."
+        );
+        return;
+      }
+
+      if (evaluacionStockHoy.faltantes.length > 0) {
+        const detalleFalt = evaluacionStockHoy.faltantes
+          .map((f) => `- ${f.nombre}: pidió ${f.solicitado}, disponible ${f.disponible}`)
+          .join("\n");
+        Alert.alert(
+          "Stock Insuficiente en Camión",
+          `Algunos productos superan tu stock sobrante a bordo:\n\n${detalleFalt}\n\nAjusta las cantidades o elige "Programar próxima visita".`
         );
         return;
       }
@@ -489,11 +591,18 @@ export const NuevoClienteScreen = ({ navigation }) => {
             ? `visitas los ${diasSemanaSeleccionados.join(", ")}`
             : `entrega el ${fechaEspecifica}`;
 
+        const infoZonaRutas = formatearMensajeZonaYRutas(res?.data);
+        if (res?.data?.zona_detectada && !zonaEditadaManual) {
+          const zNombre =
+            res.data.zona_detectada?.nombre || res.data.zona_detectada;
+          if (zNombre) setZona(String(zNombre));
+        }
+
         Alert.alert(
           res?.success ? "Visita Programada" : "Programación Guardada (Modo Local)",
           res?.success
-            ? `Cliente registrado con ${descFreq}. El cálculo nocturno de la empresa lo incorporará a las rutas correspondientes.`
-            : `Programación registrada en el teléfono con ${descFreq}. Se sincronizará automáticamente al conectar a internet.`,
+            ? `Cliente registrado con ${descFreq}. Quedó enviado para aprobación rápida en Web.${infoZonaRutas}`
+            : `Programación registrada en el teléfono con ${descFreq}. Se sincronizará automáticamente al conectar a internet.${infoZonaRutas}`,
           [{ text: "Aceptar", onPress: () => navigation.goBack() }]
         );
       } catch (err) {
@@ -562,12 +671,19 @@ export const NuevoClienteScreen = ({ navigation }) => {
           fechaRegistro: new Date().toISOString(),
         });
 
+        const infoZonaRutas = formatearMensajeZonaYRutas(res?.data);
+        if (res?.data?.zona_detectada && !zonaEditadaManual) {
+          const zNombre =
+            res.data.zona_detectada?.nombre || res.data.zona_detectada;
+          if (zNombre) setZona(String(zNombre));
+        }
+
         setLoading(false);
         Alert.alert(
           res?.success ? "Cliente Registrado" : "Cliente Guardado (Modo Local)",
           res?.success
-            ? "El cliente ha sido incorporado al padrón comercial de la empresa."
-            : "El cliente ha sido guardado en el teléfono y se sincronizará automáticamente con el servidor.",
+            ? `El cliente ha sido incorporado al padrón comercial de la empresa.${infoZonaRutas}`
+            : `El cliente ha sido guardado en el teléfono y se sincronizará automáticamente con el servidor.${infoZonaRutas}`,
           [{ text: "Aceptar", onPress: () => navigation.goBack() }]
         );
       } catch (err) {
@@ -678,8 +794,45 @@ export const NuevoClienteScreen = ({ navigation }) => {
               label="Zona / Barrio"
               placeholder="Ej: Mercado Campesino / San Roque"
               value={zona}
-              onChangeText={setZona}
+              onChangeText={(txt) => {
+                setZonaEditadaManual(true);
+                setZona(txt);
+              }}
             />
+
+            {(zonaDetectadaGps || rutasSugeridasGps.length > 0) && (
+              <View
+                style={[
+                  styles.zonaSugerenciaBox,
+                  {
+                    backgroundColor: colors.infoLight,
+                    borderColor: colors.infoBorder,
+                  },
+                ]}
+              >
+                <Compass size={15} color={colors.info} />
+                <View style={{ flex: 1 }}>
+                  {zonaDetectadaGps ? (
+                    <Text style={[styles.zonaSugerenciaTitulo, { color: colors.info }]}>
+                      Zona detectada por GPS: {zonaDetectadaGps}
+                    </Text>
+                  ) : null}
+                  {rutasSugeridasGps.length > 0 && (
+                    <Text style={[styles.zonaSugerenciaSub, { color: colors.textSecondary }]}>
+                      Rutas sugeridas (Web):{" "}
+                      {rutasSugeridasGps
+                        .map((r) =>
+                          typeof r === "string"
+                            ? r
+                            : r.nombre || r.NombreRuta || r.ruta || `Ruta #${r.id || ""}`
+                        )
+                        .filter(Boolean)
+                        .join(", ")}
+                    </Text>
+                  )}
+                </View>
+              </View>
+            )}
 
             <Input
               label="Referencia / Observaciones"
@@ -869,19 +1022,73 @@ export const NuevoClienteScreen = ({ navigation }) => {
           </View>
 
           {modalidad === "ENTREGA_INMEDIATA" && (
-            <View
-              style={[
-                styles.paradaInlinePill,
-                {
-                  backgroundColor: colors.successLight,
-                  borderColor: colors.successBorder,
-                },
-              ]}
-            >
-              <Text style={[styles.paradaInlineText, { color: colors.success }]}>
-                Parada #{paradaActualOrden + 1} en ruta
-              </Text>
-            </View>
+            <>
+              <View
+                style={[
+                  styles.paradaInlinePill,
+                  {
+                    backgroundColor: colors.successLight,
+                    borderColor: colors.successBorder,
+                  },
+                ]}
+              >
+                <Text style={[styles.paradaInlineText, { color: colors.success }]}>
+                  Parada #{paradaActualOrden + 1} en ruta
+                </Text>
+              </View>
+
+              {/* Tarjeta de evaluación automática de stock sobrante en camión */}
+              <View
+                style={[
+                  styles.stockSugerenciaCard,
+                  !evaluacionStockHoy.tieneStock || evaluacionStockHoy.faltantes.length > 0
+                    ? {
+                        backgroundColor: colors.dangerLight,
+                        borderColor: colors.dangerBorder,
+                      }
+                    : {
+                        backgroundColor: colors.successLight,
+                        borderColor: colors.successBorder,
+                      },
+                ]}
+              >
+                {!evaluacionStockHoy.tieneStock || evaluacionStockHoy.faltantes.length > 0 ? (
+                  <AlertTriangle size={18} color={colors.danger} />
+                ) : (
+                  <CheckCircle2 size={18} color={colors.success} />
+                )}
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={[
+                      styles.stockSugerenciaTitulo,
+                      {
+                        color:
+                          !evaluacionStockHoy.tieneStock || evaluacionStockHoy.faltantes.length > 0
+                            ? colors.danger
+                            : colors.success,
+                      },
+                    ]}
+                  >
+                    {!evaluacionStockHoy.tieneStock
+                      ? "Sin stock sobrante disponible a bordo"
+                      : evaluacionStockHoy.faltantes.length > 0
+                      ? "Stock insuficiente para algunos productos elegidos"
+                      : `Stock a bordo suficiente (${evaluacionStockHoy.stockCamionTotal} bultos)`}
+                  </Text>
+                  <Text style={[styles.stockSugerenciaSub, { color: colors.textSecondary }]}>
+                    {!evaluacionStockHoy.tieneStock
+                      ? "Puedes registrar al cliente y programar su primera visita para la siguiente ruta."
+                      : evaluacionStockHoy.faltantes.length > 0
+                      ? evaluacionStockHoy.faltantes
+                          .map((f) => `${f.nombre}: faltan ${f.faltante} u. (disp. ${f.disponible})`)
+                          .join(" · ")
+                      : evaluacionStockHoy.totalSolicitado > 0
+                      ? `Pedido hoy: ${evaluacionStockHoy.totalSolicitado} bultos · Te quedarán ${evaluacionStockHoy.stockRestanteTrasEntrega} bultos sobrantes en camión.`
+                      : "Selecciona los productos abajo; el tope máximo respeta tu stock real disponible en camión."}
+                  </Text>
+                </View>
+              </View>
+            </>
           )}
         </Card>
 
@@ -1057,6 +1264,7 @@ export const NuevoClienteScreen = ({ navigation }) => {
                     <QuantityStepper
                       value={cantidad}
                       min={0}
+                      max={modalidad === "ENTREGA_INMEDIATA" ? stockDisponible : 9999}
                       step={1}
                       onChange={(val) => handleSetCantidad(presId, val)}
                       accessibilityPrefix={item.nombre}
@@ -1183,6 +1391,43 @@ const styles = StyleSheet.create({
   paradaInlineText: {
     fontSize: 12.5,
     fontWeight: "700",
+  },
+  stockSugerenciaCard: {
+    marginTop: 10,
+    padding: 10,
+    borderRadius: 4,
+    borderWidth: 1,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+  },
+  stockSugerenciaTitulo: {
+    fontSize: 12.5,
+    fontWeight: "800",
+    marginBottom: 2,
+  },
+  stockSugerenciaSub: {
+    fontSize: 11.5,
+    lineHeight: 16,
+  },
+  zonaSugerenciaBox: {
+    marginTop: 4,
+    marginBottom: 10,
+    padding: 10,
+    borderRadius: 4,
+    borderWidth: 1,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+  },
+  zonaSugerenciaTitulo: {
+    fontSize: 12,
+    fontWeight: "800",
+  },
+  zonaSugerenciaSub: {
+    fontSize: 11.5,
+    marginTop: 2,
+    lineHeight: 16,
   },
   frecuenciasGrid: {
     flexDirection: "row",

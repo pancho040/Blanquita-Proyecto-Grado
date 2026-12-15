@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect } from "react";
 import { Alert } from "react-native";
 import { AuthApi } from "../api/authApi";
 import { SecureStorage } from "../services/secureStorage";
+import { biometricAuthService } from "../services/biometricAuthService";
 import { LocalDB } from "../database/localDb";
 import { SyncQueue } from "../database/syncQueue";
 import { setSesionExpiradaListener, setTokenRenovadoListener, setTokenEnMemoria } from "../api/client";
@@ -15,6 +16,9 @@ export function AuthProvider({ children }) {
   const [cargando, setCargando] = useState(true);
   const [errorAuth, setErrorAuth] = useState(null);
   const [sesionExpirada, setSesionExpirada] = useState(false);
+  const [biometriaDisponible, setBiometriaDisponible] = useState(false);
+  const [biometriaHabilitada, setBiometriaHabilitada] = useState(false);
+  const [hayCredencialesBiometricas, setHayCredencialesBiometricas] = useState(false);
   const { isOnline } = useNetwork();
 
   // Escuchar eventos de sesión expirada y token renovado emitidos por client.js
@@ -44,6 +48,18 @@ export function AuthProvider({ children }) {
         const sesionGuardada = await LocalDB.obtenerSesion();
         const tokenSeguro = await SecureStorage.obtenerToken();
         const refreshSeguro = await SecureStorage.obtenerRefreshToken();
+
+        // Consultar disponibilidad y estado de biometría / bloqueo del dispositivo
+        try {
+          const [disp, activo, tieneCreds] = await Promise.all([
+            biometricAuthService.verificarDisponibilidad(),
+            biometricAuthService.estaIngresoRapidoActivo(),
+            biometricAuthService.tieneCredencialesGuardadas(),
+          ]);
+          setBiometriaDisponible(Boolean(disp?.disponible));
+          setBiometriaHabilitada(Boolean(activo));
+          setHayCredencialesBiometricas(Boolean(tieneCreds));
+        } catch (_bioErr) {}
 
         if (sesionGuardada && sesionGuardada.usuario) {
           setUsuario(sesionGuardada.usuario);
@@ -112,6 +128,43 @@ export function AuthProvider({ children }) {
         setUsuario(usuarioPerfil);
         setTokens(tokenPayload);
         setSesionExpirada(false);
+
+        // Ofrecer o actualizar acceso rápido con huella / bloqueo del dispositivo
+        try {
+          const dispBio = await biometricAuthService.verificarDisponibilidad();
+          setBiometriaDisponible(Boolean(dispBio?.disponible));
+          const activoBio = await biometricAuthService.estaIngresoRapidoActivo();
+          if (activoBio) {
+            await biometricAuthService.activarIngresoRapido(ci.trim(), clave);
+            setBiometriaHabilitada(true);
+            setHayCredencialesBiometricas(true);
+          } else if (dispBio?.disponible) {
+            const yaPreguntado = await SecureStorage.fueBiometriaPreguntada?.(ci.trim());
+            if (!yaPreguntado) {
+              Alert.alert(
+                "Acceso rápido con huella o bloqueo",
+                "¿Deseas activar el ingreso rápido con tu huella digital, Face ID o el bloqueo de pantalla de este celular?",
+                [
+                  {
+                    text: "Ahora no",
+                    style: "cancel",
+                    onPress: () => {
+                      SecureStorage.marcarBiometriaPreguntada?.(ci.trim()).catch(() => {});
+                    },
+                  },
+                  {
+                    text: "Activar",
+                    onPress: async () => {
+                      await biometricAuthService.activarIngresoRapido(ci.trim(), clave);
+                      setBiometriaHabilitada(true);
+                      setHayCredencialesBiometricas(true);
+                    },
+                  },
+                ]
+              );
+            }
+          }
+        } catch (_bioErr) {}
 
         return { exito: true, usuario: usuarioPerfil };
       } else {
@@ -250,6 +303,63 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const activarBiometria = async (ci = null, clave = null) => {
+    const disp = await biometricAuthService.verificarDisponibilidad();
+    setBiometriaDisponible(Boolean(disp?.disponible));
+    if (!disp?.disponible) {
+      return {
+        exito: false,
+        error: "Configura primero huella, Face ID o un bloqueo de pantalla en tu celular.",
+      };
+    }
+    const verif = await biometricAuthService.autenticarOperacion(
+      "Confirma tu identidad para activar el ingreso rápido"
+    );
+    if (!verif.exito) {
+      return { exito: false, error: verif.error || "No se pudo confirmar tu identidad." };
+    }
+    await biometricAuthService.activarIngresoRapido(ci, clave);
+    const tieneCreds = await biometricAuthService.tieneCredencialesGuardadas();
+    setBiometriaHabilitada(true);
+    setHayCredencialesBiometricas(Boolean(tieneCreds));
+    return { exito: true };
+  };
+
+  const desactivarBiometria = async () => {
+    await biometricAuthService.desactivarIngresoRapido();
+    setBiometriaHabilitada(false);
+    setHayCredencialesBiometricas(false);
+    return { exito: true };
+  };
+
+  const iniciarSesionConBiometria = async () => {
+    setErrorAuth(null);
+    const verif = await biometricAuthService.autenticarOperacion(
+      "Ingresar a Blanquita Choferes"
+    );
+    if (!verif.exito) {
+      if (!verif.cancelado && verif.error) {
+        setErrorAuth(verif.error);
+      }
+      return { success: false, exito: false, message: verif.error, cancelado: verif.cancelado };
+    }
+
+    const creds = await biometricAuthService.obtenerCredencialesGuardadas();
+    if (!creds || !creds.ci || !creds.clave) {
+      const msg = "Inicia sesión una vez con tu CI y contraseña para activar el acceso rápido.";
+      setErrorAuth(msg);
+      return { success: false, exito: false, message: msg };
+    }
+
+    const res = await iniciarSesion(creds.ci, creds.clave);
+    return {
+      success: res.exito,
+      exito: res.exito,
+      message: res.error,
+      user: res.usuario,
+    };
+  };
+
   const loginWrapper = async (ci, clave) => {
     const res = await iniciarSesion(ci, clave);
     return {
@@ -273,6 +383,12 @@ export function AuthProvider({ children }) {
         sesionExpirada,
         estaAutenticado: Boolean(usuario),
         isAuthenticated: Boolean(usuario),
+        biometriaDisponible,
+        biometriaHabilitada,
+        hayCredencialesBiometricas,
+        activarBiometria,
+        desactivarBiometria,
+        iniciarSesionConBiometria,
         iniciarSesion,
         login: loginWrapper,
         cerrarSesion,

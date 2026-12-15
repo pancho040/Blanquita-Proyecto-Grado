@@ -5,6 +5,7 @@ import * as Location from "expo-location";
 import { NotificacionesApi } from "../api/notificacionesApi";
 import { useAuth } from "./AuthContext";
 import { wsService } from "../services/wsService";
+import { NotificationService } from "../services/notificationService";
 import { LogisticaApi } from "../api/logisticaApi";
 import { LocalDB } from "../database/localDb";
 import { SyncQueue } from "../database/syncQueue";
@@ -36,6 +37,10 @@ export const TIPOS_PERMITIDOS_CHOFER = [
   "RUTA_FINALIZADA_ADMIN",
   "ABONO_QR_APROBADO",
   "ABONO_QR_RECHAZADO",
+  "VENTA_APROBADA",
+  "COBRO_APROBADO",
+  "ENTREGA_APROBADA",
+  "CREDITO_APROBADO",
   "TELEMETRIA_PING",
   "AVISO_RUTA",
 ];
@@ -178,6 +183,8 @@ export function NotificacionesProvider({ children, navigationRef }) {
   const peticionEnVueloRef = useRef(null);
   const wasConnectedRef = useRef(null);
   const ultimoIdUsuarioRef = useRef(null);
+  const idsNotificadosNativosRef = useRef(new Set());
+  const cargaInicialCompletadaRef = useRef(false);
 
   // Aislamiento por usuario: Almacena lista en localDb bajo @blanquita_notificaciones_{usuarioId}
   const guardarEnAlmacenamientoAislado = useCallback(
@@ -225,6 +232,24 @@ export function NotificacionesProvider({ children, navigationRef }) {
         const noLeidas = listadoLimpio.filter((n) => !n.leido).length;
         setConteoNoLeidas(noLeidas);
 
+        // Disparar notificación nativa del SO para nuevas notificaciones no leídas detectadas al refrescar
+        if (cargaInicialCompletadaRef.current) {
+          const nuevasNoLeidas = listadoLimpio.filter(
+            (n) => !n.leido && !idsNotificadosNativosRef.current.has(String(n.id))
+          );
+          for (const nueva of nuevasNoLeidas.slice(0, 3)) {
+            idsNotificadosNativosRef.current.add(String(nueva.id));
+            NotificationService.mostrarNotificacionNativa({
+              titulo: nueva.titulo || "Actualización de Ruta",
+              mensaje: nueva.mensaje || "Tienes una nueva notificación operativa.",
+              data: { id: nueva.id, tipo: nueva.tipo, codigo_referencia: nueva.codigo_referencia },
+            }).catch(() => {});
+          }
+        } else {
+          listadoLimpio.forEach((n) => idsNotificadosNativosRef.current.add(String(n.id)));
+          cargaInicialCompletadaRef.current = true;
+        }
+
         // Persistir en base local aislada por id_usuario
         await guardarEnAlmacenamientoAislado(listadoLimpio);
 
@@ -247,14 +272,22 @@ export function NotificacionesProvider({ children, navigationRef }) {
       setNotificaciones([]);
       setConteoNoLeidas(0);
       ultimoIdUsuarioRef.current = null;
+      idsNotificadosNativosRef.current = new Set();
+      cargaInicialCompletadaRef.current = false;
       return;
     }
 
     // Si cambió de usuario (ej. chofer distinto en el mismo teléfono)
     if (ultimoIdUsuarioRef.current !== idUsuarioActual) {
       ultimoIdUsuarioRef.current = idUsuarioActual;
+      idsNotificadosNativosRef.current = new Set();
+      cargaInicialCompletadaRef.current = false;
       setNotificaciones([]);
       setConteoNoLeidas(0);
+
+      // Solicitar permisos, crear canal Android de alta prioridad y registrar token si disponible
+      NotificationService.inicializarNotificacionesNativas().catch(() => {});
+      NotificationService.registrarTokenDispositivo().catch(() => {});
 
       // Cargar caché local del chofer actual de inmediato
       LocalDB.obtenerNotificacionesLocales(idUsuarioActual).then((cached) => {
@@ -343,6 +376,18 @@ export function NotificacionesProvider({ children, navigationRef }) {
         return actualizadas;
       });
       setConteoNoLeidas((c) => c + 1);
+
+      // Disparar notificación nativa del sistema operativo inmediatamente
+      idsNotificadosNativosRef.current.add(String(nuevaNotif.id));
+      NotificationService.mostrarNotificacionNativa({
+        titulo: nuevaNotif.titulo,
+        mensaje: nuevaNotif.mensaje,
+        data: {
+          id: nuevaNotif.id,
+          tipo: nuevaNotif.tipo,
+          codigo_referencia: nuevaNotif.codigo_referencia,
+        },
+      }).catch(() => {});
 
       // Refresco de datos operativos en LocalDB
       await refrescarEstadoLocalDesdeWS(tipo);
@@ -607,6 +652,36 @@ export function NotificacionesProvider({ children, navigationRef }) {
           d?.titulo || "Aviso de Ruta",
           msg || "Aviso de Ruta: Novedades en tu hoja de ruta.",
           "AVISO_RUTA",
+          d
+        );
+      }),
+
+      wsService.on("venta_aprobada", (d) => {
+        const msg = limpiarTextoEmojis(d?.mensaje);
+        registrarAvisoPush(
+          "Venta Aprobada",
+          msg || "Tu venta o entrega fue aprobada desde Administración.",
+          "VENTA_APROBADA",
+          d
+        );
+      }),
+
+      wsService.on("cobro_aprobado", (d) => {
+        const msg = limpiarTextoEmojis(d?.mensaje);
+        registrarAvisoPush(
+          "Cobro Aprobado",
+          msg || "Tu cobro registrado fue validado y aprobado por Contabilidad.",
+          "COBRO_APROBADO",
+          d
+        );
+      }),
+
+      wsService.on("entrega_aprobada", (d) => {
+        const msg = limpiarTextoEmojis(d?.mensaje);
+        registrarAvisoPush(
+          "Entrega Aprobada",
+          msg || "Tu entrega en ruta fue aprobada desde Administración.",
+          "ENTREGA_APROBADA",
           d
         );
       }),

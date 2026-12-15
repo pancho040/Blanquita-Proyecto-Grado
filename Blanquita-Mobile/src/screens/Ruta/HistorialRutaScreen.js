@@ -7,6 +7,7 @@ import {
   RefreshControl,
   TouchableOpacity,
   ScrollView,
+  Image,
 } from "react-native";
 import { useThemeColors } from "../../context/ThemeContext";
 import { ScreenShell } from "../../components/common/ScreenShell";
@@ -22,6 +23,8 @@ import { SyncQueue } from "../../database/syncQueue";
 import { LocalDB } from "../../database/localDb";
 import { syncService } from "../../services/syncService";
 import { useNetwork } from "../../context/NetworkContext";
+import { formatearEtiquetaMetodoPago } from "../../utils/paymentValidator";
+import { formatearHoraBolivia, formatearFechaHoraBolivia } from "../../utils/fechas";
 import {
   PackageCheck,
   DollarSign,
@@ -33,6 +36,8 @@ import {
   XCircle,
   Calendar,
   ChevronRight,
+  CreditCard,
+  Receipt,
 } from "lucide-react-native";
 
 export const HistorialRutaScreen = () => {
@@ -48,6 +53,7 @@ export const HistorialRutaScreen = () => {
   const [detalleJornada, setDetalleJornada] = useState(null);
   const [cargandoDetalle, setCargandoDetalle] = useState(false);
   const [modalDetalleVisible, setModalDetalleVisible] = useState(false);
+  const [operacionSeleccionada, setOperacionSeleccionada] = useState(null);
 
   const cargarJornadas = useCallback(async () => {
     setCargandoJornadas(true);
@@ -118,11 +124,30 @@ export const HistorialRutaScreen = () => {
 
         const tipoOp = item.tipo === "COBRO" ? "COBRO" : "ENTREGA";
 
+        const pagosPayload =
+          item.payload?.cobro?.pagos ||
+          item.payload?.entrega_con_cobro?.cobro?.pagos ||
+          item.payload?.pagos ||
+          [];
         const metodo =
-          item.payload?.cobro?.pagos?.[0]?.metodo ||
-          item.payload?.entrega_con_cobro?.cobro?.pagos?.[0]?.metodo ||
-          item.payload?.metodoPago ||
-          "EFECTIVO";
+          pagosPayload.length > 1
+            ? "MIXTO"
+            : pagosPayload[0]?.metodo || item.payload?.metodoPago || "EFECTIVO";
+        const creditoPayload =
+          item.payload?.cobro?.credito ||
+          item.payload?.entrega_con_cobro?.cobro?.credito ||
+          item.payload?.credito ||
+          null;
+        const itemsEntregados =
+          item.payload?.items_entregados ||
+          item.payload?.entrega_con_cobro?.items_entregados ||
+          item.payload?.productos ||
+          [];
+        const comprobanteUri =
+          pagosPayload.find((p) => p.foto_uri || p.comprobante_url)?.foto_uri ||
+          pagosPayload.find((p) => p.foto_uri || p.comprobante_url)?.comprobante_url ||
+          item.payload?.foto_uri ||
+          null;
 
         const idOp = `offline_${item.id || item.idempotencyKey || idx}`;
         clavesVistas.add(String(item.idempotencyKey || item.id || idx));
@@ -135,9 +160,14 @@ export const HistorialRutaScreen = () => {
           monto: isNaN(monto) ? 0 : monto,
           estado_revision_web: "PENDIENTE_ENVIAR",
           observacion_revision: item.esErrorPermanente ? item.ultimoError : null,
+          observacion: item.payload?.observaciones || item.payload?.observacion || null,
           fecha: item.fechaCreacion || item.fecha || new Date().toISOString(),
           esOffline: true,
           metodoPago: metodo,
+          pagos: pagosPayload,
+          credito: creditoPayload,
+          items: itemsEntregados,
+          comprobanteUri,
           numeroNota: item.payload?.numeroNota || item.payload?.numeroRecibo || null,
         });
       });
@@ -186,6 +216,10 @@ export const HistorialRutaScreen = () => {
                       opServidor.observacion_revision ||
                       opServidor.observacion ||
                       null,
+                    observacion:
+                      opServidor.observaciones ||
+                      opServidor.observacion ||
+                      null,
                     fecha:
                       opServidor.fecha_hora ||
                       opServidor.fecha ||
@@ -193,6 +227,14 @@ export const HistorialRutaScreen = () => {
                       new Date().toISOString(),
                     esOffline: false,
                     metodoPago: opServidor.metodo_pago || "EFECTIVO",
+                    pagos: opServidor.pagos || [],
+                    credito: opServidor.credito || opServidor.plan_pago || null,
+                    items: opServidor.items || opServidor.items_entregados || [],
+                    comprobanteUri:
+                      opServidor.comprobante_url ||
+                      opServidor.url_comprobante ||
+                      opServidor.foto_comprobante ||
+                      null,
                     numeroNota:
                       opServidor.referencia ||
                       opServidor.numero_nota ||
@@ -227,18 +269,49 @@ export const HistorialRutaScreen = () => {
                     p.pedido?.monto_total ||
                     0
                 );
+                const pagosLocal =
+                  p.entrega?.cobro?.pagos ||
+                  p.datosOperacion?.cobro?.pagos ||
+                  p.cobro?.pagos ||
+                  [];
+                const metodoLocal =
+                  pagosLocal.length > 1
+                    ? "MIXTO"
+                    : pagosLocal[0]?.metodo || p.cobro?.metodoPago || "EFECTIVO";
                 listaUnificada.push({
                   id: `local_${idParada}`,
                   id_operacion: idParada,
-                  tipo: p.cobro ? "COBRO" : "ENTREGA",
+                  tipo: p.cobro && !p.entrega ? "COBRO" : "ENTREGA",
                   cliente: p.cliente?.razon_social || p.NombreCliente || "Cliente Ruta",
                   monto: isNaN(monto) ? 0 : monto,
                   estado_revision_web: "PENDIENTE_REVISION_WEB",
                   observacion_revision: null,
-                  fecha: p.datosOperacion?.fechaHora || p.fechaAtencion || new Date().toISOString(),
+                  observacion:
+                    p.entrega?.observaciones ||
+                    p.datosOperacion?.observaciones ||
+                    p.cobro?.observacion ||
+                    null,
+                  fecha:
+                    p.entrega?.fechaHoraEntrega ||
+                    p.datosOperacion?.fechaHora ||
+                    p.fechaAtencion ||
+                    new Date().toISOString(),
                   esOffline: false,
-                  metodoPago: p.cobro?.metodoPago || "EFECTIVO",
-                  numeroNota: p.datosOperacion?.numeroNota || p.cobro?.numeroRecibo || null,
+                  metodoPago: metodoLocal,
+                  pagos: pagosLocal,
+                  credito: p.entrega?.cobro?.credito || p.datosOperacion?.cobro?.credito || null,
+                  items:
+                    p.entrega?.items_entregados ||
+                    p.datosOperacion?.items_entregados ||
+                    p.pedido?.items ||
+                    [],
+                  comprobanteUri:
+                    pagosLocal.find((pg) => pg.foto_uri)?.foto_uri || null,
+                  numeroNota:
+                    p.entrega?.numeroNota ||
+                    p.datosOperacion?.numeroNota ||
+                    p.cobro?.numeroRecibo ||
+                    null,
                 });
               }
             }
@@ -340,12 +413,12 @@ export const HistorialRutaScreen = () => {
     const esObservadoORechazado =
       item.estado_revision_web === "OBSERVADO" || item.estado_revision_web === "RECHAZADO";
 
-    const horaFormateada = item.fecha
-      ? new Date(item.fecha).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-      : "";
+    const horaFormateada = formatearHoraBolivia(item.fecha);
+    const metodoEtiqueta = formatearEtiquetaMetodoPago(item.metodoPago);
 
     return (
       <Card
+        onPress={() => setOperacionSeleccionada(item)}
         style={[
           styles.cardItem,
           esObservadoORechazado && {
@@ -377,7 +450,7 @@ export const HistorialRutaScreen = () => {
                 {item.tipo === "COBRO" ? "Cobro Recibido" : "Entrega de Producto"}
               </Text>
               <Text style={[styles.horaTexto, { color: colors.textMuted }]}>
-                {horaFormateada}
+                {horaFormateada} (BOT)
                 {item.numeroNota ? ` • ${item.numeroNota}` : ""}
               </Text>
             </View>
@@ -392,13 +465,17 @@ export const HistorialRutaScreen = () => {
               {item.cliente}
             </Text>
             <Text style={[styles.metodoTexto, { color: colors.textMuted }]}>
-              Método: {item.metodoPago || "EFECTIVO"}
+              Método: {metodoEtiqueta}
+              {item.credito && Number(item.credito.saldo || 0) > 0
+                ? ` · Créd. Bs. ${Number(item.credito.saldo).toFixed(2)}`
+                : ""}
             </Text>
           </View>
-          <View style={{ alignItems: "flex-end" }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
             <Text style={[styles.montoNumero, { color: colors.primaryText }]}>
               Bs. {Number(item.monto || 0).toFixed(2)}
             </Text>
+            <ChevronRight size={16} color={colors.textMuted} />
           </View>
         </View>
 
@@ -714,8 +791,27 @@ export const HistorialRutaScreen = () => {
               detalleJornada.paradas.map((p, idx) => {
                 const st = p.estado || p.Estado || "PENDIENTE";
                 return (
-                  <View
+                  <TouchableOpacity
                     key={p.id || idx}
+                    activeOpacity={0.75}
+                    onPress={() => {
+                      setOperacionSeleccionada({
+                        id: `hist-${p.id || idx}`,
+                        tipo: p.tipo || "ENTREGA",
+                        cliente: p.cliente?.razon_social || p.NombreCliente || p.cliente || "Cliente",
+                        monto: Number(p.monto_cobrado ?? p.pedido?.monto_total ?? 0),
+                        estado_revision_web: String(p.estado_revision_web || st).toUpperCase(),
+                        observacion_revision: p.observacion_revision || null,
+                        observacion: p.observacion || p.observaciones || null,
+                        fecha: p.fecha_hora || p.fecha || jornadaSeleccionada?.fecha || null,
+                        metodoPago: p.metodo_pago || "EFECTIVO",
+                        pagos: p.pagos || [],
+                        credito: p.credito || p.plan_pago || null,
+                        items: p.items || p.pedido?.items || [],
+                        comprobanteUri: p.comprobante_url || p.url_comprobante || null,
+                        numeroNota: p.referencia || (p.pedido?.id ? `#${p.pedido.id}` : null),
+                      });
+                    }}
                     style={[
                       styles.modalParadaItem,
                       {
@@ -739,12 +835,178 @@ export const HistorialRutaScreen = () => {
                     {p.pedido && (
                       <Text style={[styles.modalParadaSub, { color: colors.textMuted }]}>
                         Pedido: #{p.pedido.id || p.pedido.IdPedido} • Monto: Bs.{" "}
-                        {Number(p.pedido.monto_total || 0).toFixed(2)}
+                        {Number(p.pedido.monto_total || 0).toFixed(2)} · Toca para ver detalle
                       </Text>
                     )}
-                  </View>
+                  </TouchableOpacity>
                 );
               })
+            )}
+          </ScrollView>
+        )}
+      </ModalShell>
+
+      {/* Modal de Detalle Trazable por Operación */}
+      <ModalShell
+        visible={Boolean(operacionSeleccionada)}
+        onClose={() => setOperacionSeleccionada(null)}
+        title={
+          operacionSeleccionada?.tipo === "COBRO"
+            ? "Detalle de Cobro"
+            : "Detalle de Entrega"
+        }
+        subtitle={operacionSeleccionada?.cliente || "Operación"}
+        icon={Receipt}
+        keyboardAvoiding={false}
+      >
+        {operacionSeleccionada && (
+          <ScrollView style={styles.modalBody} contentContainerStyle={styles.modalBodyInner}>
+            <View style={[styles.detalleBloque, { borderColor: colors.border, backgroundColor: colors.surfaceSubtle }]}>
+              <View style={styles.detalleRow}>
+                <Text style={[styles.detalleLabel, { color: colors.textMuted }]}>Cliente</Text>
+                <Text style={[styles.detalleVal, { color: colors.text }]}>
+                  {operacionSeleccionada.cliente}
+                </Text>
+              </View>
+              <View style={styles.detalleRow}>
+                <Text style={[styles.detalleLabel, { color: colors.textMuted }]}>Hora (Bolivia)</Text>
+                <Text style={[styles.detalleVal, { color: colors.text }]}>
+                  {formatearFechaHoraBolivia(operacionSeleccionada.fecha) || "—"}
+                </Text>
+              </View>
+              {operacionSeleccionada.numeroNota && (
+                <View style={styles.detalleRow}>
+                  <Text style={[styles.detalleLabel, { color: colors.textMuted }]}>Referencia</Text>
+                  <Text style={[styles.detalleVal, { color: colors.text }]}>
+                    {operacionSeleccionada.numeroNota}
+                  </Text>
+                </View>
+              )}
+              <View style={styles.detalleRow}>
+                <Text style={[styles.detalleLabel, { color: colors.textMuted }]}>Método de pago</Text>
+                <Text style={[styles.detalleVal, { color: colors.primaryText }]}>
+                  {formatearEtiquetaMetodoPago(operacionSeleccionada.metodoPago)}
+                </Text>
+              </View>
+              <View style={styles.detalleRow}>
+                <Text style={[styles.detalleLabel, { color: colors.textMuted }]}>Monto total</Text>
+                <Text style={[styles.detalleValMonto, { color: colors.success }]}>
+                  Bs. {Number(operacionSeleccionada.monto || 0).toFixed(2)}
+                </Text>
+              </View>
+              <View style={styles.detalleRow}>
+                <Text style={[styles.detalleLabel, { color: colors.textMuted }]}>Estado Web</Text>
+                {renderBadgeEstado(operacionSeleccionada.estado_revision_web)}
+              </View>
+            </View>
+
+            {/* Desglose de pagos */}
+            {Array.isArray(operacionSeleccionada.pagos) && operacionSeleccionada.pagos.length > 0 && (
+              <View style={[styles.detalleSeccion, { borderColor: colors.border }]}>
+                <Text style={[styles.modalSeccionTitulo, { color: colors.textSecondary }]}>
+                  Pagos registrados
+                </Text>
+                {operacionSeleccionada.pagos.map((pg, idx) => (
+                  <View key={idx} style={styles.detalleRow}>
+                    <Text style={[styles.detalleLabel, { color: colors.text }]}>
+                      {formatearEtiquetaMetodoPago(pg.metodo)}
+                      {pg.numero_referencia ? ` (${pg.numero_referencia})` : ""}
+                    </Text>
+                    <Text style={[styles.detalleVal, { color: colors.primaryText }]}>
+                      Bs. {Number(pg.monto || 0).toFixed(2)}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
+
+            {/* Ítems entregados */}
+            {Array.isArray(operacionSeleccionada.items) && operacionSeleccionada.items.length > 0 && (
+              <View style={[styles.detalleSeccion, { borderColor: colors.border }]}>
+                <Text style={[styles.modalSeccionTitulo, { color: colors.textSecondary }]}>
+                  Ítems entregados
+                </Text>
+                {operacionSeleccionada.items.map((it, idx) => (
+                  <View key={idx} style={styles.detalleRow}>
+                    <Text style={[styles.detalleLabel, { color: colors.text, flex: 1 }]} numberOfLines={2}>
+                      {Number(it.cantidad || it.Cantidad || 0)}x{" "}
+                      {it.producto_nombre || it.nombre_producto || it.nombre || `Producto #${it.presentacion_id || idx + 1}`}
+                    </Text>
+                    <Text style={[styles.detalleVal, { color: colors.text }]}>
+                      Bs.{" "}
+                      {Number(
+                        it.subtotal ??
+                          Number(it.cantidad || it.Cantidad || 0) *
+                            Number(it.precio_unitario || it.PrecioUnitario || 0)
+                      ).toFixed(2)}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
+
+            {/* Crédito / Plan de pagos */}
+            {operacionSeleccionada.credito && Number(operacionSeleccionada.credito.saldo || 0) > 0 && (
+              <View
+                style={[
+                  styles.detalleSeccion,
+                  { borderColor: colors.warningBorder, backgroundColor: colors.warningLight },
+                ]}
+              >
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 6 }}>
+                  <CreditCard size={14} color={colors.warning} />
+                  <Text style={[styles.modalSeccionTitulo, { color: colors.warning, marginBottom: 0 }]}>
+                    Crédito / Plan de Pagos
+                  </Text>
+                </View>
+                <View style={styles.detalleRow}>
+                  <Text style={[styles.detalleLabel, { color: colors.textSecondary }]}>Saldo a crédito</Text>
+                  <Text style={[styles.detalleVal, { color: colors.warning }]}>
+                    Bs. {Number(operacionSeleccionada.credito.saldo || 0).toFixed(2)}
+                  </Text>
+                </View>
+                {operacionSeleccionada.credito.cuotas && (
+                  <View style={styles.detalleRow}>
+                    <Text style={[styles.detalleLabel, { color: colors.textSecondary }]}>Cuotas / Plazo</Text>
+                    <Text style={[styles.detalleVal, { color: colors.text }]}>
+                      {operacionSeleccionada.credito.cuotas} cuota(s) · {operacionSeleccionada.credito.plazo_dias || 15} días
+                    </Text>
+                  </View>
+                )}
+              </View>
+            )}
+
+            {/* Comprobante adjunto */}
+            {operacionSeleccionada.comprobanteUri && (
+              <View style={[styles.detalleSeccion, { borderColor: colors.border }]}>
+                <Text style={[styles.modalSeccionTitulo, { color: colors.textSecondary }]}>
+                  Comprobante adjunto
+                </Text>
+                <Image
+                  source={{ uri: operacionSeleccionada.comprobanteUri }}
+                  style={styles.comprobantePreviewImg}
+                  resizeMode="cover"
+                />
+              </View>
+            )}
+
+            {/* Observación */}
+            {(operacionSeleccionada.observacion_revision || operacionSeleccionada.observacion) && (
+              <View style={[styles.detalleSeccion, { borderColor: colors.border }]}>
+                <Text style={[styles.modalSeccionTitulo, { color: colors.textSecondary }]}>
+                  Observaciones
+                </Text>
+                {operacionSeleccionada.observacion_revision && (
+                  <Text style={[styles.detalleObsTexto, { color: colors.danger }]}>
+                    Web: {operacionSeleccionada.observacion_revision}
+                  </Text>
+                )}
+                {operacionSeleccionada.observacion && (
+                  <Text style={[styles.detalleObsTexto, { color: colors.textSecondary }]}>
+                    Nota: {operacionSeleccionada.observacion}
+                  </Text>
+                )}
+              </View>
             )}
           </ScrollView>
         )}
@@ -991,6 +1253,50 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     marginTop: 4,
     fontVariant: ["tabular-nums"],
+  },
+  detalleBloque: {
+    borderWidth: 1,
+    borderRadius: 4,
+    padding: 12,
+    gap: 8,
+    marginBottom: 12,
+  },
+  detalleSeccion: {
+    borderWidth: 1,
+    borderRadius: 4,
+    padding: 10,
+    marginBottom: 10,
+    gap: 4,
+  },
+  detalleRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 10,
+  },
+  detalleLabel: {
+    fontSize: 12.5,
+    fontWeight: "600",
+  },
+  detalleVal: {
+    fontSize: 12.5,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
+  },
+  detalleValMonto: {
+    fontSize: 15,
+    fontWeight: "800",
+    fontVariant: ["tabular-nums"],
+  },
+  detalleObsTexto: {
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  comprobantePreviewImg: {
+    width: "100%",
+    height: 180,
+    borderRadius: 4,
+    marginTop: 4,
   },
 });
 

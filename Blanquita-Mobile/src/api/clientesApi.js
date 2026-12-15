@@ -239,6 +239,30 @@ export const ClientesApi = {
     const response = await apiClient.get(`/logistica/clientes/${idCliente}/puntos-venta`);
     return response.data;
   },
+
+  // Detectar zona y rutas sugeridas a partir de coordenadas GPS (degradación silenciosa si offline)
+  async detectarZonaPorCoordenadas(latitud, longitud) {
+    if (!Number.isFinite(Number(latitud)) || !Number.isFinite(Number(longitud))) {
+      return null;
+    }
+    try {
+      const response = await apiClient.get("/api/movil/v1/chofer/detectar-zona", {
+        params: { latitud: Number(latitud), longitud: Number(longitud) },
+        timeout: 4000,
+      });
+      return response.data?.datos || response.data || null;
+    } catch (_err) {
+      try {
+        const fallback = await apiClient.get("/logistica/zonas/detectar", {
+          params: { latitud: Number(latitud), longitud: Number(longitud) },
+          timeout: 4000,
+        });
+        return fallback.data?.datos || fallback.data || null;
+      } catch (_err2) {
+        return null;
+      }
+    }
+  },
 };
 
 export default ClientesApi;

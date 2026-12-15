@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -17,19 +17,54 @@ import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { Badge } from '../../components/common/Badge';
 import { Card } from '../../components/common/Card';
-import { WifiOff, Lock, User, Eye, EyeOff, Sun, Moon } from 'lucide-react-native';
+import { biometricAuthService } from '../../services/biometricAuthService';
+import { WifiOff, Lock, User, Eye, EyeOff, Sun, Moon, Fingerprint } from 'lucide-react-native';
 
 const IS_DEV = typeof __DEV__ !== 'undefined' && Boolean(__DEV__);
 
 export const LoginScreen = () => {
   const { isDark, colors, toggleTema } = useTheme();
-  const { login, loading } = useAuth();
+  const {
+    login,
+    loading,
+    biometriaDisponible,
+    biometriaHabilitada,
+    hayCredencialesBiometricas,
+    iniciarSesionConBiometria,
+  } = useAuth();
   const { isOnline } = useNetwork();
 
   const [ci, setCi] = useState(IS_DEV ? '7891001' : '');
   const [password, setPassword] = useState(IS_DEV ? 'Chofer123!' : '');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [bioLista, setBioLista] = useState(false);
+
+  useEffect(() => {
+    let activo = true;
+    async function comprobarBio() {
+      if (biometriaHabilitada && hayCredencialesBiometricas && biometriaDisponible) {
+        if (activo) setBioLista(true);
+        return;
+      }
+      try {
+        const [disp, hab, creds] = await Promise.all([
+          biometricAuthService.verificarDisponibilidad(),
+          biometricAuthService.estaIngresoRapidoActivo(),
+          biometricAuthService.tieneCredencialesGuardadas(),
+        ]);
+        if (activo) {
+          setBioLista(Boolean(disp?.disponible && hab && creds));
+        }
+      } catch (_e) {
+        if (activo) setBioLista(false);
+      }
+    }
+    comprobarBio();
+    return () => {
+      activo = false;
+    };
+  }, [biometriaDisponible, biometriaHabilitada, hayCredencialesBiometricas]);
 
   const handleLogin = async () => {
     setErrorMessage('');
@@ -45,6 +80,15 @@ export const LoginScreen = () => {
     const result = await login(ci.trim(), password);
     if (!result.success) {
       setErrorMessage(result.message || 'Error al iniciar sesión');
+    }
+  };
+
+  const handleLoginBiometrico = async () => {
+    setErrorMessage('');
+    if (!iniciarSesionConBiometria) return;
+    const result = await iniciarSesionConBiometria();
+    if (!result?.success && !result?.cancelado && result?.message) {
+      setErrorMessage(result.message);
     }
   };
 
@@ -163,6 +207,28 @@ export const LoginScreen = () => {
               size="large"
               style={styles.submitBtn}
             />
+
+            {bioLista && (
+              <TouchableOpacity
+                style={[
+                  styles.bioBtn,
+                  {
+                    backgroundColor: colors.primaryLight,
+                    borderColor: colors.primaryDark,
+                  },
+                ]}
+                onPress={handleLoginBiometrico}
+                disabled={loading}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Ingresar con huella o bloqueo de pantalla"
+              >
+                <Fingerprint size={20} color={colors.primaryText} />
+                <Text style={[styles.bioBtnText, { color: colors.primaryText }]}>
+                  Ingreso rápido con Huella / Bloqueo
+                </Text>
+              </TouchableOpacity>
+            )}
           </Card>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -246,6 +312,21 @@ const styles = StyleSheet.create({
   },
   submitBtn: {
     marginTop: 8,
+  },
+  bioBtn: {
+    marginTop: 12,
+    minHeight: 48,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+  },
+  bioBtnText: {
+    fontSize: 13.5,
+    fontWeight: '800',
   },
 });
 

@@ -98,10 +98,15 @@ export const HojaRutaScreen = ({ navigation }) => {
   }, [estadoActual]);
 
   const paradasList = useMemo(() => {
-    if (hojaRuta?.paradas && hojaRuta.paradas.length > 0) {
-      return hojaRuta.paradas;
-    }
-    return asignacionActiva?.paradas || asignacionActiva?.Paradas || [];
+    const raw =
+      hojaRuta?.paradas && hojaRuta.paradas.length > 0
+        ? hojaRuta.paradas
+        : asignacionActiva?.paradas || asignacionActiva?.Paradas || [];
+    return [...raw].sort((a, b) => {
+      const ordA = Number(a?.secuencia ?? a?.OrdenVisita ?? a?.orden ?? 9999);
+      const ordB = Number(b?.secuencia ?? b?.OrdenVisita ?? b?.orden ?? 9999);
+      return ordA - ordB;
+    });
   }, [hojaRuta, asignacionActiva]);
 
   const totalRecaudado = Number(metricas?.total_recaudado || 0);

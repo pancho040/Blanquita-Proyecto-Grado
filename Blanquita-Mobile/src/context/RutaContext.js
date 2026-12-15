@@ -232,6 +232,7 @@ export function RutaProvider({ children }) {
   const [recaudacion, setRecaudacion] = useState({
     efectivo: 0,
     transferencias: 0,
+    credito: 0,
     totalCobrado: 0,
     cantidadCobros: 0,
   });
@@ -268,6 +269,7 @@ export function RutaProvider({ children }) {
     setRecaudacion({
       efectivo: 0,
       transferencias: 0,
+      credito: 0,
       totalCobrado: 0,
       cantidadCobros: 0,
     });
@@ -759,21 +761,52 @@ export function RutaProvider({ children }) {
   const recalcularRecaudacion = (ruta) => {
     if (!ruta || !ruta.paradas) return;
     let ef = 0;
-    let tr = 0;
+    let qrTransf = 0;
+    let cred = 0;
     let count = 0;
 
     ruta.paradas.forEach((p) => {
-      if (p.cobro) {
+      const cobroCompuesto = p.entrega?.cobro || p.datosOperacion?.cobro || null;
+      if (cobroCompuesto && Array.isArray(cobroCompuesto.pagos)) {
         count++;
-        if (p.cobro.metodoPago === "EFECTIVO") ef += Number(p.cobro.monto || 0);
-        else tr += Number(p.cobro.monto || 0);
+        cobroCompuesto.pagos.forEach((pg) => {
+          const met = String(pg.metodo || "").toUpperCase();
+          const mto = Number(pg.monto || 0);
+          if (met === "EFECTIVO") ef += mto;
+          else if (met === "CREDITO") cred += mto;
+          else qrTransf += mto;
+        });
+        if (cobroCompuesto.credito && Number(cobroCompuesto.credito.saldo || 0) > 0) {
+          cred += Number(cobroCompuesto.credito.saldo || 0);
+        }
+      } else if (p.cobro) {
+        count++;
+        if (Array.isArray(p.cobro.pagos)) {
+          p.cobro.pagos.forEach((pg) => {
+            const met = String(pg.metodo || "").toUpperCase();
+            const mto = Number(pg.monto || 0);
+            if (met === "EFECTIVO") ef += mto;
+            else if (met === "CREDITO") cred += mto;
+            else qrTransf += mto;
+          });
+          if (p.cobro.credito && Number(p.cobro.credito.saldo || 0) > 0) {
+            cred += Number(p.cobro.credito.saldo || 0);
+          }
+        } else {
+          const met = String(p.cobro.metodoPago || p.cobro.metodo_pago || "").toUpperCase();
+          const mto = Number(p.cobro.monto || p.cobro.monto_total || 0);
+          if (met === "EFECTIVO") ef += mto;
+          else if (met === "CREDITO") cred += mto;
+          else qrTransf += mto;
+        }
       }
     });
 
     setRecaudacion({
       efectivo: ef,
-      transferencias: tr,
-      totalCobrado: ef + tr,
+      transferencias: qrTransf,
+      credito: cred,
+      totalCobrado: ef + qrTransf,
       cantidadCobros: count,
     });
   };
@@ -1025,6 +1058,7 @@ export function RutaProvider({ children }) {
       });
       const nuevaRuta = { ...prev, paradas: paradasActualizadas, Paradas: paradasActualizadas };
       LocalDB.guardarRutaActiva(nuevaRuta);
+      recalcularRecaudacion(nuevaRuta);
       return nuevaRuta;
     });
 
@@ -1144,6 +1178,7 @@ export function RutaProvider({ children }) {
       });
       const nuevaRuta = { ...prev, paradas: paradasActualizadas, Paradas: paradasActualizadas };
       LocalDB.guardarRutaActiva(nuevaRuta);
+      recalcularRecaudacion(nuevaRuta);
       return nuevaRuta;
     });
 
@@ -1335,6 +1370,8 @@ export function RutaProvider({ children }) {
     porcentaje: paradasVisibles.length > 0 ? Math.round((entregadosCount / paradasVisibles.length) * 100) : 0,
     total_efectivo: recaudacion.efectivo || 0,
     total_qr: recaudacion.transferencias || 0,
+    total_qr_transferencia: recaudacion.transferencias || 0,
+    total_credito: recaudacion.credito || 0,
     total_recaudado: (recaudacion.efectivo || 0) + (recaudacion.transferencias || 0),
   };
 
@@ -1349,12 +1386,32 @@ export function RutaProvider({ children }) {
           modelo: asignacionActiva.Vehiculo?.Modelo || "Camión Isuzu NPR",
         },
         paradas: paradasVisibles.map((p, idx) => ({
+          ...p,
           id: p.IdPuntoVenta || p.id || idx + 1,
-          secuencia: p.OrdenVisita || p.orden || idx + 1,
+          secuencia: p.OrdenVisita || p.secuencia || p.orden || idx + 1,
           estado: normalizarEstadoParada(p),
           pendienteSincronizar: Boolean(p.pendienteSincronizar),
+          tipo_visita: p.tipo_visita || p.tipo_visita_sugerido || p.TipoVisita || null,
+          tipo_visita_sugerido: p.tipo_visita_sugerido || p.tipo_visita || p.TipoVisita || null,
+          saldo_pendiente_cxc: Number(
+            p.saldo_pendiente_cxc ??
+              p.cliente?.saldo_pendiente_cxc ??
+              p.cliente?.saldo_pendiente ??
+              p.SaldoDeudor ??
+              0
+          ),
+          cuotas_pendientes: Number(
+            p.cuotas_pendientes ?? p.cliente?.cuotas_pendientes ?? 0
+          ),
+          bloqueado_mora: Boolean(
+            p.bloqueado_mora ||
+              p.cliente?.bloqueado_mora ||
+              Number(p.dias_mora ?? p.cliente?.dias_mora ?? 0) > 30
+          ),
+          dias_mora: Number(p.dias_mora ?? p.cliente?.dias_mora ?? 0),
           cliente_id: p.IdCliente || p.cliente?.id,
           cliente: {
+            ...(p.cliente || {}),
             id: p.IdCliente || p.cliente?.id,
             razon_social: p.NombreCliente || p.cliente?.razon_social || "Cliente",
             nombre_comercial: p.NombrePuntoVenta || p.cliente?.nombre_comercial || "Punto de Venta",
@@ -1363,6 +1420,22 @@ export function RutaProvider({ children }) {
             latitud: p.Latitud || p.cliente?.latitud,
             longitud: p.Longitud || p.cliente?.longitud,
             saldo_pendiente: Number(p.SaldoDeudor || p.cliente?.saldo_pendiente || 0),
+            saldo_pendiente_cxc: Number(
+              p.saldo_pendiente_cxc ??
+                p.cliente?.saldo_pendiente_cxc ??
+                p.cliente?.saldo_pendiente ??
+                p.SaldoDeudor ??
+                0
+            ),
+            cuotas_pendientes: Number(
+              p.cuotas_pendientes ?? p.cliente?.cuotas_pendientes ?? 0
+            ),
+            bloqueado_mora: Boolean(
+              p.bloqueado_mora ||
+                p.cliente?.bloqueado_mora ||
+                Number(p.dias_mora ?? p.cliente?.dias_mora ?? 0) > 30
+            ),
+            dias_mora: Number(p.dias_mora ?? p.cliente?.dias_mora ?? 0),
           },
           pedido: {
             id: p.IdPedido || p.pedido?.id || p.id_pedido || null,
@@ -1372,10 +1445,12 @@ export function RutaProvider({ children }) {
                 (sum, it) => sum + Number(it.Cantidad || 0) * Number(it.PrecioUnitario || 0),
                 0
               ) ||
-              450.0,
+              0,
             items: (p.PedidosPendientes || p.pedido?.items || []).map((it) => ({
+              ...it,
               producto_id: it.IdProducto || it.producto_id,
-              producto_nombre: it.Nombre || it.producto_nombre,
+              presentacion_id: it.IdPresentacion || it.presentacion_id || it.id_presentacion || it.IdProducto || it.producto_id,
+              producto_nombre: it.Nombre || it.producto_nombre || it.nombre_producto,
               cantidad: it.Cantidad || it.cantidad || 1,
               precio_unitario: it.PrecioUnitario || it.precio_unitario || 24.5,
             })),

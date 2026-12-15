@@ -28,11 +28,16 @@ import { LocalDB } from '../../database/localDb';
 import { SyncQueue } from '../../database/syncQueue';
 import SyncService from '../../services/syncService';
 import { obtenerODesarrollarIdDispositivo } from '../../services/secureStorage';
+import { biometricAuthService } from '../../services/biometricAuthService';
 import {
   calcularTotalEntrega,
   redondearDosDecimales,
-  validarCoherenciaCobro,
 } from '../../utils/calculoEntrega';
+import {
+  calcularPlanPagosPreview,
+  esMetodoDigital,
+} from '../../utils/paymentValidator';
+import { obtenerFechaHoyBolivia } from '../../utils/fechas';
 import { resolverCantidadEsperada } from '../../utils/calculoCantidadEsperada';
 export { resolverCantidadEsperada };
 import {
@@ -50,7 +55,11 @@ import {
   Minus,
   PlusCircle,
   CheckCircle2,
+  XCircle,
   Clock,
+  Fingerprint,
+  Calendar,
+  ShieldCheck,
 } from 'lucide-react-native';
 
 export function normalizarProductoCamion(item) {
@@ -225,11 +234,20 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
   });
 
   // 2. Sección "Pago de esta entrega"
-  // 'COMPLETO' (todo hoy) | 'PARCIAL' (pago hoy + crédito) | 'CREDITO' (sin pago hoy)
-  const [condicionPago, setCondicionPago] = useState('COMPLETO');
-  const [metodoPago, setMetodoPago] = useState('EFECTIVO'); // 'EFECTIVO' | 'QR' | 'TRANSFERENCIA' | 'MIXTO'
+  // 'COMPLETO' (todo hoy) | 'PARCIAL' (cuota inicial hoy + crédito) | 'CREDITO' (sin pago hoy o cuota inicial 0)
+  const bloqueadoMora = Boolean(
+    parada?.bloqueado_mora ||
+      parada?.cliente?.bloqueado_mora ||
+      Number(parada?.dias_mora ?? parada?.cliente?.dias_mora ?? 0) > 30
+  );
+  const diasMoraCliente = Number(parada?.dias_mora ?? parada?.cliente?.dias_mora ?? 0);
+  const fechaHoyBolivia = useMemo(() => obtenerFechaHoyBolivia(), []);
 
-  // Pagos en tramos (inicializados con payload rechazado si existe)
+  const [condicionPago, setCondicionPago] = useState('COMPLETO');
+  const [metodoPago, setMetodoPago] = useState('EFECTIVO'); // 'EFECTIVO' | 'QR_TRANSFERENCIA' | 'MIXTO'
+  const [creditoDecision, setCreditoDecision] = useState(() => (bloqueadoMora ? 'RECHAZAR' : 'ACEPTAR'));
+
+  // Pagos en tramos (unificado Efectivo + QR / Transferencia)
   const [montoEfectivo, setMontoEfectivo] = useState(() => {
     if (payloadRechazado?.cobro?.pagos) {
       const p = payloadRechazado.cobro.pagos.find((x) => String(x.metodo).toUpperCase() === 'EFECTIVO');
@@ -237,29 +255,42 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
     }
     return '';
   });
-  const [montoQr, setMontoQr] = useState(() => {
+  const [montoQrTransf, setMontoQrTransf] = useState(() => {
     if (payloadRechazado?.cobro?.pagos) {
-      const p = payloadRechazado.cobro.pagos.find((x) => String(x.metodo).toUpperCase() === 'QR');
-      return p ? String(p.monto) : '';
+      const sumaDigital = payloadRechazado.cobro.pagos
+        .filter((x) => esMetodoDigital(x.metodo))
+        .reduce((acc, x) => acc + Number(x.monto || 0), 0);
+      return sumaDigital > 0 ? String(sumaDigital) : '';
     }
     return '';
   });
-  const [refQr, setRefQr] = useState('');
-  const [fotoQrUri, setFotoQrUri] = useState(null);
+  const [refQrTransf, setRefQrTransf] = useState('');
+  const [fotoQrTransfUri, setFotoQrTransfUri] = useState(null);
 
-  const [montoTransf, setMontoTransf] = useState(() => {
-    if (payloadRechazado?.cobro?.pagos) {
-      const p = payloadRechazado.cobro.pagos.find((x) => String(x.metodo).toUpperCase() === 'TRANSFERENCIA');
-      return p ? String(p.monto) : '';
-    }
-    return '';
-  });
-  const [refTransf, setRefTransf] = useState('');
-  const [fotoTransfUri, setFotoTransfUri] = useState(null);
-
-  // Crédito
+  // Crédito y Plan de Pagos
   const [plazoDias, setPlazoDias] = useState('15');
   const [cuotasCredito, setCuotasCredito] = useState('1');
+
+  // Biometría / Bloqueo de pantalla del dispositivo (PIN solo como respaldo si no hay bloqueo)
+  const [tieneBloqueoDispositivo, setTieneBloqueoDispositivo] = useState(true);
+  const [biometriaVerificada, setBiometriaVerificada] = useState(false);
+
+  useEffect(() => {
+    let activo = true;
+    biometricAuthService
+      .verificarDisponibilidad()
+      .then((disp) => {
+        if (activo) {
+          setTieneBloqueoDispositivo(Boolean(disp?.disponible));
+        }
+      })
+      .catch(() => {
+        if (activo) setTieneBloqueoDispositivo(false);
+      });
+    return () => {
+      activo = false;
+    };
+  }, []);
 
   // Excedente y saldo a favor justificado
   const [saldoAFavorHabilitado, setSaldoAFavorHabilitado] = useState(() => {
@@ -716,18 +747,12 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
   // Ajustar cobro automáticamente al total entregado
   const handleAjustarCobroAlTotal = (total) => {
     const totalRedondeado = redondearDosDecimales(total);
-    if (metodoPago === 'EFECTIVO' || condicionPago === 'COMPLETO') {
+    if (esMetodoDigital(metodoPago)) {
+      setMontoQrTransf(totalRedondeado > 0 ? totalRedondeado.toFixed(2) : '');
+      setMontoEfectivo('');
+    } else {
       setMontoEfectivo(totalRedondeado > 0 ? totalRedondeado.toFixed(2) : '');
-      setMontoQr('');
-      setMontoTransf('');
-    } else if (metodoPago === 'QR') {
-      setMontoQr(totalRedondeado > 0 ? totalRedondeado.toFixed(2) : '');
-      setMontoEfectivo('');
-      setMontoTransf('');
-    } else if (metodoPago === 'TRANSFERENCIA') {
-      setMontoTransf(totalRedondeado > 0 ? totalRedondeado.toFixed(2) : '');
-      setMontoEfectivo('');
-      setMontoQr('');
+      setMontoQrTransf('');
     }
     setSaldoAFavorHabilitado(false);
     setMotivoExcedente('');
@@ -755,29 +780,21 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
     if (condicionPago === 'COMPLETO') {
       if (metodoPago === 'EFECTIVO') {
         setMontoEfectivo(totalMontoEntrega > 0 ? totalMontoEntrega.toFixed(2) : '');
-        setMontoQr('');
-        setMontoTransf('');
-      } else if (metodoPago === 'QR') {
-        setMontoQr(totalMontoEntrega > 0 ? totalMontoEntrega.toFixed(2) : '');
+        setMontoQrTransf('');
+      } else if (esMetodoDigital(metodoPago)) {
+        setMontoQrTransf(totalMontoEntrega > 0 ? totalMontoEntrega.toFixed(2) : '');
         setMontoEfectivo('');
-        setMontoTransf('');
-      } else if (metodoPago === 'TRANSFERENCIA') {
-        setMontoTransf(totalMontoEntrega > 0 ? totalMontoEntrega.toFixed(2) : '');
-        setMontoEfectivo('');
-        setMontoQr('');
       }
     } else if (condicionPago === 'CREDITO') {
       setMontoEfectivo('');
-      setMontoQr('');
-      setMontoTransf('');
+      setMontoQrTransf('');
     }
   }, [condicionPago, metodoPago, totalMontoEntrega]);
 
   // Cálculos de importes de pago
   const efNum = parseFloat(montoEfectivo) || 0;
-  const qrNum = parseFloat(montoQr) || 0;
-  const trNum = parseFloat(montoTransf) || 0;
-  const totalPagadoAhora = redondearDosDecimales(efNum + qrNum + trNum);
+  const qrTransfNum = parseFloat(montoQrTransf) || 0;
+  const totalPagadoAhora = redondearDosDecimales(efNum + qrTransfNum);
 
   const cobroExcedeEntrega = totalPagadoAhora > (totalMontoEntrega + 0.05);
   const excedenteMonto = cobroExcedeEntrega ? redondearDosDecimales(totalPagadoAhora - totalMontoEntrega) : 0;
@@ -789,10 +806,20 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
     return Math.max(0, redondearDosDecimales(totalMontoEntrega - totalPagadoAhora));
   }, [condicionPago, totalMontoEntrega, totalPagadoAhora]);
 
-  // Validación de fotos obligatorias para QR y Transferencia
-  const faltaFotoQr = qrNum > 0 && !fotoQrUri;
-  const faltaFotoTransf = trNum > 0 && !fotoTransfUri;
-  const faltaFotoObligatoria = faltaFotoQr || faltaFotoTransf;
+  const planPagosPreview = useMemo(() => {
+    if (saldoCreditoCalculado <= 0 || creditoDecision !== 'ACEPTAR' || bloqueadoMora) {
+      return [];
+    }
+    return calcularPlanPagosPreview({
+      saldo: saldoCreditoCalculado,
+      cuotas: parseInt(cuotasCredito, 10) || 1,
+      plazoDias: parseInt(plazoDias, 10) || 15,
+    });
+  }, [saldoCreditoCalculado, cuotasCredito, plazoDias, creditoDecision, bloqueadoMora]);
+
+  // Validación estricta de comprobante obligatorio para QR / Transferencia (directo o dentro de Mixto)
+  const faltaFotoQrTransf = qrTransfNum > 0 && !fotoQrTransfUri;
+  const faltaFotoObligatoria = faltaFotoQrTransf;
 
   // Validación de balance con soporte de saldo a favor / excedente justificado
   const balanceCorrecto = useMemo(() => {
@@ -804,13 +831,39 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
       return Math.abs(totalPagadoAhora - totalMontoEntrega) < 0.05;
     }
     if (condicionPago === 'PARCIAL') {
+      if (bloqueadoMora || creditoDecision !== 'ACEPTAR') return false;
       return totalPagadoAhora > 0 && totalPagadoAhora < totalMontoEntrega;
     }
     if (condicionPago === 'CREDITO') {
+      if (bloqueadoMora || creditoDecision !== 'ACEPTAR') return false;
       return totalPagadoAhora === 0;
     }
     return false;
-  }, [condicionPago, totalMontoEntrega, totalPagadoAhora, cobroExcedeEntrega, excedenteJustificado]);
+  }, [
+    condicionPago,
+    totalMontoEntrega,
+    totalPagadoAhora,
+    cobroExcedeEntrega,
+    excedenteJustificado,
+    bloqueadoMora,
+    creditoDecision,
+  ]);
+
+  const handleVerificarBiometriaChofer = async () => {
+    const res = await biometricAuthService.autenticarOperacion(
+      'Confirmar identidad del chofer para esta entrega'
+    );
+    if (res.exito) {
+      setBiometriaVerificada(true);
+      return true;
+    }
+    if (res.noDisponible) {
+      setTieneBloqueoDispositivo(false);
+    } else if (!res.cancelado && res.error) {
+      Alert.alert('Verificación de Identidad', res.error);
+    }
+    return false;
+  };
 
   // Confirmar entrega y cobro
   const handleConfirmarEntregaYCobro = async () => {
@@ -888,21 +941,32 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
       return;
     }
 
+    if (saldoCreditoCalculado > 0 && bloqueadoMora) {
+      Alert.alert(
+        'Cliente Bloqueado por Mora',
+        'Este cliente supera los 30 días de mora. No se puede otorgar nuevo crédito en esta entrega.'
+      );
+      return;
+    }
+
+    if (saldoCreditoCalculado > 0 && creditoDecision !== 'ACEPTAR') {
+      Alert.alert(
+        'Crédito Rechazado',
+        'Debes aceptar el crédito para continuar con saldo pendiente, o cambia a Pago Completo.'
+      );
+      return;
+    }
+
     if (faltaFotoObligatoria) {
       Alert.alert(
         'Comprobante Obligatorio',
-        'Debe tomar o adjuntar la fotografía del comprobante de depósito para pagos mediante QR o Transferencia bancaria.'
+        'Debe tomar o adjuntar la fotografía del comprobante para pagos por QR / Transferencia.'
       );
       return;
     }
 
     if (!firmaChofer) {
       Alert.alert('Firma del Chofer Requerida', 'El chofer debe estampar su firma digital táctil obligatoria.');
-      return;
-    }
-
-    if (!pinChofer || pinChofer.trim().length < 4) {
-      Alert.alert('PIN de Chofer Requerido', 'Debe ingresar su PIN de autorización de 4 a 6 dígitos en memoria.');
       return;
     }
 
@@ -913,6 +977,19 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
 
     if (clienteRechazaFirma && (!motivoNegativaCliente || motivoNegativaCliente.trim().length < 10)) {
       Alert.alert('Motivo de Negativa Requerido', 'Debe especificar el motivo por el cual el cliente no firma (mínimo 10 caracteres).');
+      return;
+    }
+
+    // Confirmación de identidad del chofer con huella/bloqueo del celular (PIN solo si el dispositivo no tiene bloqueo)
+    if (tieneBloqueoDispositivo) {
+      if (!biometriaVerificada) {
+        const autorizado = await handleVerificarBiometriaChofer();
+        if (!autorizado) {
+          return;
+        }
+      }
+    } else if (!pinChofer || pinChofer.trim().length < 4) {
+      Alert.alert('PIN de Chofer Requerido', 'Debe ingresar su PIN de autorización de 4 a 6 dígitos como respaldo.');
       return;
     }
 
@@ -927,7 +1004,7 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
     const tipoEntregaFinal =
       situacionVisita === 'NORMAL' && !cantidadesModificadas ? 'TOTAL' : 'PARCIAL';
 
-    // Construcción del bloque cobro unificado
+    // Construcción del bloque cobro unificado (Efectivo + QR / Transferencia)
     const listaPagos = [];
     if (efNum > 0) {
       listaPagos.push({
@@ -937,29 +1014,25 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
         id_comprobante_archivo: null,
       });
     }
-    if (qrNum > 0) {
+    if (qrTransfNum > 0) {
       listaPagos.push({
-        metodo: 'QR',
-        monto: qrNum,
-        numero_referencia: refQr.trim() || `QR-${Date.now().toString().slice(-6)}`,
+        metodo: 'QR_TRANSFERENCIA',
+        monto: qrTransfNum,
+        numero_referencia: refQrTransf.trim() || `QRT-${Date.now().toString().slice(-6)}`,
         id_comprobante_archivo: null,
-        foto_uri: fotoQrUri,
-      });
-    }
-    if (trNum > 0) {
-      listaPagos.push({
-        metodo: 'TRANSFERENCIA',
-        monto: trNum,
-        numero_referencia: refTransf.trim() || `TR-${Date.now().toString().slice(-6)}`,
-        id_comprobante_archivo: null,
-        foto_uri: fotoTransfUri,
+        foto_uri: fotoQrTransfUri,
       });
     }
 
-    const dias = parseInt(plazoDias, 10) || 15;
-    const fechaVenc = new Date();
-    fechaVenc.setDate(fechaVenc.getDate() + dias);
-    const fechaVencStr = fechaVenc.toISOString().split('T')[0];
+    const dias = Math.max(1, parseInt(plazoDias, 10) || 15);
+    const numCuotas = Math.max(1, parseInt(cuotasCredito, 10) || 1);
+    const fechaVencStr =
+      planPagosPreview[planPagosPreview.length - 1]?.fecha_programada ||
+      (() => {
+        const fv = new Date();
+        fv.setDate(fv.getDate() + dias);
+        return fv.toISOString().split('T')[0];
+      })();
 
     const bloqueCobro = {
       monto_total: totalMontoEntrega,
@@ -968,9 +1041,12 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
         saldoCreditoCalculado > 0
           ? {
               saldo: saldoCreditoCalculado,
+              cuota_inicial: totalPagadoAhora,
               plazo_dias: dias,
-              cuotas: parseInt(cuotasCredito, 10) || 1,
+              cuotas: numCuotas,
               fecha_vencimiento: fechaVencStr,
+              aceptar_credito: true,
+              plan_pagos: planPagosPreview,
             }
           : null,
     };
@@ -1028,7 +1104,8 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
       observacion: obsCompuesta,
       firma_chofer: firmaChofer,
       firma_cliente: clienteRechazaFirma ? null : firmaCliente,
-      pin_chofer: pinChofer.trim(),
+      pin_chofer: tieneBloqueoDispositivo ? null : pinChofer.trim(),
+      metodo_autorizacion_chofer: tieneBloqueoDispositivo ? 'BIOMETRIA_DISPOSITIVO' : 'PIN_RESPALDO',
       id_dispositivo: idDispositivo,
       cliente_negativa: clienteRechazaFirma,
       motivo_negativa: clienteRechazaFirma ? motivoNegativaCliente.trim() : null,
@@ -1080,7 +1157,8 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
           observacion: obsCompuesta,
           firma_chofer: firmaChofer,
           firma_cliente: clienteRechazaFirma ? null : firmaCliente,
-          pin_chofer: pinChofer.trim(),
+          pin_chofer: tieneBloqueoDispositivo ? null : pinChofer.trim(),
+          metodo_autorizacion_chofer: tieneBloqueoDispositivo ? 'BIOMETRIA_DISPOSITIVO' : 'PIN_RESPALDO',
           id_dispositivo: idDispositivo,
           cliente_negativa: clienteRechazaFirma,
           motivo_negativa: clienteRechazaFirma ? motivoNegativaCliente.trim() : null,
@@ -1364,7 +1442,10 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                   <View style={styles.itemControlsRow}>
                     <View style={styles.stepperDirectoRow}>
                       <TouchableOpacity
-                        style={styles.stepperBotonMenos}
+                        style={[
+                          styles.stepperBotonMenos,
+                          item.cantidadAEntregar <= 0 && styles.stepperBotonMenosDisabled,
+                        ]}
                         onPress={() => handleDecrementarCantidad(index)}
                         disabled={item.cantidadAEntregar <= 0}
                         activeOpacity={0.7}
@@ -1373,7 +1454,15 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                       >
                         <Minus
                           size={18}
-                          color={item.cantidadAEntregar <= 0 ? colors.textMuted : colors.text}
+                          color={
+                            item.cantidadAEntregar <= 0
+                              ? colors.isDark
+                                ? '#991B1B'
+                                : '#F87171'
+                              : colors.isDark
+                              ? '#FCA5A5'
+                              : '#DC2626'
+                          }
                         />
                       </TouchableOpacity>
 
@@ -1547,6 +1636,22 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
 
           {/* PASO 3 — Condición de Pago */}
           <Card title="Condición y Método de Pago" icon={DollarSign} style={styles.cardSection}>
+            <View style={styles.fechaSugerenciaRow}>
+              <Calendar size={13} color={colors.textMuted} />
+              <Text style={styles.fechaSugerenciaText}>
+                Fecha operación: {fechaHoyBolivia} · Total entrega: Bs. {totalMontoEntrega.toFixed(2)}
+              </Text>
+            </View>
+
+            {bloqueadoMora && (
+              <View style={styles.alertaMoraBanner}>
+                <AlertTriangle size={18} color={colors.danger} />
+                <Text style={styles.alertaMoraTexto}>
+                  Cliente bloqueado por mora{diasMoraCliente > 0 ? ` (${diasMoraCliente} días)` : ' (> 30 días)'}. Solo se permite Pago Completo en esta entrega.
+                </Text>
+              </View>
+            )}
+
             <View style={styles.condicionGrid}>
               <TouchableOpacity
                 style={[
@@ -1570,8 +1675,13 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                 style={[
                   styles.condicionBtn,
                   condicionPago === 'PARCIAL' && styles.condicionBtnActivo,
+                  bloqueadoMora && styles.condicionBtnBloqueado,
                 ]}
-                onPress={() => setCondicionPago('PARCIAL')}
+                disabled={bloqueadoMora}
+                onPress={() => {
+                  setCondicionPago('PARCIAL');
+                  setCreditoDecision('ACEPTAR');
+                }}
                 activeOpacity={0.8}
               >
                 <Text
@@ -1588,8 +1698,13 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                 style={[
                   styles.condicionBtn,
                   condicionPago === 'CREDITO' && styles.condicionBtnActivo,
+                  bloqueadoMora && styles.condicionBtnBloqueado,
                 ]}
-                onPress={() => setCondicionPago('CREDITO')}
+                disabled={bloqueadoMora}
+                onPress={() => {
+                  setCondicionPago('CREDITO');
+                  setCreditoDecision('ACEPTAR');
+                }}
                 activeOpacity={0.8}
               >
                 <Text
@@ -1605,12 +1720,13 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
 
             {condicionPago !== 'CREDITO' && (
               <View style={styles.metodosContainer}>
-                <Text style={styles.subseccionTitulo}>Método de cobro:</Text>
+                <Text style={styles.subseccionTitulo}>
+                  {condicionPago === 'PARCIAL' ? 'Cuota inicial hoy por:' : 'Método de cobro:'}
+                </Text>
                 <View style={styles.metodosGrid}>
                   {[
                     { id: 'EFECTIVO', label: 'Efectivo' },
-                    { id: 'QR', label: 'QR' },
-                    { id: 'TRANSFERENCIA', label: 'Transferencia' },
+                    { id: 'QR_TRANSFERENCIA', label: 'QR / Transferencia' },
                     { id: 'MIXTO', label: 'Mixto' },
                   ].map((m) => (
                     <TouchableOpacity
@@ -1634,6 +1750,30 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                   ))}
                 </View>
 
+                {/* Sugerencias rápidas de monto (Total exacto / 50%) */}
+                {totalMontoEntrega > 0 && (
+                  <View style={styles.sugerenciasMontoRow}>
+                    <TouchableOpacity
+                      style={styles.sugerenciaChip}
+                      onPress={() => handleAjustarCobroAlTotal(totalMontoEntrega)}
+                    >
+                      <Text style={styles.sugerenciaChipText}>
+                        Total exacto (Bs. {totalMontoEntrega.toFixed(2)})
+                      </Text>
+                    </TouchableOpacity>
+                    {condicionPago === 'PARCIAL' && (
+                      <TouchableOpacity
+                        style={styles.sugerenciaChip}
+                        onPress={() => handleAjustarCobroAlTotal(totalMontoEntrega / 2)}
+                      >
+                        <Text style={styles.sugerenciaChipText}>
+                          50% inicial (Bs. {(totalMontoEntrega / 2).toFixed(2)})
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                )}
+
                 {(metodoPago === 'EFECTIVO' || metodoPago === 'MIXTO') && (
                   <Input
                     label="Monto en Efectivo (Bs.)"
@@ -1645,68 +1785,34 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                   />
                 )}
 
-                {(metodoPago === 'QR' || metodoPago === 'MIXTO') && (
+                {(esMetodoDigital(metodoPago) || metodoPago === 'MIXTO') && (
                   <View style={styles.bloquePagoElectronico}>
                     <Input
-                      label="Monto mediante QR (Bs.) *"
+                      label="Monto QR / Transferencia (Bs.) *"
                       keyboardType="numeric"
-                      value={montoQr}
-                      onChangeText={setMontoQr}
+                      value={montoQrTransf}
+                      onChangeText={setMontoQrTransf}
                       placeholder="0.00"
                       isNumeric
                     />
                     <Input
-                      label="N° de Referencia QR (Opcional)"
-                      value={refQr}
-                      onChangeText={setRefQr}
+                      label="N° de Referencia Bancaria / QR (Opcional)"
+                      value={refQrTransf}
+                      onChangeText={setRefQrTransf}
                       placeholder="Ej: QR-BNB-892341"
                     />
                     <PhotoCapture
-                      titulo="Foto del Comprobante QR *"
-                      obligatorio={qrNum > 0}
-                      fotoUri={fotoQrUri}
-                      onFotoCapturada={setFotoQrUri}
-                      onPhotoRemoved={() => setFotoQrUri(null)}
+                      titulo="Foto del Comprobante QR / Transferencia *"
+                      obligatorio={qrTransfNum > 0}
+                      fotoUri={fotoQrTransfUri}
+                      onFotoCapturada={setFotoQrTransfUri}
+                      onPhotoRemoved={() => setFotoQrTransfUri(null)}
                     />
-                    {faltaFotoQr && (
+                    {faltaFotoQrTransf && (
                       <View style={styles.alertaFotoRequerida}>
                         <AlertTriangle size={14} color={colors.danger} />
                         <Text style={styles.alertaFotoTexto}>
-                          Foto de comprobante requerida para confirmar cobro con QR.
-                        </Text>
-                      </View>
-                    )}
-                  </View>
-                )}
-
-                {(metodoPago === 'TRANSFERENCIA' || metodoPago === 'MIXTO') && (
-                  <View style={styles.bloquePagoElectronico}>
-                    <Input
-                      label="Monto Transferencia (Bs.) *"
-                      keyboardType="numeric"
-                      value={montoTransf}
-                      onChangeText={setMontoTransf}
-                      placeholder="0.00"
-                      isNumeric
-                    />
-                    <Input
-                      label="N° de Referencia Transferencia"
-                      value={refTransf}
-                      onChangeText={setRefTransf}
-                      placeholder="Ej: BAN-TRANSF-10294"
-                    />
-                    <PhotoCapture
-                      titulo="Foto del Comprobante de Transferencia *"
-                      obligatorio={trNum > 0}
-                      fotoUri={fotoTransfUri}
-                      onFotoCapturada={setFotoTransfUri}
-                      onPhotoRemoved={() => setFotoTransfUri(null)}
-                    />
-                    {faltaFotoTransf && (
-                      <View style={styles.alertaFotoRequerida}>
-                        <AlertTriangle size={14} color={colors.danger} />
-                        <Text style={styles.alertaFotoTexto}>
-                          Foto de comprobante requerida para transferencia bancaria.
+                          Foto de comprobante obligatoria para confirmar pago por QR / Transferencia.
                         </Text>
                       </View>
                     )}
@@ -1715,37 +1821,161 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
               </View>
             )}
 
-            {(condicionPago === 'PARCIAL' || condicionPago === 'CREDITO') && (
+            {(condicionPago === 'PARCIAL' || condicionPago === 'CREDITO') && !bloqueadoMora && (
               <View style={styles.bloqueCredito}>
                 <View style={styles.creditoHeader}>
                   <CreditCard size={18} color={colors.primaryText} />
                   <Text style={styles.creditoTitulo}>
-                    Saldo a Crédito: Bs. {saldoCreditoCalculado.toFixed(2)}
+                    Crédito solicitado: Bs. {saldoCreditoCalculado.toFixed(2)}
                   </Text>
                 </View>
 
-                <View style={styles.creditoInputsRow}>
-                  <View style={{ flex: 1, marginRight: 8 }}>
-                    <Input
-                      label="Plazo (Días)"
-                      keyboardType="numeric"
-                      value={plazoDias}
-                      onChangeText={setPlazoDias}
-                      placeholder="15"
-                      isNumeric
+                <Text style={styles.creditoDecisionLabel}>
+                  Decisión del chofer sobre otorgar crédito en este pedido:
+                </Text>
+                <View style={styles.creditoDecisionRow}>
+                  <TouchableOpacity
+                    style={[
+                      styles.creditoDecisionBtn,
+                      creditoDecision === 'ACEPTAR' && styles.creditoDecisionAceptarActivo,
+                    ]}
+                    onPress={() => setCreditoDecision('ACEPTAR')}
+                    activeOpacity={0.8}
+                  >
+                    <CheckCircle2
+                      size={15}
+                      color={creditoDecision === 'ACEPTAR' ? '#FFFFFF' : colors.success}
                     />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Input
-                      label="Cuotas"
-                      keyboardType="numeric"
-                      value={cuotasCredito}
-                      onChangeText={setCuotasCredito}
-                      placeholder="1"
-                      isNumeric
+                    <Text
+                      style={[
+                        styles.creditoDecisionBtnText,
+                        creditoDecision === 'ACEPTAR'
+                          ? { color: '#FFFFFF' }
+                          : { color: colors.success },
+                      ]}
+                    >
+                      Aceptar crédito
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.creditoDecisionBtn,
+                      creditoDecision === 'RECHAZAR' && styles.creditoDecisionRechazarActivo,
+                    ]}
+                    onPress={() => {
+                      setCreditoDecision('RECHAZAR');
+                      setCondicionPago('COMPLETO');
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <XCircle
+                      size={15}
+                      color={creditoDecision === 'RECHAZAR' ? '#FFFFFF' : colors.danger}
                     />
-                  </View>
+                    <Text
+                      style={[
+                        styles.creditoDecisionBtnText,
+                        creditoDecision === 'RECHAZAR'
+                          ? { color: '#FFFFFF' }
+                          : { color: colors.danger },
+                      ]}
+                    >
+                      Rechazar crédito
+                    </Text>
+                  </TouchableOpacity>
                 </View>
+
+                {creditoDecision === 'ACEPTAR' && (
+                  <>
+                    <View style={styles.creditoInputsRow}>
+                      <View style={{ flex: 1, marginRight: 8 }}>
+                        <Input
+                          label="Plazo (Días)"
+                          keyboardType="numeric"
+                          value={plazoDias}
+                          onChangeText={setPlazoDias}
+                          placeholder="15"
+                          isNumeric
+                        />
+                        <View style={styles.quickPlanChipsRow}>
+                          {['7', '15', '30'].map((d) => (
+                            <TouchableOpacity
+                              key={d}
+                              style={[
+                                styles.quickPlanChip,
+                                plazoDias === d && styles.quickPlanChipActivo,
+                              ]}
+                              onPress={() => setPlazoDias(d)}
+                            >
+                              <Text
+                                style={[
+                                  styles.quickPlanChipText,
+                                  plazoDias === d && styles.quickPlanChipTextActivo,
+                                ]}
+                              >
+                                {d}d
+                              </Text>
+                            </TouchableOpacity>
+                          ))}
+                        </View>
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Input
+                          label="N° de Cuotas"
+                          keyboardType="numeric"
+                          value={cuotasCredito}
+                          onChangeText={setCuotasCredito}
+                          placeholder="1"
+                          isNumeric
+                        />
+                        <View style={styles.quickPlanChipsRow}>
+                          {['1', '2', '3', '4'].map((c) => (
+                            <TouchableOpacity
+                              key={c}
+                              style={[
+                                styles.quickPlanChip,
+                                cuotasCredito === c && styles.quickPlanChipActivo,
+                              ]}
+                              onPress={() => setCuotasCredito(c)}
+                            >
+                              <Text
+                                style={[
+                                  styles.quickPlanChipText,
+                                  cuotasCredito === c && styles.quickPlanChipTextActivo,
+                                ]}
+                              >
+                                {c}x
+                              </Text>
+                            </TouchableOpacity>
+                          ))}
+                        </View>
+                      </View>
+                    </View>
+
+                    {/* Vista previa automática del Plan de Pagos */}
+                    {planPagosPreview.length > 0 && (
+                      <View style={styles.planPagosPreviewBox}>
+                        <View style={styles.planPagosHeader}>
+                          <Calendar size={14} color={colors.primaryText} />
+                          <Text style={styles.planPagosTitle}>
+                            Vista previa Plan de Pagos (Cuota inicial: Bs. {totalPagadoAhora.toFixed(2)})
+                          </Text>
+                        </View>
+                        {planPagosPreview.map((cuota) => (
+                          <View key={cuota.numero_cuota} style={styles.planPagosRow}>
+                            <Text style={styles.planPagosCuotaLabel}>
+                              Cuota #{cuota.numero_cuota} · {cuota.fecha_programada}
+                            </Text>
+                            <Text style={styles.planPagosCuotaMonto}>
+                              Bs. {cuota.monto.toFixed(2)}
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                    )}
+                  </>
+                )}
               </View>
             )}
 
@@ -1871,19 +2101,55 @@ export const RegistrarEntregaScreen = ({ route, navigation }) => {
                 <Text style={styles.firmaOkText}>Firma del chofer registrada</Text>
               </View>
             )}
-            <View style={{ marginTop: 12 }}>
-              <Text style={styles.inputLabelPin}>PIN de Autorización del Chofer *</Text>
-              <TextInput
-                style={styles.inputPin}
-                placeholder="PIN numérico (4-6 dígitos)"
-                placeholderTextColor={colors.textMuted}
-                value={pinChofer}
-                onChangeText={setPinChofer}
-                keyboardType="numeric"
-                secureTextEntry
-                maxLength={6}
-              />
-            </View>
+            {tieneBloqueoDispositivo ? (
+              <View style={styles.biometriaConfirmBox}>
+                <View style={styles.biometriaHeaderRow}>
+                  {biometriaVerificada ? (
+                    <ShieldCheck size={18} color={colors.success} />
+                  ) : (
+                    <Fingerprint size={18} color={colors.primaryText} />
+                  )}
+                  <Text
+                    style={[
+                      styles.biometriaStatusText,
+                      { color: biometriaVerificada ? colors.success : colors.text },
+                    ]}
+                  >
+                    {biometriaVerificada
+                      ? 'Identidad verificada con huella / bloqueo del dispositivo'
+                      : 'Confirmación con huella o bloqueo del celular (se solicitará al guardar)'}
+                  </Text>
+                </View>
+                {!biometriaVerificada && (
+                  <TouchableOpacity
+                    style={styles.btnVerificarBio}
+                    onPress={handleVerificarBiometriaChofer}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Verificar identidad del chofer con huella o bloqueo"
+                  >
+                    <Fingerprint size={16} color={colors.primaryText} />
+                    <Text style={styles.btnVerificarBioText}>Verificar identidad ahora</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            ) : (
+              <View style={{ marginTop: 12 }}>
+                <Text style={styles.inputLabelPin}>
+                  PIN de Autorización del Chofer (respaldo sin bloqueo de pantalla) *
+                </Text>
+                <TextInput
+                  style={styles.inputPin}
+                  placeholder="PIN numérico (4-6 dígitos)"
+                  placeholderTextColor={colors.textMuted}
+                  value={pinChofer}
+                  onChangeText={setPinChofer}
+                  keyboardType="numeric"
+                  secureTextEntry
+                  maxLength={6}
+                />
+              </View>
+            )}
           </Card>
 
           <Card title="2. Conformidad del Cliente Receptor *" icon={FileCheck2} style={styles.cardSection}>
@@ -2260,18 +2526,23 @@ const createStyles = (colors) => {
       gap: 4,
     },
     stepperBotonMenos: {
-      minWidth: 40,
-      minHeight: 40,
+      minWidth: 44,
+      minHeight: 44,
       borderRadius: 4,
-      borderWidth: 1,
-      borderColor: colors.borderStrong,
-      backgroundColor: colors.surfaceSubtle,
+      borderWidth: 1.5,
+      borderColor: colors.isDark ? '#EF4444' : '#DC2626',
+      backgroundColor: colors.isDark ? '#450A0A' : '#FEE2E2',
       alignItems: 'center',
       justifyContent: 'center',
     },
+    stepperBotonMenosDisabled: {
+      borderColor: colors.isDark ? '#7F1D1D' : '#FECACA',
+      backgroundColor: colors.isDark ? '#2A1215' : '#FEF2F2',
+      opacity: 0.65,
+    },
     stepperInputNumerico: {
       minWidth: 54,
-      minHeight: 40,
+      minHeight: 44,
       borderWidth: 1,
       borderColor: colors.borderStrong,
       borderRadius: 4,
@@ -2284,8 +2555,8 @@ const createStyles = (colors) => {
       paddingHorizontal: 4,
     },
     stepperBotonMas: {
-      minWidth: 40,
-      minHeight: 40,
+      minWidth: 44,
+      minHeight: 44,
       borderRadius: 4,
       borderWidth: 1,
       borderColor: colors.borderStrong,
@@ -2882,6 +3153,198 @@ const createStyles = (colors) => {
       color: colors.text,
       minHeight: 68,
       textAlignVertical: 'top',
+    },
+    fechaSugerenciaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginBottom: 10,
+    },
+    fechaSugerenciaText: {
+      fontSize: 11.5,
+      color: colors.textMuted,
+      fontWeight: '600',
+      fontVariant: ['tabular-nums'],
+    },
+    alertaMoraBanner: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 8,
+      backgroundColor: colors.dangerLight,
+      borderWidth: 1,
+      borderColor: colors.dangerBorder,
+      borderRadius: 4,
+      padding: 10,
+      marginBottom: 10,
+    },
+    alertaMoraTexto: {
+      flex: 1,
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.danger,
+      lineHeight: 17,
+    },
+    condicionBtnBloqueado: {
+      opacity: 0.45,
+    },
+    sugerenciasMontoRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 6,
+      marginBottom: 10,
+    },
+    sugerenciaChip: {
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: colors.primaryBorder,
+      backgroundColor: colors.primaryLight,
+    },
+    sugerenciaChipText: {
+      fontSize: 11.5,
+      fontWeight: '700',
+      color: colors.primaryText,
+      fontVariant: ['tabular-nums'],
+    },
+    creditoDecisionLabel: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.textSecondary,
+      marginBottom: 8,
+    },
+    creditoDecisionRow: {
+      flexDirection: 'row',
+      gap: 8,
+      marginBottom: 10,
+    },
+    creditoDecisionBtn: {
+      flex: 1,
+      minHeight: 42,
+      borderRadius: 4,
+      borderWidth: 1.5,
+      borderColor: colors.borderStrong,
+      backgroundColor: colors.surface,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      paddingHorizontal: 8,
+    },
+    creditoDecisionAceptarActivo: {
+      backgroundColor: '#15803D',
+      borderColor: '#15803D',
+    },
+    creditoDecisionRechazarActivo: {
+      backgroundColor: '#B91C1C',
+      borderColor: '#B91C1C',
+    },
+    creditoDecisionBtnText: {
+      fontSize: 12,
+      fontWeight: '800',
+    },
+    quickPlanChipsRow: {
+      flexDirection: 'row',
+      gap: 4,
+      marginTop: 4,
+      marginBottom: 8,
+    },
+    quickPlanChip: {
+      flex: 1,
+      minHeight: 30,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+      backgroundColor: colors.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    quickPlanChipActivo: {
+      backgroundColor: colors.primaryLight,
+      borderColor: colors.primaryDark,
+    },
+    quickPlanChipText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.textSecondary,
+    },
+    quickPlanChipTextActivo: {
+      color: colors.primaryText,
+    },
+    planPagosPreviewBox: {
+      marginTop: 6,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+      borderRadius: 4,
+      padding: 10,
+    },
+    planPagosHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginBottom: 6,
+    },
+    planPagosTitle: {
+      fontSize: 12,
+      fontWeight: '800',
+      color: colors.text,
+      flex: 1,
+    },
+    planPagosRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: 5,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    planPagosCuotaLabel: {
+      fontSize: 12,
+      color: colors.textSecondary,
+      fontVariant: ['tabular-nums'],
+    },
+    planPagosCuotaMonto: {
+      fontSize: 12.5,
+      fontWeight: '800',
+      color: colors.primaryText,
+      fontVariant: ['tabular-nums'],
+    },
+    biometriaConfirmBox: {
+      marginTop: 12,
+      padding: 10,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: colors.primaryBorder,
+      backgroundColor: colors.primaryLight,
+      gap: 8,
+    },
+    biometriaHeaderRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    biometriaStatusText: {
+      flex: 1,
+      fontSize: 12,
+      fontWeight: '700',
+      lineHeight: 17,
+    },
+    btnVerificarBio: {
+      minHeight: 42,
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: colors.primaryDark,
+      backgroundColor: colors.surface,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    btnVerificarBioText: {
+      fontSize: 12.5,
+      fontWeight: '800',
+      color: colors.primaryText,
     },
   });
 };

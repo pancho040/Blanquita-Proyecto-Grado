@@ -20,7 +20,8 @@
         "NSLocationWhenInUseUsageDescription": "Blanquita Choferes necesita acceder a tu ubicación GPS para validar las visitas a clientes y registrar las entregas en campo.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Blanquita Choferes necesita geolocalización continua durante la jornada de despacho para telemetría en vivo de la flota.",
         "NSCameraUsageDescription": "Blanquita Choferes necesita acceso a la cámara para fotografiar comprobantes de pago QR y transferencias.",
-        "NSPhotoLibraryUsageDescription": "Blanquita Choferes necesita acceso a la galería para adjuntar comprobantes de depósito o transferencia."
+        "NSPhotoLibraryUsageDescription": "Blanquita Choferes necesita acceso a la galería para adjuntar comprobantes de depósito o transferencia.",
+        "NSFaceIDUsageDescription": "Blanquita Choferes utiliza Face ID o el bloqueo del dispositivo para confirmar entregas e iniciar sesión rápidamente."
       }
     },
     "android": {
@@ -37,9 +38,15 @@
         "READ_MEDIA_IMAGES",
         "INTERNET",
         "ACCESS_NETWORK_STATE",
+        "POST_NOTIFICATIONS",
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT",
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.CAMERA"
+        "android.permission.CAMERA",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
       ]
     },
     "web": {
@@ -59,7 +66,20 @@
           "cameraPermission": "Permite tomar fotografías de comprobantes de pago."
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Permite usar huella, Face ID o el bloqueo del dispositivo para acceso rápido y confirmaciones."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#1C96C5"
+        }
+      ],
+      "expo-screen-orientation"
     ],
     "extra": {
       "eas": {

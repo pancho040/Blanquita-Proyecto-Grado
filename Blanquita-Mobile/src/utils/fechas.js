@@ -41,8 +41,49 @@ export function formatearFechaBolivia(fechaInput) {
   return FORMATEADOR_BOLIVIA.format(d);
 }
 
+const FORMATEADOR_HORA_BOLIVIA = new Intl.DateTimeFormat("es-BO", {
+  timeZone: "America/La_Paz",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+const FORMATEADOR_FECHA_HORA_BOLIVIA = new Intl.DateTimeFormat("es-BO", {
+  timeZone: "America/La_Paz",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+export function formatearHoraBolivia(fechaInput) {
+  if (!fechaInput) return "";
+  const d = typeof fechaInput === "string" ? new Date(fechaInput) : fechaInput;
+  if (isNaN(d.getTime())) return "";
+  try {
+    return FORMATEADOR_HORA_BOLIVIA.format(d);
+  } catch (_e) {
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+}
+
+export function formatearFechaHoraBolivia(fechaInput) {
+  if (!fechaInput) return "";
+  const d = typeof fechaInput === "string" ? new Date(fechaInput) : fechaInput;
+  if (isNaN(d.getTime())) return "";
+  try {
+    return FORMATEADOR_FECHA_HORA_BOLIVIA.format(d);
+  } catch (_e) {
+    return d.toLocaleString();
+  }
+}
+
 export default {
   obtenerFechaHoyBolivia,
   esHoyBolivia,
   formatearFechaBolivia,
+  formatearHoraBolivia,
+  formatearFechaHoraBolivia,
 };

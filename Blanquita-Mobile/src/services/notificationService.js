@@ -1,89 +1,160 @@
 /**
- * Servicio de Notificaciones Push (Fase 1.1 - Punto C4)
- * Maneja solicitud de permisos, registro del token en FastAPI (/api/movil/v1/dispositivos/registro)
- * y escuchadores para primer y segundo plano.
+ * Servicio de Notificaciones Nativas y Push (Expo Notifications)
+ * Maneja solicitud de permisos, canal Android de alta prioridad ("blanquita-operaciones"),
+ * disparo inmediato de notificaciones locales nativas y registro del token en FastAPI.
  */
 
 import { Platform } from "react-native";
-import * as Notifications from "expo-notifications";
 import apiClient from "../api/client";
 
+export const CANAL_NOTIFICACIONES_ANDROID = "blanquita-operaciones";
+
+let Notifications = null;
+try {
+  Notifications = require("expo-notifications");
+} catch (_e) {
+  Notifications = null;
+}
+
 // Configuración de comportamiento de notificación en primer plano (foreground)
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
-});
+try {
+  if (Notifications?.setNotificationHandler) {
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowAlert: true,
+        shouldPlaySound: true,
+        shouldSetBadge: true,
+      }),
+    });
+  }
+} catch (_err) {
+  // Entorno sin soporte nativo de notificaciones
+}
+
+let canalInicializado = false;
+let permisoConcedidoCache = null;
+
+async function asegurarCanalAndroid() {
+  if (canalInicializado || Platform.OS !== "android" || !Notifications?.setNotificationChannelAsync) {
+    return;
+  }
+  try {
+    await Notifications.setNotificationChannelAsync(CANAL_NOTIFICACIONES_ANDROID, {
+      name: "Operaciones y Aprobaciones Blanquita",
+      description: "Avisos de rutas, cargas aprobadas, entregas y cobros validados desde Web.",
+      importance: Notifications.AndroidImportance?.MAX ?? 5,
+      vibrationPattern: [0, 250, 200, 250],
+      lightColor: "#1C96C5",
+      sound: "default",
+      enableVibrate: true,
+      showBadge: true,
+    });
+    canalInicializado = true;
+  } catch (_err) {}
+}
 
 export const NotificationService = {
   /**
-   * Solicita permisos de notificación al sistema operativo y obtiene el ExponentPushToken.
-   * En simuladores o tests devuelve un token mock.
+   * Solicita permisos de notificación de manera segura y crea el canal Android de alta prioridad.
    */
-  async registrarTokenDispositivo() {
+  async inicializarNotificacionesNativas() {
+    if (!Notifications) return false;
     try {
-      if (Platform.OS === "android") {
-        await Notifications.setNotificationChannelAsync("default", {
-          name: "Notificaciones ERP Blanquita",
-          importance: Notifications.AndroidImportance.MAX,
-          vibrationPattern: [0, 250, 250, 250],
-          lightColor: "#1C96C5",
-        });
-      }
+      await asegurarCanalAndroid();
 
-      const { status: existingStatus } = await Notifications.getPermissionsAsync();
+      const { status: existingStatus } = (await Notifications.getPermissionsAsync?.()) || {};
       let finalStatus = existingStatus;
 
-      if (existingStatus !== "granted") {
-        const { status } = await Notifications.requestPermissionsAsync();
+      if (existingStatus !== "granted" && Notifications.requestPermissionsAsync) {
+        const { status } = (await Notifications.requestPermissionsAsync()) || {};
         finalStatus = status;
       }
 
-      if (finalStatus !== "granted") {
-        console.warn("[Push] Permiso de notificaciones denegado por el usuario.");
+      permisoConcedidoCache = finalStatus === "granted";
+      return permisoConcedidoCache;
+    } catch (_e) {
+      return false;
+    }
+  },
+
+  /**
+   * Dispara una notificación nativa inmediata en el sistema operativo (Android / iOS).
+   */
+  async mostrarNotificacionNativa({ titulo, mensaje, data = {} } = {}) {
+    if (!Notifications?.scheduleNotificationAsync) return false;
+    try {
+      if (permisoConcedidoCache !== true) {
+        const ok = await this.inicializarNotificacionesNativas();
+        if (!ok) return false;
+      } else {
+        await asegurarCanalAndroid();
+      }
+
+      const titleClean = String(titulo || "Blanquita Choferes").trim();
+      const bodyClean = String(mensaje || "Tienes una nueva actualización operativa.").trim();
+
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: titleClean,
+          body: bodyClean,
+          data: data || {},
+          sound: true,
+          priority: Notifications.AndroidNotificationPriority?.HIGH ?? "high",
+          ...(Platform.OS === "android" ? { channelId: CANAL_NOTIFICACIONES_ANDROID } : {}),
+        },
+        trigger: null,
+      });
+      return true;
+    } catch (_err) {
+      return false;
+    }
+  },
+
+  /**
+   * Solicita permisos de notificación al sistema operativo y obtiene el ExponentPushToken.
+   */
+  async registrarTokenDispositivo() {
+    if (!Notifications) return null;
+    try {
+      const permisoOk = await this.inicializarNotificacionesNativas();
+      if (!permisoOk) {
         return null;
       }
 
       let tokenData = null;
       try {
-        tokenData = await Notifications.getExpoPushTokenAsync();
-      } catch (tokenErr) {
-        // En desarrollo local o emulador sin projectId de EAS configurado en app.json,
-        // no se puede obtener el ExponentPushToken remoto.
-        console.warn(
-          "[Push] No se pudo obtener Expo Push Token remoto (requiere projectId de EAS en app.json). " +
-          "La bandeja interna de notificaciones locales continuará funcionando normalmente.",
-          tokenErr.message
-        );
+        if (Notifications.getExpoPushTokenAsync) {
+          tokenData = await Notifications.getExpoPushTokenAsync();
+        }
+      } catch (_tokenErr) {
+        // Sin projectId de EAS o emulador sin Google Play Services: las notificaciones locales siguen activas
       }
 
       const pushToken = tokenData?.data || null;
       if (!pushToken) {
-        console.info("[Push] Sin token remoto para registrar; se opera exclusivamente con bandeja interna.");
         return null;
       }
 
-      // Registrar token real en FastAPI asociado al chofer autenticado
       await apiClient.post("/api/movil/v1/dispositivos/registro", {
         token_push: pushToken,
         plataforma: Platform.OS,
         version_app: "1.0.0",
       });
 
-      console.log("[Push] Dispositivo registrado exitosamente en FastAPI con token real.");
       return pushToken;
-    } catch (e) {
-      console.warn("[Push] Error al registrar dispositivo:", e.message);
+    } catch (_e) {
       return null;
     }
   },
 
   /**
-   * Configura escuchadores de notificaciones entrantes.
+   * Configura escuchadores de notificaciones entrantes y respuestas al tocarlas.
    */
   configurarEscuchadores(onNotificationReceived, onNotificationResponse) {
+    if (!Notifications?.addNotificationReceivedListener) {
+      return () => {};
+    }
+
     const subReceived = Notifications.addNotificationReceivedListener((notification) => {
       if (onNotificationReceived) {
         onNotificationReceived(notification);
@@ -97,10 +168,14 @@ export const NotificationService = {
     });
 
     return () => {
-      subReceived.remove();
-      subResponse.remove();
+      subReceived?.remove?.();
+      subResponse?.remove?.();
     };
   },
 };
+
+export const mostrarNotificacionNativa = NotificationService.mostrarNotificacionNativa.bind(
+  NotificationService
+);
 
 export default NotificationService;

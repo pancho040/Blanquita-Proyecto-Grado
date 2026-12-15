@@ -1,7 +1,7 @@
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useThemeColors } from "../../context/ThemeContext";
-import { validarPagoComprobante } from "../../utils/paymentValidator";
+import { validarPagoComprobante, esMetodoDigital } from "../../utils/paymentValidator";
 
 export { validarPagoComprobante };
 
@@ -10,6 +10,7 @@ export const PaymentSelector = ({
   onSeleccionarMetodo,
   selectedMethod,
   onSelectMethod,
+  ocultarCredito = false,
 }) => {
   const colors = useThemeColors();
   const metodoActual = metodoSeleccionado || selectedMethod;
@@ -17,8 +18,8 @@ export const PaymentSelector = ({
 
   const metodos = [
     { id: "EFECTIVO", label: "Efectivo" },
-    { id: "QR", label: "QR Bancario", badge: "Foto Obligatoria" },
-    { id: "CREDITO", label: "Crédito" },
+    { id: "QR_TRANSFERENCIA", label: "QR / Transferencia", badge: "Foto Obligatoria" },
+    ...(!ocultarCredito ? [{ id: "CREDITO", label: "Crédito" }] : []),
     { id: "MIXTO", label: "Mixto" },
   ];
 
@@ -27,7 +28,9 @@ export const PaymentSelector = ({
       <Text style={[styles.label, { color: colors.textSecondary }]}>Método de Pago</Text>
       <View style={styles.grid}>
         {metodos.map((m) => {
-          const activo = metodoActual === m.id;
+          const activo =
+            metodoActual === m.id ||
+            (m.id === "QR_TRANSFERENCIA" && esMetodoDigital(metodoActual));
           return (
             <TouchableOpacity
               key={m.id}
@@ -100,6 +103,7 @@ const styles = StyleSheet.create({
   opcionTexto: {
     fontSize: 13,
     fontWeight: "700",
+    textAlign: "center",
   },
   badgeWarning: {
     marginTop: 4,

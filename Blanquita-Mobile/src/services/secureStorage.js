@@ -12,6 +12,9 @@ const KEY_ACCESS_TOKEN = "blanquita_secure_access_token";
 const KEY_REFRESH_TOKEN = "blanquita_secure_refresh_token";
 const KEY_DEVICE_ID = "blanquita_secure_device_id";
 const KEY_OFFLINE_VERIFIER = "blanquita_secure_offline_verifier";
+const KEY_BIOMETRIC_ENABLED = "blanquita_secure_biometric_enabled";
+const KEY_BIOMETRIC_CREDS = "blanquita_secure_biometric_creds";
+const KEY_BIOMETRIC_PROMPTED = "blanquita_secure_biometric_prompted";
 
 function sha256Hex(str) {
   const rightRotate = (v, a) => (v >>> a) | (v << (32 - a));
@@ -292,6 +295,113 @@ export const SecureStorage = {
     } catch (_e) {
       return false;
     }
+  },
+
+  async guardarPreferenciaBiometria(habilitada) {
+    const val = habilitada ? "1" : "0";
+    try {
+      if (isSecureStoreAvailable) {
+        await SecureStore.setItemAsync(KEY_BIOMETRIC_ENABLED, val);
+        return;
+      }
+      if (isDev) {
+        await AsyncStorage.setItem(KEY_BIOMETRIC_ENABLED, val);
+      }
+    } catch (_e) {
+      if (isDev) {
+        await AsyncStorage.setItem(KEY_BIOMETRIC_ENABLED, val).catch(() => {});
+      }
+    }
+  },
+
+  async obtenerPreferenciaBiometria() {
+    try {
+      let val = null;
+      if (isSecureStoreAvailable) {
+        val = await SecureStore.getItemAsync(KEY_BIOMETRIC_ENABLED);
+      } else if (isDev) {
+        val = await AsyncStorage.getItem(KEY_BIOMETRIC_ENABLED);
+      }
+      return val === "1";
+    } catch (_e) {
+      return false;
+    }
+  },
+
+  async marcarBiometriaPreguntada(ci) {
+    const val = String(ci || "1").trim();
+    try {
+      if (isSecureStoreAvailable) {
+        await SecureStore.setItemAsync(KEY_BIOMETRIC_PROMPTED, val);
+        return;
+      }
+      if (isDev) {
+        await AsyncStorage.setItem(KEY_BIOMETRIC_PROMPTED, val);
+      }
+    } catch (_e) {}
+  },
+
+  async fueBiometriaPreguntada(ci) {
+    try {
+      let val = null;
+      if (isSecureStoreAvailable) {
+        val = await SecureStore.getItemAsync(KEY_BIOMETRIC_PROMPTED);
+      } else if (isDev) {
+        val = await AsyncStorage.getItem(KEY_BIOMETRIC_PROMPTED);
+      }
+      if (!val) return false;
+      return ci ? val === String(ci).trim() : true;
+    } catch (_e) {
+      return false;
+    }
+  },
+
+  async guardarCredencialesBiometricas(ci, clave) {
+    if (!ci || !clave) return;
+    const payload = JSON.stringify({ ci: String(ci).trim(), clave: String(clave) });
+    try {
+      if (isSecureStoreAvailable) {
+        await SecureStore.setItemAsync(KEY_BIOMETRIC_CREDS, payload);
+        return;
+      }
+      if (isDev) {
+        await AsyncStorage.setItem(KEY_BIOMETRIC_CREDS, payload);
+      }
+    } catch (_e) {
+      if (isDev) {
+        await AsyncStorage.setItem(KEY_BIOMETRIC_CREDS, payload).catch(() => {});
+      }
+    }
+  },
+
+  async obtenerCredencialesBiometricas() {
+    try {
+      let raw = null;
+      if (isSecureStoreAvailable) {
+        raw = await SecureStore.getItemAsync(KEY_BIOMETRIC_CREDS);
+      } else if (isDev) {
+        raw = await AsyncStorage.getItem(KEY_BIOMETRIC_CREDS);
+      }
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.ci && parsed.clave) {
+        return parsed;
+      }
+      return null;
+    } catch (_e) {
+      return null;
+    }
+  },
+
+  async limpiarCredencialesBiometricas() {
+    try {
+      if (isSecureStoreAvailable) {
+        await SecureStore.deleteItemAsync(KEY_BIOMETRIC_CREDS).catch(() => {});
+      }
+      if (isDev) {
+        await AsyncStorage.removeItem(KEY_BIOMETRIC_CREDS).catch(() => {});
+      }
+    } catch (_e) {}
   },
 };
 
