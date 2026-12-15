@@ -2015,7 +2015,7 @@ async def cancelar_asignacion_ruta(
             session=db,
             titulo="Ruta Cancelada",
             mensaje=f"La asignación de la ruta {asig.NombreRuta} fue cancelada. Motivo: {motivo}",
-            tipo="RUTA_FINALIZADA",
+            tipo="RUTA_CANCELADA",
             id_usuario_destinatario=asig.IdUsuarioRepartidor,
             codigo_referencia=id_asignacion,
         )
@@ -4264,7 +4264,7 @@ def listar_notificaciones_web(
             JOIN public."RutaDistribucion" rd ON ar."IdRutaDistribucion" = rd."IdRutaDistribucion"
         ) ar_sub ON ar_sub."IdAsignacionRuta" = n."CodigoReferencia"
         {filtro_notif}
-          AND n."Tipo" NOT IN ('RUTA_ASIGNADA', 'SOLICITUD_CARGA', 'CARGA_APROBADA', 'CARGA_OBSERVADA', 'CARGA_RECHAZADA', 'RUTA_REORDENADA', 'OPERACION_REVISADA', 'RUTA_FINALIZADA')
+          AND n."Tipo" NOT IN ('RUTA_ASIGNADA', 'RUTA_CANCELADA', 'SOLICITUD_CARGA', 'CARGA_APROBADA', 'CARGA_OBSERVADA', 'CARGA_RECHAZADA', 'RUTA_REORDENADA', 'OPERACION_REVISADA', 'RUTA_FINALIZADA')
         ORDER BY n."FechaCreacion" DESC NULLS LAST, n."IdNotificacion" DESC
         LIMIT 20;
     """)

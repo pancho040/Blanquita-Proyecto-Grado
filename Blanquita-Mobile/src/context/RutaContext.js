@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useRef } from "react";
-import { AppState } from "react-native";
+import { AppState, Alert } from "react-native";
 import { LogisticaApi, ESTADOS_RUTA } from "../api/logisticaApi";
 import { LocalDB } from "../database/localDb";
 import { SyncQueue } from "../database/syncQueue";
@@ -43,6 +43,15 @@ export function determinarEstadoRuta(ruta, selloLocal = null, selloAprobado = nu
     return ESTADOS_RUTA.SIN_RUTA;
   }
   const estadoRaw = String(ruta.Estado || ruta.estado || ruta.EstadoAsignacion || "").toUpperCase();
+  const estadoOpRaw = String(ruta.estado_operativo || ruta.EstadoOperativo || "").toUpperCase();
+  if (
+    estadoRaw === "CANCELADA" ||
+    estadoRaw === "CANCELADO" ||
+    estadoOpRaw === "CANCELADA" ||
+    ruta.estado_flujo === ESTADOS_RUTA.CANCELADA
+  ) {
+    return ESTADOS_RUTA.CANCELADA;
+  }
   if (estadoRaw === "FINALIZADA" || estadoRaw === "CERRADA") {
     return ESTADOS_RUTA.FINALIZADA;
   }
@@ -439,10 +448,62 @@ export function RutaProvider({ children }) {
       refrescarTodo();
     });
 
-    // 5. Evento: Administrador finaliza la ruta en Web (Soporte Multi-Ruta)
+    // 5. Evento: Administrador finaliza o cancela la ruta en Web (Soporte Multi-Ruta)
     const unsubRutaFinalizada = wsService.on("ruta_finalizada_admin", async (data) => {
       console.log("[RutaContext] Evento WebSocket ruta_finalizada_admin recibido:", data);
       await limpiarRutaActiva();
+    });
+
+    const unsubRutaCancelada = wsService.on("ruta_cancelada", async (data) => {
+      console.log("[RutaContext] Evento WebSocket ruta_cancelada recibido:", data);
+      const idAsigCancelada =
+        data?.id_asignacion ||
+        asignacionActiva?.IdAsignacion ||
+        asignacionActiva?.IdAsignacionRuta ||
+        asignacionActiva?.id;
+      const motivo =
+        data?.motivo ||
+        data?.observacion ||
+        "La asignación de ruta fue cancelada por supervisión.";
+
+      if (idAsigCancelada) {
+        await LocalDB.limpiarSelloCargaAprobada(idAsigCancelada);
+        await LocalDB.limpiarSelloSolicitudCarga(idAsigCancelada);
+      }
+      await LocalDB.limpiarSelloCargaAprobada();
+      await LocalDB.limpiarSelloSolicitudCarga();
+      setSelloCarga(null);
+      setMotivoObservacionCarga(null);
+      setMotivoRechazoCarga(null);
+
+      if (detenerTelemetriaRef.current) {
+        detenerTelemetriaRef.current();
+      }
+
+      setAsignacionActiva((prev) => {
+        const base = prev || {
+          IdAsignacionRuta: idAsigCancelada,
+          IdAsignacion: idAsigCancelada,
+          NombreRuta: data?.nombre_ruta || "Ruta del Día",
+        };
+        const canceladaObj = {
+          ...base,
+          Estado: "Cancelada",
+          estado: "CANCELADA",
+          estado_operativo: "CANCELADA",
+          estado_flujo: ESTADOS_RUTA.CANCELADA,
+          habilitada_para_reparto: false,
+          motivo_cancelacion: motivo,
+        };
+        LocalDB.guardarRutaActiva(canceladaObj).catch(() => {});
+        return canceladaObj;
+      });
+      setEstadoRuta(ESTADOS_RUTA.CANCELADA);
+
+      Alert.alert(
+        "Ruta cancelada",
+        `${data?.nombre_ruta ? `${data.nombre_ruta}\n\n` : ""}Motivo: ${motivo}`
+      );
     });
 
     // 6. Evento: Asignación de nueva ruta en el día y alias
@@ -460,6 +521,7 @@ export function RutaProvider({ children }) {
       if (unsubCargaRechazada) unsubCargaRechazada();
       if (unsubCargaResuelta) unsubCargaResuelta();
       if (unsubRutaFinalizada) unsubRutaFinalizada();
+      if (unsubRutaCancelada) unsubRutaCancelada();
       if (unsubRutaAsignada) unsubRutaAsignada();
       if (unsubAsigCreada) unsubAsigCreada();
       if (unsubAsigActualizada) unsubAsigActualizada();
@@ -637,8 +699,16 @@ export function RutaProvider({ children }) {
           const estadoServidorRaw = String(
             rutaChofer.Estado || rutaChofer.estado || rutaChofer.EstadoAsignacion || ""
           ).toUpperCase();
-          const estaFinalizadaEnServidor =
-            estadoServidorRaw === "FINALIZADA" || estadoServidorRaw === "CERRADA";
+          const estadoOpServidorRaw = String(
+            rutaChofer.estado_operativo || rutaChofer.EstadoOperativo || ""
+          ).toUpperCase();
+          const estaFinalizadaOCanceladaEnServidor =
+            estadoServidorRaw === "FINALIZADA" ||
+            estadoServidorRaw === "CERRADA" ||
+            estadoServidorRaw === "CANCELADA" ||
+            estadoServidorRaw === "CANCELADO" ||
+            estadoOpServidorRaw === "CANCELADA" ||
+            nuevoEstado === ESTADOS_RUTA.CANCELADA;
 
           const idAsigPrevia =
             asignacionActiva?.IdAsignacion ||
@@ -648,15 +718,21 @@ export function RutaProvider({ children }) {
             ? await LocalDB.obtenerSelloCargaAprobada(idAsigPrevia)
             : null;
 
+          const mismaAsignacion = !idAsigPrevia || String(idAsigPrevia) === String(idAsig);
           const estaPreviamenteAprobada = Boolean(
-            selloAprobado ||
-            selloAprobadoPrevia ||
-            estadoRuta === ESTADOS_RUTA.APROBADA_EN_RUTA ||
-            asignacionActiva?.estado_flujo === ESTADOS_RUTA.APROBADA_EN_RUTA ||
-            asignacionActiva?.estado_carga === "APROBADA"
+            !estaFinalizadaOCanceladaEnServidor &&
+            (
+              selloAprobado ||
+              (mismaAsignacion && (
+                selloAprobadoPrevia ||
+                estadoRuta === ESTADOS_RUTA.APROBADA_EN_RUTA ||
+                asignacionActiva?.estado_flujo === ESTADOS_RUTA.APROBADA_EN_RUTA ||
+                asignacionActiva?.estado_carga === "APROBADA"
+              ))
+            )
           );
 
-          if (estaPreviamenteAprobada && !estaFinalizadaEnServidor) {
+          if (estaPreviamenteAprobada) {
             nuevoEstado = ESTADOS_RUTA.APROBADA_EN_RUTA;
             // Si la API devolvió otra asignación o no habilitada mientras la previa ya estaba aprobada,
             // preservar la previa (ej: id_asignacion 122) y evitar que desaparezca o se degrade tras el gatekeeper.
@@ -685,6 +761,32 @@ export function RutaProvider({ children }) {
             setMotivoObservacionCarga(null);
             setMotivoRechazoCarga(null);
             await limpiarRutaActiva();
+          } else if (nuevoEstado === ESTADOS_RUTA.CANCELADA) {
+            await LocalDB.limpiarSelloCargaAprobada(idAsig);
+            await LocalDB.limpiarSelloSolicitudCarga(idAsig);
+            await LocalDB.limpiarSelloCargaAprobada();
+            await LocalDB.limpiarSelloSolicitudCarga();
+            setSelloCarga(null);
+            setMotivoObservacionCarga(null);
+            setMotivoRechazoCarga(null);
+            if (detenerTelemetriaRef.current) {
+              detenerTelemetriaRef.current();
+            }
+            const motivoCancel =
+              rutaChofer.motivo_cancelacion ||
+              rutaChofer.observacion_cierre_admin ||
+              rutaChofer.Observacion ||
+              "La asignación de ruta fue cancelada por supervisión.";
+            const rutaCancelada = {
+              ...rutaChofer,
+              estado_flujo: ESTADOS_RUTA.CANCELADA,
+              habilitada_para_reparto: false,
+              motivo_cancelacion: motivoCancel,
+            };
+            setAsignacionActiva(rutaCancelada);
+            setEstadoRuta(ESTADOS_RUTA.CANCELADA);
+            await LocalDB.guardarRutaActiva(rutaCancelada);
+            setUltimaSincronizacion(new Date());
           } else if (nuevoEstado === ESTADOS_RUTA.APROBADA_EN_RUTA) {
             // Aprobada por Almacén/Web: fijar sello de carga aprobada y limpiar solicitud
             await LocalDB.guardarSelloCargaAprobada(idAsig);

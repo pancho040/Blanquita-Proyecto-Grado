@@ -1565,8 +1565,12 @@ def obtener_hoja_ruta_activa_movil(
         """)
         items_solicitados = [dict(it) for it in db.execute(sql_items_sol, {"sid": sol_pend["id_solicitud"]}).mappings().fetchall()]
 
-    estado_op = tracking.get("estado_operativo") or "PENDIENTE_CARGA"
-    if sol_pend:
+    estado_asig_raw = str(tracking.get("Estado") or "").strip().upper()
+    estado_op_raw = str(tracking.get("estado_operativo") or "").strip().upper()
+    es_cancelada = estado_asig_raw in ("CANCELADA", "CANCELADO") or estado_op_raw == "CANCELADA"
+
+    estado_op = "CANCELADA" if es_cancelada else (tracking.get("estado_operativo") or "PENDIENTE_CARGA")
+    if not es_cancelada and sol_pend:
         st_sol = str(sol_pend["estado"]).strip().upper()
         if st_sol == "PENDIENTE":
             estado_op = "CARGA_SOLICITADA"
@@ -1577,13 +1581,19 @@ def obtener_hoja_ruta_activa_movil(
         elif st_sol in ("RECHAZADA", "RECHAZADO", "CARGA_RECHAZADA"):
             estado_op = "CARGA_RECHAZADA"
 
-    es_pendiente_carga = (estado_op == "CARGA_SOLICITADA")
+    es_pendiente_carga = (not es_cancelada) and (estado_op == "CARGA_SOLICITADA")
 
     tracking["estado_operativo"] = estado_op
     tracking["solicitud_carga_pendiente"] = es_pendiente_carga
     tracking["solicitud_carga_items"] = items_solicitados
     tracking["items_solicitados"] = items_solicitados
-    tracking["habilitada_para_reparto"] = (estado_op in ("APROBADA_EN_RUTA", "EN_RUTA"))
+    tracking["habilitada_para_reparto"] = (not es_cancelada) and (estado_op in ("APROBADA_EN_RUTA", "EN_RUTA"))
+    if es_cancelada:
+        tracking["motivo_cancelacion"] = (
+            tracking.get("observacion_cierre_admin")
+            or tracking.get("Observacion")
+            or "La asignación de ruta fue cancelada por supervisión."
+        )
     if sol_pend:
         tracking["id_solicitud_carga"] = sol_pend["id_solicitud"]
         tracking["observacion_admin"] = sol_pend.get("observacion_admin")

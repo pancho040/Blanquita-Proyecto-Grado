@@ -511,6 +511,72 @@ export const HojaRutaScreen = ({ navigation }) => {
         </View>
       )}
 
+      {/* CASO 5: RUTA CANCELADA */}
+      {estadoActual === (ESTADOS_RUTA?.CANCELADA || 'CANCELADA') && (
+        <View style={styles.stateContainerPadding}>
+          <Card style={styles.gatekeeperCard}>
+            <View
+              style={[
+                styles.statusStrip,
+                {
+                  backgroundColor: colors.dangerLight,
+                  borderColor: colors.dangerBorder,
+                },
+              ]}
+            >
+              <AlertTriangle size={18} color={colors.danger} />
+              <Text style={[styles.statusStripText, { color: colors.danger }]}>
+                Ruta cancelada por supervisión
+              </Text>
+            </View>
+
+            <Text style={[styles.bannerPendienteTitulo, { color: colors.text }]}>
+              {asignacionActiva?.NombreRuta || hojaRuta?.nombre_ruta || 'Ruta del Día'}
+            </Text>
+
+            <View
+              style={[
+                styles.remanenteResumenBox,
+                {
+                  backgroundColor: colors.dangerLight,
+                  borderColor: colors.dangerBorder,
+                  marginTop: 10,
+                },
+              ]}
+            >
+              <Text style={[styles.motivoTitulo, { color: colors.danger }]}>
+                Motivo de cancelación
+              </Text>
+              <Text style={[styles.motivoTexto, { color: colors.text }]}>
+                &quot;
+                {asignacionActiva?.motivo_cancelacion ||
+                  asignacionActiva?.observacion_cierre_admin ||
+                  'La asignación de ruta fue cancelada por administración.'}
+                &quot;
+              </Text>
+            </View>
+
+            <Text
+              style={[
+                styles.remanenteResumenNota,
+                { color: colors.textMuted, marginTop: 12 },
+              ]}
+            >
+              Si administración te vuelve a asignar o reasignar una ruta hoy, pulsa Actualizar para cargarla.
+            </Text>
+
+            <Button
+              title="Actualizar ruta"
+              icon={Truck}
+              variant="primary"
+              size="lg"
+              onPress={onRefresh}
+              style={{ marginTop: 14 }}
+            />
+          </Card>
+        </View>
+      )}
+
       {/* CASO 4: APROBADA_EN_RUTA */}
       {estadoActual === (ESTADOS_RUTA?.APROBADA_EN_RUTA || 'APROBADA_EN_RUTA') && (
         <>

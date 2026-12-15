@@ -1136,7 +1136,7 @@ export default function GestorRutas({ usuario = null }) {
                     }
                     return (
                       <div className="flex items-center gap-2">
-                        {asigPrevia && (["incompleta", "abandonada"].includes(String(asigPrevia.Estado || "").toLowerCase()) || asigPrevia.Estado === "Finalizada") && (
+                        {asigPrevia && ["incompleta", "abandonada", "finalizada", "cancelada"].includes(String(asigPrevia.Estado || "").toLowerCase()) && (
                           <span className="text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/70 border border-amber-200 px-2 py-1 rounded font-medium">
                             Último chofer: <strong className="font-semibold">{asigPrevia.NombreRepartidor}</strong> ({asigPrevia.Estado})
                           </span>

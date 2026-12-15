@@ -93,6 +93,7 @@ class NotificationService:
 
     TIPOS_LOGISTICA_CHOFER = (
         'RUTA_ASIGNADA',
+        'RUTA_CANCELADA',
         'CARGA_APROBADA',
         'CARGA_OBSERVADA',
         'CARGA_RECHAZADA',
@@ -113,7 +114,7 @@ class NotificationService:
             SET "IdUsuarioDestinatario" = ar."IdUsuarioRepartidor"
             FROM public."AsignacionRuta" ar
             WHERE n."IdUsuarioDestinatario" IS NULL
-              AND n."Tipo" IN ('RUTA_ASIGNADA', 'CARGA_APROBADA', 'CARGA_OBSERVADA', 'CARGA_RECHAZADA', 'RUTA_REORDENADA', 'OPERACION_REVISADA', 'RUTA_FINALIZADA')
+              AND n."Tipo" IN ('RUTA_ASIGNADA', 'RUTA_CANCELADA', 'CARGA_APROBADA', 'CARGA_OBSERVADA', 'CARGA_RECHAZADA', 'RUTA_REORDENADA', 'OPERACION_REVISADA', 'RUTA_FINALIZADA')
               AND n."CodigoReferencia" = ar."IdAsignacionRuta";
         """)
         res = session.execute(stmt)
@@ -138,7 +139,7 @@ class NotificationService:
             # Excluye totalmente vales de caja chica, rendición de cuentas, cambios de precio o de otros choferes.
             condicion = """
                 WHERE n."IdUsuarioDestinatario" = :uid
-                  AND n."Tipo" IN ('RUTA_ASIGNADA', 'CARGA_APROBADA', 'CARGA_OBSERVADA', 'CARGA_RECHAZADA', 'RUTA_REORDENADA', 'OPERACION_REVISADA', 'RUTA_FINALIZADA')
+                  AND n."Tipo" IN ('RUTA_ASIGNADA', 'RUTA_CANCELADA', 'CARGA_APROBADA', 'CARGA_OBSERVADA', 'CARGA_RECHAZADA', 'RUTA_REORDENADA', 'OPERACION_REVISADA', 'RUTA_FINALIZADA')
             """
         else:
             # Ámbito Web / Supervisores / Administradores:

@@ -29,6 +29,7 @@ const limpiarTextoEmojis = (texto) => {
  */
 export const TIPOS_PERMITIDOS_CHOFER = [
   "RUTA_ASIGNADA",
+  "RUTA_CANCELADA",
   "CARGA_CAMION_APROBADA",
   "CARGA_CAMION_OBSERVADA",
   "CARGA_CAMION_RECHAZADA",

@@ -9,6 +9,7 @@ export const ESTADOS_RUTA = Object.freeze({
   CARGA_RECHAZADA: "CARGA_RECHAZADA",
   APROBADA_EN_RUTA: "APROBADA_EN_RUTA",
   FINALIZADA: "FINALIZADA",
+  CANCELADA: "CANCELADA",
 });
 
 function procesarErrorApi(err) {
